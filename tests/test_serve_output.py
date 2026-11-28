@@ -67,6 +67,18 @@ def test_rebuild_command_with_file_keeps_paths_with_spaces(monkeypatch, folder):
     assert commands[0][1:5] == ["build", "my paper.rsm", "-o", "out dir/"]
 
 
+@pytest.mark.parametrize("log_format", ["lint", "rsm", "json"])
+def test_rebuild_uses_the_log_format_of_serve(monkeypatch, folder, log_format):
+    commands = _record_shell(monkeypatch)
+    _serve(monkeypatch, folder, "my paper.rsm", "--log-format", log_format)
+
+    monkeypatch.setattr("sys.argv", commands[0])
+    calls = []
+    monkeypatch.setattr(cli, "_cmd_build", lambda args: calls.append(args) or 0)
+    assert cli.main() == 0
+    assert calls[0].log_format == log_format
+
+
 def test_rebuild_uses_the_rsm_that_started_serve(monkeypatch, folder):
     commands = _record_shell(monkeypatch)
     argv0 = "/some venv/bin/rsm"

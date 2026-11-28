@@ -595,7 +595,7 @@ def _cmd_serve(args: Namespace) -> int:
         cmd_parts.append("--log-no-timestamps")
     if not args.log_lineno:
         cmd_parts.append("--log-no-lineno")
-    if args.log_format != "rsm":
+    if args.log_format != "lint":
         cmd_parts.extend(["--log-format", args.log_format])
 
     # Initial build
@@ -723,7 +723,7 @@ def main() -> int:
         help="add the reader sidebar (contents, notation, proofs, pinned, reading)",
         action="store_true",
     )
-    build_parser.set_defaults(func=_cmd_build)
+    build_parser.set_defaults(log_format="lint", func=_cmd_build)
 
     # Render subcommand
     render_parser = subparsers.add_parser(
@@ -935,7 +935,7 @@ def main() -> int:
         action="store_true",
     )
 
-    serve_parser.set_defaults(func=_cmd_serve)
+    serve_parser.set_defaults(log_format="lint", func=_cmd_serve)
 
     args = parser.parse_args()
     status: int = args.func(args)

@@ -137,10 +137,21 @@ def test_removed_option_is_rejected(monkeypatch, capsys, command, option):
     assert "unrecognized arguments" in capsys.readouterr().err
 
 
-def test_serve_with_file_defaults_to_rsm_log_format(monkeypatch):
-    status, calls = _parse(monkeypatch, "serve", [])
+@pytest.mark.parametrize(
+    "command,default",
+    [
+        ("build", "lint"),
+        ("serve", "lint"),
+        ("check", "lint"),
+        ("render", "rsm"),
+        ("parse", "rsm"),
+        ("export", "rsm"),
+    ],
+)
+def test_default_log_format(monkeypatch, command, default):
+    status, calls = _parse(monkeypatch, command, [])
     assert status == 0
-    assert calls[0].log_format == "rsm"
+    assert calls[0].log_format == default
 
 
 def _help_text(monkeypatch, capsys, command):

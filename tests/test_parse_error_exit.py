@@ -96,3 +96,25 @@ def test_serve_stops_with_exit_1_when_the_first_build_fails(
     err = capsys.readouterr().err
     assert broken_file.split("There was an error: ")[1] in err
     assert "Traceback" not in err
+
+
+def test_build_prints_parser_errors_in_the_check_format_by_default(
+    monkeypatch, capsys, broken_file
+):
+    assert _main(monkeypatch, "build", "doc.rsm") == 1
+    assert broken_file in capsys.readouterr().err
+
+
+def test_build_prints_warnings_in_the_check_format_by_default(
+    monkeypatch, capsys, tmp_path
+):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "doc.rsm").write_text("# Doc\n\nSee :ref:nope::.\n")
+    assert _main(monkeypatch, "check", "doc.rsm") == 0
+    warning = 'WRN: Reference to nonexistent label "nope"'
+    check_line = next(
+        line for line in capsys.readouterr().err.splitlines() if warning in line
+    )
+    assert check_line.startswith("doc.rsm:")
+    assert _main(monkeypatch, "build", "doc.rsm") == 0
+    assert check_line in capsys.readouterr().err.splitlines()
