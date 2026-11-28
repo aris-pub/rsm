@@ -33,8 +33,9 @@ LABEL_IN_MATH = "# Doc\n\nHi.\n\n$$\na = b \\label{x}\n$$\n"
 
 @pytest.fixture(
     params=[
-        (TWO_CONFIGS, "1:1", "Multiple config blocks found"),
-        (LABEL_IN_MATH, "6:7", "\\label cannot be used in math"),
+        # The parser gives no position for a second config block.
+        (TWO_CONFIGS, "doc.rsm:", "Multiple config blocks found"),
+        (LABEL_IN_MATH, "doc.rsm:6:7:", "\\label cannot be used in math"),
     ],
     ids=["two-configs", "label-in-math"],
 )
@@ -42,7 +43,7 @@ def broken_file(request, tmp_path, monkeypatch):
     source, position, message = request.param
     monkeypatch.chdir(tmp_path)
     (tmp_path / "doc.rsm").write_text(source)
-    return f"doc.rsm:{position}: ERROR: There was an error: {message}"
+    return f"{position} ERROR: There was an error: {message}"
 
 
 @pytest.mark.parametrize("command", ["build", "check", "render", "export"])

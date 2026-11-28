@@ -39,6 +39,34 @@ logger = logging.getLogger("RSM")
 logger.addHandler(logging.NullHandler())
 
 
+def user_position(
+    start_point: tuple[int, int], end_point: tuple[int, int]
+) -> dict[str, int]:
+    """Make the position fields of a log record from tree-sitter points.
+
+    Tree-sitter counts rows and columns from 0. Editors and the linter count
+    from 1, so every position printed for a user is shifted by 1 here.
+    """
+    (start_row, start_col), (end_row, end_col) = start_point, end_point
+    return {
+        "start_row": start_row + 1,
+        "start_col": start_col + 1,
+        "end_row": end_row + 1,
+        "end_col": end_col + 1,
+    }
+
+
+def node_position(node: Any) -> dict[str, int]:
+    """Make the position fields of a log record about an RSM node.
+
+    A node that the parser did not make from the source has the point (-1, -1),
+    and a record about it gets no position rather than a wrong one.
+    """
+    if node is None or node.start_point[0] < 0:
+        return {}
+    return user_position(node.start_point, node.end_point)
+
+
 # The rest of this module defines classes and functions that are meant to be used by
 # client application code.
 class RSMFormatter(logging.Formatter):
@@ -128,7 +156,7 @@ class LintFormatter:
             **kwargs,
         )
         self._formatter_sans_point = logging.Formatter(
-            f"{name}:1:1: %(levelname)s: %(message)s", *args, **kwargs
+            f"{name}: %(levelname)s: %(message)s", *args, **kwargs
         )
         self.log_time = log_time
 

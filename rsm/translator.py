@@ -127,6 +127,7 @@ from typing import Any, Literal, TypeVar, cast, overload
 from . import nodes
 from . import proof as proofmodel
 from .asset_resolver import AssetResolver
+from .rsmlogger import node_position
 from .util import highlight_code
 
 logger = logging.getLogger("RSM").getChild("tlate")
@@ -2975,6 +2976,7 @@ class Translator:
         # transform; numeric ones show the number in a pill beside the card.
         style = getattr(self.tree, "citation_style", "numeric")
         ay = style in ("parens-author-year", "author-parens-year")
+        where = node_position(node)
         year_text = (
             f"{node.year}{node.year_suffix}" if (ay and node.year) else node.year
         )
@@ -3007,7 +3009,7 @@ class Translator:
                 + "Link ↗</a>"
             )
         elif not node.verbatim:
-            logger.warning(f"Bibitem {node.label} has no DOI")
+            logger.warning(f"Bibitem {node.label} has no DOI", extra=where)
 
         cited = ""
         if node.backlinks:
@@ -3040,7 +3042,10 @@ class Translator:
         if node.verbatim:
             # A verbatim reference is unstructured, so render its text as-is and
             # warn once here instead of emitting the per-field warnings below.
-            logger.warning(f"Bibitem {node.label} is a verbatim (unparsed) reference")
+            logger.warning(
+                f"Bibitem {node.label} is a verbatim (unparsed) reference",
+                extra=where,
+            )
             verbatim = _wrap_hyphenated_words(node.verbatim)
             lines.append(
                 line(f'<div class="bib-verbatim">{verbatim}</div>', link + cited)
@@ -3050,7 +3055,7 @@ class Translator:
             if node.year:
                 who = f"{who} ({year_text})" if who else f"({year_text})"
             else:
-                logger.warning(f"Bibitem {node.label} has no year")
+                logger.warning(f"Bibitem {node.label} has no year", extra=where)
             lines.append(
                 line(f'<div class="bib-who">{_wrap_hyphenated_words(who)}</div>', link)
             )
@@ -3081,12 +3086,17 @@ class Translator:
                         journal_part += f"({node.issue})"
                 parts.append(journal_part)
             else:
-                logger.warning(f"Bibitem {node.label} has no journal")
+                logger.warning(
+                    f"Bibitem {node.label} has no journal", extra=node_position(node)
+                )
         elif node.kind == "book":
             if node.publisher:
                 parts.append(node.publisher)
             else:
-                logger.warning(f"Bibitem {node.label} has no publisher")
+                logger.warning(
+                    f"Bibitem {node.label} has no publisher",
+                    extra=node_position(node),
+                )
         elif node.kind in ("inproceedings", "conference"):
             if node.booktitle:
                 parts.append(f"In {node.booktitle}")
@@ -3115,11 +3125,13 @@ class Translator:
             [AppendNodeTag(node, "span"), AppendTextAndDefer("[ ", " ]")]
         )
 
-    def _resolve_html_content(self, path: str | Path) -> str:
+    def _resolve_html_content(self, path: str | Path, node: nodes.Node) -> str:
         """Resolve an HTML asset file and return processed content."""
         content = self.asset_resolver.resolve_asset(str(path))
         if isinstance(content, bytes):
-            logger.error(f"HTML asset {path} is not UTF-8 text")
+            logger.error(
+                f"HTML asset {path} is not UTF-8 text", extra=node_position(node)
+            )
             content = None
         if content is None:
             return f'<div class="html-error">Unable to load HTML asset: {path}</div>'
@@ -3239,7 +3251,7 @@ class Translator:
 
         # HTML files
         elif path_str.endswith(".html"):
-            return self._resolve_html_content(node.path)
+            return self._resolve_html_content(node.path, node)
 
         # Default to image behavior
         else:
@@ -3255,7 +3267,10 @@ class Translator:
         ident = node.label or (
             f"figure {node.full_number}" if node.full_number else "an asset"
         )
-        logger.warning(f"Static fallback for {ident} has :static: but no :alt:")
+        logger.warning(
+            f"Static fallback for {ident} has :static: but no :alt:",
+            extra=node_position(node),
+        )
         caption = next((c for c in node.children if isinstance(c, nodes.Caption)), None)
         if caption is not None:
             text = "".join(

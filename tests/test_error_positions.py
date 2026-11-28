@@ -8,7 +8,8 @@ import pytest
 import ujson as json
 
 import rsm
-from rsm.rsmlogger import JSONFormatter, logger
+from rsm import cli
+from rsm.rsmlogger import JSONFormatter, LintFormatter, logger
 
 # Line 2, column 3 holds ":accent: bogus".
 # Line 7, column 13 holds ":title:", which has no value.
@@ -214,3 +215,79 @@ def test_rsm_check_rsm_format_prints_lint_messages(tmp_path):
     assert "| (3, 1) - (3, 3) |" in proc.stderr, proc.stderr
     assert "Manuscript with no title" in proc.stderr, proc.stderr
     assert "| (1, 1) - (4, 1) |" in proc.stderr, proc.stderr
+
+
+# Warnings from the transformer and the translator are about a node, and each
+# one carries the position of that node (rsm-mkwc).
+NODE_WARNINGS = [
+    (
+        "# Doc\n\nA.\n\nSee :ref:nope::.\n",
+        'Reference to nonexistent label "nope"',
+        (5, 5, 5, 16),
+    ),
+    (
+        "# Doc\n\n## A {:label: x}\n\nHi.\n\n## B {:label: x}\n\nHo.\n",
+        "Duplicate label x",
+        (7, 1, 10, 1),
+    ),
+    (
+        "# Doc\n\n## A {:label: x}\n\nText :cite:x::.\n",
+        'Citation of "x", which is not a bibliography entry',
+        (5, 6, 5, 15),
+    ),
+    (
+        "# Doc\n\nNo calls.\n\n:note: {:label: lonely} never called ::\n",
+        'The note "lonely" is never called',
+        (5, 1, 5, 40),
+    ),
+    (
+        "# Doc\n\n:toc: ::\n\n:toc: ::\n\n## A\n\nHi.\n",
+        "Multiple Tables of Content found",
+        (5, 1, 5, 9),
+    ),
+    (
+        "# Doc\n\nHi.\n\n:references:\n@article{smith,\n  title = {T},\n"
+        "  author = {A},\n  year = {2024},\n  journal = {J}\n}\n::\n",
+        "Bibitem smith has no DOI",
+        (6, 1, 11, 2),
+    ),
+    (
+        "# Doc\n\nHi.\n\n:figure: {\n  :path: a.svg\n  :static: a.png\n}\n::\n",
+        "has :static: but no :alt:",
+        (5, 1, 9, 3),
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "src, text, point",
+    NODE_WARNINGS,
+    ids=["ref", "duplicate", "cite", "note", "toc", "bibitem", "static"],
+)
+def test_node_warning_carries_the_node_position(caplog, src, text, point):
+    with caplog.at_level(logging.WARNING, logger="RSM"):
+        _render(src)
+    (rec,) = _records(caplog, text)
+    assert _point(rec) == point, caplog.text
+
+
+def test_lint_format_prints_no_line_and_column_for_a_record_without_one():
+    rec = logging.LogRecord(
+        "RSM", logging.WARNING, "x.py", 1, "No position.", None, None
+    )
+    out = LintFormatter(source_name="doc.rsm").format(rec)
+    assert out == "doc.rsm: WRN: No position."
+
+
+def test_build_prints_the_line_and_column_of_a_nonexistent_label(
+    monkeypatch, tmp_path, capsys
+):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "doc.rsm").write_text("# Doc\n\nA.\n\nSee :ref:nope::.\n")
+    monkeypatch.setattr("sys.argv", ["rsm", "build", "doc.rsm"])
+    try:
+        assert cli.main() == 0
+    finally:
+        logger.handlers.clear()
+    err = capsys.readouterr().err
+    assert 'doc.rsm:5:5: WRN: Reference to nonexistent label "nope"' in err, err
