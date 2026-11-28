@@ -369,3 +369,15 @@ def test_proof_rail_keeps_its_spacing():
     finally:
         tl.MAX_TREE_H = wide
     assert out == loose
+
+
+def test_unlabelled_section_nodes_link_to_the_section_ids():
+    # A section without a label has an id on the page (sec-1, ...), and the
+    # Contents graph links to it, as the list view of the table of contents does.
+    src = ":toc: {\n  :view: tree\n}\n::\n\n## One\n\nA.\n\n## Two\n\nB.\n"
+    html = rsm.render(src, handrails=False)
+    svg = re.search(r'<svg class="toc-tree".*?</svg>', html, re.S).group(0)
+    hrefs = re.findall(r'<a href="([^"]*)" class="toc-node level-1"', svg)
+    assert hrefs == ["#sec-1", "#sec-2"]
+    for href in hrefs:
+        assert f'id="{href[1:]}"' in html

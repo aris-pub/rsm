@@ -1070,6 +1070,7 @@ class Transformer:
                 "title": sec.title,
                 "label": sec.label or "",
                 "depth": depth_of(sec),
+                "node": sec,
             }
             for sec in sections
         ]
