@@ -24,3 +24,36 @@
 ::
 
 See :ref:vid-still:: and :ref:vid-bare:: for the two videos.
+
+## A video first
+  {:label: sec-bare-first}
+
+:video: {
+  :label: vid-bare-first
+  :path: video-640x360.webm
+}
+
+  :caption: A video with no still image, first in its section.
+
+::
+
+:theorem: {
+  :label: thm-video
+}
+
+  A theorem that holds a video.
+
+  :video: {
+    :label: vid-in-thm
+    :path: video-640x360.webm
+    :static: fixtures-static-light.png
+    :alt: One frame of the video.
+  }
+
+    :caption: A video inside a theorem.
+
+  ::
+
+::
+
+See :ref:sec-videos::, :ref:sec-bare-first:: and :ref:thm-video::.
