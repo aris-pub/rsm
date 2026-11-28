@@ -130,8 +130,11 @@ A video is numbered and referenced like a figure, as "Video 1".
 
 The tooltip of a reference to a video and a file exported to PDF, LaTeX or
 another format show the ``:static:`` image of the video, such as one frame of
-it, with the caption. ``rsm export`` stops with an error if a video has no
-``:static:``.
+it, with the caption. A tooltip of a block that holds a video, such as a
+section that starts with one, shows the ``:static:`` image in place of the
+video too, or leaves the video out when it has no ``:static:``. A pinned copy
+of a video, or of a block that holds one, keeps the video. ``rsm export``
+stops with an error if a video has no ``:static:``.
 
 See :ref:`tag-figure`, :ref:`tag-video` and :ref:`tag-htmlblock` in the
 language reference.

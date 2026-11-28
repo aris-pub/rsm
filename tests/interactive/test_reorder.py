@@ -327,3 +327,43 @@ def test_reorder_is_not_offered_without_the_sidebar(page: Page, tmp_path):
     page.wait_for_function(RSM_READY, timeout=10_000)
     _open_proof_menu(page)
     expect(page.locator('.hr-menu [data-role="reorder"]').first).to_be_hidden()
+
+
+_UNLABELLED = (
+    "# T\n\n:theorem: {:label: t}\nA.\n::\n\n:proof:\n\n"
+    "  :step: :claim: One ::.\n  ::\n\n  :step: :claim: Two ::.\n  ::\n\n"
+    "  :step: :claim: Three ::.\n  ::\n\n::\n"
+)
+
+
+def _load_unlabelled(page: Page, tmp_path) -> None:
+    import rsm
+
+    out = tmp_path / "unlabelled.html"
+    out.write_text(
+        rsm.build(_UNLABELLED, handrails=True, lint=False, standalone=True, sidebar=True)
+    )
+    page.set_viewport_size({"width": 1400, "height": 900})
+    page.goto(out.as_uri(), wait_until="load")
+    page.wait_for_function(RSM_READY, timeout=10_000)
+
+
+def test_reorder_works_on_a_proof_with_unlabelled_steps(page: Page, tmp_path):
+    _load_unlabelled(page, tmp_path)
+    proof = _open_proof_menu(page)
+    page.locator('#hr-menu-singleton [data-role="reorder"]').click()
+    expect(proof).to_have_class(re.compile(r"\breorder-active\b"))
+    expect(proof.locator(".reorder-handle")).to_have_count(3)
+
+
+def test_step_graph_node_of_an_unlabelled_step_goes_to_the_step(page: Page, tmp_path):
+    _load_unlabelled(page, tmp_path)
+    page.locator(".proof[data-nodeid]").first.click()
+    btn = page.locator('.rail-strip-btn[data-view="steps"]')
+    if btn.get_attribute("aria-pressed") != "true":
+        btn.click()
+    node = page.locator(".rail-map svg.toc-tree a.toc-node.level-1").nth(1)
+    expect(node).to_be_visible()
+    step_id = page.locator(".proof .step").nth(1).get_attribute("id")
+    node.click()
+    page.wait_for_function(f"() => location.hash === '#{step_id}'", timeout=5_000)
