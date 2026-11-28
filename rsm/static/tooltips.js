@@ -74,12 +74,8 @@ function buildExcerpt(rawHref) {
       .removeAttr("data-menu-label data-menu-link data-menu-code data-menu-static-toggle tabindex");
     // A copy of a video would play on its own, so a video with a still image
     // shows the image instead, as a figure that holds HTML does.
-    const still = $t[0].getAttribute("data-static");
-    if (classes.contains("video") && still) {
-      const img = document.createElement("img");
-      img.src = still;
-      img.alt = $t[0].getAttribute("data-alt") || "";
-      clone.find("video").replaceWith(img);
+    if (classes.contains("video") && $t[0].getAttribute("data-static")) {
+      clone.find("video").replaceWith(videoStill($t[0]));
     }
     content = `<div>${clone.html()}</div>`;
   } else if (tag === "SPAN" && classes.contains("math")) {
@@ -130,6 +126,7 @@ function buildExcerpt(rawHref) {
     }
   }
   content = withWidgetStills(content);
+  content = withVideoStills(content);
   // The branches above that read the live target's HTML directly copy its
   // :html: and :htmlblock: too.
   content = withoutRawHtml(content);
@@ -147,6 +144,34 @@ function withWidgetStills(html) {
   const widgets = t.content.querySelectorAll("figure.html");
   if (!widgets.length) return html;
   for (const fig of widgets) fig.replaceWith(widgetStill(fig));
+  return t.innerHTML;
+}
+
+// The still image of a video figure, to stand in for its <video> in a copy.
+function videoStill(fig) {
+  const img = document.createElement("img");
+  img.src = fig.getAttribute("data-static");
+  img.alt = fig.getAttribute("data-alt") || "";
+  return img;
+}
+
+// An excerpt's HTML with the <video> of each video figure copied inside it
+// swapped for its still image, or removed when it has none: a second copy of a
+// video would play on its own. When the video itself is the target,
+// buildExcerpt copies only the inside of the figure, so no figure.video is
+// found here and a video without a still image keeps its video.
+function withVideoStills(html) {
+  if (!html || !html.includes("<video")) return html;
+  const t = document.createElement("template");
+  t.innerHTML = html;
+  const figs = t.content.querySelectorAll("figure.video");
+  if (!figs.length) return html;
+  for (const fig of figs) {
+    for (const video of fig.querySelectorAll("video")) {
+      if (fig.getAttribute("data-static")) video.replaceWith(videoStill(fig));
+      else video.remove();
+    }
+  }
   return t.innerHTML;
 }
 

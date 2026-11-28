@@ -1341,12 +1341,8 @@ var RSM = (() => {
       clone = copyOf($t);
       stripHandrail(clone);
       clone.find("[data-menu-label]").removeAttr("data-menu-label data-menu-link data-menu-code data-menu-static-toggle tabindex");
-      const still = $t[0].getAttribute("data-static");
-      if (classes.contains("video") && still) {
-        const img = document.createElement("img");
-        img.src = still;
-        img.alt = $t[0].getAttribute("data-alt") || "";
-        clone.find("video").replaceWith(img);
+      if (classes.contains("video") && $t[0].getAttribute("data-static")) {
+        clone.find("video").replaceWith(videoStill($t[0]));
       }
       content = `<div>${clone.html()}</div>`;
     } else if (tag === "SPAN" && classes.contains("math")) {
@@ -1402,6 +1398,7 @@ var RSM = (() => {
       }
     }
     content = withWidgetStills(content);
+    content = withVideoStills(content);
     content = withoutRawHtml(content);
     return { content: content || "", error: content ? null : "unsupported" };
   }
@@ -1412,6 +1409,26 @@ var RSM = (() => {
     const widgets = t.content.querySelectorAll("figure.html");
     if (!widgets.length) return html;
     for (const fig of widgets) fig.replaceWith(widgetStill(fig));
+    return t.innerHTML;
+  }
+  function videoStill(fig) {
+    const img = document.createElement("img");
+    img.src = fig.getAttribute("data-static");
+    img.alt = fig.getAttribute("data-alt") || "";
+    return img;
+  }
+  function withVideoStills(html) {
+    if (!html || !html.includes("<video")) return html;
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    const figs = t.content.querySelectorAll("figure.video");
+    if (!figs.length) return html;
+    for (const fig of figs) {
+      for (const video of fig.querySelectorAll("video")) {
+        if (fig.getAttribute("data-static")) video.replaceWith(videoStill(fig));
+        else video.remove();
+      }
+    }
     return t.innerHTML;
   }
   function widgetStill(fig) {

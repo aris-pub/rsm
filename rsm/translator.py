@@ -740,6 +740,21 @@ def _step_anchor_id(step: "nodes.Step") -> str:
     return ""
 
 
+def _tree_node_anchor(entry: dict) -> str:
+    """Return the id that a node of a dependency graph links to.
+
+    Node ids are assigned after the graphs are built, so the entry keeps the
+    section or step itself and the id is worked out here, when the page is
+    written. An unlabelled section or step has an id on the page all the same.
+    """
+    node = entry.get("node")
+    if isinstance(node, nodes.Section):
+        return _section_anchor_id(node)
+    if isinstance(node, nodes.Step):
+        return _step_anchor_id(node)
+    return entry["label"]
+
+
 _ONE_PER_PAGE = (nodes.NotesList, nodes.Bibliography, nodes.AuthorBlock)
 
 
@@ -2164,7 +2179,7 @@ class Translator:
             )
         parts.append('</g><g class="toc-nodes-layer">')
         for n in layout["nodes"]:
-            href = f"#{n['label']}" if n["label"] else "#"
+            href = f"#{_tree_node_anchor(n)}" if n["depth"] else "#"
             cx = n["x"] + n["w"] / 2
             cy = n["y"] + n["h"] / 2
             full = f"{n['num']}. {n['title']}" if n["num"] else n["title"]

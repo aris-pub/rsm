@@ -217,6 +217,7 @@ def _compute_tree(proof: nodes.Proof) -> None:
             "label": s.label or "",
             "depth": step_depth(s),
             "type": "step",
+            "node": s,
         }
         for s in steps
     ]

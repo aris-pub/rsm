@@ -434,3 +434,20 @@ def test_pinned_view_has_no_single_pin_header():
     assert "rail-pin-close" not in html
     assert 'class="rail-pinned-body"' in html
     assert "Nothing pinned yet." in html
+
+
+def test_unlabelled_step_nodes_link_to_the_step_ids():
+    # A step without a label still has an id on the page. The step graph links
+    # to that id, so a click on the node reaches the step and Reorder can find
+    # the proof.
+    import re
+
+    src = (
+        "# T\n\n:theorem: {:label: t}\nA.\n::\n\n:proof:\n\n"
+        "  :step: :claim: One ::.\n  ::\n\n  :step: :claim: Two ::.\n  ::\n\n::\n"
+    )
+    html = _sidebar(src)
+    hrefs = re.findall(r'<a href="([^"]*)" class="toc-node level-1"', html)
+    step_ids = re.findall(r'<div id="([^"]+)" class="step\b', html)
+    assert len(step_ids) == 2
+    assert hrefs == [f"#{i}" for i in step_ids]
