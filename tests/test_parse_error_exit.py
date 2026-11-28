@@ -25,3 +25,74 @@ def test_parser_app_returns_none_on_a_parse_error():
 
 def test_render_returns_an_empty_string_on_a_parse_error():
     assert app.render(BROKEN) == ""
+
+
+TWO_CONFIGS = "# Doc\n\n:config:\n  :a: 1\n::\n\n:config:\n  :b: 2\n::\n\nHi.\n"
+LABEL_IN_MATH = "# Doc\n\nHi.\n\n$$\na = b \\label{x}\n$$\n"
+
+
+@pytest.fixture(
+    params=[
+        (TWO_CONFIGS, "1:1", "Multiple config blocks found"),
+        (LABEL_IN_MATH, "6:7", "\\label cannot be used in math"),
+    ],
+    ids=["two-configs", "label-in-math"],
+)
+def broken_file(request, tmp_path, monkeypatch):
+    source, position, message = request.param
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "doc.rsm").write_text(source)
+    return f"doc.rsm:{position}: ERROR: There was an error: {message}"
+
+
+@pytest.mark.parametrize("command", ["build", "check", "render", "export"])
+def test_parser_error_gives_the_check_message_and_exit_1(
+    monkeypatch, capsys, broken_file, command
+):
+    code = _main(monkeypatch, command, "doc.rsm", "--log-format", "lint")
+    err = capsys.readouterr().err
+    assert code == 1
+    assert broken_file in err
+    assert "Traceback" not in err
+
+
+@pytest.mark.parametrize("command", ["build", "render", "export"])
+def test_parser_error_has_no_traceback_in_the_default_log_format(
+    monkeypatch, capsys, broken_file, command
+):
+    assert _main(monkeypatch, command, "doc.rsm") == 1
+    err = capsys.readouterr().err
+    assert broken_file.split("There was an error: ")[1] in err
+    assert "Traceback" not in err
+
+
+def test_build_writes_no_page_on_a_parser_error(monkeypatch, tmp_path, broken_file):
+    assert _main(monkeypatch, "build", "doc.rsm") == 1
+    assert not (tmp_path / "doc.html").exists()
+
+
+def test_check_exits_with_1_on_an_error_that_does_not_stop_parsing(monkeypatch, capsys):
+    assert (
+        _main(monkeypatch, "check", "-c", "# Doc\n\n:theorem: {:nokey:}\n  A.\n::\n")
+        == 1
+    )
+    assert "ERROR: Unknown meta key" in capsys.readouterr().err
+
+
+def test_check_exits_with_0_on_warnings_and_hints(monkeypatch, capsys):
+    assert (
+        _main(monkeypatch, "check", "-c", "# Doc\n\n## Sec\n\nSee :ref:nope::.\n") == 0
+    )
+    err = capsys.readouterr().err
+    assert "WRN" in err
+    assert "ERROR" not in err
+
+
+def test_serve_stops_with_exit_1_when_the_first_build_fails(
+    monkeypatch, capsys, broken_file
+):
+    monkeypatch.setattr(cli.livereload, "Server", lambda: pytest.fail("served"))
+    assert _main(monkeypatch, "serve", "--no-browser", "doc.rsm") == 1
+    err = capsys.readouterr().err
+    assert broken_file.split("There was an error: ")[1] in err
+    assert "Traceback" not in err
