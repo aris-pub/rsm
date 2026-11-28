@@ -1822,7 +1822,7 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
                 child.text = re.sub(r"\s+", " ", child.text)
                 # The holder is not in the tree, so _normalize_text does not
                 # unescape these pieces.
-                if key != "title" and not child.asis:
+                if not child.asis:
                     child.text = EscapedString(child.text, DELIMS).escape()
         if isinstance(children[0], nodes.Text):
             children[0].text = children[0].text.lstrip()

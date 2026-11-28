@@ -45,3 +45,19 @@ def test_escaped_brace_in_a_title_shows_the_brace(brace):
 def test_escaped_close_brace_in_text_shows_the_brace():
     html = rsm.render("# T\n\nA set \\{a, b\\} here.\n", handrails=False)
     assert "A set {a, b} here." in html
+
+
+@pytest.mark.parametrize(
+    "src",
+    [
+        "# T\n\n:theorem: {:title: A \\* and $x$}\n  Body.\n::\n",
+        "# A \\* and $x$\n\nHi.\n",
+        "# T\n\n## A \\* and $x$\n\nHi.\n",
+    ],
+    ids=["meta-title", "document-title", "section-title"],
+)
+@pytest.mark.parametrize("handrails", [False, True])
+def test_title_with_markup_drops_the_backslash_of_an_escape(src, handrails):
+    html = rsm.render(src, handrails=handrails)
+    assert "\\*" not in html
+    assert "A * and" in html
