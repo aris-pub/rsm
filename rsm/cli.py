@@ -5,6 +5,7 @@ utilities.
 
 """
 
+import logging
 import sys
 from argparse import ArgumentParser, Namespace
 from collections.abc import Callable
@@ -13,7 +14,8 @@ from pathlib import Path
 
 import livereload
 
-from rsm import app
+from rsm import app, rsmlogger
+from rsm.tsparser import RSMParserError
 
 
 def _add_common_args(
@@ -114,7 +116,10 @@ def _run_app(func: Callable, args: Namespace, print_output: bool = True) -> int:
     else:
         kwargs["path"] = args.src
     output = func(**kwargs)
-    if print_output and output:
+    # The app returns an empty string only when the source cannot be parsed.
+    if not output:
+        return 1
+    if print_output:
         print(output)
     return 0
 
@@ -184,6 +189,20 @@ def _cmd_render(args: Namespace) -> int:
     return _run_app(app.render, args, print_output=not args.silent)
 
 
+class _ErrorCounter(logging.Handler):
+    """Count the errors that the RSM logger reports."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.count = 0
+
+    # The level is checked here, not set on the handler, because configuring
+    # the RSM logger lowers the level of every handler on it.
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.levelno >= logging.ERROR:
+            self.count += 1
+
+
 def _cmd_check(args: Namespace) -> int:
     """Handle 'rsm check' subcommand."""
     kwargs = {
@@ -195,8 +214,13 @@ def _cmd_check(args: Namespace) -> int:
         kwargs["source"] = args.src
     else:
         kwargs["path"] = args.src
-    app.lint(**kwargs)
-    return 0
+    errors = _ErrorCounter()
+    rsmlogger.logger.addHandler(errors)
+    try:
+        app.lint(**kwargs)
+    finally:
+        rsmlogger.logger.removeHandler(errors)
+    return 1 if errors.count else 0
 
 
 def _cmd_parse(args: Namespace) -> int:
@@ -256,6 +280,19 @@ def _parse_output_flag(value: str) -> tuple[str, str | None]:
         return (parts[0], filename)
 
 
+def _build(kwargs: dict) -> int:
+    """Build a page and return the exit code."""
+    # rsm.build raises a parser error so that programs that call it, such as the
+    # docs build, stop. On the command line the error is logged like rsm check
+    # logs it.
+    try:
+        app.build(**kwargs)
+    except RSMParserError as e:
+        app.log_parser_error(e)
+        return 1
+    return 0
+
+
 def _cmd_build(args: Namespace) -> int:
     """Handle 'rsm build' subcommand."""
     output_dir = "."
@@ -307,8 +344,7 @@ def _cmd_build(args: Namespace) -> int:
     else:
         kwargs["path"] = args.src
 
-    app.build(**kwargs)
-    return 0
+    return _build(kwargs)
 
 
 def _cmd_init(args: Namespace) -> int:
@@ -559,7 +595,7 @@ def _cmd_serve(args: Namespace) -> int:
         cmd_parts.append("--log-no-timestamps")
     if not args.log_lineno:
         cmd_parts.append("--log-no-lineno")
-    if args.log_format != "rsm":
+    if args.log_format != "lint":
         cmd_parts.extend(["--log-format", args.log_format])
 
     # Initial build
@@ -583,7 +619,8 @@ def _cmd_serve(args: Namespace) -> int:
     else:
         kwargs["path"] = args.src
 
-    app.build(**kwargs)
+    if _build(kwargs):
+        return 1
 
     # Watch source and CSS files for changes
     server = livereload.Server()
@@ -686,7 +723,7 @@ def main() -> int:
         help="add the reader sidebar (contents, notation, proofs, pinned, reading)",
         action="store_true",
     )
-    build_parser.set_defaults(func=_cmd_build)
+    build_parser.set_defaults(log_format="lint", func=_cmd_build)
 
     # Render subcommand
     render_parser = subparsers.add_parser(
@@ -898,7 +935,7 @@ def main() -> int:
         action="store_true",
     )
 
-    serve_parser.set_defaults(func=_cmd_serve)
+    serve_parser.set_defaults(log_format="lint", func=_cmd_serve)
 
     args = parser.parse_args()
     status: int = args.func(args)

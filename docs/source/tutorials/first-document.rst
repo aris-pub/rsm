@@ -111,7 +111,7 @@ page, but it prints a warning that gives the line and column of the problem:
 
 .. code-block:: text
 
-   WRN | The CST contains errors. | (12, 1) - (14, 3)
+   paper.rsm:12:1: WRN: The CST contains errors.
 
 On the built page, the text at that place is marked in red. Fix the source and
 build again.

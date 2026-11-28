@@ -216,6 +216,10 @@ class Pipeline:
 T = TypeVar("T")
 
 
+def log_parser_error(error: RSMParserError) -> None:
+    logger.error(f"There was an error: {error}", extra=error.position)
+
+
 class RSMApp(Pipeline, Generic[T]):
     """A pipeline whose result is a T, or None when the source cannot be parsed."""
 
@@ -242,7 +246,7 @@ class RSMApp(Pipeline, Generic[T]):
         try:
             result: T = super().run(initial_args)
         except RSMParserError as e:
-            logger.error(f"There was an error: {e}", extra=e.position)
+            log_parser_error(e)
             return None
         logger.info("Done.")
         return result

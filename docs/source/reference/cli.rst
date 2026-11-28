@@ -20,7 +20,10 @@ subcommands share these options:
 
 ``--log-format``
    The format of the messages: ``plain``, ``rsm``, ``json`` or ``lint``.
-   The default is ``rsm``.
+   The default is ``lint`` for ``rsm build``, ``rsm serve`` and ``rsm check``,
+   and ``rsm`` for the other subcommands. A ``lint`` message starts with the
+   file name, line and column, as in
+   ``paper.rsm:12:1: WRN: The CST contains errors.``
 
 ``--log-no-timestamps``
    Leaves the time out of the messages in the ``rsm`` and ``json`` formats.
