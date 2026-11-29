@@ -6,6 +6,7 @@ tests/interactive/test_sidebar*.py and tests/interactive/test_pin.py;
 accessibility by tests/accessibility/test_sidebar_a11y.py.
 """
 
+import math
 from pathlib import Path
 
 import pytest
@@ -108,7 +109,17 @@ class TestPinControl:
         tip = page.locator(".tooltipster-base").last
         tip.wait_for(state="visible")
         page.wait_for_timeout(400)
-        assert_snapshot(tip.screenshot())
+        # The tooltip is a fraction of a pixel wider than a whole number, and an
+        # element screenshot rounds up, so its last column showed the page behind
+        # it, which differs between runs. Clip to whole pixels inside the box.
+        box = tip.bounding_box()
+        clip = {
+            "x": math.ceil(box["x"]),
+            "y": math.ceil(box["y"]),
+            "width": math.floor(box["x"] + box["width"]) - math.ceil(box["x"]),
+            "height": math.floor(box["y"] + box["height"]) - math.ceil(box["y"]),
+        }
+        assert_snapshot(page.screenshot(clip=clip))
 
 
 @pytest.mark.visual
