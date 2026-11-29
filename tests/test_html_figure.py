@@ -171,3 +171,30 @@ def test_figure_with_an_html_file_that_is_not_utf8_shows_an_error(
         html = _render("## S\n\n:figure: {:path: bad.html}\n::\n")
     assert "Unable to load HTML asset: bad.html" in html
     assert "bad.html is not UTF-8 text" in caplog.text
+
+
+def _figure_data_alt(html):
+    m = re.search(r'<figure[^>]*\bdata-alt="([^"]*)"', html)
+    return m.group(1) if m else None
+
+
+def test_figure_takes_the_alt_of_its_html_block():
+    src = ":figure: {:label: fig-w}\n\n:htmlblock: {:alt: A live widget.}\n<div>live</div>\n::\n\n::\n"
+    assert _figure_data_alt(_render(src, True)) == "A live widget."
+
+
+def test_figure_alt_wins_over_the_html_block_alt():
+    src = (
+        ":figure: {:label: fig-w, :alt: The figure.}\n\n"
+        ":htmlblock: {:alt: The block.}\n<div>live</div>\n::\n\n::\n"
+    )
+    assert _figure_data_alt(_render(src, True)) == "The figure."
+
+
+def test_figure_joins_the_alts_of_several_html_blocks_in_order():
+    src = (
+        ":figure: {:label: fig-w}\n\n"
+        ":htmlblock: {:alt: First part.}\n<div>a</div>\n::\n\n"
+        ":htmlblock: {:alt: Second part.}\n<div>b</div>\n::\n\n::\n"
+    )
+    assert _figure_data_alt(_render(src, True)) == "First part. Second part."
