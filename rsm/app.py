@@ -675,6 +675,14 @@ _PANDOC_PDF_PROGRAM_NOT_FOUND = 47
 _BINARY_FORMATS = {"pdf", "docx", "odt", "epub", "epub2", "epub3", "pptx"}
 
 
+def _import_timeout_message() -> str:
+    return (
+        f"pandoc did not finish reading the file in {PANDOC_IMPORT_TIMEOUT} seconds, "
+        "so the import stopped. This happens with some LaTeX macros, such as one "
+        "defined in terms of itself."
+    )
+
+
 class _PandocRunner:
     """Pipe a pandoc JSON AST dict to the pandoc subprocess and return the result."""
 
@@ -843,6 +851,10 @@ def pandoc_export(
 
 # ─── Pandoc import ────────────────────────────────────────────────────────────
 
+# Pandoc loops forever on some LaTeX, such as a macro defined in terms of
+# itself, so an import gives up after this many seconds.
+PANDOC_IMPORT_TIMEOUT = 60
+
 _PANDOC_SKIPPED = re.compile(
     r"^\[INFO\] Skipped '(.*)' at (?:.* )?line (\d+) column \d+$", re.MULTILINE
 )
@@ -891,8 +903,15 @@ class PandocImportApp(RSMApp):
             ]
             try:
                 proc = subprocess.run(
-                    cmd, capture_output=True, text=True, check=True, cwd=self._cwd
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                    cwd=self._cwd,
+                    timeout=PANDOC_IMPORT_TIMEOUT,
                 )
+            except subprocess.TimeoutExpired:
+                raise RSMApplicationError(_import_timeout_message())
             except FileNotFoundError:
                 raise RSMApplicationError(
                     "pandoc executable not found; install pandoc from https://pandoc.org"
@@ -909,7 +928,10 @@ class PandocImportApp(RSMApp):
                     text=True,
                     check=True,
                     cwd=self._cwd,
+                    timeout=PANDOC_IMPORT_TIMEOUT,
                 )
+            except subprocess.TimeoutExpired:
+                raise RSMApplicationError(_import_timeout_message())
             except FileNotFoundError:
                 raise RSMApplicationError(
                     "pandoc executable not found; install pandoc from https://pandoc.org"

@@ -166,16 +166,18 @@ def _cmd_import(args: Namespace) -> int:
         from rsm.importer import ImporterError, is_archive
 
         src = Path(args.src)
-        if src.is_dir() or is_archive(src) or args.frm == "latex":
-            try:
+        try:
+            if src.is_dir() or is_archive(src) or args.frm == "latex":
                 result = app.import_project(
                     str(src), main=args.main, from_format=args.frm, **logkw
                 )
-            except ImporterError as exc:
-                print(f"import error: {exc}", file=sys.stderr)
-                return 1
-        else:
-            result = app.pandoc_import(path=args.src, from_format=args.frm, **logkw)
+            else:
+                result = app.pandoc_import(
+                    path=args.src, from_format=args.frm, **logkw
+                )
+        except (ImporterError, app.RSMApplicationError) as exc:
+            print(f"import error: {exc}", file=sys.stderr)
+            return 1
     if result:
         if args.output:
             Path(args.output).write_text(result)

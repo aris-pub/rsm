@@ -535,3 +535,36 @@ def test_import_warning_for_a_dropped_math_command_gives_its_line(caplog):
     tex = "\\documentclass{article}\n\\begin{document}\nSee $x = \\eqref{a}$ here.\n\\end{document}\n"
     pandoc_import(source=tex, from_format="latex")
     assert "dropped \\eqref from math at line 3" in caplog.text, caplog.text
+
+
+@pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
+def test_import_stops_with_an_error_when_pandoc_runs_too_long(monkeypatch):
+    # pandoc loops forever on a macro defined in terms of itself and more tokens.
+    monkeypatch.setattr(app, "PANDOC_IMPORT_TIMEOUT", 2)
+    tex = (
+        "\\documentclass{article}\n"
+        "\\def\\large{\\relax\\large x}\n"
+        "\\begin{document}\n{\\large y}\n\\end{document}\n"
+    )
+    with pytest.raises(app.RSMApplicationError, match="did not finish"):
+        app.pandoc_import(source=tex, from_format="latex")
+
+
+@pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
+def test_rsm_import_prints_the_time_limit_error_without_a_traceback(
+    monkeypatch, tmp_path, capsys
+):
+    from rsm import cli
+
+    monkeypatch.setattr(app, "PANDOC_IMPORT_TIMEOUT", 2)
+    src = tmp_path / "loop.tex"
+    src.write_text(
+        "\\documentclass{article}\n"
+        "\\def\\large{\\relax\\large x}\n"
+        "\\begin{document}\n{\\large y}\n\\end{document}\n"
+    )
+    monkeypatch.setattr("sys.argv", ["rsm", "import", str(src), "--from", "latex"])
+    assert cli.main() == 1
+    err = capsys.readouterr().err
+    assert "import error: pandoc did not finish" in err
+    assert "Traceback" not in err
