@@ -85,9 +85,10 @@ The byte length includes only the JSON payload, not the header.
 
 ## Automated Test
 
-Use the provided `test-lsp.sh` script:
+Build the server, then run `test-client.js`, which starts it and prints each response:
 ```bash
-./test-lsp.sh 2>&1 | grep -E '(jsonrpc|result|params)'
+npm run build
+node test-client.js
 ```
 
 Look for:
