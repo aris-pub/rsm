@@ -101,6 +101,10 @@ jobs:
       working-directory: packages/rsm-lsp
       run: npm run build
 
+    - name: Lint LSP server
+      working-directory: packages/rsm-lsp
+      run: npm run lint
+
     - name: Run all LSP tests
       working-directory: packages/rsm-lsp
       run: npm test -- --run

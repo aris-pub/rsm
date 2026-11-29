@@ -53,11 +53,6 @@ const NODE_TYPE_TO_SYMBOL_KIND: Record<string, SymbolKind> = {
 };
 
 /**
- * Node types that should be included as document symbols
- */
-const SYMBOL_NODE_TYPES = new Set(Object.keys(NODE_TYPE_TO_SYMBOL_KIND));
-
-/**
  * Node types that can contain other symbols (for hierarchy)
  */
 const CONTAINER_NODE_TYPES = new Set([
