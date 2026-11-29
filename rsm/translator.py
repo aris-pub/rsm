@@ -998,6 +998,13 @@ def _has_caption(node: nodes.Node) -> bool:
     return any(isinstance(c, nodes.Caption) for c in getattr(node, "children", ()))
 
 
+def _figure_htmlblocks(fig: "nodes.Figure") -> list["nodes.HtmlBlock"]:
+    # The parser moves only the first :htmlblock: to fig.htmlblock, so any
+    # others are still among the figure's children.
+    blocks = [fig.htmlblock] if fig.htmlblock is not None else []
+    return blocks + list(fig.traverse(nodeclass=nodes.HtmlBlock))
+
+
 def _figure_number(node: nodes.Node) -> str | None:
     """The number of a :figure:, :html: or :video: block, or None when it has none."""
     if not isinstance(node, nodes.Asset):
@@ -1064,10 +1071,15 @@ class AppendNodeTag(AppendOpenTag):
             # <video> element has no alt text to take.
             if isinstance(node, nodes.Video) and node.alt:
                 kwargs["data-alt"] = html_escape(node.alt, quote=True)
-        elif isinstance(node, nodes.Figure) and node.holds_html and node.alt:
+        elif isinstance(node, nodes.Figure) and node.holds_html:
             # Without a still image the alt text appears nowhere else in the
             # page, and a reference preview of the figure shows it instead.
-            kwargs["data-alt"] = html_escape(node.alt, quote=True)
+            # A figure with no :alt: of its own takes the alt of its HTML blocks.
+            alt = node.alt or " ".join(
+                b.alt for b in _figure_htmlblocks(node) if b.alt
+            )
+            if alt:
+                kwargs["data-alt"] = html_escape(alt, quote=True)
         # Figures and videos carry their number, so the minimap can
         # label one that has no caption (and so no visible "Figure 4.3" label).
         figure_number = _figure_number(node)
