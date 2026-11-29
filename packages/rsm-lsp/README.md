@@ -48,7 +48,7 @@ See [STATUS.md](STATUS.md) for detailed progress.
 ## Quick Start
 
 ### Prerequisites
-- Node.js ≥18.0.0
+- Node.js ≥22.0.0
 - Python with RSM package installed (`uv run rsm --version` works)
 - RSM tree-sitter grammar built (`../../tree-sitter-rsm/`)
 
