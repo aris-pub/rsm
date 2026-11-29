@@ -22,7 +22,7 @@ The LSP is currently in active development. Phase 0 (Foundation) and Phase 1 (Py
 - Studio integration
 - npm release
 
-See [STATUS.md](STATUS.md) for detailed progress and [IMPLEMENTATION_PROGRESS.md](IMPLEMENTATION_PROGRESS.md) for the full development log.
+See [STATUS.md](STATUS.md) for detailed progress.
 
 ## Features (Phase 0 & 1)
 
@@ -231,8 +231,6 @@ diagnostics:
 4. **No LSP advanced features yet**: Go-to-definition, hover, find references planned for Phase 4
 
 ## Development Status
-
-See [IMPLEMENTATION_PROGRESS.md](IMPLEMENTATION_PROGRESS.md) for detailed commit-by-commit progress.
 
 **Current Phase**: Review (before Phase 2)
 
