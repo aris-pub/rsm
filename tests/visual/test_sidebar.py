@@ -98,6 +98,10 @@ class TestPinControl:
                 '.tooltipster-base .ref-pin[data-pin-target="#thm-x"]'
             ).last.click()
             page.keyboard.press("Escape")
+            # The click focused the pin button, and after a key press Chrome draws
+            # its focus ring, which shows if the reopened tooltip is the same
+            # element. Drop focus so the screenshot is the same every run.
+            page.evaluate("() => document.activeElement && document.activeElement.blur()")
             page.mouse.move(5, 5)
             page.wait_for_timeout(600)
         ref.hover()
