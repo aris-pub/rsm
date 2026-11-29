@@ -42,6 +42,7 @@ from tree_sitter import Tree as TSTree
 
 from rsm import nodes
 
+from .rsmlogger import user_position
 from .util import EscapedString
 
 logger = logging.getLogger("RSM").getChild("parse")
@@ -87,23 +88,6 @@ _BIB_FIELDS = {
 }
 
 
-def _user_position(
-    start_point: tuple[int, int], end_point: tuple[int, int]
-) -> dict[str, int]:
-    """Make the position fields of a log record from tree-sitter points.
-
-    Tree-sitter counts rows and columns from 0. Editors and the linter count
-    from 1, so every position printed for a user is shifted by 1 here.
-    """
-    (start_row, start_col), (end_row, end_col) = start_point, end_point
-    return {
-        "start_row": start_row + 1,
-        "start_col": start_col + 1,
-        "end_row": end_row + 1,
-        "end_col": end_col + 1,
-    }
-
-
 def _bib_field_name(pair: TSNode) -> str:
     key_node = pair.named_children[0]
     assert key_node.type == "key" and key_node.text is not None
@@ -118,7 +102,7 @@ _BIB_COMMENT = re.compile(r"(?<!\\)%")
 def _ingest_bib_field(bib_node: nodes.Bibitem, pair: TSNode) -> None:
     """Set one field of a BibTeX entry on `bib_node`, or warn and skip it."""
     key = _bib_field_name(pair)
-    where = _user_position(pair.start_point, pair.end_point)
+    where = user_position(pair.start_point, pair.end_point)
     entry = f"entry {bib_node.label}: field {key}"
     if key not in _BIB_FIELDS:
         logger.warning(f"{entry} is not used, skipped", extra=where)
@@ -186,7 +170,7 @@ class RSMParserError(Exception):
         position: dict[str, int] | None = None,
     ) -> None:
         self.pos = pos
-        # The fields of _user_position, so that rsm check points at the source.
+        # The fields of user_position, so that rsm check points at the source.
         self.position = position or {}
         self.msg = f"Parser error at position {self.pos}" if msg is None else msg
         super().__init__(self.msg)
@@ -528,7 +512,7 @@ def _allowed_values(key: str, keykind: str) -> str:
 
 
 def _log_bad_value(key: str, value: str, allowed: str, node: TSNode) -> None:
-    pos = _user_position(node.start_point, node.end_point)
+    pos = user_position(node.start_point, node.end_point)
     logger.error(
         f"Invalid value for :{key.replace('_', '-')}: on line {pos['start_row']}: "
         f"{value!r}. Allowed values: {allowed}. The value is ignored and the "
@@ -574,7 +558,7 @@ def _log_meta_error(err: TSNode) -> list[str]:
     if not keys:
         logger.error(
             "Parse error in meta; the text at this position was ignored.",
-            extra=_user_position(err.start_point, err.end_point),
+            extra=user_position(err.start_point, err.end_point),
         )
         return []
     text = err.text or b""
@@ -669,7 +653,7 @@ def _parse_meta_into_dict(node: TSNode) -> dict[str, Any]:
             name = (pair.named_children[0].text or b"").decode("utf-8")
             logger.error(
                 f"Unknown meta key {name}",
-                extra=_user_position(pair.start_point, pair.end_point),
+                extra=user_position(pair.start_point, pair.end_point),
             )
             continue
         if len(pair.named_children) == 1:  # bool meta key
@@ -955,7 +939,7 @@ def _drop_tags_not_allowed_in_heading(
     for c in title_children:
         tag = c.named_children[0].type if c.type == "specialinline" else ""
         if tag in _NOT_IN_HEADING:
-            pos = _user_position(c.start_point, c.end_point)
+            pos = user_position(c.start_point, c.end_point)
             logger.error(
                 f"A :{tag}: on line {pos['start_row']} is not allowed in {where} "
                 "and is left out",
@@ -1152,7 +1136,7 @@ def _check_structure_commands(text: str, start_point: tuple[int, int]) -> None:
         width = len(m.group(0).encode("utf-8"))
         raise RSMParserError(
             msg=f"{what} cannot be used in math (line {row + 1}). {advice}",
-            position=_user_position((row, col), (row, col + width)),
+            position=user_position((row, col), (row, col + width)),
         )
 
 
@@ -1163,7 +1147,7 @@ def _check_raw_html(raw: nodes.RawHtml) -> None:
 
     The grammar keeps :html: out of reftext, but a span inside reftext can
     still hold one, and a link cannot hold live HTML."""
-    extra = _user_position(raw.start_point, raw.end_point)
+    extra = user_position(raw.start_point, raw.end_point)
     link = raw.parent
     while link is not None and not isinstance(
         link, (nodes.BaseReference, nodes.NoteCall)
@@ -1335,7 +1319,7 @@ def _report_missing(cst: TSTree, root: nodes.Manuscript) -> None:
     not inside: some blocks drop their content (a :toc:, for one)."""
     for missing in _missing_to_report(cst.root_node):
         point = missing.start_point
-        pos = _user_position(point, missing.end_point)
+        pos = user_position(point, missing.end_point)
         logger.warning("The CST contains errors.", extra=pos)
         holder: nodes.NodeWithChildren = root
         for node in root.traverse(nodeclass=nodes.NodeWithChildren):
@@ -1373,7 +1357,7 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
     message_at_error: dict[int, str] = {}
     for call in _calls_after_a_word(cst.root_node):
         logger.error(
-            call.message, extra=_user_position(call.start_point, call.end_point)
+            call.message, extra=user_position(call.start_point, call.end_point)
         )
         if call.error_byte is not None:
             message_at_error[call.error_byte] = call.message
@@ -1417,7 +1401,7 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
             )
 
             for c in [c for c in cst_node.named_children if c.type == "ERROR"]:
-                where = _user_position(c.start_point, c.end_point)
+                where = user_position(c.start_point, c.end_point)
                 line_col = f"line {where['start_row']}, column {where['start_col']}"
                 label = next((n for n in c.named_children if n.type == "label"), None)
                 fix = (
@@ -1436,12 +1420,14 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
                 logger.warning(
                     f"@string {name} is not used, skipped. Write the value in "
                     "each entry that uses it.",
-                    extra=_user_position(c.start_point, c.end_point),
+                    extra=user_position(c.start_point, c.end_point),
                 )
 
             continue
         if cst_node.type == "bibitem":
-            bib_node = nodes.Bibitem()
+            bib_node = nodes.Bibitem(
+                start_point=cst_node.start_point, end_point=cst_node.end_point
+            )
             kind_node = cst_node.child_by_field_name("kind")
             label_node = cst_node.child_by_field_name("label")
             assert kind_node is not None and kind_node.text is not None
@@ -1452,7 +1438,7 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
                 logger.warning(
                     f"entry {bib_node.label}: kind @{kind} is not known to RSM, "
                     "read as @misc",
-                    extra=_user_position(kind_node.start_point, kind_node.end_point),
+                    extra=user_position(kind_node.start_point, kind_node.end_point),
                 )
                 kind = "misc"
             bib_node.kind = kind
@@ -1464,7 +1450,7 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
                         f"entry {bib_node.label}: RSM cannot read part of this "
                         "entry, skipped. Write each field as name = {...}, with a "
                         "comma between fields.",
-                        extra=_user_position(part.start_point, part.end_point),
+                        extra=user_position(part.start_point, part.end_point),
                     )
 
             # Bibitems are pushed with the Bibliography as their parent.
@@ -1623,7 +1609,7 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
                 assert cst_node.text is not None
                 ast_node.text = cst_node.text.decode("utf-8")
         elif ast_node_type == "ERROR":
-            pos = _user_position(cst_node.start_point, cst_node.end_point)
+            pos = user_position(cst_node.start_point, cst_node.end_point)
             text = message_at_error.get(cst_node.start_byte)
             if text is None:
                 logger.warning("The CST contains errors.", extra=pos)

@@ -35,6 +35,7 @@ from string import ascii_lowercase, ascii_uppercase
 from typing import TYPE_CHECKING, cast
 
 from . import nodes, proof
+from .rsmlogger import node_position, user_position
 
 if TYPE_CHECKING:
     import tree_sitter
@@ -285,7 +286,7 @@ class Transformer:
         _find_errors(self.parser.cst.root_node)
         # Invalid input that the parser repaired with an inserted token
         # (rsm-pn7).
-        from .tsparser import _calls_after_a_word, _missing_to_report, _user_position
+        from .tsparser import _calls_after_a_word, _missing_to_report
 
         error_nodes += _missing_to_report(self.parser.cst.root_node)
         after_word = _calls_after_a_word(self.parser.cst.root_node)
@@ -293,7 +294,7 @@ class Transformer:
         error_nodes = [n for n in error_nodes if n.start_byte not in covered]
 
         def _where(start: tuple[int, int], end: tuple[int, int]) -> str:
-            pos = _user_position(start, end)
+            pos = user_position(start, end)
             return (
                 f"({pos['start_row']}, {pos['start_col']}) - "
                 f"({pos['end_row']}, {pos['end_col']})"
@@ -371,7 +372,8 @@ class Transformer:
                 tag = node.__class__.__name__.lower()
                 name = f' "{node.label}"' if node.label else ""
                 logger.warning(
-                    f"Ignoring the caption of :{tag}:{name}, which has :as-paragraph:"
+                    f"Ignoring the caption of :{tag}:{name}, which has :as-paragraph:",
+                    extra=node_position(caption),
                 )
                 node.remove(caption)
 
@@ -435,7 +437,10 @@ class Transformer:
         assert self.tree is not None
         for node in self.tree.traverse(condition=lambda n: bool(n.label)):
             if node.label in self.labels_to_nodes:
-                logger.warning(f"Duplicate label {node.label}, using first encountered")
+                logger.warning(
+                    f"Duplicate label {node.label}, using first encountered",
+                    extra=node_position(node),
+                )
                 node.label = ""
                 continue
             self.labels_to_nodes[node.label] = node
@@ -449,7 +454,9 @@ class Transformer:
         label: str,
         external_file: str | None = None,
         default: Callable[[str], nodes.Node] = nodes.Error,
+        source: nodes.Node | None = None,
     ) -> nodes.Node:
+        where = node_position(source)
         # Handle external file references
         if external_file:
             try:
@@ -460,18 +467,21 @@ class Transformer:
                     return labels_map[label]
                 except KeyError:
                     logger.warning(
-                        f'Label "{label}" not found in external file "{external_file}"'
+                        f'Label "{label}" not found in external file "{external_file}"',
+                        extra=where,
                     )
                     return default(f'[unknown label "{label}" in "{external_file}"]')
             except (ValueError, FileNotFoundError) as e:
-                logger.warning(f'Failed to load external file "{external_file}": {e}')
+                logger.warning(
+                    f'Failed to load external file "{external_file}": {e}', extra=where
+                )
                 return default(f'[error loading "{external_file}": {e}]')
 
         # Handle internal references (existing behavior)
         try:
             return self.labels_to_nodes[label]
         except KeyError:
-            logger.warning(f'Reference to nonexistent label "{label}"')
+            logger.warning(f'Reference to nonexistent label "{label}"', extra=where)
             return default(f'[unknown label "{label}"]')
 
     def resolve_pending_references(self) -> None:
@@ -486,7 +496,9 @@ class Transformer:
         for pending in self.tree.traverse(condition=lambda n: type(n) in classes):
             if isinstance(pending, nodes.PendingReference):
                 target = self._label_to_node(
-                    pending.target_label, external_file=pending.external_file
+                    pending.target_label,
+                    external_file=pending.external_file,
+                    source=pending,
                 )
                 if isinstance(target, nodes.Error):
                     pending.replace_self(target)
@@ -510,11 +522,14 @@ class Transformer:
             elif isinstance(pending, nodes.PendingCite):
                 targets: list[nodes.Bibitem] = []
                 for label in pending.targetlabels:
-                    tgt = self._label_to_node(label, default=nodes.UnknownBibitem)
+                    tgt = self._label_to_node(
+                        label, default=nodes.UnknownBibitem, source=pending
+                    )
                     if not isinstance(tgt, nodes.Bibitem):
                         logger.warning(
                             f'Citation of "{label}", which is not a bibliography'
-                            " entry. Use :ref: to link to it."
+                            " entry. Use :ref: to link to it.",
+                            extra=node_position(pending),
                         )
                         tgt = nodes.UnknownBibitem(
                             f'[label "{label}" is not a bibliography entry]'
@@ -609,7 +624,7 @@ class Transformer:
                 )
 
             if message:
-                logger.error(logmsg)
+                logger.error(logmsg, extra=node_position(call))
                 call.replace_self(
                     nodes.Error(
                         f"[{message}]",
@@ -637,7 +652,8 @@ class Transformer:
             if definition.call is None:
                 logger.warning(
                     f'The {definition.kind} "{definition.label}" is never called '
-                    "and will not be shown"
+                    "and will not be shown",
+                    extra=node_position(definition),
                 )
                 definition.remove_self()
 
@@ -955,7 +971,10 @@ class Transformer:
             if toc is None:
                 toc = node
             else:
-                logger.warning("Multiple Tables of Content found, using only first one")
+                logger.warning(
+                    "Multiple Tables of Content found, using only first one",
+                    extra=node_position(node),
+                )
                 node.remove_self()
         # The section graph is computed whether or not the author asked for a
         # table of contents: the sidebar's Contents view draws it too, and the
@@ -972,7 +991,10 @@ class Transformer:
         # :toc: is a standard block grammatically, but its contents are
         # auto-generated here; author-written content is not allowed.
         if toc.children:
-            logger.warning("The :toc: tag takes no content; discarding it")
+            logger.warning(
+                "The :toc: tag takes no content; discarding it",
+                extra=node_position(toc),
+            )
             for child in list(toc.children):
                 child.remove_self()
 
@@ -1135,7 +1157,10 @@ class Transformer:
                     continue
                 m = self._NOTATION_LINE.match(line)
                 if not m:
-                    logger.warning(f"Unparseable :notation: line: {line!r}")
+                    logger.warning(
+                        f"Unparseable :notation: line: {line!r}",
+                        extra=node_position(notn),
+                    )
                     continue
                 entries.append(
                     {

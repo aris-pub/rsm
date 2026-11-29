@@ -9,7 +9,7 @@ RSM Linter: analyze the manuscript tree and log linting messages.
 import logging
 
 from . import nodes
-from .tsparser import _user_position
+from .rsmlogger import user_position
 
 logger = logging.getLogger("RSM")
 
@@ -38,7 +38,7 @@ class Linter:
 
     def _extra(self, node: nodes.Node) -> dict:
         """Make the extra arguments for the logger.lint call."""
-        return _user_position(node.start_point, node.end_point)
+        return user_position(node.start_point, node.end_point)
 
     def lint_manuscript_title(self) -> None:
         """Manuscript should have a title."""

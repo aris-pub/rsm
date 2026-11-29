@@ -23,7 +23,10 @@ subcommands share these options:
    The default is ``lint`` for ``rsm build``, ``rsm serve`` and ``rsm check``,
    and ``rsm`` for the other subcommands. A ``lint`` message starts with the
    file name, line and column, as in
-   ``paper.rsm:12:1: WRN: The CST contains errors.``
+   ``paper.rsm:12:1: WRN: The CST contains errors.`` A message that is not
+   about one place in the source starts with the file name only, as in
+   ``paper.rsm: ERROR: There was an error: Multiple config blocks found. Only
+   one config block is allowed per document.``
 
 ``--log-no-timestamps``
    Leaves the time out of the messages in the ``rsm`` and ``json`` formats.
