@@ -4387,7 +4387,7 @@ class HandrailsTranslator(Translator):
         # pressed, over the one in the heading row: pressing it folds the strip.
         fold = (
             '<button type="button" class="rail-strip-btn rail-strip-fold" '
-            'aria-pressed="true" aria-label="Hide the views" data-tip="Hide the views">'
+            'aria-pressed="true" aria-label="Switch view" data-tip="Switch view">'
             + _RAIL_VIEWS_ICON
             + "</button>"
             + '<span class="rail-strip-sep" aria-hidden="true"></span>'
@@ -4426,7 +4426,7 @@ class HandrailsTranslator(Translator):
             '<div class="rail-head">'
             + '<button type="button" class="rail-strip-btn rail-head-views" '
             'aria-expanded="false" aria-controls="rsm-strip" '
-            'aria-label="Show the views" data-tip="Show the views">'
+            'aria-label="Switch view" data-tip="Switch view">'
             + _RAIL_VIEWS_ICON
             + "</button>"
             + subtabs(

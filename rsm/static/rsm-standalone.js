@@ -3095,12 +3095,23 @@ var RSM = (() => {
     }
     strip.addEventListener("click", (ev) => {
       const b = ev.target.closest(".rail-strip-btn");
+      if (b && b.classList.contains("rail-share-view")) {
+        const inStrip = strip.contains(document.activeElement);
+        unfold(false);
+        if (open && !isPhone() && unfoldBtn && inStrip) unfoldBtn.focus();
+        return;
+      }
       if (!b || !b.dataset.view) return;
       unfold(false);
       openView(b.dataset.view);
       if (open && !isPhone() && unfoldBtn && strip.contains(document.activeElement)) {
         unfoldBtn.focus();
       }
+    });
+    document.addEventListener("click", (ev) => {
+      if (!html.classList.contains("rail-strip-unfolded")) return;
+      if (strip.contains(ev.target) || unfoldBtn && unfoldBtn.contains(ev.target)) return;
+      unfold(false);
     });
     if (unfoldBtn && foldBtn) {
       unfoldBtn.addEventListener("click", () => {

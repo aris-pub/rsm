@@ -9,7 +9,8 @@
 // the window keeps its place while the column moves. Clicking the open view's
 // icon again, or Escape, closes the panel. While the panel is open, the button
 // at the start of its heading row unfolds the strip over it (CSS, keyed on
-// html.rail-strip-unfolded), and the strip's first button folds it again.
+// html.rail-strip-unfolded). The strip folds again from its first button, when
+// a view or Copy link is chosen in it, or on a click outside it.
 //
 // Phones (below 768px): the strip becomes a bottom bar with one labelled button
 // per scope (Document, Proof, Pinned, Reading, Copy link), and a view opens as
@@ -225,7 +226,14 @@ export function setupStrip(strip, rail, api) {
 
   strip.addEventListener("click", (ev) => {
     const b = ev.target.closest(".rail-strip-btn");
-    if (!b || !b.dataset.view) return; // Copy link: shareview.js
+    if (b && b.classList.contains("rail-share-view")) {
+      // shareview.js copies the link. The strip folds as for a view.
+      const inStrip = strip.contains(document.activeElement);
+      unfold(false);
+      if (open && !isPhone() && unfoldBtn && inStrip) unfoldBtn.focus();
+      return;
+    }
+    if (!b || !b.dataset.view) return;
     unfold(false);
     openView(b.dataset.view);
     // With the panel open the strip is hidden, and the button that was clicked
@@ -233,6 +241,12 @@ export function setupStrip(strip, rail, api) {
     if (open && !isPhone() && unfoldBtn && strip.contains(document.activeElement)) {
       unfoldBtn.focus();
     }
+  });
+
+  document.addEventListener("click", (ev) => {
+    if (!html.classList.contains("rail-strip-unfolded")) return;
+    if (strip.contains(ev.target) || (unfoldBtn && unfoldBtn.contains(ev.target))) return;
+    unfold(false);
   });
 
   if (unfoldBtn && foldBtn) {

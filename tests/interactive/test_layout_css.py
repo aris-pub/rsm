@@ -295,6 +295,18 @@ def test_dead_centre_at_1600(page: Page, interactive_server: str):
     assert abs(got["panel"]["w"] - got["item"]["w"]) < 0.6, got
 
 
+def test_aside_below_its_paragraph_has_a_quarter_chunk_padding(
+    page: Page, interactive_server: str
+):
+    _load(page, interactive_server, "asides", width=1024)
+    page.click("#call-a-one")
+    pad = page.evaluate(
+        """() => { const cs = getComputedStyle(document.getElementById('a-one'));
+            return [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft]; }"""
+    )
+    assert pad == ["12px"] * 4
+
+
 def test_aside_padding_is_a_third_chunk(page: Page, interactive_server: str):
     _load(page, interactive_server, "asides", width=1600)
     pad = page.evaluate(
@@ -401,39 +413,109 @@ def test_strip_buttons_are_one_chunk_square(page: Page, interactive_server: str)
     assert all(abs(w - 48) < 0.1 and abs(h - 48) < 0.1 for w, h in sizes), sizes
 
 
+_HEAD_GEOM = """() => {
+    const r = document.querySelector('.proof-rail').getBoundingClientRect();
+    const h = document.querySelector('.proof-rail .rail-head');
+    const b = h.querySelector('.rail-head-views').getBoundingClientRect();
+    const t = h.querySelector('.rail-title').getBoundingClientRect();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const hb = h.getBoundingClientRect();
+    // The dividing line: the row's bottom border, or the line drawn under the
+    // row when a hint follows it.
+    let lineTop, lineBottom;
+    const bw = parseFloat(getComputedStyle(h).borderBottomWidth);
+    if (bw > 0) {
+        lineTop = hb.bottom - bw; lineBottom = hb.bottom;
+    } else {
+        const a = getComputedStyle(h, '::after');
+        lineTop = hb.top + parseFloat(a.top);
+        lineBottom = lineTop + parseFloat(a.borderTopWidth);
+    }
+    const hint = h.querySelector('.rail-hint');
+    const hintShown = !!hint && hint.getClientRects().length > 0;
+    return {rem, dl: hb.left - r.left, dt: hb.top - r.top, bl: b.left - hb.left,
+        bw: b.width, bh: b.height, headTop: hb.top, headBottom: hb.bottom,
+        btnTop: b.top, btnBottom: b.bottom, lineTop, lineBottom,
+        hintTop: hintShown ? hint.getBoundingClientRect().top : null,
+        toName: t.left - b.right};
+}"""
+
+
 def test_head_button_in_every_view(page: Page, interactive_server: str):
     _load(page, interactive_server, "sidebar", width=1600)
     strip_btn = _box(page, '.rail-strip-btn[data-view="reading"]')
     page.click('.rail-strip-btn[data-view="contents"]')
     where = _box(page, HEAD_BTN)
     # The heading row starts a panel gap (1/4 chunk) in from the panel's left
-    # and top edges. The button is a strip button, 1 chunk square, and the row
-    # is as tall as the button with its dividing line below. The view name is
-    # 1/4 chunk after the button. Contents has no hint, so the row is only that.
-    g = page.evaluate(
-        """() => { const r = document.querySelector('.proof-rail').getBoundingClientRect();
-            const h = document.querySelector('.proof-rail .rail-head');
-            const b = h.querySelector('.rail-head-views').getBoundingClientRect();
-            const t = h.querySelector('.rail-title').getBoundingClientRect();
-            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-            const hb = h.getBoundingClientRect();
-            const line = parseFloat(getComputedStyle(h).borderBottomWidth);
-            return {rem, dl: hb.left - r.left, dt: hb.top - r.top, bl: b.left - hb.left,
-                bw: b.width, bh: b.height,
-                rowH: hb.height, above: b.top - hb.top, below: hb.bottom - line - b.bottom,
-                toName: t.left - b.right}; }"""
-    )
-    q = 0.75 * g["rem"]
-    assert abs(g["dl"] - q) < 0.6 and abs(g["dt"] - q) < 0.6 and abs(g["bl"]) < 0.1, g
-    assert abs(g["bw"] - strip_btn[2]) < 0.1 and abs(g["bh"] - strip_btn[3]) < 0.1, g
-    assert abs(g["bw"] - 3 * g["rem"]) < 0.1 and abs(g["bh"] - 3 * g["rem"]) < 0.1, g
-    assert abs(g["above"]) < 0.1 and abs(g["below"]) < 0.1, g
-    assert abs(g["toName"] - q) < 0.6, g
-    for view in ("notation", "steps", "state", "pinned", "reading"):
-        page.locator(HEAD_BTN).click()
-        page.click(f'.rail-strip-btn[data-view="{view}"]')
+    # and top edges. It is exactly 1 chunk tall, its dividing line included.
+    # The button is a strip button, 1 chunk square, from the row's top to the
+    # line, so its bottom pixel is the line's. The view name is 1/4 chunk after
+    # the button. A hint goes below the line, a panel gap (1/4 chunk) under it.
+    for view in ("contents", "notation", "steps", "state", "pinned", "reading"):
+        if view != "contents":
+            page.locator(HEAD_BTN).click()
+            page.click(f'.rail-strip-btn[data-view="{view}"]')
         expect(page.locator(HEAD_BTN)).to_be_visible()
         assert _box(page, HEAD_BTN) == where, view
+        g = page.evaluate(_HEAD_GEOM)
+        rem, q = g["rem"], 0.75 * g["rem"]
+        where_g = (view, g)
+        assert abs(g["dl"] - q) < 0.6 and abs(g["dt"] - q) < 0.6, where_g
+        assert abs(g["bl"]) < 0.1, where_g
+        assert abs(g["bw"] - strip_btn[2]) < 0.1, where_g
+        assert abs(g["bh"] - strip_btn[3]) < 0.1, where_g
+        assert abs(g["bw"] - 3 * rem) < 0.1 and abs(g["bh"] - 3 * rem) < 0.1, where_g
+        assert abs(g["lineBottom"] - g["headTop"] - 3 * rem) < 0.1, where_g
+        assert abs(g["btnTop"] - g["headTop"]) < 0.1, where_g
+        assert abs(g["btnBottom"] - g["lineBottom"]) < 0.1, where_g
+        assert abs(g["toName"] - q) < 0.6, where_g
+        if g["hintTop"] is None:
+            assert abs(g["headBottom"] - g["lineBottom"]) < 0.1, where_g
+        else:
+            assert abs(g["hintTop"] - g["lineBottom"] - q) < 0.6, where_g
+    # Notation has a hint, so the loop above checked one.
+    page.locator(HEAD_BTN).click()
+    page.click('.rail-strip-btn[data-view="notation"]')
+    assert page.evaluate(_HEAD_GEOM)["hintTop"] is not None
+
+
+def test_head_and_fold_buttons_say_switch_view(page: Page, interactive_server: str):
+    _load(page, interactive_server, "sidebar", width=1600)
+    for sel in (HEAD_BTN, FOLD_BTN):
+        btn = page.locator(sel)
+        assert btn.get_attribute("aria-label") == "Switch view", sel
+        assert btn.get_attribute("data-tip") == "Switch view", sel
+
+
+def test_strip_folds_after_copy_link(page: Page, interactive_server: str):
+    _load(page, interactive_server, "sidebar", width=1600)
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.click('.rail-strip-btn[data-view="contents"]')
+    page.locator(HEAD_BTN).click()
+    expect(page.locator(".rail-strip")).to_be_visible()
+    page.click(".rail-strip .rail-share-view")
+    expect(page.locator(".rail-strip")).to_be_hidden()
+    assert page.locator(HEAD_BTN).get_attribute("aria-expanded") == "false"
+    assert page.evaluate(
+        "() => document.documentElement.classList.contains('rail-open')"
+    )
+
+
+def test_strip_folds_on_a_click_outside_it(page: Page, interactive_server: str):
+    _load(page, interactive_server, "sidebar", width=1600)
+    page.click('.rail-strip-btn[data-view="contents"]')
+    page.locator(HEAD_BTN).click()
+    expect(page.locator(".rail-strip")).to_be_visible()
+    # A click inside the strip that is not a button leaves it unfolded.
+    page.locator(".rail-strip .rail-strip-sep").last.click(force=True)
+    expect(page.locator(".rail-strip")).to_be_visible()
+    # A click on the text folds it, and the panel stays open.
+    page.mouse.click(800, 600)
+    expect(page.locator(".rail-strip")).to_be_hidden()
+    assert page.locator(HEAD_BTN).get_attribute("aria-expanded") == "false"
+    assert page.evaluate(
+        "() => document.documentElement.classList.contains('rail-open')"
+    )
 
 
 # Pins (decisions 6 to 11).

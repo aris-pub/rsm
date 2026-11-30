@@ -620,11 +620,11 @@ def test_aside_card_look(page: Page, interactive_server: str, width, theme):
     assert st["borders"] == ["0px"] * 4, "no vertical bars on an aside"
     assert abs(st["sizeRatio"] - 0.84) < 0.01, st
     assert abs(st["lineRatio"] - 1.5) < 0.01, st
-    if width < 1000:
-        assert abs(st["padTop"] - 0.65) < 0.02 and abs(st["padLeft"] - 0.85) < 0.02, st
-    else:
-        # In the margin column an aside has 1/3 chunk of padding (rsm-j51).
-        assert st["padPx"] == ["16px"] * 4, st
+    # Below its paragraph an aside has 1/4 chunk of padding, in the margin
+    # column 1/3 chunk (rsm-j51).
+    rem = 12 if width < 640 else 16
+    want = 0.75 * rem if width < 1000 else rem
+    assert st["padPx"] == [f"{want:g}px"] * 4, st
     assert st["numbers"] == 0, "an aside card has no number"
     # Captions are unboxed, asides are cards.
     assert st["capBg"] == "rgba(0, 0, 0, 0)" and st["bg"] != st["capBg"], st

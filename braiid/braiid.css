@@ -1976,9 +1976,33 @@ html.touch {
     html.rail-strip-unfolded & .rail-strip-fold { display: grid; }
     html.rail-strip-unfolded & .rail-strip-fold + .rail-strip-sep { display: block; }
   }
-  /* The heading row is as tall as the button (1 chunk), with its dividing
-     line below. A hint, when there is one, wraps below the row. */
   .rail-head-views { flex: none; }
+  /* Desktop: the heading row is exactly 1 chunk tall, its dividing line
+     included. The 1-chunk button runs from the row's top to the line, so its
+     bottom pixel is on the line: the line is drawn at the row's bottom and the
+     button reaches 1px into it. A hint, when there is one, goes below the line
+     at a panel gap, so the line is drawn by the head and not as its border. */
+  @media (min-width: 768px) {
+    .proof-rail .rail-head {
+      position: relative;
+      min-height: var(--chunk);
+      row-gap: 0;
+      border-bottom: 0;
+    }
+    .proof-rail .rail-head::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(var(--chunk) - var(--border-extrathin));
+      border-top: var(--border-extrathin) solid var(--border-primary);
+    }
+    .proof-rail .rail-head-views {
+      align-self: flex-start;
+      margin-bottom: calc(-1 * var(--border-extrathin));
+    }
+    .proof-rail .rail-hint { margin-top: calc(var(--border-extrathin) + var(--rail-gap)); }
+  }
 
   /* The panel. Hidden until a view is open. */
   .proof-rail { display: none; }
@@ -3615,7 +3639,7 @@ Screen only: print shows every aside below its block. */
 .manuscriptwrapper .aside {
   background: color-mix(in srgb, var(--primary-700) 9%, var(--surface-page));
   border-radius: 8px;
-  padding: .65em .85em;
+  padding: var(--chunk-quarter);
   margin: var(--chunk-third) 0;
   /* em, as captions use: the root font is smaller than body text. */
   font-size: .84em;
