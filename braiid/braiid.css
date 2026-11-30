@@ -1977,31 +1977,16 @@ html.touch {
     html.rail-strip-unfolded & .rail-strip-fold + .rail-strip-sep { display: block; }
   }
   .rail-head-views { flex: none; }
-  /* Desktop: the heading row is exactly 1 chunk tall, its dividing line
-     included. The 1-chunk button runs from the row's top to the line, so its
-     bottom pixel is on the line: the line is drawn at the row's bottom and the
-     button reaches 1px into it. A hint, when there is one, goes below the line
-     at a panel gap, so the line is drawn by the head and not as its border. */
+  /* Desktop: the heading row is exactly 1 chunk tall, as tall as its button,
+     with no dividing line. A hint, when there is one, goes a panel gap below
+     the row. */
   @media (min-width: 768px) {
     .proof-rail .rail-head {
-      position: relative;
       min-height: var(--chunk);
       row-gap: 0;
       border-bottom: 0;
     }
-    .proof-rail .rail-head::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: calc(var(--chunk) - var(--border-extrathin));
-      border-top: var(--border-extrathin) solid var(--border-primary);
-    }
-    .proof-rail .rail-head-views {
-      align-self: flex-start;
-      margin-bottom: calc(-1 * var(--border-extrathin));
-    }
-    .proof-rail .rail-hint { margin-top: calc(var(--border-extrathin) + var(--rail-gap)); }
+    .proof-rail .rail-hint { margin-top: var(--rail-gap); }
   }
 
   /* The panel. Hidden until a view is open. */
@@ -2047,7 +2032,7 @@ html.touch {
   .rail-title {
     margin: 0;
     font-family: var(--font-body);
-    font-size: 1rem;
+    font-size: var(--h5-size);
     font-weight: var(--weight-semi);
     line-height: 1.25;
     color: var(--text-body);
@@ -2076,6 +2061,7 @@ html.touch {
     cursor: pointer;
   }
   .rail-tab[aria-selected="true"] {
+    font-size: var(--h5-size);
     color: var(--primary-800);
     border-bottom-color: var(--primary-700);
   }

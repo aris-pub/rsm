@@ -417,25 +417,25 @@ _HEAD_GEOM = """() => {
     const r = document.querySelector('.proof-rail').getBoundingClientRect();
     const h = document.querySelector('.proof-rail .rail-head');
     const b = h.querySelector('.rail-head-views').getBoundingClientRect();
-    const t = h.querySelector('.rail-title').getBoundingClientRect();
+    const title = h.querySelector('.rail-title');
+    const t = title.getBoundingClientRect();
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const hb = h.getBoundingClientRect();
-    // The dividing line: the row's bottom border, or the line drawn under the
-    // row when a hint follows it.
-    let lineTop, lineBottom;
-    const bw = parseFloat(getComputedStyle(h).borderBottomWidth);
-    if (bw > 0) {
-        lineTop = hb.bottom - bw; lineBottom = hb.bottom;
-    } else {
-        const a = getComputedStyle(h, '::after');
-        lineTop = hb.top + parseFloat(a.top);
-        lineBottom = lineTop + parseFloat(a.borderTopWidth);
-    }
+    // The size of --h5-size where the title is.
+    const probe = document.createElement('span');
+    probe.style.fontSize = 'var(--h5-size)';
+    h.appendChild(probe);
+    const h5 = getComputedStyle(probe).fontSize;
+    probe.remove();
+    const after = getComputedStyle(h, '::after');
     const hint = h.querySelector('.rail-hint');
     const hintShown = !!hint && hint.getClientRects().length > 0;
     return {rem, dl: hb.left - r.left, dt: hb.top - r.top, bl: b.left - hb.left,
         bw: b.width, bh: b.height, headTop: hb.top, headBottom: hb.bottom,
-        btnTop: b.top, btnBottom: b.bottom, lineTop, lineBottom,
+        btnTop: b.top, btnBottom: b.bottom,
+        border: getComputedStyle(h).borderBottomWidth,
+        afterLine: after.content !== 'none' && parseFloat(after.borderTopWidth) > 0,
+        titleSize: getComputedStyle(title).fontSize, h5,
         hintTop: hintShown ? hint.getBoundingClientRect().top : null,
         toName: t.left - b.right};
 }"""
@@ -447,10 +447,10 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
     page.click('.rail-strip-btn[data-view="contents"]')
     where = _box(page, HEAD_BTN)
     # The heading row starts a panel gap (1/4 chunk) in from the panel's left
-    # and top edges. It is exactly 1 chunk tall, its dividing line included.
-    # The button is a strip button, 1 chunk square, from the row's top to the
-    # line, so its bottom pixel is the line's. The view name is 1/4 chunk after
-    # the button. A hint goes below the line, a panel gap (1/4 chunk) under it.
+    # and top edges. It is exactly 1 chunk tall, with no dividing line. The
+    # button is a strip button, 1 chunk square, filling the row's height. The
+    # view name, at --h5-size, is 1/4 chunk after the button. A hint goes a
+    # panel gap (1/4 chunk) below the row.
     for view in ("contents", "notation", "steps", "state", "pinned", "reading"):
         if view != "contents":
             page.locator(HEAD_BTN).click()
@@ -465,14 +465,15 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
         assert abs(g["bw"] - strip_btn[2]) < 0.1, where_g
         assert abs(g["bh"] - strip_btn[3]) < 0.1, where_g
         assert abs(g["bw"] - 3 * rem) < 0.1 and abs(g["bh"] - 3 * rem) < 0.1, where_g
-        assert abs(g["lineBottom"] - g["headTop"] - 3 * rem) < 0.1, where_g
+        assert g["border"] == "0px" and not g["afterLine"], where_g
         assert abs(g["btnTop"] - g["headTop"]) < 0.1, where_g
-        assert abs(g["btnBottom"] - g["lineBottom"]) < 0.1, where_g
+        assert abs(g["btnBottom"] - g["headTop"] - 3 * rem) < 0.1, where_g
+        assert g["titleSize"] == g["h5"], where_g
         assert abs(g["toName"] - q) < 0.6, where_g
         if g["hintTop"] is None:
-            assert abs(g["headBottom"] - g["lineBottom"]) < 0.1, where_g
+            assert abs(g["headBottom"] - g["headTop"] - 3 * rem) < 0.1, where_g
         else:
-            assert abs(g["hintTop"] - g["lineBottom"] - q) < 0.6, where_g
+            assert abs(g["hintTop"] - g["headTop"] - 3 * rem - q) < 0.6, where_g
     # Notation has a hint, so the loop above checked one.
     page.locator(HEAD_BTN).click()
     page.click('.rail-strip-btn[data-view="notation"]')
@@ -581,8 +582,8 @@ def test_pins(page: Page, interactive_server: str):
     assert g["gap"] > 0, g
     # Decision 3: the Pinned view keeps a heading row.
     assert g["headShown"] and g["title"] == "Pinned", g
-    # Decision 7: the first pin's text (the top of its first line of glyphs)
-    # starts the gap below the row's dividing line.
+    # Decision 7: the first pin's text (the top of its first line) starts the
+    # gap below the heading row's bottom edge.
     assert abs(g["textTop"] - g["line"] - g["gap"]) < 0.6, g
     # Decision 9: each pin starts the gap from the panel's outer edge.
     for left in g["pinLefts"]:
