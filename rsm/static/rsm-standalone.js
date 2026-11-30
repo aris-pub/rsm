@@ -1044,7 +1044,7 @@ var RSM = (() => {
 
   // rsm/static/margin.js
   var READY_CLASS = "has-margin";
-  var MARGIN_GAP_REM = 2;
+  var MARGIN_GAP_REM = 1;
   var STACK_GAP_REM = 0.75;
   var items = /* @__PURE__ */ new Map();
   var resizeObs = null;
@@ -2943,6 +2943,8 @@ var RSM = (() => {
     let view = null;
     let open = false;
     const buttons = () => [...strip.querySelectorAll(".rail-strip-btn[data-view]")];
+    const unfoldBtn = rail.querySelector(".rail-head-views");
+    const foldBtn = strip.querySelector(".rail-strip-fold");
     const isPhone = () => mql.matches;
     const mode = () => isPhone() ? "grouped" : "split";
     const visible = (b) => b.dataset.mode === "both" || b.dataset.mode === mode();
@@ -3056,8 +3058,13 @@ var RSM = (() => {
     new ResizeObserver(() => {
       html.style.setProperty("--rail-sheet-h", rail.offsetHeight + "px");
     }).observe(rail);
+    function unfold(on) {
+      html.classList.toggle("rail-strip-unfolded", on);
+      if (unfoldBtn) unfoldBtn.setAttribute("aria-expanded", String(on));
+    }
     function setOpen2(on, { persist = true } = {}) {
       const anchor = !isPhone() && on !== open ? anchorTop() : null;
+      if (!on) unfold(false);
       open = on;
       html.classList.toggle("rail-open", on);
       rail.classList.toggle("open", on);
@@ -3089,8 +3096,22 @@ var RSM = (() => {
     strip.addEventListener("click", (ev) => {
       const b = ev.target.closest(".rail-strip-btn");
       if (!b || !b.dataset.view) return;
+      unfold(false);
       openView(b.dataset.view);
+      if (open && !isPhone() && unfoldBtn && strip.contains(document.activeElement)) {
+        unfoldBtn.focus();
+      }
     });
+    if (unfoldBtn && foldBtn) {
+      unfoldBtn.addEventListener("click", () => {
+        unfold(true);
+        foldBtn.focus();
+      });
+      foldBtn.addEventListener("click", () => {
+        unfold(false);
+        unfoldBtn.focus();
+      });
+    }
     document.addEventListener("keydown", (ev) => {
       if (ev.key !== "Escape" || !open || ev.defaultPrevented) return;
       if (document.querySelector(".hr-menu-open, .proof-rail.focusing")) return;

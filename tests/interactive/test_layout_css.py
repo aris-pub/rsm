@@ -4,16 +4,31 @@ The zones of an offset handrail (border, spacer, info) take their height from
 CSS, so no script sets an inline height on them, and a pinned copy of a block
 gets zones as tall as the copy, not as tall as the block in the text.
 
-On a page built with the sidebar, CSS places the text column and turns the
-margin column on and off. The expected numbers below are those of the layout()
-function that sidebar.js had before: the column starts after the strip (and
-after the panel when it is open), is centred in the space left when the panel
-is closed, and the margin column (15rem plus a 2rem gap) is on only when it fits
-whole beside the text at the Reading width.
+CSS places the text column, the strip, the panel and the margin column, on
+pages with and without the sidebar (Leo's decisions of 2026-11-29 and 30 in
+rsm-j51):
+
+1. The text column is dead centre at the Reading width. The left side (strip
+   and panel) and the right side (margin column) are equally wide.
+2. Every horizontal gap is 1/3 chunk: window to strip, strip or panel to text,
+   text to margin column, margin column to window. Asides have 1/3 chunk
+   padding.
+3. With the panel open the strip is hidden. A button at the start of the
+   panel's heading row unfolds the strip from that button.
+4. The panel is at least 6 chunks wide. Below that the margin column shrinks,
+   below 4 chunks it turns off and the text is centred in the space right of
+   the panel.
+6 to 11. Pins are scaled by 0.8 as a whole, have no collapse zone and no menu
+   dots, and sit 1/3 chunk from the panel edge, from each other and (their
+   text) from the heading row's line.
+12. With scripting off the text is dead centre, with no strip and no margin
+   column.
 """
 
+import re
+
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Browser, Page, expect
 
 pytestmark = pytest.mark.interactive
 
@@ -22,7 +37,8 @@ PINS = ".rail-pinned-body > [data-pin-target]"
 
 ZONES = ":scope > :is(.hr-border-zone, .hr-spacer-zone, .hr-info-zone)"
 
-_ZONE_HEIGHTS = """(root) => {
+_ZONE_HEIGHTS = (
+    """(root) => {
     const out = [];
     for (const hr of root.querySelectorAll('.hr.hr-offset')) {
         const box = hr.getBoundingClientRect();
@@ -33,7 +49,9 @@ _ZONE_HEIGHTS = """(root) => {
         }
     }
     return out;
-}""" % ZONES
+}"""
+    % ZONES
+)
 
 
 def _load(page: Page, server: str, name: str, width: int = 1400) -> None:
@@ -91,52 +109,103 @@ class TestOffsetHandrailZones:
         assert bad == []
 
 
-# Root font size and window width in px, Reading width in rem.
-STRIP_REM = 1 + 3 + 0.5
-PANEL_REM = 17
-RIGHT_REM = 1.5
-MARGIN_REM = 15 + 2
+# Reading widths in rem. The text column is the Reading width less the
+# wrapper's 2rem padding on each side.
 MEASURES = {"narrow": 52, "normal": 54, "wide": 68}
+PAD_REM = 2
+GAP_REM = 1  # 1/3 chunk
+STRIP_REM = 3  # 1 chunk
+PANEL_MIN_REM = 18  # 6 chunks
+MARGIN_MIN_REM = 12  # 4 chunks
 
 
-def _expected(vw: float, rem: float, col_rem: float, is_open: bool) -> dict:
-    left = (STRIP_REM + PANEL_REM if is_open else STRIP_REM + 1) * rem
-    avail = vw - left - RIGHT_REM * rem
-    width = min(col_rem * rem, avail)
-    extra = MARGIN_REM * rem
-    margin = width + extra <= avail
-    centred = max(0, (avail - width) / 2)
-    shift = min(centred, avail - width - extra) if margin else centred
-    return {
-        "left": left + (0 if is_open else shift),
-        "width": width + (extra if margin else 0),
-        "margin": margin,
-    }
+def _expected(vw: float, rem: float, measure: str, rail: str) -> dict:
+    """The layout of decisions 1, 2 and 4. rail is none, closed or open."""
+    g = GAP_REM * rem
+    text = (MEASURES[measure] - 2 * PAD_REM) * rem
+    side = (vw - text) / 2
+    panel = None
+    if rail == "open":
+        panel = max(PANEL_MIN_REM * rem, side - 2 * g)
+        reserve = 2 * g + panel
+        need = text + (PANEL_MIN_REM + MARGIN_MIN_REM + 4 * GAP_REM) * rem
+    else:
+        reserve = 2 * g + STRIP_REM * rem if rail == "closed" else g
+        need = text + 2 * (MARGIN_MIN_REM + 2 * GAP_REM) * rem
+    margin = vw >= need - 0.01
+    if margin:
+        left = max(side, reserve)
+    else:
+        width = min(text, vw - reserve - g)
+        if rail == "open":
+            left = reserve + (vw - g - reserve - width) / 2
+        else:
+            left = max(side, reserve)
+        text = width
+    out = {"left": left, "right": left + text, "margin": margin, "panel": panel}
+    if margin:
+        out["col"] = (left + text + g, vw - g)
+    return out
 
 
 _STATE = """() => {
     const html = document.documentElement;
     const main = document.querySelector('main.manuscriptwrapper');
-    const b = main.getBoundingClientRect();
+    const m = document.querySelector('.manuscript').getBoundingClientRect();
+    const box = (sel) => { const e = document.querySelector(sel);
+        if (!e || !e.getClientRects().length) return null;
+        const b = e.getBoundingClientRect(); return {l: b.left, r: b.right, t: b.top, w: b.width}; };
     return {
         vw: html.clientWidth,
         rem: parseFloat(getComputedStyle(html).fontSize),
-        left: b.left, width: b.width,
+        left: m.left, right: m.right,
         margin: getComputedStyle(main).getPropertyValue('--rsm-margin-on').trim() === '1',
         inline: html.style.getPropertyValue('--rail-ml') + html.style.getPropertyValue('--rail-mw'),
+        strip: box('.rail-strip'),
+        panel: box('.proof-rail.open'),
+        item: box('.aside.rsm-margin-item'),
     };
 }"""
 
-# Each margin column threshold (at a 16px root) and the px just below it.
+# 16px root from 1024px, 14px below. With a 16px root the margin column turns
+# on with the panel closed at the text column plus 28rem (narrow 1216px, normal
+# 1248px, wide 1472px), with it open at plus 34rem (1312, 1344, 1568), and the
+# panel grows past 6 chunks at plus 40rem (1408, 1440, 1664).
 WIDTHS = [
-    768, 900, 1023, 1024, 1104, 1136, 1200, 1215, 1216, 1247, 1248, 1280, 1360,
-    1440, 1471, 1472, 1503, 1504, 1600, 1727, 1728, 1920,
+    768,
+    800,
+    900,
+    1023,
+    1024,
+    1215,
+    1216,
+    1247,
+    1248,
+    1280,
+    1311,
+    1312,
+    1343,
+    1344,
+    1407,
+    1408,
+    1439,
+    1440,
+    1471,
+    1472,
+    1567,
+    1568,
+    1600,
+    1663,
+    1664,
+    1920,
 ]
 
 
 def _set_measure(page: Page, measure: str) -> None:
     if measure == "normal":
-        page.evaluate("() => document.documentElement.removeAttribute('data-reading-measure')")
+        page.evaluate(
+            "() => document.documentElement.removeAttribute('data-reading-measure')"
+        )
     else:
         page.evaluate(
             "(m) => document.documentElement.setAttribute('data-reading-measure', m)",
@@ -145,28 +214,297 @@ def _set_measure(page: Page, measure: str) -> None:
 
 
 def _set_open(page: Page, is_open: bool) -> None:
-    now = page.evaluate("() => document.documentElement.classList.contains('rail-open')")
-    if now != is_open:
+    now = page.evaluate(
+        "() => document.documentElement.classList.contains('rail-open')"
+    )
+    if now == is_open:
+        return
+    if is_open:
         page.click('.rail-strip-btn[data-view="contents"]')
-        page.wait_for_function(
-            "(o) => document.documentElement.classList.contains('rail-open') === o",
-            arg=is_open,
-        )
+    else:
+        page.keyboard.press("Escape")
+    page.wait_for_function(
+        "(o) => document.documentElement.classList.contains('rail-open') === o",
+        arg=is_open,
+    )
+
+
+def _no_transitions(page: Page) -> None:
+    page.add_style_tag(
+        content="main.manuscriptwrapper { transition: none !important; }"
+    )
+
+
+def _check(got: dict, want: dict, where) -> None:
+    assert got["inline"] == "", where
+    assert got["margin"] == want["margin"], where
+    assert abs(got["left"] - want["left"]) < 0.6, where
+    assert abs(got["right"] - want["right"]) < 0.6, where
+    if want["margin"] and got["item"]:
+        assert abs(got["item"]["l"] - want["col"][0]) < 0.6, where
+        assert abs(got["item"]["r"] - want["col"][1]) < 0.6, where
 
 
 @pytest.mark.parametrize("width", WIDTHS)
 def test_sidebar_page_layout(page: Page, interactive_server: str, width):
-    _load(page, interactive_server, "sidebar", width=width)
-    page.add_style_tag(content="main.manuscriptwrapper { transition: none !important; }")
+    _load(page, interactive_server, "asides", width=width)
+    _no_transitions(page)
     for is_open in (False, True):
         _set_open(page, is_open)
-        for measure, col in MEASURES.items():
+        for measure in MEASURES:
             _set_measure(page, measure)
-            page.wait_for_timeout(50)
+            page.wait_for_timeout(80)
             got = page.evaluate(_STATE)
-            want = _expected(got["vw"], got["rem"], col, is_open)
-            where = (width, measure, "open" if is_open else "closed", got, want)
-            assert got["inline"] == "", where
-            assert got["margin"] == want["margin"], where
-            assert abs(got["left"] - want["left"]) < 0.05, where
-            assert abs(got["width"] - want["width"]) < 0.05, where
+            rail = "open" if is_open else "closed"
+            want = _expected(got["vw"], got["rem"], measure, rail)
+            where = (width, measure, rail, got, want)
+            _check(got, want, where)
+            g = GAP_REM * got["rem"]
+            if is_open:
+                assert got["strip"] is None, where
+                assert abs(got["panel"]["l"] - g) < 0.6, where
+                assert abs(got["panel"]["w"] - want["panel"]) < 0.6, where
+            else:
+                assert abs(got["strip"]["l"] - g) < 0.6, where
+
+
+@pytest.mark.parametrize("width", [1024, 1247, 1248, 1600, 1920])
+def test_page_without_sidebar_layout(page: Page, interactive_server: str, width):
+    _load(page, interactive_server, "margin_plain", width=width)
+    for measure in MEASURES:
+        _set_measure(page, measure)
+        page.wait_for_timeout(80)
+        got = page.evaluate(_STATE)
+        want = _expected(got["vw"], got["rem"], measure, "none")
+        _check(got, want, (width, measure, got, want))
+
+
+def test_dead_centre_at_1600(page: Page, interactive_server: str):
+    """Decisions 1 and 2 at 1600px with the panel open: equal sides, 16px gaps."""
+    _load(page, interactive_server, "asides", width=1600)
+    _no_transitions(page)
+    _set_open(page, True)
+    got = page.evaluate(_STATE)
+    assert abs(got["left"] - (got["vw"] - got["right"])) < 0.6, got
+    assert abs(got["panel"]["l"] - 16) < 0.6, got
+    assert abs(got["left"] - (got["panel"]["l"] + got["panel"]["w"]) - 16) < 0.6, got
+    assert abs(got["item"]["l"] - got["right"] - 16) < 0.6, got
+    assert abs(got["vw"] - got["item"]["r"] - 16) < 0.6, got
+    assert abs(got["panel"]["w"] - got["item"]["w"]) < 0.6, got
+
+
+def test_aside_padding_is_a_third_chunk(page: Page, interactive_server: str):
+    _load(page, interactive_server, "asides", width=1600)
+    pad = page.evaluate(
+        """() => { const cs = getComputedStyle(document.querySelector('.aside.rsm-margin-item'));
+            return [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft]; }"""
+    )
+    assert pad == ["16px"] * 4
+
+
+def test_without_js_text_is_dead_centre(browser: Browser, interactive_server: str):
+    ctx = browser.new_context(
+        java_script_enabled=False, viewport={"width": 1600, "height": 900}
+    )
+    try:
+        page = ctx.new_page()
+        page.goto(f"{interactive_server}/asides.html", wait_until="load")
+        got = page.evaluate(
+            """() => { const m = document.querySelector('.manuscript').getBoundingClientRect();
+                const a = document.querySelector('.aside');
+                return {vw: document.documentElement.clientWidth, l: m.left, r: m.right,
+                    strip: getComputedStyle(document.querySelector('.rail-strip')).display,
+                    aside: getComputedStyle(a).position, shown: a.getClientRects().length > 0,
+                    inText: a.getBoundingClientRect().right <= m.right + 0.5}; }"""
+        )
+        assert abs(got["l"] - (got["vw"] - got["r"])) < 0.6, got
+        assert abs((got["r"] - got["l"]) - 50 * 16) < 0.6, got
+        assert got["strip"] == "none", got
+        assert got["aside"] == "static" and got["shown"] and got["inText"], got
+    finally:
+        ctx.close()
+
+
+# The strip button in the panel's heading row (decision 3).
+
+HEAD_BTN = ".proof-rail .rail-head .rail-head-views"
+FOLD_BTN = ".rail-strip .rail-strip-fold"
+
+
+def _box(page: Page, sel: str):
+    return page.locator(sel).first.evaluate(
+        "e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }"
+    )
+
+
+def test_head_button_unfolds_the_strip(page: Page, interactive_server: str):
+    _load(page, interactive_server, "sidebar", width=1600)
+    page.click('.rail-strip-btn[data-view="contents"]')
+    head = page.locator(HEAD_BTN)
+    expect(head).to_be_visible()
+    expect(page.locator(".rail-strip")).to_be_hidden()
+    # Gray at rest, like a strip button that is not pressed.
+    plain = page.locator('.rail-strip-btn[data-view="reading"]').evaluate(
+        "e => getComputedStyle(e).color"
+    )
+    page.mouse.move(1595, 895)
+    assert head.evaluate("e => getComputedStyle(e).color") == plain
+    assert head.get_attribute("aria-expanded") == "false"
+
+    head.click()
+    expect(page.locator(".rail-strip")).to_be_visible()
+    fold = page.locator(FOLD_BTN)
+    expect(fold).to_be_visible()
+    assert fold.get_attribute("aria-pressed") == "true"
+    # The strip's first item is the pressed button, in the same place.
+    first = page.locator(".rail-strip > *").first
+    assert first.evaluate("e => e.classList.contains('rail-strip-fold')")
+    a, b = _box(page, HEAD_BTN), _box(page, FOLD_BTN)
+    assert all(abs(x - y) < 0.6 for x, y in zip(a, b, strict=True)), (a, b)
+    expect(page.locator('.rail-strip-btn[data-view="contents"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    # The unfolded strip covers the panel.
+    top = page.evaluate(
+        "([x, y]) => !!document.elementFromPoint(x, y).closest('.rail-strip')",
+        [b[0] + b[2] / 2, b[1] + b[3] / 2],
+    )
+    assert top
+
+    # Pressing it again folds the strip.
+    fold.click()
+    expect(page.locator(".rail-strip")).to_be_hidden()
+    assert head.get_attribute("aria-expanded") == "false"
+
+    # Choosing a view from the unfolded strip folds it and shows the view.
+    head.click()
+    page.click('.rail-strip-btn[data-view="notation"]')
+    expect(page.locator(".rail-strip")).to_be_hidden()
+    expect(page.locator(".proof-rail")).to_have_class(
+        re.compile(r"\bdoc-view-notation\b")
+    )
+    assert page.evaluate(
+        "() => document.documentElement.classList.contains('rail-open')"
+    )
+
+
+def test_head_button_in_every_view(page: Page, interactive_server: str):
+    _load(page, interactive_server, "sidebar", width=1600)
+    strip_btn = _box(page, '.rail-strip-btn[data-view="reading"]')
+    page.click('.rail-strip-btn[data-view="contents"]')
+    where = _box(page, HEAD_BTN)
+    # The heading row starts a panel gap (1/4 chunk) in from the panel's left
+    # and top edges and is 1 chunk tall, its dividing line included. The button
+    # is a strip button, centred in the row above the line, with the view name
+    # 1/4 chunk after it. Contents has no hint, so the row is only that.
+    g = page.evaluate(
+        """() => { const r = document.querySelector('.proof-rail').getBoundingClientRect();
+            const h = document.querySelector('.proof-rail .rail-head');
+            const b = h.querySelector('.rail-head-views').getBoundingClientRect();
+            const t = h.querySelector('.rail-title').getBoundingClientRect();
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            const hb = h.getBoundingClientRect();
+            const line = parseFloat(getComputedStyle(h).borderBottomWidth);
+            return {rem, dl: hb.left - r.left, dt: hb.top - r.top, bl: b.left - hb.left,
+                bw: b.width, bh: b.height,
+                rowH: hb.height, above: b.top - hb.top, below: hb.bottom - line - b.bottom,
+                toName: t.left - b.right}; }"""
+    )
+    q = 0.75 * g["rem"]
+    assert abs(g["dl"] - q) < 0.6 and abs(g["dt"] - q) < 0.6 and abs(g["bl"]) < 0.1, g
+    assert abs(g["bw"] - strip_btn[2]) < 0.1 and abs(g["bh"] - strip_btn[3]) < 0.1, g
+    assert abs(g["rowH"] - 3 * g["rem"]) < 0.6, g
+    assert abs(g["above"] - g["below"]) < 0.6, g
+    assert abs(g["toName"] - q) < 0.6, g
+    for view in ("notation", "steps", "state", "pinned", "reading"):
+        page.locator(HEAD_BTN).click()
+        page.click(f'.rail-strip-btn[data-view="{view}"]')
+        expect(page.locator(HEAD_BTN)).to_be_visible()
+        assert _box(page, HEAD_BTN) == where, view
+
+
+# Pins (decisions 6 to 11).
+
+
+def _pin_ref(page: Page, href: str) -> None:
+    ref = page.locator(f'.manuscript a.reference[href="{href}"]').first
+    ref.scroll_into_view_if_needed()
+    ref.hover()
+    pin = page.locator(f'.tooltipster-base .ref-pin[data-pin-target="{href}"]').last
+    expect(pin).to_be_visible(timeout=3000)
+    pin.click()
+    expect(page.locator(f'{PINS}[data-pin-target="{href}"]')).to_have_count(1)
+    page.mouse.move(1595, 895)
+    page.wait_for_timeout(300)
+
+
+_PINS_GEOM = """() => {
+    const rail = document.querySelector('.proof-rail');
+    const head = rail.querySelector('.rail-head');
+    const pins = [...rail.querySelectorAll('.rail-pinned-body > [data-pin-target]')];
+    const r = rail.getBoundingClientRect();
+    // The panel's gap, measured as the width of a box that uses it.
+    const probe = document.createElement('div');
+    probe.style.width = 'var(--rail-gap)';
+    rail.appendChild(probe);
+    const gap = probe.getBoundingClientRect().width;
+    probe.remove();
+    const label = pins[0].querySelector('.hr-label p') || pins[0].querySelector('.hr-label');
+    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+    let t = walker.nextNode();
+    while (t && !t.textContent.trim()) t = walker.nextNode();
+    const range = document.createRange();
+    range.selectNodeContents(t);
+    const zones = (p) => [...p.children].filter(z => /-zone\\b/.test(z.className)).map(z => ({
+        cls: z.className.split(' ')[0], w: z.getBoundingClientRect().width,
+        shown: getComputedStyle(z).display !== 'none'}));
+    const dots = [...rail.querySelectorAll('.hr-border-dots')];
+    return {
+        gap, rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+        headShown: getComputedStyle(head).display !== 'none',
+        title: rail.querySelector('.rail-title').textContent,
+        line: head.getBoundingClientRect().bottom,
+        textTop: range.getClientRects()[0].top,
+        panelLeft: r.left,
+        pinLefts: pins.map(p => p.getBoundingClientRect().left),
+        between: pins.slice(1).map((p, i) => p.getBoundingClientRect().top - pins[i].getBoundingClientRect().bottom),
+        zoom: pins.map(p => getComputedStyle(p).zoom),
+        zones: zones(pins[0]),
+        nestedCollapse: [...rail.querySelectorAll('.rail-pinned-body .hr-offset > .hr-collapse-zone')]
+            .filter(z => getComputedStyle(z).display !== 'none').length,
+        dots: dots.map(d => ({vis: getComputedStyle(d).visibility, w: d.getBoundingClientRect().width})),
+    };
+}"""
+
+
+def test_pins(page: Page, interactive_server: str):
+    _load(page, interactive_server, "sidebar", width=1600)
+    _pin_ref(page, "#st-1")
+    _pin_ref(page, "#thm-x")
+    g = page.evaluate(_PINS_GEOM)
+    rem = g["rem"]
+    assert g["gap"] > 0, g
+    # Decision 3: the Pinned view keeps a heading row.
+    assert g["headShown"] and g["title"] == "Pinned", g
+    # Decision 7: the first pin's text (the top of its first line of glyphs)
+    # starts the gap below the row's dividing line.
+    assert abs(g["textTop"] - g["line"] - g["gap"]) < 0.6, g
+    # Decision 9: each pin starts the gap from the panel's outer edge.
+    for left in g["pinLefts"]:
+        assert abs(left - g["panelLeft"] - g["gap"]) < 0.6, g
+    # Decision 11: the gap between pins.
+    for d in g["between"]:
+        assert abs(d - g["gap"]) < 0.6, g
+    # Decision 6: everything in a pin is scaled by 0.8.
+    assert g["zoom"] == ["0.8"] * len(g["zoom"]), g
+    # Decision 8: no collapse zone, so the left column is the border and the
+    # spacer zone, 2/3 chunk scaled by 0.8.
+    shown = {z["cls"]: z["w"] for z in g["zones"] if z["shown"]}
+    assert "hr-collapse-zone" not in shown, g
+    assert abs(shown["hr-border-zone"] - 0.8 * rem) < 0.1, g
+    assert abs(shown["hr-spacer-zone"] - 0.8 * rem) < 0.1, g
+    assert g["nestedCollapse"] == 0, g
+    # Decision 10: the info zone keeps its width (3rem), scaled by 0.8.
+    assert abs(shown["hr-info-zone"] - 0.8 * 3 * rem) < 0.1, g
+    # Decision 6: menu dots are hidden but keep their space.
+    assert g["dots"] and all(d["vis"] == "hidden" and d["w"] > 0 for d in g["dots"]), g

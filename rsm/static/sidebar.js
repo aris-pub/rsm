@@ -4,10 +4,12 @@
 //
 // Wide windows: an icon strip in the left margin, one icon per view (Contents,
 // Notation, Proof steps, Proof state, Pinned, Reading) plus Copy link. A view
-// opens as a panel beside the strip. The panel never covers the text: the
+// opens as a panel in the strip's place. The panel never covers the text: the
 // column moves right (CSS, keyed on html.rail-open). The block at the top of
-// the window keeps its place while the column moves. Clicking the open view's icon again, or Escape,
-// closes the panel.
+// the window keeps its place while the column moves. Clicking the open view's
+// icon again, or Escape, closes the panel. While the panel is open, the button
+// at the start of its heading row unfolds the strip over it (CSS, keyed on
+// html.rail-strip-unfolded), and the strip's first button folds it again.
 //
 // Phones (below 768px): the strip becomes a bottom bar with one labelled button
 // per scope (Document, Proof, Pinned, Reading, Copy link), and a view opens as
@@ -40,6 +42,8 @@ export function setupStrip(strip, rail, api) {
   let open = false;
 
   const buttons = () => [...strip.querySelectorAll(".rail-strip-btn[data-view]")];
+  const unfoldBtn = rail.querySelector(".rail-head-views");
+  const foldBtn = strip.querySelector(".rail-strip-fold");
   const isPhone = () => mql.matches;
   const mode = () => (isPhone() ? "grouped" : "split");
   const visible = (b) => b.dataset.mode === "both" || b.dataset.mode === mode();
@@ -179,8 +183,14 @@ export function setupStrip(strip, rail, api) {
     html.style.setProperty("--rail-sheet-h", rail.offsetHeight + "px");
   }).observe(rail);
 
+  function unfold(on) {
+    html.classList.toggle("rail-strip-unfolded", on);
+    if (unfoldBtn) unfoldBtn.setAttribute("aria-expanded", String(on));
+  }
+
   function setOpen(on, { persist = true } = {}) {
     const anchor = !isPhone() && on !== open ? anchorTop() : null;
+    if (!on) unfold(false);
     open = on;
     html.classList.toggle("rail-open", on);
     rail.classList.toggle("open", on);
@@ -216,8 +226,25 @@ export function setupStrip(strip, rail, api) {
   strip.addEventListener("click", (ev) => {
     const b = ev.target.closest(".rail-strip-btn");
     if (!b || !b.dataset.view) return; // Copy link: shareview.js
+    unfold(false);
     openView(b.dataset.view);
+    // With the panel open the strip is hidden, and the button that was clicked
+    // with it, so keyboard focus goes to the button that unfolds the strip.
+    if (open && !isPhone() && unfoldBtn && strip.contains(document.activeElement)) {
+      unfoldBtn.focus();
+    }
   });
+
+  if (unfoldBtn && foldBtn) {
+    unfoldBtn.addEventListener("click", () => {
+      unfold(true);
+      foldBtn.focus();
+    });
+    foldBtn.addEventListener("click", () => {
+      unfold(false);
+      unfoldBtn.focus();
+    });
+  }
 
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape" || !open || ev.defaultPrevented) return;

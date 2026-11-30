@@ -1,7 +1,7 @@
 """Captions in the right-hand margin column (rsm-coj).
 
-With room for a 15rem column beside the text (after the sidebar strip, any open
-panel, at the current Reading width), every caption (figure, widget, video,
+With room for a margin column at least 4 chunks wide beside the text (after the
+sidebar strip, any open panel, at the current Reading width), every caption (figure, widget, video,
 table) sits in that column, top-aligned with its block, unboxed. Without room
 the same caption is stacked under its block. braiid.css shows which as
 --rsm-margin-on on main.manuscriptwrapper, and margin.js places the items,
@@ -109,6 +109,9 @@ def _rest(page: Page):
 
 
 def _toggle_panel(page: Page, view: str = "contents"):
+    # With the panel open the strip is hidden: unfold it from the panel's head.
+    if page.evaluate("() => document.documentElement.classList.contains('rail-open')"):
+        page.click(".proof-rail .rail-head-views")
     page.click(f'.rail-strip-btn[data-view="{view}"]')
     _settle(page, 600)
 
@@ -202,7 +205,9 @@ def test_long_caption_pushes_the_next_one_down(page: Page, interactive_server: s
 
 
 def test_panel_open_switches_to_stacked_and_back(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1440)
+    # 1300px: the column fits with the panel closed (from 1248px) but not with it
+    # open (from 1344px).
+    _load(page, interactive_server, 1300)
     page.evaluate("() => { window.__noReload = true; }")
     _assert_in_margin(_geom(page, "figure#fig-a"))
 
@@ -233,10 +238,11 @@ def test_panel_open_keeps_margin_when_there_is_room(
 
 
 def test_reading_width_switches_live(page: Page, interactive_server: str):
-    """At 1700px with the Reading panel open the column fits at the normal
-    width but not at the wide one. Choosing Wide stacks the captions, choosing
-    Normal again puts them back, without a reload."""
-    _load(page, interactive_server, 1700)
+    """At 1500px with the Reading panel open the column fits at the normal
+    width (from 1344px) but not at the wide one (from 1568px). Choosing Wide
+    stacks the captions, choosing Normal again puts them back, without a
+    reload."""
+    _load(page, interactive_server, 1500)
     page.evaluate("() => { window.__noReload = true; }")
     _toggle_panel(page, "reading")
     _assert_in_margin(_geom(page, "figure#fig-a"))

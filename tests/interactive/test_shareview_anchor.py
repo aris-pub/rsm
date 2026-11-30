@@ -159,6 +159,9 @@ def _blocks_at(page: Page, y: float) -> list[str]:
 
 
 def _copy_view_url(page: Page) -> str:
+    # With the panel open the strip is hidden: unfold it from the panel's head.
+    if page.evaluate("() => document.documentElement.classList.contains('rail-open')"):
+        page.click(".proof-rail .rail-head-views")
     page.locator(".rail-strip .rail-share-view").click()
     return page.evaluate("() => navigator.clipboard.readText()")
 
@@ -405,18 +408,6 @@ class TestPins:
         expect(rail).not_to_have_class(re.compile(r"\bhas-pin\b"))
         expect(page.locator(".rsm-shared-pill")).to_have_count(0)
         assert page.evaluate("() => JSON.stringify({...localStorage})") == saved_before
-
-    def test_a_pinned_copy_fold_is_not_carried(
-        self, page: Page, interactive_server: str
-    ):
-        _fresh_sender(page, interactive_server)
-        self._pin(page, "lem-main")
-        copy = page.locator('.rail-pinned-body > [data-pin-target="#lem-main"]')
-        copy.hover()
-        copy.locator(":scope > .hr-collapse-zone .hr-collapse").click()
-        expect(copy).to_have_class(re.compile(r"\bhr-collapsed\b"))
-        url = _copy_view_url(page)
-        assert "folds" not in _token(url)
 
     def test_no_pin_no_pins_field(self, page: Page, interactive_server: str):
         _fresh_sender(page, interactive_server)

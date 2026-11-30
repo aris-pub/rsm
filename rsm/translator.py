@@ -211,6 +211,17 @@ _RAIL_READING_ICON = _tabler(
     '<path d="M4 20l3 0"/><path d="M14 20l7 0"/><path d="M6.9 15l6.9 0"/>'
     '<path d="M10.2 6.3l5.8 13.7"/><path d="M5 20l6 -16l2 0l7 16"/>'
 )
+# A window with a sidebar, for the button that unfolds the strip over the open
+# panel. Drawn for RSM, not from Tabler.
+_RAIL_VIEWS_ICON = (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" '
+    'stroke-linecap="round" aria-hidden="true">'
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>'
+    '<line x1="9.5" y1="4.5" x2="9.5" y2="19.5"/>'
+    '<line x1="5.75" y1="8" x2="7.5" y2="8"/>'
+    '<line x1="5.75" y1="11" x2="7.5" y2="11"/>'
+    '<line x1="5.75" y1="14" x2="7.5" y2="14"/></svg>'
+)
 _RAIL_SHARE_ICON = _tabler(
     '<path d="M9 15l6 -6"/>'
     '<path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/>'
@@ -4371,9 +4382,20 @@ class HandrailsTranslator(Translator):
         # targets the content wrapper (id rsm-content, tabindex=-1), which sits
         # after the strip, so focus lands in the text. Works with scripting off.
         skip = '<a class="rsm-skip-link" href="#rsm-content">Skip to the text</a>'
+        # With the panel open the strip is hidden, and a button in the panel's
+        # heading row unfolds it. The unfolded strip starts with this button,
+        # pressed, over the one in the heading row: pressing it folds the strip.
+        fold = (
+            '<button type="button" class="rail-strip-btn rail-strip-fold" '
+            'aria-pressed="true" aria-label="Hide the views" data-tip="Hide the views">'
+            + _RAIL_VIEWS_ICON
+            + "</button>"
+            + '<span class="rail-strip-sep" aria-hidden="true"></span>'
+        )
         strip = (
             skip
-            + '<nav class="rail-strip" aria-label="Sidebar">'
+            + '<nav class="rail-strip" id="rsm-strip" aria-label="Sidebar">'
+            + fold
             + sep.join(groups)
             + "</nav>"
         )
@@ -4402,6 +4424,11 @@ class HandrailsTranslator(Translator):
         )
         head = (
             '<div class="rail-head">'
+            + '<button type="button" class="rail-strip-btn rail-head-views" '
+            'aria-expanded="false" aria-controls="rsm-strip" '
+            'aria-label="Show the views" data-tip="Show the views">'
+            + _RAIL_VIEWS_ICON
+            + "</button>"
             + subtabs(
                 "document", doc_views, [self._RAIL_VIEWS[v][0] for v in doc_views]
             )

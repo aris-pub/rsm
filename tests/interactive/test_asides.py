@@ -88,6 +88,9 @@ def _overlap(a: dict, b: dict) -> bool:
 
 
 def _toggle_panel(page: Page, view: str = "contents"):
+    # With the panel open the strip is hidden: unfold it from the panel's head.
+    if page.evaluate("() => document.documentElement.classList.contains('rail-open')"):
+        page.click(".proof-rail .rail-head-views")
     page.click(f'.rail-strip-btn[data-view="{view}"]')
     _settle(page, 600)
 
@@ -212,7 +215,9 @@ def test_reading_width_wide_moves_asides_below_and_back(
 
 
 def test_reading_width_switches_live(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1700)
+    # With the panel open the column fits at the normal width from 1344px and
+    # at the wide one from 1568px.
+    _load(page, interactive_server, 1500)
     page.evaluate("() => { window.__noReload = true; }")
     _toggle_panel(page, "reading")
     _assert_in_margin(_geom(page, "a-one"))
@@ -590,6 +595,7 @@ _STYLE = """(id) => {
         lineRatio: parseFloat(s.lineHeight) / parseFloat(s.fontSize),
         padTop: parseFloat(s.paddingTop) / parseFloat(s.fontSize),
         padLeft: parseFloat(s.paddingLeft) / parseFloat(s.fontSize),
+        padPx: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft],
         capBg: getComputedStyle(cap).backgroundColor,
         numbers: a.querySelectorAll('.note__number').length,
     };
@@ -614,7 +620,11 @@ def test_aside_card_look(page: Page, interactive_server: str, width, theme):
     assert st["borders"] == ["0px"] * 4, "no vertical bars on an aside"
     assert abs(st["sizeRatio"] - 0.84) < 0.01, st
     assert abs(st["lineRatio"] - 1.5) < 0.01, st
-    assert abs(st["padTop"] - 0.65) < 0.02 and abs(st["padLeft"] - 0.85) < 0.02, st
+    if width < 1000:
+        assert abs(st["padTop"] - 0.65) < 0.02 and abs(st["padLeft"] - 0.85) < 0.02, st
+    else:
+        # In the margin column an aside has 1/3 chunk of padding (rsm-j51).
+        assert st["padPx"] == ["16px"] * 4, st
     assert st["numbers"] == 0, "an aside card has no number"
     # Captions are unboxed, asides are cards.
     assert st["capBg"] == "rgba(0, 0, 0, 0)" and st["bg"] != st["capBg"], st

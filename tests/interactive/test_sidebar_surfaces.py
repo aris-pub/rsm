@@ -83,6 +83,9 @@ def _setup_collapsed_card(page: Page, server: str, dark: bool) -> None:
         ".proof-rail.proof-collapsed .proof-rail-item.shown .rail-collapsed-card",
         timeout=5_000,
     )
+    # The panel now covers the place where the strip button was clicked, so
+    # move the mouse off it: a hovered card has its hover colour.
+    page.mouse.move(1400, 850)
 
 
 @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])

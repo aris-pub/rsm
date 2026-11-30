@@ -1,9 +1,10 @@
 """Page layout around the reader sidebar.
 
-Wide windows: the strip sits in the left margin; the column is centred in the
-space right of it when that allows, and moves next to the panel (never under
-it) when a view is open. Below 768px the strip is a bottom bar and a view opens
-as a sheet.
+Wide windows: the strip sits in the left margin and the text column is dead
+centre in the window. A view opens in a panel that takes the strip's place, and
+the text never goes under it. Below 768px the strip is a bottom bar and a view
+opens as a sheet. tests/interactive/test_layout_css.py measures the layout in
+detail.
 """
 
 import pytest
@@ -15,14 +16,9 @@ RSM_READY = "() => window.__rsmShown === true"
 DESKTOP = {"width": 1400, "height": 900}
 PHONE = {"width": 375, "height": 812}
 
-# contentRight is the text column's edge: with the margin column on (rsm-coj)
-# the wrapper also holds that column, which is not part of the centring.
+# contentLeft and contentRight are the text column's edges.
 _GEOM = """() => {
-    const main = document.querySelector('main.manuscriptwrapper');
-    const cs = getComputedStyle(main);
-    const extra = parseFloat(cs.paddingRight) - parseFloat(cs.paddingLeft);
-    const b = main.getBoundingClientRect();
-    const w = {left: b.left, right: b.right - extra};
+    const w = document.querySelector('.manuscript').getBoundingClientRect();
     const s = document.querySelector('.rail-strip').getBoundingClientRect();
     const r = document.querySelector('.proof-rail').getBoundingClientRect();
     const d = document.documentElement;
@@ -44,6 +40,8 @@ def _load(
 
 
 def _open(page: Page, view: str) -> None:
+    if page.evaluate("() => document.documentElement.classList.contains('rail-open')"):
+        page.click(".proof-rail .rail-head-views")
     page.click(f'.rail-strip-btn[data-view="{view}"]')
     page.wait_for_selector(".proof-rail.open", timeout=5_000)
     page.wait_for_timeout(400)  # the column's transition
@@ -53,9 +51,9 @@ def test_closed_column_is_centred_when_wide(page: Page, interactive_server: str)
     _load(page, interactive_server, viewport={"width": 1920, "height": 900})
     g = page.evaluate(_GEOM)
     assert g["contentLeft"] >= g["stripRight"], g
-    # Centred in the space right of the strip.
-    left, right = g["contentLeft"] - g["stripRight"], g["vw"] - g["contentRight"]
-    assert abs(left - right) < 12, f"column not centred when wide: {g}"
+    # Dead centre in the window.
+    left, right = g["contentLeft"], g["vw"] - g["contentRight"]
+    assert abs(left - right) < 1, f"column not centred when wide: {g}"
 
 
 def test_closed_column_clears_strip_when_narrow(page: Page, interactive_server: str):
@@ -132,7 +130,9 @@ def test_contents_graph_fits_its_panel(page: Page, interactive_server: str, view
     ), g
 
 
-def test_phone_sheet_does_not_hide_the_end_of_the_page(page: Page, interactive_server: str):
+def test_phone_sheet_does_not_hide_the_end_of_the_page(
+    page: Page, interactive_server: str
+):
     # With a sheet open, the reader can still scroll the last block of the page
     # above the sheet: the page leaves room for the sheet at its end.
     _load(page, interactive_server, viewport=PHONE)
@@ -151,7 +151,9 @@ def test_phone_sheet_does_not_hide_the_end_of_the_page(page: Page, interactive_s
     assert g["lastBottom"] <= g["sheetTop"], g
 
 
-def test_phone_sheet_leaves_no_large_gap_above_a_short_sheet(page: Page, interactive_server: str):
+def test_phone_sheet_leaves_no_large_gap_above_a_short_sheet(
+    page: Page, interactive_server: str
+):
     # The room at the end of the page follows the sheet's real height, so a
     # short sheet does not leave a large empty area between the page and it.
     _load(page, interactive_server, viewport=PHONE)
