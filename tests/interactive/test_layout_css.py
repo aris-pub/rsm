@@ -709,6 +709,18 @@ def test_page_colour_fills_the_window_in_dark_mode(
     assert got[0] == got[1] and got[0] != "rgba(0, 0, 0, 0)", got
 
 
+def test_phone_tabs_keep_one_size(page: Page, interactive_server: str):
+    """Phones keep their sheet as it was: the active tab is as large as the
+    other one (the --h5-size view name is for the desktop heading row)."""
+    _load(page, interactive_server, "sidebar", width=390)
+    page.click('.rail-strip-btn[data-view="document"]')
+    expect(page.locator(".proof-rail.open")).to_be_visible()
+    sizes = page.locator(".rail-subtabs-document .rail-tab").evaluate_all(
+        "els => els.map(t => [t.getAttribute('aria-selected'), getComputedStyle(t).fontSize])"
+    )
+    assert len(sizes) == 2 and sizes[0][1] == sizes[1][1], sizes
+
+
 def test_phone_keeps_the_old_normal_width(page: Page, interactive_server: str):
     _load(page, interactive_server, "sidebar", width=767)
     w = page.evaluate(

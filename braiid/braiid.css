@@ -2102,7 +2102,6 @@ html.touch {
     cursor: pointer;
   }
   .rail-tab[aria-selected="true"] {
-    font-size: var(--h5-size);
     color: var(--primary-800);
     border-bottom-color: var(--primary-700);
   }
