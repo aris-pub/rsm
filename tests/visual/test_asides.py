@@ -20,7 +20,8 @@ import rsm
 FIXTURES = Path(__file__).parents[1] / "interactive" / "fixtures"
 SRC = (FIXTURES / "asides.rsm").read_text()
 
-# 1280 and 1440: the column fits. 768 and 375: it does not.
+# 1440: the column fits (from 1344px at the normal Reading width). 1280, 768
+# and 375: it does not.
 WIDTHS = [
     ("wide-1440", 1440),
     ("desktop-1280", 1280),
@@ -29,7 +30,9 @@ WIDTHS = [
     ("phone-375", 375),
 ]
 NARROW = WIDTHS[2:]
-WIDE = WIDTHS[:2]
+# Widths where an aside sits in the margin column with the panel closed. At
+# 1400 the column goes away when the panel opens (it needs 1440px then).
+IN_MARGIN = [("wide-1440", 1440), ("desktop-1400", 1400)]
 
 
 def _open(page: Page, serve_rsm_html, width: int, scheme: str):
@@ -116,7 +119,7 @@ class TestAsides:
         assert_snapshot(page.screenshot(animations="disabled"))
 
     @pytest.mark.parametrize("scheme", ["light", "dark"])
-    @pytest.mark.parametrize("name,width", WIDE)
+    @pytest.mark.parametrize("name,width", IN_MARGIN)
     def test_lit_in_margin(
         self, serve_rsm_html, page: Page, assert_snapshot, name, width, scheme
     ) -> None:
@@ -129,7 +132,7 @@ class TestAsides:
         assert_snapshot(page.screenshot(animations="disabled"))
 
     @pytest.mark.parametrize("scheme", ["light", "dark"])
-    @pytest.mark.parametrize("name,width", WIDE)
+    @pytest.mark.parametrize("name,width", IN_MARGIN)
     def test_panel_open(
         self, serve_rsm_html, page: Page, assert_snapshot, name, width, scheme
     ) -> None:

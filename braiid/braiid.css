@@ -455,9 +455,14 @@ body {
 :root[data-reading-size="4"] { --font-size: 125%; }
 :root[data-reading-leading="tight"] { --body-line-height: 1.3; }
 :root[data-reading-leading="loose"] { --body-line-height: 1.85; }
-:root { --content-max-width: 54rem; }  /* default body measure; presets below override */
+/* The text column is 4rem narrower (the wrapper's padding): 48, 56 or 64rem. */
+:root { --content-max-width: 60rem; }  /* default body measure; presets below override */
 :root[data-reading-measure="narrow"] { --content-max-width: 52rem; }
 :root[data-reading-measure="wide"] { --content-max-width: 68rem; }
+/* Phones keep the earlier normal width, which caps the page there. */
+@media (max-width: 767px) {
+  :root:not([data-reading-measure="narrow"], [data-reading-measure="wide"]) { --content-max-width: 54rem; }
+}
 
 
 /* Theme switch. Colors are single light-dark() definitions on :root; the
@@ -1922,8 +1927,8 @@ html.touch {
     position: relative;
     display: grid;
     place-items: center;
-    width: calc(var(--chunk) - 2 * var(--chunk-twelfth) - 2 * var(--border-extrathin));
-    height: calc(var(--chunk) - var(--chunk-quarter));
+    width: var(--chunk);
+    height: var(--chunk);
     padding: 0;
     border: 0;
     border-radius: var(--radius-lg);
@@ -1946,7 +1951,6 @@ html.touch {
     outline: var(--border-thin) solid var(--border-action);
     outline-offset: 1px;
   }
-  .rail-strip-action { height: calc(var(--chunk) - var(--chunk-half)); }
   .rail-strip-action svg { width: 1rem; height: 1rem; }
   .rail-strip-sep {
     display: block;
@@ -1957,6 +1961,76 @@ html.touch {
   .rail-strip-label { display: none; }
   .rail-strip-btn[data-mode="grouped"] { display: none; }
 
+  /* With the panel open the strip is hidden and the panel takes its place. A
+     button at the start of the panel's heading row (.rail-head-views) unfolds
+     the strip down from it: sidebar.js sets html.rail-strip-unfolded. The
+     unfolded strip starts with its own copy of that button (.rail-strip-fold),
+     pressed, exactly over it, so the strip seems to grow from the button. The
+     button starts a panel gap in from the panel's left and top edges, and a
+     strip button sits a twelfth chunk and a border in from the strip's left
+     edge and a sixth chunk and a border from its top. Phones keep their bottom bar. */
+  .rail-strip-fold,
+  .rail-strip-fold + .rail-strip-sep { display: none; }
+  @media (min-width: 768px) {
+    html.rail-open & .rail-strip { display: none; }
+    html.rail-open.rail-strip-unfolded & .rail-strip {
+      display: flex;
+      left: calc(var(--rail-strip-left) + var(--rail-gap) - var(--border-extrathin) - var(--chunk-twelfth));
+      top: calc(var(--rail-top) + var(--rail-gap) - var(--border-extrathin) - var(--chunk-sixth));
+    }
+    html.rail-strip-unfolded & .rail-strip-fold { display: grid; }
+    html.rail-strip-unfolded & .rail-strip-fold + .rail-strip-sep { display: block; }
+  }
+  .rail-head-views,
+  .rail-head-close { flex: none; }
+  /* The info button shows the view's hint as its tooltip. */
+  .rail-head-info {
+    display: grid;
+    place-items: center;
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-subtle);
+    cursor: pointer;
+  }
+  .rail-head-info svg { width: 1.25rem; height: 1.25rem; }
+  .rail-head-info:hover { color: var(--primary-700); }
+  .rail-head-info[hidden],
+  .proof-rail.scope-pinned.has-pin .rail-head-info { display: none; }
+  /* Close ends the row. In Contents the list/graph switch takes the free space
+     before it, so Close follows the switch at the row's gap. */
+  .rail-head-close { margin-left: auto; }
+  .proof-rail.scope-document.doc-view-map .rail-head-close { margin-left: 0; }
+  .rail-head .toc-switch-btn {
+    display: grid;
+    place-items: center;
+    width: var(--chunk-half);
+    height: var(--chunk-half);
+    padding: 0;
+  }
+  /* The Proof state view names the proof and the step under the heading row. */
+  .rail-proof-where { display: none; }
+  /* Desktop: the heading row is exactly 1 chunk tall, as tall as its button.
+     A hint, when there is one, goes a panel gap below the row. */
+  @media (min-width: 768px) {
+    .proof-rail .rail-head {
+      min-height: var(--chunk);
+      row-gap: 0;
+    }
+    .proof-rail .rail-hint { display: none; }
+    /* The name does not stretch, so the info button follows it. */
+    .proof-rail .rail-title { flex: 0 1 auto; }
+    .proof-rail.scope-proof.proof-view-state:not(.no-proof, .proof-collapsed) .rail-proof-where:not(:empty) {
+      display: block;
+      flex-basis: 100%;
+      margin: var(--rail-gap) 0 0;
+      font-size: var(--h6-size);
+      color: var(--text-subtle);
+    }
+    .proof-rail .rail-proof-where a { color: var(--text-action); }
+  }
+
   /* The panel. Hidden until a view is open. */
   .proof-rail { display: none; }
   .proof-rail.active.open {
@@ -1965,13 +2039,15 @@ html.touch {
     align-items: stretch;
     gap: var(--chunk-sixth);
     position: fixed;
-    left: calc(var(--rail-strip-left) + var(--chunk) + var(--chunk-sixth));
+    left: var(--rail-strip-left);
     top: var(--rail-top);
     width: var(--rail-panel-width);
     max-height: calc(100vh - var(--rail-top) - var(--chunk-third));
     overflow: hidden;
     z-index: 40;
-    padding: var(--chunk-quarter);
+    /* The panel gap from the outer edge, border included. */
+    padding: calc(var(--rail-gap) - var(--border-extrathin));
+    padding-bottom: var(--chunk-quarter);
     background: var(--surface-page);
     border: var(--border-extrathin) solid var(--border-primary);
     border-radius: var(--radius-xl);
@@ -1991,14 +2067,13 @@ html.touch {
     flex-direction: column;
     gap: var(--chunk-twelfth);
     flex-shrink: 0;
-    padding: var(--chunk-twelfth) 0 var(--chunk-quarter);
+    padding: 0;
     margin-bottom: var(--chunk-sixth);
-    border-bottom: var(--border-extrathin) solid var(--border-primary);
   }
   .rail-title {
     margin: 0;
     font-family: var(--font-body);
-    font-size: 1rem;
+    font-size: var(--h5-size);
     font-weight: var(--weight-semi);
     line-height: 1.25;
     color: var(--text-body);
@@ -2038,6 +2113,7 @@ html.touch {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
+    column-gap: var(--chunk-quarter);
   }
   .rail-title { flex: 1 1 0; min-width: 0; }
   .rail-hint { flex-basis: 100%; }
@@ -2131,8 +2207,9 @@ html.touch {
   .proof-rail:not(.has-pin) .rail-pinned-empty { display: block; }
   .proof-rail:not(.has-pin) .rail-pinned-body { display: none; }
 
-  /* With a block pinned, the panel's own title and hint go, so the pins start
-     higher. With nothing pinned the usual head stays. */
+  /* With a block pinned, the hint goes and the heading row keeps only the
+     button and the title (Pinned), so the pins start higher. With nothing
+     pinned the usual head stays. On phones the whole head goes. */
   .proof-rail.scope-pinned.has-pin .rail-head { display: none; }
   .proof-rail.scope-pinned.has-pin .rail-pinned { padding-top: var(--chunk-quarter); }
   /* Each pin is a copy of the block with its own handrail, newest on top, with
@@ -2144,6 +2221,46 @@ html.touch {
     min-height: 0;
     overflow-y: auto;
     font-size: 0.8rem;
+  }
+  /* Desktop pins. A pin is scaled by 0.8 as a whole (zoom), so its zones,
+     gaps and icons shrink with its text. The panel gap separates the heading
+     row's line from the first line of the first pin's text, and each pin from
+     the next. A pin cannot be folded in the panel and has no handrail menu,
+     so it has no collapse zone and its menu dots are hidden, though they keep
+     their space so that nested lines stay in place. Its own handrail line and
+     those of nested blocks stay. */
+  @media (min-width: 768px) {
+    .proof-rail.scope-pinned.has-pin .rail-head { display: flex; }
+    .proof-rail.scope-pinned.has-pin .rail-hint { display: none; }
+    .proof-rail.active.open.scope-pinned.has-pin { gap: 0; }
+    .proof-rail.scope-pinned.has-pin .rail-head { margin-bottom: 0; }
+    .proof-rail.scope-pinned.has-pin .rail-pinned { padding-top: 0; }
+    .rail-pinned-body {
+      gap: var(--rail-gap);
+      padding-top: var(--rail-gap);
+      font-size: 1rem;
+    }
+    .rail-pinned-body > * {
+      zoom: 0.8;
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+    /* The first line of the first pin starts at the body's top padding. */
+    .rail-pinned-body > :first-child > .hr-content-zone > :first-child,
+    .rail-pinned-body > :first-child > .hr-content-zone > :first-child > :first-child {
+      margin-top: 0;
+      padding-top: 0;
+    }
+    /* The blocks' own bottom margins would add to the gap between pins. */
+    .rail-pinned-body > * > .hr-content-zone > :last-child,
+    .rail-pinned-body > * > .hr-content-zone > :last-child > .hr-content-zone > :last-child,
+    .rail-pinned-body > * > .hr-content-zone > :last-child p:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+    .rail-pinned-body > .pin-hr > .hr-collapse-zone,
+    .rail-pinned .hr-offset > .hr-collapse-zone { display: none; }
+    .proof-rail .hr-border-dots { visibility: hidden; }
   }
 
   /* The unpin icon sits in the info zone of the pinned block's handrail. The
@@ -2980,33 +3097,35 @@ html:not(.touch) {
 }
 
 /* The margin column. margin.js places each item in it level with its anchor.
-   The page widens by the column and the text keeps its width. Screen only:
-   print keeps captions under their blocks.
+   The column fills the right side of the window, from 1/3 chunk right of the
+   text column to 1/3 chunk from the window's right edge (see the page layout
+   rules at the end of this file). Screen only: print keeps captions under
+   their blocks.
 
    --rsm-margin-on on main.manuscriptwrapper is 1 while the column is on, and
    margin.js and asides.js read it there. */
 :root {
-  --rsm-margin-width: 15rem;
-  --rsm-margin-gap: 2rem;
+  --rsm-margin-gap: var(--chunk-third);
   --rsm-margin-on: 0;
 }
-/* On a page with the sidebar (html.has-rail) the column is on when it fits
-   whole beside the text column at the Reading width, between the strip (and
-   the open panel) and the window's right gap: when the page is at least the
-   Reading width plus 24rem wide (strip 5.5rem, column and gap 17rem, right gap
-   1.5rem), or plus 40rem with the panel open (strip and panel 21.5rem). The
-   body is the query container (see the page layout rules at the end of this
-   file). A container query cannot read a custom property, so each Reading
-   width (52rem, 54rem, 68rem) and panel state gets its own query, and closed
-   wide and open narrow share 92rem. The rules are the same in all five, and
-   the asides section below has the matching rules for the column being off. */
+/* The column is on while it is at least 4 chunks wide. With the panel closed,
+   or on a page without the sidebar, the text is dead centre and the column is
+   as wide as the left side less two gaps: it is on from the text column plus
+   28rem (2 times 4 chunks and two gaps). With the panel open the panel keeps
+   at least 6 chunks and the column takes what is left: it is on from the text
+   column plus 34rem (6 and 4 chunks and four gaps). The text column is the
+   Reading width less 4rem: 48rem, 56rem or 64rem. The body is the query
+   container (see the page layout rules at the end of this file). A container
+   query cannot read a custom property, so each Reading width and panel state
+   gets its own query. The rules are the same in all six, and the asides
+   section below has the matching rules for the column being off.
+   Scripts place the items, so the column needs html.has-margin, which the
+   builder's pre-paint script and margin.js set. A page without the sidebar
+   gets the column only when it has an aside or a caption to put in it. */
 @media screen {
   @container rsm-page (min-width: 76rem) {
-    html.has-rail:where(:not(.rail-open)[data-reading-measure="narrow"]) {
-      & main.manuscriptwrapper {
-        --rsm-margin-on: 1;
-        padding-right: calc(var(--side-padding) + var(--rsm-margin-gap) + var(--rsm-margin-width));
-      }
+    html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))):where(:not(.rail-open)[data-reading-measure="narrow"]) {
+      & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
         position: absolute;
         width: var(--rsm-margin-width);
@@ -3016,7 +3135,7 @@ html:not(.touch) {
       /* Beside the text the caption's empty number zone would only narrow it. */
       & .manuscriptwrapper .manuscript .hr.rsm-margin-item > .hr-info-zone { display: none; }
       /* The margin item rule clears padding (for captions): the card keeps its own. */
-      & .manuscriptwrapper .manuscript .aside.rsm-margin-item { padding: .65em .85em; }
+      & .manuscriptwrapper .manuscript .aside.rsm-margin-item { display: block; padding: var(--chunk-third); }
       /* An aside that a phrase calls stays hidden until margin.js takes it,
          so that it never shows in the text before scripts run. Out of flow and
          invisible, not display: none, because math in it is typeset before
@@ -3024,12 +3143,9 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 78rem) {
-    html.has-rail:where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
-      & main.manuscriptwrapper {
-        --rsm-margin-on: 1;
-        padding-right: calc(var(--side-padding) + var(--rsm-margin-gap) + var(--rsm-margin-width));
-      }
+  @container rsm-page (min-width: 84rem) {
+    html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))):where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
+      & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
         position: absolute;
         width: var(--rsm-margin-width);
@@ -3037,16 +3153,13 @@ html:not(.touch) {
         padding-left: 0;
       }
       & .manuscriptwrapper .manuscript .hr.rsm-margin-item > .hr-info-zone { display: none; }
-      & .manuscriptwrapper .manuscript .aside.rsm-margin-item { padding: .65em .85em; }
+      & .manuscriptwrapper .manuscript .aside.rsm-margin-item { display: block; padding: var(--chunk-third); }
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
   @container rsm-page (min-width: 92rem) {
-    html.has-rail:where(:not(.rail-open)[data-reading-measure="wide"], .rail-open[data-reading-measure="narrow"]) {
-      & main.manuscriptwrapper {
-        --rsm-margin-on: 1;
-        padding-right: calc(var(--side-padding) + var(--rsm-margin-gap) + var(--rsm-margin-width));
-      }
+    html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))):where(:not(.rail-open)[data-reading-measure="wide"]) {
+      & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
         position: absolute;
         width: var(--rsm-margin-width);
@@ -3054,16 +3167,13 @@ html:not(.touch) {
         padding-left: 0;
       }
       & .manuscriptwrapper .manuscript .hr.rsm-margin-item > .hr-info-zone { display: none; }
-      & .manuscriptwrapper .manuscript .aside.rsm-margin-item { padding: .65em .85em; }
+      & .manuscriptwrapper .manuscript .aside.rsm-margin-item { display: block; padding: var(--chunk-third); }
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 94rem) {
-    html.has-rail:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
-      & main.manuscriptwrapper {
-        --rsm-margin-on: 1;
-        padding-right: calc(var(--side-padding) + var(--rsm-margin-gap) + var(--rsm-margin-width));
-      }
+  @container rsm-page (min-width: 82rem) {
+    html.has-margin.has-rail:where(.rail-open[data-reading-measure="narrow"]) {
+      & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
         position: absolute;
         width: var(--rsm-margin-width);
@@ -3071,16 +3181,13 @@ html:not(.touch) {
         padding-left: 0;
       }
       & .manuscriptwrapper .manuscript .hr.rsm-margin-item > .hr-info-zone { display: none; }
-      & .manuscriptwrapper .manuscript .aside.rsm-margin-item { padding: .65em .85em; }
+      & .manuscriptwrapper .manuscript .aside.rsm-margin-item { display: block; padding: var(--chunk-third); }
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 108rem) {
-    html.has-rail:where(.rail-open[data-reading-measure="wide"]) {
-      & main.manuscriptwrapper {
-        --rsm-margin-on: 1;
-        padding-right: calc(var(--side-padding) + var(--rsm-margin-gap) + var(--rsm-margin-width));
-      }
+  @container rsm-page (min-width: 90rem) {
+    html.has-margin.has-rail:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
+      & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
         position: absolute;
         width: var(--rsm-margin-width);
@@ -3088,83 +3195,22 @@ html:not(.touch) {
         padding-left: 0;
       }
       & .manuscriptwrapper .manuscript .hr.rsm-margin-item > .hr-info-zone { display: none; }
-      & .manuscriptwrapper .manuscript .aside.rsm-margin-item { padding: .65em .85em; }
+      & .manuscriptwrapper .manuscript .aside.rsm-margin-item { display: block; padding: var(--chunk-third); }
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-}
-/* On a page without the sidebar (no .rail-strip) the media queries below decide,
-   once html.has-margin is set (by the builder's pre-paint script and by
-   margin.js). With scripting off nothing can place the items, so the page
-   keeps its centered text and every item stays under its block. A page with
-   no aside and no caption (the items that asides.js and captions.js hand to
-   margin.js) has nothing to put in the column, so it stays centered too.
-   The column is on when the text column and the margin column, centered
-   together, fit in the window with the page's side padding on each side: a
-   window at least the Reading measure plus the gap and the column (17rem)
-   wide. The wrapper then grows by the gap and the column, and its padding
-   keeps the text column at its width. A media query cannot read a custom
-   property, and rem in a media query is the browser's default size, not the
-   root size, so the widths are in px: 52rem, 54rem and 68rem plus 17rem, at
-   16px, which is also the root size above 1024px. The rules are the same in
-   all three. */
-@media screen and (min-width: 1104px) {
-  html.has-margin:has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))[data-reading-measure="narrow"]:not(:has(.rail-strip)) {
-    --rsm-margin-on: 1;
-    & main.manuscriptwrapper {
-      max-width: calc(var(--content-max-width) + var(--rsm-margin-gap) + var(--rsm-margin-width));
-      padding-right: calc(var(--side-padding) + var(--rsm-margin-gap) + var(--rsm-margin-width));
-    }
-    & .manuscriptwrapper .manuscript .rsm-margin-item {
-      position: absolute;
-      width: var(--rsm-margin-width);
-      margin: 0;
-      padding-left: 0;
-    }
-    & .manuscriptwrapper .manuscript .hr.rsm-margin-item > .hr-info-zone { display: none; }
-    &.has-asides .manuscriptwrapper .manuscript .aside.rsm-margin-item {
-      display: block;
-      padding: .65em .85em;
-    }
-  }
-}
-@media screen and (min-width: 1136px) {
-  html.has-margin:has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr)):not([data-reading-measure="narrow"], [data-reading-measure="wide"], :has(.rail-strip)) {
-    --rsm-margin-on: 1;
-    & main.manuscriptwrapper {
-      max-width: calc(var(--content-max-width) + var(--rsm-margin-gap) + var(--rsm-margin-width));
-      padding-right: calc(var(--side-padding) + var(--rsm-margin-gap) + var(--rsm-margin-width));
-    }
-    & .manuscriptwrapper .manuscript .rsm-margin-item {
-      position: absolute;
-      width: var(--rsm-margin-width);
-      margin: 0;
-      padding-left: 0;
-    }
-    & .manuscriptwrapper .manuscript .hr.rsm-margin-item > .hr-info-zone { display: none; }
-    &.has-asides .manuscriptwrapper .manuscript .aside.rsm-margin-item {
-      display: block;
-      padding: .65em .85em;
-    }
-  }
-}
-@media screen and (min-width: 1360px) {
-  html.has-margin:has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))[data-reading-measure="wide"]:not(:has(.rail-strip)) {
-    --rsm-margin-on: 1;
-    & main.manuscriptwrapper {
-      max-width: calc(var(--content-max-width) + var(--rsm-margin-gap) + var(--rsm-margin-width));
-      padding-right: calc(var(--side-padding) + var(--rsm-margin-gap) + var(--rsm-margin-width));
-    }
-    & .manuscriptwrapper .manuscript .rsm-margin-item {
-      position: absolute;
-      width: var(--rsm-margin-width);
-      margin: 0;
-      padding-left: 0;
-    }
-    & .manuscriptwrapper .manuscript .hr.rsm-margin-item > .hr-info-zone { display: none; }
-    &.has-asides .manuscriptwrapper .manuscript .aside.rsm-margin-item {
-      display: block;
-      padding: .65em .85em;
+  @container rsm-page (min-width: 98rem) {
+    html.has-margin.has-rail:where(.rail-open[data-reading-measure="wide"]) {
+      & main.manuscriptwrapper { --rsm-margin-on: 1; }
+      & .manuscriptwrapper .manuscript .rsm-margin-item {
+        position: absolute;
+        width: var(--rsm-margin-width);
+        margin: 0;
+        padding-left: 0;
+      }
+      & .manuscriptwrapper .manuscript .hr.rsm-margin-item > .hr-info-zone { display: none; }
+      & .manuscriptwrapper .manuscript .aside.rsm-margin-item { display: block; padding: var(--chunk-third); }
+      & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
 }
@@ -3619,7 +3665,7 @@ Screen only: print shows every aside below its block. */
 .manuscriptwrapper .aside {
   background: color-mix(in srgb, var(--primary-700) 9%, var(--surface-page));
   border-radius: 8px;
-  padding: .65em .85em;
+  padding: var(--chunk-quarter);
   margin: var(--chunk-third) 0;
   /* em, as captions use: the root font is smaller than body text. */
   font-size: .84em;
@@ -3690,39 +3736,29 @@ same tint. */
 }
 
 @media screen {
-  /* On a page without the sidebar the margin column rules show the aside again. */
-  html.has-asides:not(.has-rail) .manuscriptwrapper .aside:not(.rsm-aside-open) {
-    display: none;
-  }
-  html.has-asides:not(.has-rail) .manuscriptwrapper a.aside-phrase {
-    cursor: pointer;
-  }
-  /* Touch, with the aside below the paragraph: tapping the phrase opens it, so
-  the phrase gets a tap target at least 44px tall. The glyph box is always taller
-  than 1em, so 1em plus this padding is enough. Inline padding does not move the
-  lines around it. */
-  html.touch.has-asides:not(.has-rail) .manuscriptwrapper a.aside-phrase {
-    padding-block: max(.15em, calc(22px - .5em));
-  }
-  /* That padding reaches into the lines above and below. Any other control
-  there (a footnote marker, a reference) must stay on top of it, or tapping
-  it opens the aside instead. Positioning does not move inline content. */
-  html.touch.has-asides:not(.has-rail) .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) {
-    position: relative;
-    z-index: 1;
-  }
-  /* On a page with the sidebar the same four rules hold while the margin
-     column is off. The queries are those of the margin column rules, negated. */
+  /* While the margin column is off, an aside that a phrase calls is closed
+     below its paragraph and the phrase opens it (asides.js). The queries are
+     those of the margin column rules, negated. A page without the sidebar
+     has no html.rail-open, so it takes the first three. With scripting off
+     html.has-asides is never set, and every aside stays open in the text. */
   @container rsm-page not (min-width: 76rem) {
-    html.has-rail.has-asides:where(:not(.rail-open)[data-reading-measure="narrow"]) {
+    html.has-asides:where(:not(.rail-open)[data-reading-measure="narrow"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
+      /* Touch, with the aside below the paragraph: tapping the phrase opens
+         it, so the phrase gets a tap target at least 44px tall. The glyph box
+         is always taller than 1em, so 1em plus this padding is enough. Inline
+         padding does not move the lines around it. */
       &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
+      /* That padding reaches into the lines above and below. Any other control
+         there (a footnote marker, a reference) must stay on top of it, or
+         tapping it opens the aside instead. Positioning does not move inline
+         content. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 78rem) {
-    html.has-rail.has-asides:where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
+  @container rsm-page not (min-width: 84rem) {
+    html.has-asides:where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
       &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
@@ -3730,23 +3766,31 @@ same tint. */
     }
   }
   @container rsm-page not (min-width: 92rem) {
-    html.has-rail.has-asides:where(:not(.rail-open)[data-reading-measure="wide"], .rail-open[data-reading-measure="narrow"]) {
+    html.has-asides:where(:not(.rail-open)[data-reading-measure="wide"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
       &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 94rem) {
-    html.has-rail.has-asides:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
+  @container rsm-page not (min-width: 82rem) {
+    html.has-asides:where(.rail-open[data-reading-measure="narrow"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
       &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 108rem) {
-    html.has-rail.has-asides:where(.rail-open[data-reading-measure="wide"]) {
+  @container rsm-page not (min-width: 90rem) {
+    html.has-asides:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
+      & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
+      & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
+      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
+      &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
+    }
+  }
+  @container rsm-page not (min-width: 98rem) {
+    html.has-asides:where(.rail-open[data-reading-measure="wide"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
       &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
@@ -4342,13 +4386,21 @@ a.reference.external:hover::after {
 
 
 
-/* ---- Reader sidebar: page layout (rsm build --sidebar) ----
-   Geometry of the strip and panel, which the column placement below also
-   uses. */
+/* ---- Page layout, and the reader sidebar's strip and panel ----
+   The text column is the Reading width less the wrapper's 2rem padding on
+   each side. The panel takes the left side of the window, as wide as the
+   margin column on the right, and at least 6 chunks wide. cqw is resolved
+   where these are used, against the body (see below). */
 :root {
+  --rsm-text-max: calc(var(--content-max-width) - 4rem);
   --rail-strip-left: var(--chunk-third);   /* strip offset from the window edge */
+  /* A 1-chunk button, the strip's padding and its border on each side. */
+  --rail-strip-width: calc(var(--chunk) + 2 * var(--chunk-twelfth) + 2 * var(--border-extrathin));
   --rail-top: calc(var(--chunk) + 2 * var(--chunk-third));
-  --rail-panel-width: 17rem;
+  --rail-panel-width: max(6 * var(--chunk), (100cqw - var(--rsm-text-max)) / 2 - 2 * var(--chunk-third));
+  /* Every gap inside the panel: its edge to the heading row and to the pins,
+     between pins, and the heading row's line to the first pin's text. */
+  --rail-gap: var(--chunk-quarter);
 }
 
 /* The strip and the phone bottom bar are rendered by the HTML but only work
@@ -4395,46 +4447,69 @@ html:not(.has-toc-switch) .manuscriptwrapper .toc .toc-switch { display: none; }
    control, so it shows no focus ring of its own. */
 #rsm-content:focus { outline: none; }
 
-/* The margin column rules ask the body for the page width. A media query would
-   measure rem at the browser's default size, not the root size that BRAIID
-   changes at breakpoints, and would count the scrollbar. Set at every width,
-   so that the negated queries for the column being off also hold on phones. */
-html.has-rail body { container: rsm-page / inline-size; }
+/* The layout rules below ask the body for the page width, as a query
+   container and through cqw. A media query would measure rem at the browser's
+   default size, not the root size that BRAIID changes at breakpoints, and vw
+   would count the scrollbar. Set at every width, so that the negated queries
+   for the margin column being off also hold on phones. */
+body:has(> main.manuscriptwrapper) { container: rsm-page / inline-size; }
+/* A size container's background no longer paints the whole window, as the
+   body's otherwise does, so below a short page the browser's own colour would
+   show. The root carries the page colour instead. */
+html:has(> body > main.manuscriptwrapper) {
+  background: var(--surface-page);
+  transition: background 0.3s ease;
+}
 
-/* Wide windows: the column sits right of the strip, centred in the space left
-   when that space allows; with a view open it moves next to the panel instead
-   of under it. Percentages here are of the body, the page width. */
+/* The page layout from 768px, on every page, with or without the sidebar.
+   The text column (--rsm-text-max, the Reading width less the wrapper's
+   padding) is dead centre, so the left side (strip or panel) and the right
+   side (margin column) are equally wide. Every gap between them is 1/3 chunk,
+   and the sides grow with the window while the text does not.
+   --rsm-reserve is the room on the left that the text must leave: a gap, plus
+   the strip or the panel and a second gap on a page with the sidebar.
+   --rsm-left is where the text column starts. --rsm-text is its width, which
+   is less than the Reading width only when the window has no room for it.
+   While the margin column is on (--rsm-margin-on, set by the container
+   queries in the margin column section), the wrapper reaches the window's
+   right edge, because the column's items are inside it and it clips what
+   overflows. Percentages and cqw here are of the body, the page width.
+   With scripting off html.has-rail and html.has-margin are never set, so the
+   text is dead centre with no strip and no margin column. */
 @media (min-width: 768px) {
-  /* Keyed only on has-rail, which the inline head script sets before first
-     paint when scripting is on, so the column is placed from the start and
-     never jumps. With scripting off has-rail is absent, so no margin is
-     reserved and the text uses the full column.
-     --rail-left is where the column may start, after the strip and a gap.
-     --rail-room is the space from there to the window's right gap. The text
-     column is the Reading width or the room, whichever is less, and the
-     wrapper adds the margin column to it while that is on. With the panel
-     closed the text is centred in the room, unless that would push the margin
-     column past the right gap, in which case it moves left just enough. */
-  html.has-rail main.manuscriptwrapper {
-    --rail-left: calc(var(--rail-strip-left) + var(--chunk) + var(--chunk-sixth) + var(--chunk-third));
-    --rail-room: calc(100% - var(--rail-left) - var(--chunk-half));
-    --rail-text: min(var(--content-max-width), var(--rail-room));
-    --rail-page: calc(var(--rail-text) + var(--rsm-margin-on) * (var(--rsm-margin-gap) + var(--rsm-margin-width)));
-    margin-left: calc(var(--rail-left) + min((var(--rail-room) - var(--rail-text)) / 2, var(--rail-room) - var(--rail-page)));
-    margin-right: 0;
-    width: var(--rail-page);
-    max-width: var(--rail-page);
+  main.manuscriptwrapper:not(.embedded) {
     --side-padding: 2rem;
+    --rsm-side: calc((100cqw - var(--rsm-text-max)) / 2);
+    --rsm-reserve: var(--chunk-third);
+    --rsm-text: min(var(--rsm-text-max), 100cqw - var(--rsm-reserve) - var(--chunk-third));
+    --rsm-left: max(var(--rsm-side), var(--rsm-reserve));
+    --rsm-margin-width: calc(100cqw - var(--rsm-left) - var(--rsm-text) - 2 * var(--rsm-margin-gap));
+    /* Out to the window's right edge while the margin column is on. Otherwise
+       the usual padding, or less when the text has no room for it. */
+    --rsm-right-pad: calc(min(var(--side-padding), 100cqw - var(--rsm-left) - var(--rsm-text))
+      + var(--rsm-margin-on) * (100cqw - var(--rsm-left) - var(--rsm-text) - var(--side-padding)));
+    margin-left: calc(var(--rsm-left) - var(--side-padding));
+    margin-right: 0;
+    width: calc(var(--rsm-text) + var(--side-padding) + var(--rsm-right-pad));
+    max-width: none;
+    padding-right: var(--rsm-right-pad);
   }
-  html.has-rail.rail-open main.manuscriptwrapper {
-    --rail-left: calc(var(--rail-strip-left) + var(--chunk) + var(--chunk-sixth) + var(--rail-panel-width));
-    margin-left: var(--rail-left);
+  html.has-rail main.manuscriptwrapper:not(.embedded) {
+    --rsm-reserve: calc(2 * var(--chunk-third) + var(--rail-strip-width));
+  }
+  /* With the panel open and the margin column on, the text stays dead centre
+     while the panel is at least 6 chunks wide, and moves right of it after
+     that. With the column off, the text is centred in the space right of the
+     panel. */
+  html.has-rail.rail-open main.manuscriptwrapper:not(.embedded) {
+    --rsm-reserve: calc(2 * var(--chunk-third) + var(--rail-panel-width));
+    --rsm-left: calc(var(--rsm-margin-on) * max(var(--rsm-side), var(--rsm-reserve))
+      + (1 - var(--rsm-margin-on)) * (var(--rsm-reserve) + (100cqw - var(--chunk-third) - var(--rsm-reserve) - var(--rsm-text)) / 2));
   }
   /* Animate only the reader's own open/close, not the first placement. */
   html.rail-ready main.manuscriptwrapper {
     transition: margin-left 0.22s ease, width 0.22s ease, max-width 0.22s ease;
   }
-  html.rail-open main.manuscriptwrapper { --side-padding: var(--chunk-third); }
 }
 @media (prefers-reduced-motion: reduce) {
   html.rail-ready main.manuscriptwrapper { transition: none; }
@@ -4474,6 +4549,9 @@ html.has-rail body { container: rsm-page / inline-size; }
     height: auto;
   }
   .manuscriptwrapper .rail-strip-btn[data-mode="split"] { display: none; }
+  /* The bar is always there, so nothing unfolds it. */
+  .manuscriptwrapper .rail-strip-btn:is(.rail-strip-fold, .rail-head-views, .rail-head-close),
+  .manuscriptwrapper .proof-rail .rail-head-info { display: none; }
   .manuscriptwrapper .rail-strip-btn svg { width: 24px; height: 24px; }
   .manuscriptwrapper .rail-strip-label {
     display: block;

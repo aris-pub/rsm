@@ -4,10 +4,10 @@ Hovering a reference shows an inert preview (tooltips.js). A pin control in the
 preview's corner keeps a copy of the block open in the Pinned view, and a
 block's handrail menu offers the same as "Pin". Pinning opens the Pinned view.
 A reader can pin any number of blocks. The newest pin is on top. Each pin is a
-copy of the block with its own handrail, so it folds like the block in the
-text. A crossed-out pin icon in the copy's info zone unpins it, and the
-handrail menu shows "Unpin" for a pinned block, both in the text and in the
-panel.
+copy of the block with its own handrail line, but on desktop a pin cannot be
+folded and has no handrail menu (rsm-j51, decisions 6 and 8). A crossed-out pin
+icon in the copy's info zone unpins it, and the handrail menu of the block in
+the text shows "Unpin" for a pinned block.
 """
 
 import re
@@ -194,26 +194,24 @@ class TestSeveralPins:
         )
         assert result == {"dups": [], "nodeids": 0}
 
-    def test_copy_folds_with_its_own_handrail(
+    def test_copy_cannot_fold_and_has_no_menu(
         self, page: Page, interactive_server: str
     ):
         _load(page, interactive_server)
         _pin(page, "#thm-x")
-        folds = "() => localStorage.getItem('rsm-collapse:' + location.pathname)"
-        saved = page.evaluate(folds)
+        _open_menu(page, page.locator(".manuscript .proof.hr").first)
+        page.locator('#hr-menu-singleton [data-role="pin"]').click()
+        expect(page.locator(PINS)).to_have_count(2)
         copy = page.locator(f'{PINS}[data-pin-target="#thm-x"]')
+        expect(copy).to_be_visible()
         copy.hover()
-        copy.locator(":scope > .hr-collapse-zone .hr-collapse").click()
-        expect(copy).to_have_class(re.compile(r"\bhr-collapsed\b"))
-        expect(copy).not_to_contain_text("A claim about", use_inner_text=True)
-        expect(page.locator(".manuscript #thm-x")).not_to_have_class(
-            re.compile(r"\bhr-collapsed\b")
+        expect(copy.locator(":scope > .hr-collapse-zone")).to_be_hidden()
+        # Neither the pins nor any block in them shows menu dots.
+        dots = page.locator(f"{PINS} .hr-border-dots")
+        assert dots.count() > 1
+        assert dots.evaluate_all(
+            "els => els.every(e => getComputedStyle(e).visibility === 'hidden')"
         )
-        # A pin's fold is not saved. The sidebar saves its open view on its
-        # own schedule, so only the saved folds are compared.
-        assert page.evaluate(folds) == saved
-        copy.locator(":scope > .hr-collapse-zone .hr-collapse").click()
-        expect(copy).to_contain_text("A claim about")
 
     def test_pinned_paragraph_shows_no_handrail_line_at_rest(
         self, page: Page, interactive_server: str
@@ -329,17 +327,6 @@ class TestUnpin:
         expect(
             page.locator('#hr-menu-singleton [data-role="pin"] use')
         ).to_have_attribute("href", "#hr-icon-pin")
-
-    def test_menu_on_copy_says_unpin_and_unpins(
-        self, page: Page, interactive_server: str
-    ):
-        _load(page, interactive_server)
-        _pin(page, "#thm-x")
-        _pin(page, "#st-1")
-        _open_menu(page, page.locator(f'{PINS}[data-pin-target="#thm-x"]'))
-        assert _menu_pin_text(page) == "Unpin"
-        page.locator('#hr-menu-singleton [data-role="pin"]').click()
-        assert _targets(page) == ["#st-1"]
 
 
 def _rail_open(page: Page) -> bool:
@@ -615,37 +602,16 @@ class TestPinTargets:
 
 
 class TestCopyLinkInPinnedCopy:
-    """A pinned copy has no ids, so its menu offers no Copy link, for the pinned
-    block or for any block inside it. The blocks in the text keep Copy link."""
+    """A pinned copy has no menu (TestSeveralPins), so it offers no Copy link.
+    The block in the text keeps Copy link."""
 
     LINK = '#hr-menu-singleton [data-role="link"]'
-
-    def test_pinned_block_has_no_copy_link(self, page: Page, interactive_server: str):
-        _load(page, interactive_server)
-        _pin(page, "#thm-x")
-        _open_menu(page, page.locator(f'{PINS}[data-pin-target="#thm-x"]'))
-        expect(page.locator(self.LINK)).to_be_hidden()
-
-    def test_block_inside_a_pinned_copy_has_no_copy_link(
-        self, page: Page, interactive_server: str
-    ):
-        _load(page, interactive_server)
-        _open_menu(page, page.locator(".manuscript .proof.hr").first)
-        page.locator('#hr-menu-singleton [data-role="pin"]').click()
-        step = page.locator(f"{PINS} .step.hr").filter(has_text="First").first
-        step.scroll_into_view_if_needed()
-        step.hover()
-        step.locator(":scope > .hr-border-zone .hr-border-dots").click()
-        expect(page.locator("#hr-menu-singleton .hr-menu")).to_be_visible()
-        expect(page.locator(self.LINK)).to_be_hidden()
 
     def test_block_in_the_text_keeps_copy_link(
         self, page: Page, interactive_server: str
     ):
         _load(page, interactive_server)
         _pin(page, "#thm-x")
-        _open_menu(page, page.locator(f'{PINS}[data-pin-target="#thm-x"]'))
-        page.keyboard.press("Escape")
         _open_menu(page, page.locator(".manuscript #thm-x"))
         expect(page.locator(self.LINK)).to_be_visible()
 

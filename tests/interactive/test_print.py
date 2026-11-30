@@ -70,6 +70,8 @@ class TestPrintChromeHidden:
         page.goto(f"{interactive_server}/collapsed.html")
         page.wait_for_function(RSM_READY, timeout=10_000)
         page.click('.rail-strip-btn[data-view="contents"]')
+        # With the panel open the strip is hidden until it is unfolded.
+        page.click(".proof-rail .rail-head-views")
 
         expect(page.locator(".proof-rail")).to_be_visible()
         expect(page.locator(".rail-strip")).to_be_visible()

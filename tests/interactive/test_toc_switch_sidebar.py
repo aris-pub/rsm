@@ -27,6 +27,11 @@ def _load(page: Page, server: str, clear: bool = True) -> None:
 def _show(page: Page, view: str) -> None:
     btn = page.locator(f'.rail-strip-btn[data-view="{view}"]')
     if btn.get_attribute("aria-pressed") != "true":
+        # With the panel open the strip is hidden: unfold it from the panel's head.
+        if page.evaluate(
+            "() => document.documentElement.classList.contains('rail-open')"
+        ):
+            page.click(".proof-rail .rail-head-views")
         btn.click()
     page.wait_for_selector(".proof-rail.open", timeout=5_000)
 

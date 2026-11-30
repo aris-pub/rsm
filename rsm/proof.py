@@ -222,6 +222,7 @@ def _compute_tree(proof: nodes.Proof) -> None:
         for s in steps
     ]
     proof.tree_root_title = _proof_root_title(proof)
+    proof.tree_root_named = _proof_root_name(proof) is not None
 
     n_steps = len(steps)
     # External named results (theorem/lemma/proposition/corollary) cited by a
@@ -314,6 +315,13 @@ def _step_title(step: nodes.Step) -> str:
 
 def _proof_root_title(proof: nodes.Proof) -> str:
     """The result a proof establishes, used as its tree's root label."""
+    name = _proof_root_name(proof)
+    return "Statement" if name is None else name
+
+
+def _proof_root_name(proof: nodes.Proof) -> str | None:
+    """The result a proof establishes: its theorem, else the enclosing
+    section's title. None when the proof has neither."""
     declared = getattr(proof, "proves", None)
     if declared is not None:
         return declared.reftext or "Statement"
@@ -338,7 +346,7 @@ def _proof_root_title(proof: nodes.Proof) -> str:
         anc = anc.parent
     if anc is not None and anc.title:
         return anc.title
-    return "Statement"
+    return None
 
 
 def _is_prose_intro(node: nodes.Node) -> bool:

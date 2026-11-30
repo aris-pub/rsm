@@ -1044,7 +1044,7 @@ var RSM = (() => {
 
   // rsm/static/margin.js
   var READY_CLASS = "has-margin";
-  var MARGIN_GAP_REM = 2;
+  var MARGIN_GAP_REM = 1;
   var STACK_GAP_REM = 0.75;
   var items = /* @__PURE__ */ new Map();
   var resizeObs = null;
@@ -2943,6 +2943,8 @@ var RSM = (() => {
     let view = null;
     let open = false;
     const buttons = () => [...strip.querySelectorAll(".rail-strip-btn[data-view]")];
+    const unfoldBtn = rail.querySelector(".rail-head-views");
+    const foldBtn = strip.querySelector(".rail-strip-fold");
     const isPhone = () => mql.matches;
     const mode = () => isPhone() ? "grouped" : "split";
     const visible = (b) => b.dataset.mode === "both" || b.dataset.mode === mode();
@@ -2973,6 +2975,7 @@ var RSM = (() => {
     }
     const title = rail.querySelector(".rail-title");
     const hint = rail.querySelector(".rail-hint");
+    const info = rail.querySelector(".rail-head-info");
     function paintHead() {
       const scope = api.currentScope();
       const sub = subviewNow(scope);
@@ -2996,6 +2999,10 @@ var RSM = (() => {
       if (hint) {
         hint.textContent = text;
         hint.hidden = !text;
+      }
+      if (info) {
+        info.dataset.tip = text;
+        info.hidden = !text;
       }
     }
     function paintStrip() {
@@ -3056,8 +3063,13 @@ var RSM = (() => {
     new ResizeObserver(() => {
       html.style.setProperty("--rail-sheet-h", rail.offsetHeight + "px");
     }).observe(rail);
+    function unfold(on) {
+      html.classList.toggle("rail-strip-unfolded", on);
+      if (unfoldBtn) unfoldBtn.setAttribute("aria-expanded", String(on));
+    }
     function setOpen2(on, { persist = true } = {}) {
       const anchor = !isPhone() && on !== open ? anchorTop() : null;
+      if (!on) unfold(false);
       open = on;
       html.classList.toggle("rail-open", on);
       rail.classList.toggle("open", on);
@@ -3088,16 +3100,45 @@ var RSM = (() => {
     }
     strip.addEventListener("click", (ev) => {
       const b = ev.target.closest(".rail-strip-btn");
+      if (b && b.classList.contains("rail-share-view")) {
+        const inStrip = strip.contains(document.activeElement);
+        unfold(false);
+        if (open && !isPhone() && unfoldBtn && inStrip) unfoldBtn.focus();
+        return;
+      }
       if (!b || !b.dataset.view) return;
+      unfold(false);
       openView(b.dataset.view);
+      if (open && !isPhone() && unfoldBtn && strip.contains(document.activeElement)) {
+        unfoldBtn.focus();
+      }
     });
-    document.addEventListener("keydown", (ev) => {
-      if (ev.key !== "Escape" || !open || ev.defaultPrevented) return;
-      if (document.querySelector(".hr-menu-open, .proof-rail.focusing")) return;
+    document.addEventListener("click", (ev) => {
+      if (!html.classList.contains("rail-strip-unfolded")) return;
+      if (strip.contains(ev.target) || unfoldBtn && unfoldBtn.contains(ev.target)) return;
+      unfold(false);
+    });
+    if (unfoldBtn && foldBtn) {
+      unfoldBtn.addEventListener("click", () => {
+        unfold(true);
+        foldBtn.focus();
+      });
+      foldBtn.addEventListener("click", () => {
+        unfold(false);
+        unfoldBtn.focus();
+      });
+    }
+    function closePanel() {
       const inside = rail.contains(document.activeElement);
       setOpen2(false);
       if (inside) strip.querySelector(`.rail-strip-btn[data-view="${view}"]`)?.focus();
+    }
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Escape" || !open || ev.defaultPrevented) return;
+      if (document.querySelector(".hr-menu-open, .proof-rail.focusing")) return;
+      closePanel();
     });
+    rail.querySelector(".rail-head-close")?.addEventListener("click", closePanel);
     rail.addEventListener("rail:subview", () => {
       paintHead();
       paintStrip();
@@ -3490,7 +3531,44 @@ var RSM = (() => {
       return c;
     }
     const collapseState = {};
+    function jumpTo2(el) {
+      if (el.id) location.hash = el.id;
+      else el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    function whereLink(text, el) {
+      const a = document.createElement("a");
+      a.textContent = text;
+      a.href = el.id ? "#" + el.id : "#";
+      a.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        jumpTo2(el);
+      });
+      return a;
+    }
+    function renderWhere() {
+      const where = rail.querySelector(".rail-proof-where");
+      if (!where) return;
+      where.textContent = "";
+      const item = current ? items2.get(current) : null;
+      const proofEl = proofElFor(current);
+      if (!item || !proofEl || active.idx < 0) return;
+      const stepEl = proofEl.querySelector(`.step[data-state-idx="${active.idx}"]`) || stepsOf2(proofEl)[active.idx];
+      const name = item.querySelector(".rail-collapsed-title");
+      const num = stepEl && (stepEl.dataset.menuLabel || "").match(/\u27e8[^\u27e9]*\u27e9/);
+      if (!name || !num) return;
+      if (item.hasAttribute("data-unnamed")) {
+        where.append("Proof, step ", whereLink(num[0], stepEl));
+        return;
+      }
+      where.append(
+        "Proof of ",
+        whereLink(name.textContent, proofEl),
+        ", step ",
+        whereLink(num[0], stepEl)
+      );
+    }
     function renderState() {
+      renderWhere();
       if (proofView !== "state") return;
       const item = current ? items2.get(current) : null;
       if (!item) return;
@@ -4462,7 +4540,7 @@ var RSM = (() => {
       if (owner) owner.removeAttribute("aria-describedby");
       owner = null;
     }
-    const eligible = (el) => el && !(el.closest(".rail-strip") && el.getAttribute("aria-pressed") === "true");
+    const eligible = (el) => el && !(el.closest(".rail-strip, .rail-toc-switch") && el.getAttribute("aria-pressed") === "true");
     document.addEventListener("mouseover", (ev) => {
       const el = ev.target.closest && ev.target.closest(SCOPE);
       if (el && eligible(el)) {

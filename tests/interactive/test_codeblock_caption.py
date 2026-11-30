@@ -26,7 +26,7 @@ _GEOM = """() => {
         label: box(label),
         labelText: label.textContent,
         text: box(document.querySelector('.manuscript')),
-        margin: getComputedStyle(document.documentElement)
+        margin: getComputedStyle(document.querySelector('main.manuscriptwrapper'))
             .getPropertyValue('--rsm-margin-on').trim() === '1',
         sw: document.documentElement.scrollWidth,
         cw: document.documentElement.clientWidth,

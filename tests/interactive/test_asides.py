@@ -88,6 +88,9 @@ def _overlap(a: dict, b: dict) -> bool:
 
 
 def _toggle_panel(page: Page, view: str = "contents"):
+    # With the panel open the strip is hidden: unfold it from the panel's head.
+    if page.evaluate("() => document.documentElement.classList.contains('rail-open')"):
+        page.click(".proof-rail .rail-head-views")
     page.click(f'.rail-strip-btn[data-view="{view}"]')
     _settle(page, 600)
 
@@ -121,7 +124,7 @@ def _assert_open_below(g: dict):
 
 
 def test_close_asides_in_margin_without_overlap(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     gs = [_geom(page, i) for i in CLOSE]
     for g in gs:
         _assert_in_margin(g)
@@ -135,7 +138,7 @@ def test_close_asides_in_margin_without_overlap(page: Page, interactive_server: 
     assert gs[1]["aside"]["t"] > gs[1]["marker"]["t"] + 4
 
 
-@pytest.mark.parametrize("width", [1280, 1440, 1920])
+@pytest.mark.parametrize("width", [1400, 1440, 1920])
 def test_no_margin_items_overlap(page: Page, interactive_server: str, width):
     _load(page, interactive_server, width)
     boxes = [_geom(page, i)["aside"] for i in ALL]
@@ -150,7 +153,7 @@ def test_no_margin_items_overlap(page: Page, interactive_server: str, width):
 
 
 def test_aside_and_caption_share_the_column(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     g = _geom(page, "a-fig")
     _assert_in_margin(g)
     cap = page.eval_on_selector(
@@ -165,12 +168,12 @@ def test_aside_and_caption_share_the_column(page: Page, interactive_server: str)
 def test_every_kind_of_block_puts_its_aside_in_margin(
     page: Page, interactive_server: str, id_
 ):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     _assert_in_margin(_geom(page, id_))
 
 
 def test_phrase_click_in_margin_does_not_jump(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     before = page.evaluate("() => [scrollY, location.hash]")
     page.click("#call-a-one")
     page.wait_for_timeout(200)
@@ -179,7 +182,7 @@ def test_phrase_click_in_margin_does_not_jump(page: Page, interactive_server: st
 
 
 def test_panel_open_moves_asides_below_and_back(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     _assert_in_margin(_geom(page, "a-one"))
     _toggle_panel(page)
     for i in CLOSE:
@@ -192,7 +195,7 @@ def test_panel_open_moves_asides_below_and_back(page: Page, interactive_server: 
 def test_reading_width_wide_moves_asides_below_and_back(
     page: Page, interactive_server: str
 ):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     page.evaluate(
         "() => { const v = JSON.stringify({measure: 'wide'});"
         " localStorage.setItem('rsm-reading', v); }"
@@ -212,7 +215,9 @@ def test_reading_width_wide_moves_asides_below_and_back(
 
 
 def test_reading_width_switches_live(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1700)
+    # With the panel open the column fits at the normal width from 1440px and
+    # at the wide one from 1568px.
+    _load(page, interactive_server, 1500)
     page.evaluate("() => { window.__noReload = true; }")
     _toggle_panel(page, "reading")
     _assert_in_margin(_geom(page, "a-one"))
@@ -226,12 +231,12 @@ def test_reading_width_switches_live(page: Page, interactive_server: str):
 
 
 def test_window_resize_switches_live(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     _assert_in_margin(_geom(page, "a-one"))
     page.set_viewport_size({"width": 1000, "height": 900})
     _settle(page)
     _assert_closed(_geom(page, "a-one"))
-    page.set_viewport_size({"width": 1280, "height": 900})
+    page.set_viewport_size({"width": 1400, "height": 900})
     _settle(page)
     _assert_in_margin(_geom(page, "a-one"))
 
@@ -242,7 +247,7 @@ def test_opened_aside_stays_open_across_a_margin_round_trip(
     _load(page, interactive_server, 1000)
     page.click("#call-a-two")
     _assert_open_below(_geom(page, "a-two"))
-    page.set_viewport_size({"width": 1280, "height": 900})
+    page.set_viewport_size({"width": 1400, "height": 900})
     _settle(page)
     _assert_in_margin(_geom(page, "a-two"))
     page.set_viewport_size({"width": 1000, "height": 900})
@@ -251,7 +256,7 @@ def test_opened_aside_stays_open_across_a_margin_round_trip(
     _assert_closed(_geom(page, "a-one"))
 
 
-@pytest.mark.parametrize("width", [375, 768, 1024, 1280, 1440])
+@pytest.mark.parametrize("width", [375, 768, 1024, 1400, 1440])
 @pytest.mark.parametrize("js", [True, False])
 def test_no_page_scroll_at_any_width(browser, interactive_server: str, width, js):
     ctx = browser.new_context(
@@ -289,7 +294,7 @@ def _rest(page: Page):
     page.wait_for_timeout(250)
 
 
-@pytest.mark.parametrize("width", [1280, 375])
+@pytest.mark.parametrize("width", [1400, 375])
 def test_hovering_the_phrase_lights_both(page: Page, interactive_server: str, width):
     _load(page, interactive_server, width)
     if width < 1000:
@@ -310,7 +315,7 @@ def test_hovering_the_phrase_lights_both(page: Page, interactive_server: str, wi
 def test_hovering_the_aside_lights_the_phrase_and_the_rail(
     page: Page, interactive_server: str
 ):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     _rest(page)
     rail = (
         "() => +getComputedStyle(document.getElementById('a-one').closest('.hr')"
@@ -327,7 +332,7 @@ def test_hovering_the_aside_lights_the_phrase_and_the_rail(
 
 
 def test_focusing_the_phrase_lights_both(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     _rest(page)
     page.focus("#call-a-two")
     page.wait_for_timeout(150)
@@ -340,7 +345,7 @@ def test_focusing_the_phrase_lights_both(page: Page, interactive_server: str):
 
 
 def test_lit_phrase_has_the_tint_of_the_lit_aside(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     page.hover("#a-one")
     page.wait_for_timeout(250)
     lit = page.evaluate(_LIT, "a-one")
@@ -483,7 +488,7 @@ def test_opening_closes_the_preview(page: Page, interactive_server: str):
 
 
 def test_no_hover_preview_in_margin(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     page.hover("#call-a-three")
     page.wait_for_timeout(700)
     assert not any("third aside" in t for t in page.evaluate(_TIP))
@@ -492,7 +497,7 @@ def test_no_hover_preview_in_margin(page: Page, interactive_server: str):
 def test_reference_preview_leaves_the_aside_out(page: Page, interactive_server: str):
     """The step's statement holds its aside, but the preview of a reference to
     the step shows the statement only."""
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     assert page.evaluate("() => !!document.querySelector('#st-a .aside')")
     page.hover('a.reference[href="#st-a"]')
     page.wait_for_timeout(700)
@@ -504,7 +509,7 @@ def test_reference_preview_leaves_the_aside_out(page: Page, interactive_server: 
 # ---- without scripts (zvn.4) --------------------------------------------------
 
 
-@pytest.mark.parametrize("width", [375, 1280])
+@pytest.mark.parametrize("width", [375, 1400])
 def test_without_js_every_aside_is_open_below_its_block(
     browser, interactive_server: str, width
 ):
@@ -530,7 +535,7 @@ def test_without_js_every_aside_is_open_below_its_block(
     assert p["sw"] <= p["cw"], p
 
 
-@pytest.mark.parametrize("width", [375, 1280])
+@pytest.mark.parametrize("width", [375, 1400])
 def test_first_paint_already_has_the_scripted_state(
     page: Page, interactive_server: str, width
 ):
@@ -555,7 +560,7 @@ def test_before_scripts_only_called_asides_are_hidden(
     """With the margin column on but margin.js not yet run, an aside that a
     phrase calls stays hidden, and an aside without the mark is shown."""
     page.route("**/static/onload.js", lambda route: route.abort())
-    page.set_viewport_size({"width": 1280, "height": 900})
+    page.set_viewport_size({"width": 1400, "height": 900})
     page.goto(f"{interactive_server}/{NAME}.html")
     page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
     on = page.evaluate(
@@ -590,6 +595,7 @@ _STYLE = """(id) => {
         lineRatio: parseFloat(s.lineHeight) / parseFloat(s.fontSize),
         padTop: parseFloat(s.paddingTop) / parseFloat(s.fontSize),
         padLeft: parseFloat(s.paddingLeft) / parseFloat(s.fontSize),
+        padPx: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft],
         capBg: getComputedStyle(cap).backgroundColor,
         numbers: a.querySelectorAll('.note__number').length,
     };
@@ -597,7 +603,7 @@ _STYLE = """(id) => {
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-@pytest.mark.parametrize("width", [375, 1280])
+@pytest.mark.parametrize("width", [375, 1400])
 def test_aside_card_look(page: Page, interactive_server: str, width, theme):
     _load(page, interactive_server, width)
     page.evaluate(
@@ -614,14 +620,18 @@ def test_aside_card_look(page: Page, interactive_server: str, width, theme):
     assert st["borders"] == ["0px"] * 4, "no vertical bars on an aside"
     assert abs(st["sizeRatio"] - 0.84) < 0.01, st
     assert abs(st["lineRatio"] - 1.5) < 0.01, st
-    assert abs(st["padTop"] - 0.65) < 0.02 and abs(st["padLeft"] - 0.85) < 0.02, st
+    # Below its paragraph an aside has 1/4 chunk of padding, in the margin
+    # column 1/3 chunk (rsm-j51).
+    rem = 12 if width < 640 else 16
+    want = 0.75 * rem if width < 1000 else rem
+    assert st["padPx"] == [f"{want:g}px"] * 4, st
     assert st["numbers"] == 0, "an aside card has no number"
     # Captions are unboxed, asides are cards.
     assert st["capBg"] == "rgba(0, 0, 0, 0)" and st["bg"] != st["capBg"], st
 
 
 def test_aside_has_no_handrail_of_its_own(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1280)
+    _load(page, interactive_server, 1400)
     n = page.evaluate(
         "() => [...document.querySelectorAll('.aside')]"
         ".filter(a => a.matches('.hr') || a.querySelector('.hr, .hr-border-zone')).length"
@@ -646,7 +656,7 @@ _PHRASE = """(id) => {
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-@pytest.mark.parametrize("width", [375, 1280])
+@pytest.mark.parametrize("width", [375, 1400])
 def test_phrase_look(page: Page, interactive_server: str, width, theme):
     """Body text with a faint dotted accent line under it, no chip and no number.
     The line is a background so it also runs under math in the phrase."""

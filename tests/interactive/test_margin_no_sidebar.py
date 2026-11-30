@@ -1,12 +1,13 @@
 """The margin column on a page built without the sidebar (rsm-1rmd).
 
 When the window is wide enough, asides and captions go in the margin column, as
-they do on pages built with the sidebar. The text column keeps its width, and
-the text column plus the margin column are centered together in the window. The
-column turns on when the page fits with its usual side padding on each side,
-that is when the window is at least the Reading measure plus the gap and the
-column (17rem) wide. braiid.css decides this with media queries and shows the
-result as --rsm-margin-on on <html>.
+they do on pages built with the sidebar. The text column keeps its width and
+stays dead centre in the window, and the margin column fills the right side, a
+gap (1/3 chunk) from the text and from the window's edge (rsm-j51). The column
+turns on when it is at least 4 chunks wide, that is when the window is at least
+the text column (the Reading measure less 4rem) plus 28rem wide. braiid.css
+decides this with container queries and shows the result as --rsm-margin-on on
+main.manuscriptwrapper.
 """
 
 import json
@@ -22,9 +23,9 @@ RSM_READY = (
     "'a.aside-phrase[aria-controls]')"
 )
 
-# The narrowest window with the margin column, for each Reading measure:
-# the measure (52, 54 or 68rem) plus the gap and the column (17rem), at 16px.
-THRESHOLDS = {"narrow": 1104, "normal": 1136, "wide": 1360}
+# The narrowest window with the margin column, for each Reading measure: the
+# text column (48, 56 or 64rem) plus 28rem, at 16px.
+THRESHOLDS = {"narrow": 1216, "normal": 1344, "wide": 1472}
 
 _GEOM = """() => {
     const box = (e) => { const b = e.getBoundingClientRect();
@@ -38,7 +39,8 @@ _GEOM = """() => {
     return {
         vw: html.clientWidth,
         sw: html.scrollWidth,
-        on: getComputedStyle(html).getPropertyValue('--rsm-margin-on').trim(),
+        on: getComputedStyle(document.querySelector('main.manuscriptwrapper'))
+            .getPropertyValue('--rsm-margin-on').trim(),
         text: box(document.querySelector('.manuscript')),
         aside: box(aside),
         shown: getComputedStyle(aside).display !== 'none',
@@ -103,17 +105,18 @@ def test_aside_in_margin_level_with_its_phrase(page: Page, interactive_server: s
     assert abs(g["aside"]["t"] - g["marker"]["t"]) <= 2, g
 
 
-def test_text_and_margin_centered_together(page: Page, interactive_server: str):
+def test_text_centred_and_margin_fills_the_right(page: Page, interactive_server: str):
     _load(page, interactive_server, 1440)
     g = _geom(page)
     _assert_on(g)
     rem = 16
-    # The column starts one gap (2rem) right of the text and is 15rem wide.
-    assert abs(g["aside"]["l"] - (g["text"]["r"] + 2 * rem)) <= 2, g
-    assert abs(g["aside"]["w"] - 15 * rem) <= 2, g
+    # The column starts one gap (1rem) right of the text and ends one gap from
+    # the window's edge, and the text is dead centre.
+    assert abs(g["aside"]["l"] - (g["text"]["r"] + rem)) <= 1, g
+    assert abs(g["aside"]["r"] - (g["vw"] - rem)) <= 1, g
     left = g["text"]["l"]
-    right = g["vw"] - (g["text"]["r"] + 17 * rem)
-    assert abs(left - right) <= 2, f"left {left}, right {right}: {g}"
+    right = g["vw"] - g["text"]["r"]
+    assert abs(left - right) <= 1, f"left {left}, right {right}: {g}"
 
 
 def test_text_column_keeps_its_width(page: Page, interactive_server: str):
@@ -144,7 +147,7 @@ def test_default_measure_without_a_stored_choice(page: Page, interactive_server:
 
 
 def test_measure_change_switches_the_column_live(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1200)
+    _load(page, interactive_server, 1400)
     _assert_on(_geom(page))
     page.evaluate(
         "() => document.documentElement.setAttribute('data-reading-measure', 'wide')"
@@ -225,7 +228,8 @@ _SIMPLE = """() => {
     const tab = document.querySelector('.table-wrapper');
     return {
         vw: html.clientWidth,
-        on: getComputedStyle(html).getPropertyValue('--rsm-margin-on').trim(),
+        on: getComputedStyle(document.querySelector('main.manuscriptwrapper'))
+            .getPropertyValue('--rsm-margin-on').trim(),
         text: {l: b.left, r: b.right, w: b.width},
         cap: cap && cap.getBoundingClientRect().toJSON(),
         tab: tab.getBoundingClientRect().toJSON(),
@@ -260,5 +264,5 @@ def test_page_with_only_a_caption_gets_the_column(page: Page, interactive_server
     assert g["cap"]["left"] >= g["text"]["r"], f"caption is not in the margin: {g}"
     assert abs(g["cap"]["top"] - g["tab"]["top"]) <= 2, g
     left = g["text"]["l"]
-    right = g["vw"] - (g["text"]["r"] + 17 * 16)
-    assert abs(left - right) <= 2, f"left {left}, right {right}: {g}"
+    right = g["vw"] - g["text"]["r"]
+    assert abs(left - right) <= 1, f"left {left}, right {right}: {g}"

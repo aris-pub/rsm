@@ -165,10 +165,11 @@ _TOC_LIST_ICON = _tabler(
 )
 
 
-def _toc_switch(tree: bool, extra_class: str = "") -> str:
+def _toc_switch(tree: bool, extra_class: str = "", app_tip: bool = False) -> str:
     """The list/graph buttons of a table of contents. *tree* is the view shown
     first. braiid.css hides the page's buttons until html.has-toc-switch is
-    set, since they only work with scripting on."""
+    set, since they only work with scripting on. With *app_tip* (the sidebar
+    panel) the label is the app's tooltip (data-tip) instead of title."""
     buttons = []
     for view, label, icon in (
         ("list", "Show as list", _TOC_LIST_ICON),
@@ -177,7 +178,8 @@ def _toc_switch(tree: bool, extra_class: str = "") -> str:
         pressed = "true" if (view == "tree") == tree else "false"
         buttons.append(
             f'<button type="button" class="toc-switch-btn" data-toc-view="{view}" '
-            f'title="{label}" aria-label="{label}" aria-pressed="{pressed}">{icon}</button>'
+            + (f'data-tip="{label}" ' if app_tip else f'title="{label}" ')
+            + f'aria-label="{label}" aria-pressed="{pressed}">{icon}</button>'
         )
     classes = "toc-switch" + (f" {extra_class}" if extra_class else "")
     return f'<div class="{classes}">' + "".join(buttons) + "</div>"
@@ -210,6 +212,21 @@ _RAIL_PIN_ICON = _tabler(
 _RAIL_READING_ICON = _tabler(
     '<path d="M4 20l3 0"/><path d="M14 20l7 0"/><path d="M6.9 15l6.9 0"/>'
     '<path d="M10.2 6.3l5.8 13.7"/><path d="M5 20l6 -16l2 0l7 16"/>'
+)
+# A window with a sidebar, for the button that unfolds the strip over the open
+# panel. Drawn for RSM, not from Tabler.
+_RAIL_VIEWS_ICON = (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" '
+    'stroke-linecap="round" aria-hidden="true">'
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>'
+    '<line x1="9.5" y1="4.5" x2="9.5" y2="19.5"/>'
+    '<line x1="5.75" y1="8" x2="7.5" y2="8"/>'
+    '<line x1="5.75" y1="11" x2="7.5" y2="11"/>'
+    '<line x1="5.75" y1="14" x2="7.5" y2="14"/></svg>'
+)
+_RAIL_CLOSE_ICON = _tabler('<path d="M18 6l-12 12"/><path d="M6 6l12 12"/>')
+_RAIL_INFO_ICON = _tabler(
+    '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/>'
 )
 _RAIL_SHARE_ICON = _tabler(
     '<path d="M9 15l6 -6"/>'
@@ -4289,6 +4306,7 @@ class HandrailsTranslator(Translator):
                     proofmodel.serialize_state(proof),
                     proof.tree_root_title,
                     len(proof.tree_nodes),
+                    named=proof.tree_root_named,
                 )
             )
         has_proofs = bool(proof_items)
@@ -4371,9 +4389,20 @@ class HandrailsTranslator(Translator):
         # targets the content wrapper (id rsm-content, tabindex=-1), which sits
         # after the strip, so focus lands in the text. Works with scripting off.
         skip = '<a class="rsm-skip-link" href="#rsm-content">Skip to the text</a>'
+        # With the panel open the strip is hidden, and a button in the panel's
+        # heading row unfolds it. The unfolded strip starts with this button,
+        # pressed, over the one in the heading row: pressing it folds the strip.
+        fold = (
+            '<button type="button" class="rail-strip-btn rail-strip-fold" '
+            'aria-pressed="true" aria-label="Switch view" data-tip="Switch view">'
+            + _RAIL_VIEWS_ICON
+            + "</button>"
+            + '<span class="rail-strip-sep" aria-hidden="true"></span>'
+        )
         strip = (
             skip
-            + '<nav class="rail-strip" aria-label="Sidebar">'
+            + '<nav class="rail-strip" id="rsm-strip" aria-label="Sidebar">'
+            + fold
             + sep.join(groups)
             + "</nav>"
         )
@@ -4402,6 +4431,11 @@ class HandrailsTranslator(Translator):
         )
         head = (
             '<div class="rail-head">'
+            + '<button type="button" class="rail-strip-btn rail-head-views" '
+            'aria-expanded="false" aria-controls="rsm-strip" '
+            'aria-label="Switch view" data-tip="Switch view">'
+            + _RAIL_VIEWS_ICON
+            + "</button>"
             + subtabs(
                 "document", doc_views, [self._RAIL_VIEWS[v][0] for v in doc_views]
             )
@@ -4411,8 +4445,21 @@ class HandrailsTranslator(Translator):
                 else ""
             )
             + '<p class="rail-title" role="heading" aria-level="2"></p>'
-            + (_toc_switch(rail_tree, "rail-toc-switch") if has_contents else "")
-            + '<p class="rail-hint"></p></div>'
+            + '<button type="button" class="rail-head-info" '
+            'aria-label="About this view" data-tip="" hidden>'
+            + _RAIL_INFO_ICON
+            + "</button>"
+            + (
+                _toc_switch(rail_tree, "rail-toc-switch", app_tip=True)
+                if has_contents
+                else ""
+            )
+            + '<button type="button" class="rail-strip-btn rail-head-close" '
+            'aria-label="Close" data-tip="Close">'
+            + _RAIL_CLOSE_ICON
+            + "</button>"
+            + '<p class="rail-hint"></p>'
+            + '<p class="rail-proof-where"></p></div>'
         )
         document_section = (
             '<div class="rail-section rail-document">' + "".join(doc_panels) + "</div>"
@@ -4487,6 +4534,7 @@ class HandrailsTranslator(Translator):
         step_state: list[dict[str, Any]] | None,
         root_title: str,
         step_count: int,
+        named: bool = True,
     ) -> str:
         from html import escape
 
@@ -4513,7 +4561,9 @@ class HandrailsTranslator(Translator):
             "</button>"
         )
         return (
-            f'<div class="proof-rail-item" data-proof="{key}">'
+            f'<div class="proof-rail-item" data-proof="{key}"'
+            + ("" if named else " data-unnamed")
+            + ">"
             f'<div class="rail-panel rail-map">{svg}</div>'
             f'<div class="rail-panel rail-state"></div>'
             f"{collapsed_card}{data}</div>"

@@ -7,8 +7,8 @@
 // show manuscript content. A control opts in with data-tip="Label".
 //
 // The label shows after a short hover-intent delay, or at once on keyboard
-// focus, and is linked to its control with aria-describedby. Strip buttons that
-// are pressed (their view is open) need no label.
+// focus, and is linked to its control with aria-describedby. Strip buttons and
+// the panel's list/graph buttons that are pressed need no label.
 
 const SCOPE = [
   ".rail-strip [data-tip]",
@@ -84,7 +84,11 @@ export function setup() {
   }
 
   const eligible = (el) =>
-    el && !(el.closest(".rail-strip") && el.getAttribute("aria-pressed") === "true");
+    el &&
+    !(
+      el.closest(".rail-strip, .rail-toc-switch") &&
+      el.getAttribute("aria-pressed") === "true"
+    );
 
   document.addEventListener("mouseover", (ev) => {
     const el = ev.target.closest && ev.target.closest(SCOPE);

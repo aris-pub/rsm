@@ -271,6 +271,8 @@ def test_strip_icons_meet_ui_contrast_in_every_state(serve_rsm_a11y, page, theme
     hover = '.rail-strip-btn[data-view="pinned"]'
     pressed = '.rail-strip-btn[data-view="contents"]'
     page.click(pressed)
+    # With the panel open the strip is hidden until it is unfolded.
+    page.click(".proof-rail .rail-head-views")
     page.hover(hover)
     page.wait_for_timeout(200)
     for state, sel in [("rest", rest), ("hover", hover), ("pressed", pressed)]:

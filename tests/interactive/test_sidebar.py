@@ -34,10 +34,17 @@ def _is_open(page: Page) -> bool:
     )
 
 
+def _unfold(page: Page) -> None:
+    """With the panel open the strip is hidden: unfold it from the panel's head."""
+    if _is_open(page) and not page.locator(".rail-strip").is_visible():
+        page.click(".proof-rail .rail-head-views")
+
+
 def _show(page: Page, view: str) -> None:
     """Open a view from the strip (a no-op if it is already the open view)."""
     btn = page.locator(f'.rail-strip-btn[data-view="{view}"]')
     if btn.get_attribute("aria-pressed") != "true":
+        _unfold(page)
         btn.click()
     page.wait_for_selector(".proof-rail.open", timeout=5_000)
 
@@ -64,6 +71,7 @@ def test_strip_opens_switches_and_closes(page: Page, interactive_server: str):
         )
         == "true"
     )
+    _unfold(page)
     page.click('.rail-strip-btn[data-view="steps"]')
     assert "scope-proof" in _rail_class(page)
     assert "proof-view-map" in _rail_class(page)
@@ -74,6 +82,7 @@ def test_strip_opens_switches_and_closes(page: Page, interactive_server: str):
         == "false"
     )
     # The open view's own icon closes the panel.
+    _unfold(page)
     page.click('.rail-strip-btn[data-view="steps"]')
     assert not _is_open(page)
     assert not page.locator(".proof-rail").is_visible()
@@ -111,16 +120,20 @@ def test_panel_head_names_the_view(page: Page, interactive_server: str):
     _load(page, interactive_server)
     _show(page, "contents")
     assert page.locator(".rail-title").inner_text() == "Contents"
-    # The author removed the Contents hint (rsm-ucv).
+    # On desktop a view's hint is the tooltip of the info button after its
+    # name. The author removed the Contents hint (rsm-ucv), so it has none.
+    info = page.locator(".proof-rail .rail-head-info")
+    assert not info.is_visible()
     assert not page.locator(".rail-hint").is_visible()
     _show(page, "notation")
     assert page.locator(".rail-title").inner_text() == "Notation"
-    assert "Rename a symbol" in page.locator(".rail-hint").inner_text()
+    assert "Rename a symbol" in info.get_attribute("data-tip")
     # Every other view says what it shows.
     for view in ("steps", "state", "pinned", "reading"):
         _show(page, view)
-        assert page.locator(".rail-hint").is_visible(), view
-        assert page.locator(".rail-hint").inner_text().strip(), view
+        assert info.is_visible(), view
+        assert info.get_attribute("data-tip").strip(), view
+        assert not page.locator(".rail-hint").is_visible(), view
 
 
 def test_document_notation_view(page: Page, interactive_server: str):
@@ -879,6 +892,7 @@ def test_interface_tooltip_on_hover_and_keyboard_focus(
     # The open view's own button needs no label.
     page.keyboard.press("Enter")
     page.mouse.move(900, 600)
+    _unfold(page)
     page.hover('.rail-strip-btn[data-view="notation"]')
     page.wait_for_timeout(600)
     assert tip.is_hidden()
