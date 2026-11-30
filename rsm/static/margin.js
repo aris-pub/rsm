@@ -3,12 +3,12 @@
 // The right-hand margin column, shared by everything that can sit beside the
 // text (captions now, asides later).
 //
-// Whether the column fits is decided elsewhere: on a page with the sidebar by
-// sidebar.js (which knows the strip, the panel and the Reading width), which
-// sets MARGIN_CLASS on <html>, and on a page without it by media queries in
-// braiid.css. Either way braiid.css shows the result as --rsm-margin-on on
-// <html>, which marginOn() reads. While it is on, braiid.css widens the page by
-// the column and makes each margin item absolutely positioned and MARGIN_REM
+// Whether the column fits is decided by braiid.css: on a page with the sidebar
+// by container queries (which take the strip, the panel and the Reading width
+// into account), and on a page without it by media queries. Either way
+// braiid.css shows the result as --rsm-margin-on, which marginOn() reads from
+// the page's main.manuscriptwrapper. While it is on, braiid.css widens the page
+// by the column and makes each margin item absolutely positioned and 15rem
 // wide. Otherwise items stay where the page's own CSS puts them (a caption
 // under its block).
 //
@@ -20,18 +20,17 @@
 //                                order of their anchors, and one that would
 //                                overlap the item above it is pushed down below
 //                                it (items never overlap).
-// The column re-lays itself out on resize, on content size changes, when
-// MARGIN_CLASS changes and when the Reading width changes, so callers rarely
+// The column re-lays itself out on resize, on content size changes, when a
+// class on <html> changes (the panel opens or closes) and when the Reading
+// width changes, so callers rarely
 // need layoutMargin(). After every pass it dispatches "rsm:margin-layout" on
 // document, for anything that depends on where the items ended up.
 
-export const MARGIN_CLASS = "rsm-margin";
 // Set once scripts run (the builder's pre-paint script sets it even earlier).
 // braiid.css gives a page without the sidebar the column only while it is set.
 export const READY_CLASS = "has-margin";
-// The same numbers as --rsm-margin-width and --rsm-margin-gap in braiid.css.
-export const MARGIN_REM = 15;
-export const MARGIN_GAP_REM = 2;
+// The same number as --rsm-margin-gap in braiid.css.
+const MARGIN_GAP_REM = 2;
 // Space kept between two items when one is pushed down.
 const STACK_GAP_REM = 0.75;
 
@@ -63,8 +62,12 @@ export function removeMarginItem(item) {
   schedule();
 }
 
+// The page with the sidebar sets --rsm-margin-on on main.manuscriptwrapper,
+// because its container queries can style only what is inside the body. The
+// page without the sidebar sets it on <html>, and main inherits it.
 export function marginOn() {
-  const on = getComputedStyle(document.documentElement).getPropertyValue("--rsm-margin-on");
+  const el = document.querySelector("main.manuscriptwrapper") || document.documentElement;
+  const on = getComputedStyle(el).getPropertyValue("--rsm-margin-on");
   return on.trim() === "1";
 }
 

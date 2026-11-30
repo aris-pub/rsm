@@ -66,7 +66,7 @@ def _serve(serve_rsm_a11y, page, tmp_path, width):
 def test_asides_at_rest_wcag(serve_rsm_a11y, page, tmp_path, width, theme):
     page = _serve(serve_rsm_a11y, page, tmp_path, width)
     margin = page.evaluate(
-        "() => document.documentElement.classList.contains('rsm-margin')"
+        "() => getComputedStyle(document.querySelector('main.manuscriptwrapper')).getPropertyValue('--rsm-margin-on').trim() === '1'"
     )
     assert margin == (width == 1280)
     _force_theme(page, theme)

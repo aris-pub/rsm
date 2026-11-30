@@ -284,6 +284,18 @@ def test_aside_markup():
     assert text_of(p).strip() == "the aside text"
 
 
+def test_called_aside_is_marked():
+    """braiid.css keeps an aside that a phrase calls hidden until margin.js
+    takes it, so the HTML marks each one."""
+    t = tree_of(render(ONE))
+    assert "rsm-aside-called" in classes(by_id(t, "a1"))
+
+
+def test_footnote_is_not_marked():
+    html = render("A sentence.:note:n1::\n\n:note: {:label: n1} The note. ::\n")
+    assert "rsm-aside-called" not in html
+
+
 def test_phrase_points_at_the_aside():
     t = tree_of(render(ONE))
     assert not find_all(t.root, lambda e: "note-marker" in classes(e))

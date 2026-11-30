@@ -2291,8 +2291,16 @@ class Translator:
             # The value attribute keeps the numbers right when the list is read
             # without CSS, which hides the list's own numbers.
             attrs["value"] = node.number
+        # braiid.css keeps an aside that a phrase calls hidden until margin.js
+        # takes it, so the page does not show it in the text first.
+        called = ["rsm-aside-called"] if is_aside and node.call is not None else None
         items: list[EditCommand] = [
-            AppendNodeTag(node, "li" if in_list else "div", extra_attrs=attrs)
+            AppendNodeTag(
+                node,
+                "li" if in_list else "div",
+                additional_classes=called,
+                extra_attrs=attrs,
+            )
         ]
         if node.first_of_type(nodes.TerminalBlock):
             items.append(AppendOpenTagManualClose(tag="p", newline_inner=False))

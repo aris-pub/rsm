@@ -3,9 +3,9 @@
 With room for a 15rem column beside the text (after the sidebar strip, any open
 panel, at the current Reading width), every caption (figure, widget, video,
 table) sits in that column, top-aligned with its block, unboxed. Without room
-the same caption is stacked under its block. sidebar.js shows which by one
-class on <html> (rsm-margin), and margin.js places the items, pushing one down
-when it would overlap the one above.
+the same caption is stacked under its block. braiid.css shows which as
+--rsm-margin-on on main.manuscriptwrapper, and margin.js places the items,
+pushing one down when it would overlap the one above.
 
 The caption's handrail is never drawn in the margin: it stays in the left
 gutter beside the block, spanning the block's height, hidden at rest and shown
@@ -64,7 +64,7 @@ _GEOM = """(sel) => {
         railOpacity: +getComputedStyle(zone).opacity,
         paraRailLeft: para.getBoundingClientRect().left,
         text: box(block.closest('.manuscript')),
-        margin: document.documentElement.classList.contains('rsm-margin'),
+        margin: getComputedStyle(document.querySelector('main.manuscriptwrapper')).getPropertyValue('--rsm-margin-on').trim() === '1',
     };
 }"""
 
@@ -72,7 +72,7 @@ _PAGE = """() => ({
     sw: document.documentElement.scrollWidth,
     cw: document.documentElement.clientWidth,
     iw: window.innerWidth,
-    margin: document.documentElement.classList.contains('rsm-margin'),
+    margin: getComputedStyle(document.querySelector('main.manuscriptwrapper')).getPropertyValue('--rsm-margin-on').trim() === '1',
 })"""
 
 

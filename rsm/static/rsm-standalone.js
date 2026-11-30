@@ -1043,9 +1043,7 @@ var RSM = (() => {
   }
 
   // rsm/static/margin.js
-  var MARGIN_CLASS = "rsm-margin";
   var READY_CLASS = "has-margin";
-  var MARGIN_REM = 15;
   var MARGIN_GAP_REM = 2;
   var STACK_GAP_REM = 0.75;
   var items = /* @__PURE__ */ new Map();
@@ -1062,7 +1060,8 @@ var RSM = (() => {
     schedule();
   }
   function marginOn() {
-    const on = getComputedStyle(document.documentElement).getPropertyValue("--rsm-margin-on");
+    const el = document.querySelector("main.manuscriptwrapper") || document.documentElement;
+    const on = getComputedStyle(el).getPropertyValue("--rsm-margin-on");
     return on.trim() === "1";
   }
   function clear(item) {
@@ -2927,9 +2926,6 @@ var RSM = (() => {
 
   // rsm/static/sidebar.js
   var PHONE = "(max-width: 767px)";
-  var STRIP_REM = 1 + 3 + 0.5;
-  var PANEL_REM = 17;
-  var RIGHT_REM = 1.5;
   var VIEWS = {
     contents: ["document", "doc-map"],
     notation: ["document", "notation"],
@@ -3040,29 +3036,6 @@ var RSM = (() => {
       };
       step();
     }
-    function layout() {
-      if (isPhone()) {
-        html.style.removeProperty("--rail-ml");
-        html.style.removeProperty("--rail-mw");
-        html.classList.remove(MARGIN_CLASS);
-        return;
-      }
-      const rem = parseFloat(getComputedStyle(html).fontSize) || 16;
-      const vw = html.clientWidth;
-      const colRem = parseFloat(getComputedStyle(html).getPropertyValue("--content-max-width")) || 54;
-      const left = (open ? STRIP_REM + PANEL_REM : STRIP_REM + 1) * rem;
-      const right = RIGHT_REM * rem;
-      const avail = vw - left - right;
-      const width = Math.min(colRem * rem, avail);
-      const extra = (MARGIN_REM + MARGIN_GAP_REM) * rem;
-      const margin = width + extra <= avail;
-      const centred = Math.max(0, (avail - width) / 2);
-      const shift = margin ? Math.min(centred, avail - width - extra) : centred;
-      const ml = left + (open ? 0 : shift);
-      html.style.setProperty("--rail-ml", ml + "px");
-      html.style.setProperty("--rail-mw", width + (margin ? extra : 0) + "px");
-      html.classList.toggle(MARGIN_CLASS, margin);
-    }
     function fitGraphs() {
       if (!open) return;
       const cs = getComputedStyle(rail);
@@ -3079,14 +3052,7 @@ var RSM = (() => {
         if (room > 0) svg.style.maxHeight = Math.floor(room) + "px";
       }
     }
-    window.addEventListener("resize", () => {
-      layout();
-      requestAnimationFrame(fitGraphs);
-    });
-    new MutationObserver(layout).observe(html, {
-      attributes: true,
-      attributeFilter: ["data-reading-measure"]
-    });
+    window.addEventListener("resize", () => requestAnimationFrame(fitGraphs));
     new ResizeObserver(() => {
       html.style.setProperty("--rail-sheet-h", rail.offsetHeight + "px");
     }).observe(rail);
@@ -3096,7 +3062,6 @@ var RSM = (() => {
       html.classList.toggle("rail-open", on);
       rail.classList.toggle("open", on);
       paintStrip();
-      layout();
       requestAnimationFrame(fitGraphs);
       holdAnchor(anchor);
       if (persist && !isPhone()) api.saveLayout({ view });
@@ -3158,7 +3123,6 @@ var RSM = (() => {
       html.classList.toggle("rail-phone", isPhone());
       view = translate(view);
       if (isPhone() && open) setOpen2(false, { persist: false });
-      layout();
       paintHead();
       paintStrip();
     }
@@ -3168,7 +3132,6 @@ var RSM = (() => {
     const first = buttons().find(visible);
     const restore = saved.view && VIEWS[translate(saved.view)] && has(translate(saved.view)) ? translate(saved.view) : first && first.dataset.view;
     if (restore) select(restore);
-    layout();
     paintHead();
     paintStrip();
     requestAnimationFrame(

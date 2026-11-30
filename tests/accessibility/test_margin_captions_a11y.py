@@ -61,7 +61,7 @@ def test_margin_captions_wcag(serve_rsm_a11y, page, tmp_path, width, theme):
     page.set_viewport_size({"width": width, "height": 900})
     page = serve_rsm_a11y(SRC, sidebar=True)
     margin = page.evaluate(
-        "() => document.documentElement.classList.contains('rsm-margin')"
+        "() => getComputedStyle(document.querySelector('main.manuscriptwrapper')).getPropertyValue('--rsm-margin-on').trim() === '1'"
     )
     assert margin == (width == 1440)
     _force_theme(page, theme)
