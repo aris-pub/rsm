@@ -38,9 +38,13 @@ def test_standalone_renders_offline_with_inlined_assets(page: Page, tmp_path):
     # link takes braiid's --link-default (blue-700), not the UA default blue.
     link_color = page.eval_on_selector("a.reference", "a => getComputedStyle(a).color")
     assert link_color == "rgb(3, 97, 161)", link_color
+    # braiid.css applied: its chunk token is defined on the root.
     assert (
-        page.eval_on_selector(".manuscriptwrapper", "e => getComputedStyle(e).maxWidth")
-        != "none"
+        page.evaluate(
+            "() => getComputedStyle(document.documentElement)"
+            ".getPropertyValue('--chunk').trim()"
+        )
+        == "3rem"
     )
 
     # jQuery is inlined and live.

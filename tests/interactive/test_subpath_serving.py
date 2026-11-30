@@ -133,12 +133,13 @@ def test_page_works_under_a_subfolder(page: Page, subpath_site: str):
     # No math library came from a CDN.
     assert cdn == [], cdn
 
-    # braiid.css applied: the manuscript column has braiid's width cap.
+    # braiid.css applied: its chunk token is defined on the root.
     assert (
         page.evaluate(
-            "() => getComputedStyle(document.querySelector('.manuscriptwrapper')).maxWidth"
+            "() => getComputedStyle(document.documentElement)"
+            ".getPropertyValue('--chunk').trim()"
         )
-        != "none"
+        == "3rem"
     )
     # The author CSS from assets/ applied.
     assert (
