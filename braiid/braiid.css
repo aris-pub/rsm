@@ -4454,6 +4454,13 @@ html:not(.has-toc-switch) .manuscriptwrapper .toc .toc-switch { display: none; }
    would count the scrollbar. Set at every width, so that the negated queries
    for the margin column being off also hold on phones. */
 body:has(> main.manuscriptwrapper) { container: rsm-page / inline-size; }
+/* A size container's background no longer paints the whole window, as the
+   body's otherwise does, so below a short page the browser's own colour would
+   show. The root carries the page colour instead. */
+html:has(> body > main.manuscriptwrapper) {
+  background: var(--surface-page);
+  transition: background 0.3s ease;
+}
 
 /* The page layout from 768px, on every page, with or without the sidebar.
    The text column (--rsm-text-max, the Reading width less the wrapper's

@@ -694,6 +694,21 @@ def test_proof_state_line_of_a_proof_with_no_name(page: Page, tmp_path):
     assert all(a["color"] == g["wantLink"] for a in g["links"]), g
 
 
+@pytest.mark.parametrize("name", ["margin_none", "sidebar"])
+def test_page_colour_fills_the_window_in_dark_mode(
+    page: Page, interactive_server: str, name
+):
+    """The body is a size container, which stops its background from painting
+    the whole window, so the root carries the page colour too."""
+    page.emulate_media(color_scheme="dark")
+    _load(page, interactive_server, name, width=1280)
+    got = page.evaluate(
+        """() => [getComputedStyle(document.documentElement).backgroundColor,
+            getComputedStyle(document.body).backgroundColor]"""
+    )
+    assert got[0] == got[1] and got[0] != "rgba(0, 0, 0, 0)", got
+
+
 def test_phone_keeps_the_old_normal_width(page: Page, interactive_server: str):
     _load(page, interactive_server, "sidebar", width=767)
     w = page.evaluate(
