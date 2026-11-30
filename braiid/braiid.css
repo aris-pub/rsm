@@ -1977,14 +1977,12 @@ html.touch {
     html.rail-strip-unfolded & .rail-strip-fold + .rail-strip-sep { display: block; }
   }
   .rail-head-views { flex: none; }
-  /* Desktop: the heading row is exactly 1 chunk tall, as tall as its button,
-     with no dividing line. A hint, when there is one, goes a panel gap below
-     the row. */
+  /* Desktop: the heading row is exactly 1 chunk tall, as tall as its button.
+     A hint, when there is one, goes a panel gap below the row. */
   @media (min-width: 768px) {
     .proof-rail .rail-head {
       min-height: var(--chunk);
       row-gap: 0;
-      border-bottom: 0;
     }
     .proof-rail .rail-hint { margin-top: var(--rail-gap); }
   }
@@ -2027,7 +2025,6 @@ html.touch {
     flex-shrink: 0;
     padding: 0;
     margin-bottom: var(--chunk-sixth);
-    border-bottom: var(--border-extrathin) solid var(--border-primary);
   }
   .rail-title {
     margin: 0;

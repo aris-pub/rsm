@@ -201,8 +201,9 @@ class TestSeveralPins:
         _pin(page, "#thm-x")
         _open_menu(page, page.locator(".manuscript .proof.hr").first)
         page.locator('#hr-menu-singleton [data-role="pin"]').click()
-        page.keyboard.press("Escape")
+        expect(page.locator(PINS)).to_have_count(2)
         copy = page.locator(f'{PINS}[data-pin-target="#thm-x"]')
+        expect(copy).to_be_visible()
         copy.hover()
         expect(copy.locator(":scope > .hr-collapse-zone")).to_be_hidden()
         # Neither the pins nor any block in them shows menu dots.

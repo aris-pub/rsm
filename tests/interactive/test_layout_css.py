@@ -480,6 +480,19 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
     assert page.evaluate(_HEAD_GEOM)["hintTop"] is not None
 
 
+def test_phone_sheet_head_has_no_line(page: Page, interactive_server: str):
+    _load(page, interactive_server, "sidebar", width=375)
+    page.click('.rail-strip-btn[data-view="reading"]')
+    expect(page.locator(".proof-rail.open")).to_be_visible()
+    line = page.evaluate(
+        """() => { const h = document.querySelector('.proof-rail .rail-head');
+            const a = getComputedStyle(h, '::after');
+            return [getComputedStyle(h).borderBottomWidth,
+                a.content !== 'none' && parseFloat(a.borderTopWidth) > 0]; }"""
+    )
+    assert line == ["0px", False], line
+
+
 def test_head_and_fold_buttons_say_switch_view(page: Page, interactive_server: str):
     _load(page, interactive_server, "sidebar", width=1600)
     for sel in (HEAD_BTN, FOLD_BTN):
