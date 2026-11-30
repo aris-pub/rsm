@@ -114,7 +114,9 @@ class TestOffsetHandrailZones:
 MEASURES = {"narrow": 52, "normal": 54, "wide": 68}
 PAD_REM = 2
 GAP_REM = 1  # 1/3 chunk
-STRIP_REM = 3  # 1 chunk
+# A 1-chunk button, the strip's 1/12 chunk padding and 1px border each side.
+STRIP_REM = 3 + 2 * 0.25
+STRIP_BORDER_PX = 2
 PANEL_MIN_REM = 18  # 6 chunks
 MARGIN_MIN_REM = 12  # 4 chunks
 
@@ -130,7 +132,7 @@ def _expected(vw: float, rem: float, measure: str, rail: str) -> dict:
         reserve = 2 * g + panel
         need = text + (PANEL_MIN_REM + MARGIN_MIN_REM + 4 * GAP_REM) * rem
     else:
-        reserve = 2 * g + STRIP_REM * rem if rail == "closed" else g
+        reserve = 2 * g + STRIP_REM * rem + STRIP_BORDER_PX if rail == "closed" else g
         need = text + 2 * (MARGIN_MIN_REM + 2 * GAP_REM) * rem
     margin = vw >= need - 0.01
     if margin:
@@ -388,15 +390,26 @@ def test_head_button_unfolds_the_strip(page: Page, interactive_server: str):
     )
 
 
+def test_strip_buttons_are_one_chunk_square(page: Page, interactive_server: str):
+    _load(page, interactive_server, "sidebar", width=1600)
+    sizes = page.evaluate(
+        """() => [...document.querySelectorAll('.rail-strip .rail-strip-btn')]
+            .filter(b => b.getClientRects().length)
+            .map(b => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })"""
+    )
+    assert len(sizes) > 5, sizes
+    assert all(abs(w - 48) < 0.1 and abs(h - 48) < 0.1 for w, h in sizes), sizes
+
+
 def test_head_button_in_every_view(page: Page, interactive_server: str):
     _load(page, interactive_server, "sidebar", width=1600)
     strip_btn = _box(page, '.rail-strip-btn[data-view="reading"]')
     page.click('.rail-strip-btn[data-view="contents"]')
     where = _box(page, HEAD_BTN)
     # The heading row starts a panel gap (1/4 chunk) in from the panel's left
-    # and top edges and is 1 chunk tall, its dividing line included. The button
-    # is a strip button, centred in the row above the line, with the view name
-    # 1/4 chunk after it. Contents has no hint, so the row is only that.
+    # and top edges. The button is a strip button, 1 chunk square, and the row
+    # is as tall as the button with its dividing line below. The view name is
+    # 1/4 chunk after the button. Contents has no hint, so the row is only that.
     g = page.evaluate(
         """() => { const r = document.querySelector('.proof-rail').getBoundingClientRect();
             const h = document.querySelector('.proof-rail .rail-head');
@@ -413,8 +426,8 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
     q = 0.75 * g["rem"]
     assert abs(g["dl"] - q) < 0.6 and abs(g["dt"] - q) < 0.6 and abs(g["bl"]) < 0.1, g
     assert abs(g["bw"] - strip_btn[2]) < 0.1 and abs(g["bh"] - strip_btn[3]) < 0.1, g
-    assert abs(g["rowH"] - 3 * g["rem"]) < 0.6, g
-    assert abs(g["above"] - g["below"]) < 0.6, g
+    assert abs(g["bw"] - 3 * g["rem"]) < 0.1 and abs(g["bh"] - 3 * g["rem"]) < 0.1, g
+    assert abs(g["above"]) < 0.1 and abs(g["below"]) < 0.1, g
     assert abs(g["toName"] - q) < 0.6, g
     for view in ("notation", "steps", "state", "pinned", "reading"):
         page.locator(HEAD_BTN).click()

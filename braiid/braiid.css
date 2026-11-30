@@ -1922,8 +1922,8 @@ html.touch {
     position: relative;
     display: grid;
     place-items: center;
-    width: calc(var(--chunk) - 2 * var(--chunk-twelfth) - 2 * var(--border-extrathin));
-    height: calc(var(--chunk) - var(--chunk-quarter));
+    width: var(--chunk);
+    height: var(--chunk);
     padding: 0;
     border: 0;
     border-radius: var(--radius-lg);
@@ -1946,7 +1946,6 @@ html.touch {
     outline: var(--border-thin) solid var(--border-action);
     outline-offset: 1px;
   }
-  .rail-strip-action { height: calc(var(--chunk) - var(--chunk-half)); }
   .rail-strip-action svg { width: 1rem; height: 1rem; }
   .rail-strip-sep {
     display: block;
@@ -1962,10 +1961,9 @@ html.touch {
      the strip down from it: sidebar.js sets html.rail-strip-unfolded. The
      unfolded strip starts with its own copy of that button (.rail-strip-fold),
      pressed, exactly over it, so the strip seems to grow from the button. The
-     heading row starts a panel gap in from the panel's left and top edges and
-     the button is centred in it (below), and a strip button sits a twelfth
-     chunk and a border in from the strip's left edge and a sixth chunk and a
-     border from its top. Phones keep their bottom bar. */
+     button starts a panel gap in from the panel's left and top edges, and a
+     strip button sits a twelfth chunk and a border in from the strip's left
+     edge and a sixth chunk and a border from its top. Phones keep their bottom bar. */
   .rail-strip-fold,
   .rail-strip-fold + .rail-strip-sep { display: none; }
   @media (min-width: 768px) {
@@ -1973,18 +1971,14 @@ html.touch {
     html.rail-open.rail-strip-unfolded & .rail-strip {
       display: flex;
       left: calc(var(--rail-strip-left) + var(--rail-gap) - var(--border-extrathin) - var(--chunk-twelfth));
-      top: calc(var(--rail-top) + var(--rail-gap) + (var(--chunk-quarter) - var(--border-extrathin)) / 2
-        - var(--border-extrathin) - var(--chunk-sixth));
+      top: calc(var(--rail-top) + var(--rail-gap) - var(--border-extrathin) - var(--chunk-sixth));
     }
     html.rail-strip-unfolded & .rail-strip-fold { display: grid; }
     html.rail-strip-unfolded & .rail-strip-fold + .rail-strip-sep { display: block; }
   }
-  /* The heading row is 1 chunk tall, its dividing line included, with the
-     button centred in it. A hint, when there is one, wraps below the row. */
-  .rail-head-views {
-    flex: none;
-    margin-block: calc((var(--chunk-quarter) - var(--border-extrathin)) / 2);
-  }
+  /* The heading row is as tall as the button (1 chunk), with its dividing
+     line below. A hint, when there is one, wraps below the row. */
+  .rail-head-views { flex: none; }
 
   /* The panel. Hidden until a view is open. */
   .proof-rail { display: none; }
@@ -4350,6 +4344,8 @@ a.reference.external:hover::after {
 :root {
   --rsm-text-max: calc(var(--content-max-width) - 4rem);
   --rail-strip-left: var(--chunk-third);   /* strip offset from the window edge */
+  /* A 1-chunk button, the strip's padding and its border on each side. */
+  --rail-strip-width: calc(var(--chunk) + 2 * var(--chunk-twelfth) + 2 * var(--border-extrathin));
   --rail-top: calc(var(--chunk) + 2 * var(--chunk-third));
   --rail-panel-width: max(6 * var(--chunk), (100cqw - var(--rsm-text-max)) / 2 - 2 * var(--chunk-third));
   /* Every gap inside the panel: its edge to the heading row and to the pins,
@@ -4442,7 +4438,7 @@ body:has(> main.manuscriptwrapper) { container: rsm-page / inline-size; }
     padding-right: var(--rsm-right-pad);
   }
   html.has-rail main.manuscriptwrapper:not(.embedded) {
-    --rsm-reserve: calc(2 * var(--chunk-third) + var(--chunk));
+    --rsm-reserve: calc(2 * var(--chunk-third) + var(--rail-strip-width));
   }
   /* With the panel open and the margin column on, the text stays dead centre
      while the panel is at least 6 chunks wide, and moves right of it after
