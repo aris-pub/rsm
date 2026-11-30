@@ -317,7 +317,7 @@ def test_list_inside_aside_definition():
     )
     body = _body(src)
     assert (
-        '<divid="a"class="aside"data-note-kind="aside"><p>Sometext</p>'
+        '<divid="a"class="asidersm-aside-called"data-note-kind="aside"><p>Sometext</p>'
         '<ulclass="itemize"><liclass="item">one</li></ul><p>moretext.</p></div>'
     ) in body, body
 

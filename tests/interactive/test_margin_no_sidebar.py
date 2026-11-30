@@ -39,7 +39,6 @@ _GEOM = """() => {
         vw: html.clientWidth,
         sw: html.scrollWidth,
         on: getComputedStyle(html).getPropertyValue('--rsm-margin-on').trim(),
-        sidebar: html.classList.contains('rsm-margin'),
         text: box(document.querySelector('.manuscript')),
         aside: box(aside),
         shown: getComputedStyle(aside).display !== 'none',
@@ -76,7 +75,6 @@ def _geom(page: Page) -> dict:
 
 def _assert_on(g: dict):
     assert g["on"] == "1", g
-    assert not g["sidebar"], g
     assert g["shown"], g
     assert g["expanded"] is None, g
     assert g["aside"]["l"] >= g["text"]["r"], f"aside is not right of the text: {g}"

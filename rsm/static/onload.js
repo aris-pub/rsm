@@ -369,13 +369,6 @@ export async function onrender(root = null) {
       console.error("Pseudocode render FAILED!", err);
     }
 
-    // Re-observe offset handrails after DOM replacement
-    try {
-      handrails.observeOffsetHandrails();
-    } catch (err) {
-      console.error("Re-observing offset handrails FAILED!", err);
-    }
-
     // Wide display math: a Tab stop only while it overflows (idempotent)
     try {
       mathscroll.setup(root).catch((err) => console.error("Setting up mathscroll.js FAILED!", err));

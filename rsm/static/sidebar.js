@@ -1,6 +1,6 @@
 // sidebar.js
 //
-// The strip that opens the sidebar's panel, and the page layout around it.
+// The strip that opens the sidebar's panel. braiid.css places the text around it.
 //
 // Wide windows: an icon strip in the left margin, one icon per view (Contents,
 // Notation, Proof steps, Proof state, Pinned, Reading) plus Copy link. A view
@@ -16,16 +16,7 @@
 //
 // prooftree.js owns the panel's content and calls setupStrip with its view API.
 
-import { MARGIN_CLASS, MARGIN_REM, MARGIN_GAP_REM } from "./margin.js";
-
 const PHONE = "(max-width: 767px)";
-
-// Geometry, in rem (the same numbers as the --rail-* tokens in braiid.css):
-// the strip's left edge plus its width and gap; the panel's width; the
-// window's right margin.
-const STRIP_REM = 1 + 3 + 0.5;
-const PANEL_REM = 17;
-const RIGHT_REM = 1.5;
 
 // Each strip button's view: [scope, sub-view] (sub-view null: the scope's own
 // current one, or none).
@@ -155,37 +146,6 @@ export function setupStrip(strip, rail, api) {
     step();
   }
 
-  // Place the column: right of the strip, centred in the space left when that
-  // space allows; with a view open, next to the panel.
-  //
-  // The margin column (margin.js) is on only when it fits whole beside the
-  // text column at the current Reading width. The page then widens by the
-  // column, and the text keeps its centred place unless that would push the
-  // column off the right edge, in which case it moves left just enough.
-  function layout() {
-    if (isPhone()) {
-      html.style.removeProperty("--rail-ml");
-      html.style.removeProperty("--rail-mw");
-      html.classList.remove(MARGIN_CLASS);
-      return;
-    }
-    const rem = parseFloat(getComputedStyle(html).fontSize) || 16;
-    const vw = html.clientWidth;
-    const colRem =
-      parseFloat(getComputedStyle(html).getPropertyValue("--content-max-width")) || 54;
-    const left = (open ? STRIP_REM + PANEL_REM : STRIP_REM + 1) * rem;
-    const right = RIGHT_REM * rem;
-    const avail = vw - left - right;
-    const width = Math.min(colRem * rem, avail);
-    const extra = (MARGIN_REM + MARGIN_GAP_REM) * rem;
-    const margin = width + extra <= avail;
-    const centred = Math.max(0, (avail - width) / 2);
-    const shift = margin ? Math.min(centred, avail - width - extra) : centred;
-    const ml = left + (open ? 0 : shift);
-    html.style.setProperty("--rail-ml", ml + "px");
-    html.style.setProperty("--rail-mw", width + (margin ? extra : 0) + "px");
-    html.classList.toggle(MARGIN_CLASS, margin);
-  }
   // A graph (Contents, Proof steps) scales down to fit what is left of the
   // panel below its head, so it is never cut off.
   function fitGraphs() {
@@ -211,15 +171,7 @@ export function setupStrip(strip, rail, api) {
       if (room > 0) svg.style.maxHeight = Math.floor(room) + "px";
     }
   }
-  window.addEventListener("resize", () => {
-    layout();
-    requestAnimationFrame(fitGraphs);
-  });
-  // The reading width changes the column.
-  new MutationObserver(layout).observe(html, {
-    attributes: true,
-    attributeFilter: ["data-reading-measure"],
-  });
+  window.addEventListener("resize", () => requestAnimationFrame(fitGraphs));
 
   // braiid.css leaves room at the end of the page for the phone sheet, which
   // sizes to its content: it reads the sheet's height from --rail-sheet-h.
@@ -233,7 +185,6 @@ export function setupStrip(strip, rail, api) {
     html.classList.toggle("rail-open", on);
     rail.classList.toggle("open", on);
     paintStrip();
-    layout();
     requestAnimationFrame(fitGraphs);
     holdAnchor(anchor);
     if (persist && !isPhone()) api.saveLayout({ view: view });
@@ -319,7 +270,6 @@ export function setupStrip(strip, rail, api) {
     html.classList.toggle("rail-phone", isPhone());
     view = translate(view);
     if (isPhone() && open) setOpen(false, { persist: false });
-    layout();
     paintHead();
     paintStrip();
   }
@@ -334,7 +284,6 @@ export function setupStrip(strip, rail, api) {
     : first && first.dataset.view;
   if (restore) select(restore);
   // The panel always starts closed; only the view is remembered.
-  layout();
   paintHead();
   paintStrip();
   requestAnimationFrame(() =>

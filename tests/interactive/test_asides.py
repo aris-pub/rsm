@@ -2,7 +2,7 @@
 
 An aside is called on the phrase it is about. The HTML puts each aside at the
 end of the block that calls it. With room for the right-hand column
-(html.rsm-margin, set by sidebar.js), asides.js hands each aside to margin.js,
+(--rsm-margin-on, set by braiid.css), asides.js hands each aside to margin.js,
 which places it level with its phrase and pushes it down past whatever is above
 it, captions included. Without room the aside is hidden and its phrase opens
 and closes it below its block. Without scripts every aside is shown, open,
@@ -41,18 +41,18 @@ _GEOM = """(id) => {
     return {
         aside: box(aside), marker: box(marker), p: box(p), rail: box(rail),
         holder: box(holder),
-        shown: getComputedStyle(aside).display !== 'none',
+        shown: getComputedStyle(aside).display !== 'none' && getComputedStyle(aside).visibility !== 'hidden',
         expanded: marker.getAttribute('aria-expanded'),
         controls: marker.getAttribute('aria-controls'),
         text: box(aside.closest('.manuscript')),
-        margin: document.documentElement.classList.contains('rsm-margin'),
+        margin: getComputedStyle(document.querySelector('main.manuscriptwrapper')).getPropertyValue('--rsm-margin-on').trim() === '1',
     };
 }"""
 
 _PAGE = """() => ({
     sw: document.documentElement.scrollWidth,
     cw: document.documentElement.clientWidth,
-    margin: document.documentElement.classList.contains('rsm-margin'),
+    margin: getComputedStyle(document.querySelector('main.manuscriptwrapper')).getPropertyValue('--rsm-margin-on').trim() === '1',
 })"""
 
 
@@ -540,12 +540,34 @@ def test_first_paint_already_has_the_scripted_state(
     page.route("**/static/onload.js", lambda route: route.abort())
     page.set_viewport_size({"width": width, "height": 900})
     page.goto(f"{interactive_server}/{NAME}.html")
-    page.wait_for_timeout(300)
+    # The loading cover hides everything until its timeout shows the page.
+    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
     assert page.evaluate(
         "() => document.documentElement.classList.contains('has-asides')"
     )
     for i in ALL:
         assert not _geom(page, i)["shown"]
+
+
+def test_before_scripts_only_called_asides_are_hidden(
+    page: Page, interactive_server: str
+):
+    """With the margin column on but margin.js not yet run, an aside that a
+    phrase calls stays hidden, and an aside without the mark is shown."""
+    page.route("**/static/onload.js", lambda route: route.abort())
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.goto(f"{interactive_server}/{NAME}.html")
+    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
+    on = page.evaluate(
+        "() => getComputedStyle(document.querySelector('main.manuscriptwrapper'))"
+        ".getPropertyValue('--rsm-margin-on').trim()"
+    )
+    assert on == "1"
+    assert not _geom(page, "a-one")["shown"]
+    page.evaluate(
+        "() => document.getElementById('a-two').classList.remove('rsm-aside-called')"
+    )
+    assert _geom(page, "a-two")["shown"]
 
 
 # ---- look ------------------------------------------------------------------

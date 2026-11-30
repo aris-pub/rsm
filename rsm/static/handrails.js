@@ -158,16 +158,6 @@ export function setup() {
     hideMenu();
   }, true);
 
-  // Set height of offset handrails' borders — re-observed on every call
-  observeOffsetHandrails();
-
-}
-
-const resizeObserver = new ResizeObserver(updateHeight);
-
-export function observeOffsetHandrails() {
-  resizeObserver.disconnect();
-  document.querySelectorAll('.hr.hr-offset > .hr-content-zone').forEach(el => resizeObserver.observe(el));
 }
 
 
@@ -605,15 +595,6 @@ export function closeMenu() {
 export function menuOpenOn(hr) {
   return !!hr && activeHr === hr;
 }
-
-
-function updateHeight(entries) {
-  for (const entry of entries) {
-    const hr = entry.target.parentElement;
-    const elementsToResize = hr.querySelectorAll(':scope > .hr-border-zone, :scope > .hr-spacer-zone, :scope > .hr-info-zone');
-    elementsToResize.forEach(el => { el.style.height = `${entry.contentRect.height}px`; })
-  }
-};
 
 
 // The author block's handrail does not fold its content: its chevron switches
