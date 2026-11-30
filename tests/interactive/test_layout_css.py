@@ -30,6 +30,8 @@ import re
 import pytest
 from playwright.sync_api import Browser, Page, expect
 
+import rsm
+
 pytestmark = pytest.mark.interactive
 
 RSM_READY = "() => window.__rsmShown === true"
@@ -650,6 +652,46 @@ def test_proof_state_names_the_proof_and_the_step(page: Page, interactive_server
         """() => document.querySelector('.proof-rail').classList.add('proof-collapsed')"""
     )
     assert page.evaluate(_WHERE) is None
+
+
+# A proof with no theorem before it and no section around it.
+UNNAMED_PROOF = """\
+# Unnamed
+
+Some text before the proof.
+
+:proof:
+  :step: {:label: st-a} First, a claim.::
+  :step: {:label: st-b} :qed: Done.::
+::
+"""
+
+
+def test_proof_state_line_of_a_proof_with_no_name(page: Page, tmp_path):
+    html = rsm.build(
+        UNNAMED_PROOF, handrails=True, lint=False, standalone=True, sidebar=True
+    )
+    out = tmp_path / "unnamed.html"
+    out.write_text(html)
+    page.set_viewport_size({"width": 1600, "height": 900})
+    page.goto(out.as_uri(), wait_until="load")
+    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
+    page.click('.rail-strip-btn[data-view="state"]')
+    page.locator(".manuscript #st-b").click()
+    page.wait_for_timeout(200)
+    g = page.evaluate(_WHERE)
+    assert g is not None
+    num = (
+        page.locator(".manuscript #st-b")
+        .get_attribute("data-menu-label")
+        .split(" ", 1)[1]
+    )
+    # "Proof, step <n>": only the number is a link, the rest is plain text.
+    assert g["text"] == f"Proof, step {num}", g
+    assert [a["text"] for a in g["links"]] == [num], g
+    assert g["links"][0]["href"] == "#st-b", g
+    assert g["plainColors"] and all(c == g["wantColor"] for c in g["plainColors"]), g
+    assert all(a["color"] == g["wantLink"] for a in g["links"]), g
 
 
 def test_phone_keeps_the_old_normal_width(page: Page, interactive_server: str):

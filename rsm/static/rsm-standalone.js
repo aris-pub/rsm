@@ -3556,6 +3556,10 @@ var RSM = (() => {
       const name = item.querySelector(".rail-collapsed-title");
       const num = stepEl && (stepEl.dataset.menuLabel || "").match(/\u27e8[^\u27e9]*\u27e9/);
       if (!name || !num) return;
+      if (item.hasAttribute("data-unnamed")) {
+        where.append("Proof, step ", whereLink(num[0], stepEl));
+        return;
+      }
       where.append(
         "Proof of ",
         whereLink(name.textContent, proofEl),

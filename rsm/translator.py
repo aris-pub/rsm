@@ -4306,6 +4306,7 @@ class HandrailsTranslator(Translator):
                     proofmodel.serialize_state(proof),
                     proof.tree_root_title,
                     len(proof.tree_nodes),
+                    named=proof.tree_root_named,
                 )
             )
         has_proofs = bool(proof_items)
@@ -4533,6 +4534,7 @@ class HandrailsTranslator(Translator):
         step_state: list[dict[str, Any]] | None,
         root_title: str,
         step_count: int,
+        named: bool = True,
     ) -> str:
         from html import escape
 
@@ -4559,7 +4561,9 @@ class HandrailsTranslator(Translator):
             "</button>"
         )
         return (
-            f'<div class="proof-rail-item" data-proof="{key}">'
+            f'<div class="proof-rail-item" data-proof="{key}"'
+            + ("" if named else " data-unnamed")
+            + ">"
             f'<div class="rail-panel rail-map">{svg}</div>'
             f'<div class="rail-panel rail-state"></div>'
             f"{collapsed_card}{data}</div>"

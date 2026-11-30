@@ -1961,6 +1961,9 @@ class Proof(NodeWithChildren):
         self.tree_nodes: list[dict] = []
         self.tree_edges: list[dict] = []
         self.tree_root_title: str = "Proof"
+        # False when the proof has no theorem before it and no section around
+        # it, so tree_root_title is only a placeholder.
+        self.tree_root_named: bool = True
         # Per-step proof state for the rail's "State" view: each entry is
         # {"goal": nodeid, "hyps": [nodeid, ...]} indexed like tree_nodes, where
         # goal is the step's claim and hyps is the full in-scope context.

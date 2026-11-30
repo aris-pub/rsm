@@ -483,9 +483,10 @@ export function setup(root = document) {
   const collapseState = {};
 
   // The line under the panel's heading row in the State view (braiid.css shows
-  // it there only): "Proof of {name}, step <n>". The name links to the proof
-  // and the number to the step in the text. A link jumps the way the State
-  // rows do.
+  // it there only): "Proof of {name}, step <n>", or "Proof, step <n>" for a
+  // proof with no theorem and no section (data-unnamed). The name links to the
+  // proof and the number to the step in the text. A link jumps the way the
+  // State rows do.
   function jumpTo(el) {
     if (el.id) location.hash = el.id;
     else el.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -515,6 +516,10 @@ export function setup(root = document) {
     const name = item.querySelector(".rail-collapsed-title");
     const num = stepEl && (stepEl.dataset.menuLabel || "").match(/\u27e8[^\u27e9]*\u27e9/);
     if (!name || !num) return;
+    if (item.hasAttribute("data-unnamed")) {
+      where.append("Proof, step ", whereLink(num[0], stepEl));
+      return;
+    }
     where.append(
       "Proof of ",
       whereLink(name.textContent, proofEl),
