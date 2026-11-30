@@ -1935,12 +1935,6 @@ var RSM = (() => {
       if (ev.relatedTarget && menu.contains(ev.relatedTarget)) return;
       hideMenu();
     }, true);
-    observeOffsetHandrails();
-  }
-  var resizeObserver = new ResizeObserver(updateHeight);
-  function observeOffsetHandrails() {
-    resizeObserver.disconnect();
-    document.querySelectorAll(".hr.hr-offset > .hr-content-zone").forEach((el) => resizeObserver.observe(el));
   }
   function showMenuFor(hr) {
     if (!singletonMenu) return;
@@ -2223,15 +2217,6 @@ var RSM = (() => {
   }
   function menuOpenOn(hr) {
     return !!hr && activeHr === hr;
-  }
-  function updateHeight(entries) {
-    for (const entry of entries) {
-      const hr = entry.target.parentElement;
-      const elementsToResize = hr.querySelectorAll(":scope > .hr-border-zone, :scope > .hr-spacer-zone, :scope > .hr-info-zone");
-      elementsToResize.forEach((el) => {
-        el.style.height = `${entry.contentRect.height}px`;
-      });
-    }
   }
   function isFolded(hr) {
     const authors = authorBlockOf(hr);
@@ -5249,11 +5234,6 @@ var RSM = (() => {
         }
       } catch (err) {
         console.error("Pseudocode render FAILED!", err);
-      }
-      try {
-        observeOffsetHandrails();
-      } catch (err) {
-        console.error("Re-observing offset handrails FAILED!", err);
       }
       try {
         setup7(root2).catch((err) => console.error("Setting up mathscroll.js FAILED!", err));

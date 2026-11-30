@@ -1069,6 +1069,9 @@ html.touch {
     &.hr-offset > .hr-border-zone {position: absolute; left: calc(-2 * var(--hr-zone-width));}
     &.hr-offset > .hr-spacer-zone {position: absolute; left: calc(-1 * var(--hr-zone-width));}
     &.hr-offset > .hr-info-zone {position: absolute; left: 100%;}
+    /* Absolutely placed zones are not stretched by the flex row, so they take
+       the block's height from the .hr-offset box, which contains them. */
+    &.hr-offset > :is(.hr-border-zone, .hr-spacer-zone, .hr-info-zone) {height: 100%;}
 
   }
 }
@@ -2955,6 +2958,9 @@ html:not(.touch) {
     width: var(--hr-zone-width);
     height: var(--cap-rail-h, 100%);
   }
+  /* A float's handrail covers only its caption. A code block's caption sits
+     inside a paragraph, so its rail keeps the caption's height here too. */
+  .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset > .hr-border-zone { height: 100%; }
   .manuscriptwrapper .manuscript .hr.rsm-cap-linked > .hr-menu-zone { left: var(--cap-rail-x, 0px); }
   .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset .hr-menu-zone .hr-menu {
     left: calc(-2.5 * var(--chunk) + var(--hr-zone-width));
