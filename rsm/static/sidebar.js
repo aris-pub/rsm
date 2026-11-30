@@ -81,6 +81,7 @@ export function setupStrip(strip, rail, api) {
   // ---- the panel head: what is showing and what it shows ----
   const title = rail.querySelector(".rail-title");
   const hint = rail.querySelector(".rail-hint");
+  const info = rail.querySelector(".rail-head-info");
   function paintHead() {
     const scope = api.currentScope();
     const sub = subviewNow(scope);
@@ -105,6 +106,12 @@ export function setupStrip(strip, rail, api) {
     if (hint) {
       hint.textContent = text;
       hint.hidden = !text;
+    }
+    // On desktop the hint is the info button's tooltip (braiid.css hides the
+    // hint line there and the button on phones).
+    if (info) {
+      info.dataset.tip = text;
+      info.hidden = !text;
     }
   }
 
@@ -260,14 +267,22 @@ export function setupStrip(strip, rail, api) {
     });
   }
 
+  // Close the panel (and the unfolded strip). Focus left inside the panel goes
+  // to the strip button of the view that was open.
+  function closePanel() {
+    const inside = rail.contains(document.activeElement);
+    setOpen(false);
+    if (inside) strip.querySelector(`.rail-strip-btn[data-view="${view}"]`)?.focus();
+  }
+
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape" || !open || ev.defaultPrevented) return;
     // Escape belongs to an open handrail menu, focus mode or reorder first.
     if (document.querySelector(".hr-menu-open, .proof-rail.focusing")) return;
-    const inside = rail.contains(document.activeElement);
-    setOpen(false);
-    if (inside) strip.querySelector(`.rail-strip-btn[data-view="${view}"]`)?.focus();
+    closePanel();
   });
+
+  rail.querySelector(".rail-head-close")?.addEventListener("click", closePanel);
 
   // A sub-view chosen in the sheet's text tabs.
   rail.addEventListener("rail:subview", () => {

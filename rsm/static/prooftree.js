@@ -482,11 +482,53 @@ export function setup(root = document) {
   // reader's collapse choice survives the panel's re-render on scroll.
   const collapseState = {};
 
+  // The line under the panel's heading row in the State view (braiid.css shows
+  // it there only): "Proof of {name}, step <n>". The name links to the proof
+  // and the number to the step in the text. A link jumps the way the State
+  // rows do.
+  function jumpTo(el) {
+    if (el.id) location.hash = el.id;
+    else el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  function whereLink(text, el) {
+    const a = document.createElement("a");
+    a.textContent = text;
+    a.href = el.id ? "#" + el.id : "#";
+    a.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      jumpTo(el);
+    });
+    return a;
+  }
+  function renderWhere() {
+    // Looked up here, not once above: renderState can run before this part of
+    // setup has run.
+    const where = rail.querySelector(".rail-proof-where");
+    if (!where) return;
+    where.textContent = "";
+    const item = current ? items.get(current) : null;
+    const proofEl = proofElFor(current);
+    if (!item || !proofEl || active.idx < 0) return;
+    const stepEl =
+      proofEl.querySelector(`.step[data-state-idx="${active.idx}"]`) ||
+      stepsOf(proofEl)[active.idx];
+    const name = item.querySelector(".rail-collapsed-title");
+    const num = stepEl && (stepEl.dataset.menuLabel || "").match(/\u27e8[^\u27e9]*\u27e9/);
+    if (!name || !num) return;
+    where.append(
+      "Proof of ",
+      whereLink(name.textContent, proofEl),
+      ", step ",
+      whereLink(num[0], stepEl),
+    );
+  }
+
   // Render the State view for the shown proof at the current step. Order is
   // PROVE -> ASSUME -> IN SCOPE: the goal first (what the reader most needs),
   // then the proof's own hypotheses, then document-wide context. Each is a
   // labeled, collapsible band; math is cloned from the body and re-typeset.
   function renderState() {
+    renderWhere();
     if (proofView !== "state") return;
     const item = current ? items.get(current) : null;
     if (!item) return;

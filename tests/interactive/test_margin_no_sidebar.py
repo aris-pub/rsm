@@ -24,8 +24,8 @@ RSM_READY = (
 )
 
 # The narrowest window with the margin column, for each Reading measure: the
-# text column (48, 50 or 64rem) plus 28rem, at 16px.
-THRESHOLDS = {"narrow": 1216, "normal": 1248, "wide": 1472}
+# text column (48, 56 or 64rem) plus 28rem, at 16px.
+THRESHOLDS = {"narrow": 1216, "normal": 1344, "wide": 1472}
 
 _GEOM = """() => {
     const box = (e) => { const b = e.getBoundingClientRect();
@@ -147,7 +147,7 @@ def test_default_measure_without_a_stored_choice(page: Page, interactive_server:
 
 
 def test_measure_change_switches_the_column_live(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1300)
+    _load(page, interactive_server, 1400)
     _assert_on(_geom(page))
     page.evaluate(
         "() => document.documentElement.setAttribute('data-reading-measure', 'wide')"

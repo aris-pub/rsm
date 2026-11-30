@@ -120,16 +120,20 @@ def test_panel_head_names_the_view(page: Page, interactive_server: str):
     _load(page, interactive_server)
     _show(page, "contents")
     assert page.locator(".rail-title").inner_text() == "Contents"
-    # The author removed the Contents hint (rsm-ucv).
+    # On desktop a view's hint is the tooltip of the info button after its
+    # name. The author removed the Contents hint (rsm-ucv), so it has none.
+    info = page.locator(".proof-rail .rail-head-info")
+    assert not info.is_visible()
     assert not page.locator(".rail-hint").is_visible()
     _show(page, "notation")
     assert page.locator(".rail-title").inner_text() == "Notation"
-    assert "Rename a symbol" in page.locator(".rail-hint").inner_text()
+    assert "Rename a symbol" in info.get_attribute("data-tip")
     # Every other view says what it shows.
     for view in ("steps", "state", "pinned", "reading"):
         _show(page, view)
-        assert page.locator(".rail-hint").is_visible(), view
-        assert page.locator(".rail-hint").inner_text().strip(), view
+        assert info.is_visible(), view
+        assert info.get_attribute("data-tip").strip(), view
+        assert not page.locator(".rail-hint").is_visible(), view
 
 
 def test_document_notation_view(page: Page, interactive_server: str):

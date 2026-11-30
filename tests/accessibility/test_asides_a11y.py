@@ -62,13 +62,13 @@ def _serve(serve_rsm_a11y, page, tmp_path, width):
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-@pytest.mark.parametrize("width", [375, 1280])
+@pytest.mark.parametrize("width", [375, 1400])
 def test_asides_at_rest_wcag(serve_rsm_a11y, page, tmp_path, width, theme):
     page = _serve(serve_rsm_a11y, page, tmp_path, width)
     margin = page.evaluate(
         "() => getComputedStyle(document.querySelector('main.manuscriptwrapper')).getPropertyValue('--rsm-margin-on').trim() === '1'"
     )
-    assert margin == (width == 1280)
+    assert margin == (width == 1400)
     _force_theme(page, theme)
     v = _new_violations(page)
     assert not v, "\n" + _fmt(v)
@@ -85,7 +85,7 @@ def test_opened_asides_wcag(serve_rsm_a11y, page, tmp_path, theme):
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-@pytest.mark.parametrize("width", [375, 1280])
+@pytest.mark.parametrize("width", [375, 1400])
 def test_lit_aside_wcag(serve_rsm_a11y, page, tmp_path, width, theme):
     """A lit aside and its lit phrase (deeper tint) still meet contrast."""
     page = _serve(serve_rsm_a11y, page, tmp_path, width)
@@ -138,7 +138,7 @@ def _contrast(serve_rsm_a11y, page, tmp_path, accent, theme, state) -> dict:
         FIXTURES / "figure-light.png",
         tmp_path / "output" / "assets" / "figure-light.png",
     )
-    page.set_viewport_size({"width": 1280, "height": 900})
+    page.set_viewport_size({"width": 1400, "height": 900})
     page = serve_rsm_a11y(_with_accent(SRC, accent), sidebar=True)
     if accent:
         assert page.evaluate("() => document.documentElement.dataset.accent") == accent
@@ -189,7 +189,7 @@ _CONTROL = """(id) => {
 }"""
 
 
-@pytest.mark.parametrize("width", [375, 1280])
+@pytest.mark.parametrize("width", [375, 1400])
 def test_phrase_is_a_named_control(serve_rsm_a11y, page, tmp_path, width):
     """The phrase is focusable, its accessible name says it is about an aside,
     and on narrow screens it says whether the aside is open."""

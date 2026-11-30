@@ -165,10 +165,11 @@ _TOC_LIST_ICON = _tabler(
 )
 
 
-def _toc_switch(tree: bool, extra_class: str = "") -> str:
+def _toc_switch(tree: bool, extra_class: str = "", app_tip: bool = False) -> str:
     """The list/graph buttons of a table of contents. *tree* is the view shown
     first. braiid.css hides the page's buttons until html.has-toc-switch is
-    set, since they only work with scripting on."""
+    set, since they only work with scripting on. With *app_tip* (the sidebar
+    panel) the label is the app's tooltip (data-tip) instead of title."""
     buttons = []
     for view, label, icon in (
         ("list", "Show as list", _TOC_LIST_ICON),
@@ -177,7 +178,8 @@ def _toc_switch(tree: bool, extra_class: str = "") -> str:
         pressed = "true" if (view == "tree") == tree else "false"
         buttons.append(
             f'<button type="button" class="toc-switch-btn" data-toc-view="{view}" '
-            f'title="{label}" aria-label="{label}" aria-pressed="{pressed}">{icon}</button>'
+            + (f'data-tip="{label}" ' if app_tip else f'title="{label}" ')
+            + f'aria-label="{label}" aria-pressed="{pressed}">{icon}</button>'
         )
     classes = "toc-switch" + (f" {extra_class}" if extra_class else "")
     return f'<div class="{classes}">' + "".join(buttons) + "</div>"
@@ -221,6 +223,10 @@ _RAIL_VIEWS_ICON = (
     '<line x1="5.75" y1="8" x2="7.5" y2="8"/>'
     '<line x1="5.75" y1="11" x2="7.5" y2="11"/>'
     '<line x1="5.75" y1="14" x2="7.5" y2="14"/></svg>'
+)
+_RAIL_CLOSE_ICON = _tabler('<path d="M18 6l-12 12"/><path d="M6 6l12 12"/>')
+_RAIL_INFO_ICON = _tabler(
+    '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/>'
 )
 _RAIL_SHARE_ICON = _tabler(
     '<path d="M9 15l6 -6"/>'
@@ -4438,8 +4444,21 @@ class HandrailsTranslator(Translator):
                 else ""
             )
             + '<p class="rail-title" role="heading" aria-level="2"></p>'
-            + (_toc_switch(rail_tree, "rail-toc-switch") if has_contents else "")
-            + '<p class="rail-hint"></p></div>'
+            + '<button type="button" class="rail-head-info" '
+            'aria-label="About this view" data-tip="" hidden>'
+            + _RAIL_INFO_ICON
+            + "</button>"
+            + (
+                _toc_switch(rail_tree, "rail-toc-switch", app_tip=True)
+                if has_contents
+                else ""
+            )
+            + '<button type="button" class="rail-strip-btn rail-head-close" '
+            'aria-label="Close" data-tip="Close">'
+            + _RAIL_CLOSE_ICON
+            + "</button>"
+            + '<p class="rail-hint"></p>'
+            + '<p class="rail-proof-where"></p></div>'
         )
         document_section = (
             '<div class="rail-section rail-document">' + "".join(doc_panels) + "</div>"

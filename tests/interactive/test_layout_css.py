@@ -109,9 +109,9 @@ class TestOffsetHandrailZones:
         assert bad == []
 
 
-# Reading widths in rem. The text column is the Reading width less the
-# wrapper's 2rem padding on each side.
-MEASURES = {"narrow": 52, "normal": 54, "wide": 68}
+# Reading widths in rem (--content-max-width). The text column is the
+# Reading width less the wrapper's 2rem padding on each side: 48, 56, 64rem.
+MEASURES = {"narrow": 52, "normal": 60, "wide": 68}
 PAD_REM = 2
 GAP_REM = 1  # 1/3 chunk
 # A 1-chunk button, the strip's 1/12 chunk padding and 1px border each side.
@@ -171,8 +171,8 @@ _STATE = """() => {
 
 # 16px root from 1024px, 14px below. With a 16px root the margin column turns
 # on with the panel closed at the text column plus 28rem (narrow 1216px, normal
-# 1248px, wide 1472px), with it open at plus 34rem (1312, 1344, 1568), and the
-# panel grows past 6 chunks at plus 40rem (1408, 1440, 1664).
+# 1344px, wide 1472px), with it open at plus 34rem (1312, 1440, 1568), and the
+# panel grows past 6 chunks at plus 40rem (1408, 1536, 1664).
 WIDTHS = [
     768,
     800,
@@ -194,6 +194,8 @@ WIDTHS = [
     1440,
     1471,
     1472,
+    1535,
+    1536,
     1567,
     1568,
     1600,
@@ -270,7 +272,7 @@ def test_sidebar_page_layout(page: Page, interactive_server: str, width):
                 assert abs(got["strip"]["l"] - g) < 0.6, where
 
 
-@pytest.mark.parametrize("width", [1024, 1247, 1248, 1600, 1920])
+@pytest.mark.parametrize("width", [1024, 1343, 1344, 1600, 1920])
 def test_page_without_sidebar_layout(page: Page, interactive_server: str, width):
     _load(page, interactive_server, "margin_plain", width=width)
     for measure in MEASURES:
@@ -332,7 +334,7 @@ def test_without_js_text_is_dead_centre(browser: Browser, interactive_server: st
                     inText: a.getBoundingClientRect().right <= m.right + 0.5}; }"""
         )
         assert abs(got["l"] - (got["vw"] - got["r"])) < 0.6, got
-        assert abs((got["r"] - got["l"]) - 50 * 16) < 0.6, got
+        assert abs((got["r"] - got["l"]) - 56 * 16) < 0.6, got
         assert got["strip"] == "none", got
         assert got["aside"] == "static" and got["shown"] and got["inText"], got
     finally:
@@ -430,6 +432,14 @@ _HEAD_GEOM = """() => {
     const after = getComputedStyle(h, '::after');
     const hint = h.querySelector('.rail-hint');
     const hintShown = !!hint && hint.getClientRects().length > 0;
+    const info = h.querySelector('.rail-head-info');
+    const infoShown = !!info && info.getClientRects().length > 0;
+    const ib = info ? info.getBoundingClientRect() : null;
+    const close = h.querySelector('.rail-head-close');
+    const cb = close.getBoundingClientRect();
+    const shown = [...h.children].filter(c => c.getClientRects().length
+        && c.getBoundingClientRect().top < hb.top + 3 * rem && c !== close);
+    const before = shown.length ? Math.max(...shown.map(c => c.getBoundingClientRect().right)) : null;
     return {rem, dl: hb.left - r.left, dt: hb.top - r.top, bl: b.left - hb.left,
         bw: b.width, bh: b.height, headTop: hb.top, headBottom: hb.bottom,
         btnTop: b.top, btnBottom: b.bottom,
@@ -437,6 +447,12 @@ _HEAD_GEOM = """() => {
         afterLine: after.content !== 'none' && parseFloat(after.borderTopWidth) > 0,
         titleSize: getComputedStyle(title).fontSize, h5,
         hintTop: hintShown ? hint.getBoundingClientRect().top : null,
+        info: infoShown ? {l: ib.left, top: ib.top, bottom: ib.bottom, tip: info.dataset.tip,
+            label: info.getAttribute('aria-label')} : null,
+        titleRight: t.right, headRight: hb.right,
+        close: {l: cb.left, r: cb.right, t: cb.top, w: cb.width, h: cb.height,
+            label: close.getAttribute('aria-label'), tip: close.dataset.tip},
+        beforeClose: before,
         toName: t.left - b.right};
 }"""
 
@@ -449,8 +465,10 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
     # The heading row starts a panel gap (1/4 chunk) in from the panel's left
     # and top edges. It is exactly 1 chunk tall, with no dividing line. The
     # button is a strip button, 1 chunk square, filling the row's height. The
-    # view name, at --h5-size, is 1/4 chunk after the button. A hint goes a
-    # panel gap (1/4 chunk) below the row.
+    # view name, at --h5-size, is 1/4 chunk after the button and does not
+    # stretch. A view with a hint shows no hint line, but an info button 1/4
+    # chunk after the name, whose tooltip is the hint. The Close button, a strip
+    # button, ends the row, 1/4 chunk after what comes before it.
     for view in ("contents", "notation", "steps", "state", "pinned", "reading"):
         if view != "contents":
             page.locator(HEAD_BTN).click()
@@ -470,14 +488,30 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
         assert abs(g["btnBottom"] - g["headTop"] - 3 * rem) < 0.1, where_g
         assert g["titleSize"] == g["h5"], where_g
         assert abs(g["toName"] - q) < 0.6, where_g
-        if g["hintTop"] is None:
+        assert g["hintTop"] is None, where_g
+        if view != "state":
             assert abs(g["headBottom"] - g["headTop"] - 3 * rem) < 0.1, where_g
+        if view == "contents":
+            assert g["info"] is None, where_g
         else:
-            assert abs(g["hintTop"] - g["headTop"] - 3 * rem - q) < 0.6, where_g
-    # Notation has a hint, so the loop above checked one.
+            assert g["info"] is not None, where_g
+            assert g["info"]["tip"].strip(), where_g
+            assert g["info"]["label"] == "About this view", where_g
+            assert abs(g["info"]["l"] - g["titleRight"] - q) < 0.6, where_g
+        c = g["close"]
+        assert c["label"] == "Close" and c["tip"] == "Close", where_g
+        assert abs(c["w"] - 3 * rem) < 0.1 and abs(c["h"] - 3 * rem) < 0.1, where_g
+        assert (
+            abs(c["r"] - g["headRight"]) < 0.6 and abs(c["t"] - g["headTop"]) < 0.1
+        ), where_g
+        assert (
+            abs(c["l"] - g["beforeClose"] - q) < 0.6 or c["l"] - g["beforeClose"] > q
+        ), where_g
+    # In Contents the list/graph switch sits right before Close.
     page.locator(HEAD_BTN).click()
-    page.click('.rail-strip-btn[data-view="notation"]')
-    assert page.evaluate(_HEAD_GEOM)["hintTop"] is not None
+    page.click('.rail-strip-btn[data-view="contents"]')
+    g = page.evaluate(_HEAD_GEOM)
+    assert abs(g["close"]["l"] - g["beforeClose"] - 0.75 * g["rem"]) < 0.6, g
 
 
 def test_phone_sheet_head_has_no_line(page: Page, interactive_server: str):
@@ -491,6 +525,140 @@ def test_phone_sheet_head_has_no_line(page: Page, interactive_server: str):
                 a.content !== 'none' && parseFloat(a.borderTopWidth) > 0]; }"""
     )
     assert line == ["0px", False], line
+
+
+def test_info_button_on_pinned_only_while_nothing_is_pinned(
+    page: Page, interactive_server: str
+):
+    _load(page, interactive_server, "sidebar", width=1600)
+    page.click('.rail-strip-btn[data-view="pinned"]')
+    expect(page.locator(".proof-rail .rail-head-info")).to_be_visible()
+    _pin_ref(page, "#thm-x")
+    expect(page.locator(".proof-rail .rail-head-info")).to_be_hidden()
+
+
+def test_close_button_closes_the_panel_and_the_strip(
+    page: Page, interactive_server: str
+):
+    _load(page, interactive_server, "sidebar", width=1600)
+    page.click('.rail-strip-btn[data-view="notation"]')
+    page.locator(HEAD_BTN).click()
+    expect(page.locator(".rail-strip")).to_be_visible()
+    page.locator(".proof-rail .rail-head-close").click()
+    assert not page.evaluate(
+        "() => document.documentElement.classList.contains('rail-open')"
+    )
+    assert not page.evaluate(
+        "() => document.documentElement.classList.contains('rail-strip-unfolded')"
+    )
+    expect(page.locator(".proof-rail")).to_be_hidden()
+    expect(page.locator(".rail-strip")).to_be_visible()
+    # Focus goes where Escape sends it: the strip button of the view.
+    assert page.evaluate(
+        "() => document.activeElement.matches('.rail-strip-btn[data-view=\"notation\"]')"
+    )
+
+
+def test_contents_switch_in_the_panel(page: Page, interactive_server: str):
+    for width in (1280, 1920):
+        _load(page, interactive_server, "sidebar", width=width)
+        page.click('.rail-strip-btn[data-view="contents"]')
+        btns = page.locator(".proof-rail .rail-toc-switch .toc-switch-btn")
+        info = btns.evaluate_all(
+            """els => els.map(b => { const r = b.getBoundingClientRect();
+                return {w: r.width, h: r.height, tip: b.dataset.tip || null,
+                    title: b.getAttribute('title')}; })"""
+        )
+        assert len(info) == 2, info
+        for b in info:
+            assert abs(b["w"] - 24) < 0.1 and abs(b["h"] - 24) < 0.1, (width, info)
+            assert b["tip"] and b["title"] is None, info
+    # The contents block in the page keeps the browser's title tooltip.
+    page_btns = page.locator(".manuscript .toc .toc-switch-btn")
+    assert page_btns.count() == 2
+    assert all(t for t in page_btns.evaluate_all("els => els.map(b => b.title)"))
+    # A pressed button shows no tooltip.
+    pressed = page.locator(
+        '.proof-rail .rail-toc-switch .toc-switch-btn[aria-pressed="true"]'
+    )
+    pressed.hover()
+    page.wait_for_timeout(600)
+    expect(page.locator("#rsm-ui-tip")).to_be_hidden()
+
+
+_WHERE = """() => {
+    const w = document.querySelector('.proof-rail .rail-proof-where');
+    if (!w || !w.getClientRects().length) return null;
+    const h = document.querySelector('.proof-rail .rail-head');
+    const row = h.querySelector('.rail-head-views').getBoundingClientRect();
+    const probe = document.createElement('span');
+    probe.style.cssText = 'font-size: var(--h6-size); color: var(--text-subtle)';
+    w.appendChild(probe);
+    const want = getComputedStyle(probe);
+    const wantSize = want.fontSize, wantColor = want.color;
+    probe.style.color = 'var(--text-action)';
+    const wantLink = getComputedStyle(probe).color;
+    probe.remove();
+    const cs = getComputedStyle(w);
+    const links = [...w.querySelectorAll('a')];
+    return {text: w.textContent, top: w.getBoundingClientRect().top, rowBottom: row.bottom,
+        rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+        size: cs.fontSize, color: cs.color, wantSize, wantColor, wantLink,
+        links: links.map(a => ({text: a.textContent, color: getComputedStyle(a).color,
+            href: a.getAttribute('href')})),
+        // The colour of each piece of text outside the links: wrap it to read it.
+        plainColors: [...w.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim())
+            .map(n => { const s = document.createElement('span'); n.replaceWith(s);
+                s.appendChild(n); const c = getComputedStyle(s).color;
+                s.replaceWith(n); return c; }),
+        title: document.querySelector('.proof-rail-item.shown .rail-collapsed-title').textContent};
+}"""
+
+
+def test_proof_state_names_the_proof_and_the_step(page: Page, interactive_server: str):
+    _load(page, interactive_server, "sidebar", width=1600)
+    page.click('.rail-strip-btn[data-view="state"]')
+    step = page.locator(".manuscript #st-1")
+    step.scroll_into_view_if_needed()
+    step.click()
+    page.wait_for_timeout(200)
+    g = page.evaluate(_WHERE)
+    assert g is not None
+    num = step.get_attribute("data-menu-label").split(" ", 1)[1]
+    assert g["text"] == f"Proof of {g['title']}, step {num}", g
+    # Only the name and the step number are links, in --text-action. The rest
+    # ("Proof of", ", step") is plain text in --text-subtle.
+    assert [a["text"] for a in g["links"]] == [g["title"], num], g
+    assert g["links"][1]["href"] == "#st-1", g
+    assert g["plainColors"] and all(c == g["wantColor"] for c in g["plainColors"]), g
+    assert g["size"] == g["wantSize"] and g["color"] == g["wantColor"], g
+    assert all(a["color"] == g["wantLink"] for a in g["links"]), g
+    assert abs(g["top"] - g["rowBottom"] - 0.75 * g["rem"]) < 0.6, g
+    # Clicking the step link jumps to it, as the rows of this view do.
+    page.evaluate("() => window.scrollTo(0, 0)")
+    page.locator(".proof-rail .rail-proof-where a").nth(1).click()
+    page.wait_for_function("() => location.hash === '#st-1'")
+    # Only in Proof state.
+    page.locator(HEAD_BTN).click()
+    page.click('.rail-strip-btn[data-view="steps"]')
+    assert page.evaluate(_WHERE) is None
+    # Hidden while the proof is folded.
+    page.locator(HEAD_BTN).click()
+    page.click('.rail-strip-btn[data-view="state"]')
+    assert page.evaluate(_WHERE) is not None
+    page.evaluate(
+        """() => document.querySelector('.proof-rail').classList.add('proof-collapsed')"""
+    )
+    assert page.evaluate(_WHERE) is None
+
+
+def test_phone_keeps_the_old_normal_width(page: Page, interactive_server: str):
+    _load(page, interactive_server, "sidebar", width=767)
+    w = page.evaluate(
+        "() => document.querySelector('main.manuscriptwrapper').getBoundingClientRect().width"
+    )
+    # 54rem at the 14px root, the normal width before the change.
+    assert abs(w - 54 * 14) < 0.6, w
 
 
 def test_head_and_fold_buttons_say_switch_view(page: Page, interactive_server: str):

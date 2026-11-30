@@ -2975,6 +2975,7 @@ var RSM = (() => {
     }
     const title = rail.querySelector(".rail-title");
     const hint = rail.querySelector(".rail-hint");
+    const info = rail.querySelector(".rail-head-info");
     function paintHead() {
       const scope = api.currentScope();
       const sub = subviewNow(scope);
@@ -2998,6 +2999,10 @@ var RSM = (() => {
       if (hint) {
         hint.textContent = text;
         hint.hidden = !text;
+      }
+      if (info) {
+        info.dataset.tip = text;
+        info.hidden = !text;
       }
     }
     function paintStrip() {
@@ -3123,13 +3128,17 @@ var RSM = (() => {
         unfoldBtn.focus();
       });
     }
-    document.addEventListener("keydown", (ev) => {
-      if (ev.key !== "Escape" || !open || ev.defaultPrevented) return;
-      if (document.querySelector(".hr-menu-open, .proof-rail.focusing")) return;
+    function closePanel() {
       const inside = rail.contains(document.activeElement);
       setOpen2(false);
       if (inside) strip.querySelector(`.rail-strip-btn[data-view="${view}"]`)?.focus();
+    }
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Escape" || !open || ev.defaultPrevented) return;
+      if (document.querySelector(".hr-menu-open, .proof-rail.focusing")) return;
+      closePanel();
     });
+    rail.querySelector(".rail-head-close")?.addEventListener("click", closePanel);
     rail.addEventListener("rail:subview", () => {
       paintHead();
       paintStrip();
@@ -3522,7 +3531,40 @@ var RSM = (() => {
       return c;
     }
     const collapseState = {};
+    function jumpTo2(el) {
+      if (el.id) location.hash = el.id;
+      else el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    function whereLink(text, el) {
+      const a = document.createElement("a");
+      a.textContent = text;
+      a.href = el.id ? "#" + el.id : "#";
+      a.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        jumpTo2(el);
+      });
+      return a;
+    }
+    function renderWhere() {
+      const where = rail.querySelector(".rail-proof-where");
+      if (!where) return;
+      where.textContent = "";
+      const item = current ? items2.get(current) : null;
+      const proofEl = proofElFor(current);
+      if (!item || !proofEl || active.idx < 0) return;
+      const stepEl = proofEl.querySelector(`.step[data-state-idx="${active.idx}"]`) || stepsOf2(proofEl)[active.idx];
+      const name = item.querySelector(".rail-collapsed-title");
+      const num = stepEl && (stepEl.dataset.menuLabel || "").match(/\u27e8[^\u27e9]*\u27e9/);
+      if (!name || !num) return;
+      where.append(
+        "Proof of ",
+        whereLink(name.textContent, proofEl),
+        ", step ",
+        whereLink(num[0], stepEl)
+      );
+    }
     function renderState() {
+      renderWhere();
       if (proofView !== "state") return;
       const item = current ? items2.get(current) : null;
       if (!item) return;
@@ -4494,7 +4536,7 @@ var RSM = (() => {
       if (owner) owner.removeAttribute("aria-describedby");
       owner = null;
     }
-    const eligible = (el) => el && !(el.closest(".rail-strip") && el.getAttribute("aria-pressed") === "true");
+    const eligible = (el) => el && !(el.closest(".rail-strip, .rail-toc-switch") && el.getAttribute("aria-pressed") === "true");
     document.addEventListener("mouseover", (ev) => {
       const el = ev.target.closest && ev.target.closest(SCOPE);
       if (el && eligible(el)) {

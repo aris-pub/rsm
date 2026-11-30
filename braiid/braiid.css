@@ -455,9 +455,14 @@ body {
 :root[data-reading-size="4"] { --font-size: 125%; }
 :root[data-reading-leading="tight"] { --body-line-height: 1.3; }
 :root[data-reading-leading="loose"] { --body-line-height: 1.85; }
-:root { --content-max-width: 54rem; }  /* default body measure; presets below override */
+/* The text column is 4rem narrower (the wrapper's padding): 48, 56 or 64rem. */
+:root { --content-max-width: 60rem; }  /* default body measure; presets below override */
 :root[data-reading-measure="narrow"] { --content-max-width: 52rem; }
 :root[data-reading-measure="wide"] { --content-max-width: 68rem; }
+/* Phones keep the earlier normal width, which caps the page there. */
+@media (max-width: 767px) {
+  :root:not([data-reading-measure="narrow"], [data-reading-measure="wide"]) { --content-max-width: 54rem; }
+}
 
 
 /* Theme switch. Colors are single light-dark() definitions on :root; the
@@ -1976,7 +1981,36 @@ html.touch {
     html.rail-strip-unfolded & .rail-strip-fold { display: grid; }
     html.rail-strip-unfolded & .rail-strip-fold + .rail-strip-sep { display: block; }
   }
-  .rail-head-views { flex: none; }
+  .rail-head-views,
+  .rail-head-close { flex: none; }
+  /* The info button shows the view's hint as its tooltip. */
+  .rail-head-info {
+    display: grid;
+    place-items: center;
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-subtle);
+    cursor: pointer;
+  }
+  .rail-head-info svg { width: 1.25rem; height: 1.25rem; }
+  .rail-head-info:hover { color: var(--primary-700); }
+  .rail-head-info[hidden],
+  .proof-rail.scope-pinned.has-pin .rail-head-info { display: none; }
+  /* Close ends the row. In Contents the list/graph switch takes the free space
+     before it, so Close follows the switch at the row's gap. */
+  .rail-head-close { margin-left: auto; }
+  .proof-rail.scope-document.doc-view-map .rail-head-close { margin-left: 0; }
+  .rail-head .toc-switch-btn {
+    display: grid;
+    place-items: center;
+    width: var(--chunk-half);
+    height: var(--chunk-half);
+    padding: 0;
+  }
+  /* The Proof state view names the proof and the step under the heading row. */
+  .rail-proof-where { display: none; }
   /* Desktop: the heading row is exactly 1 chunk tall, as tall as its button.
      A hint, when there is one, goes a panel gap below the row. */
   @media (min-width: 768px) {
@@ -1984,7 +2018,17 @@ html.touch {
       min-height: var(--chunk);
       row-gap: 0;
     }
-    .proof-rail .rail-hint { margin-top: var(--rail-gap); }
+    .proof-rail .rail-hint { display: none; }
+    /* The name does not stretch, so the info button follows it. */
+    .proof-rail .rail-title { flex: 0 1 auto; }
+    .proof-rail.scope-proof.proof-view-state:not(.no-proof, .proof-collapsed) .rail-proof-where:not(:empty) {
+      display: block;
+      flex-basis: 100%;
+      margin: var(--rail-gap) 0 0;
+      font-size: var(--h6-size);
+      color: var(--text-subtle);
+    }
+    .proof-rail .rail-proof-where a { color: var(--text-action); }
   }
 
   /* The panel. Hidden until a view is open. */
@@ -3071,7 +3115,7 @@ html:not(.touch) {
    28rem (2 times 4 chunks and two gaps). With the panel open the panel keeps
    at least 6 chunks and the column takes what is left: it is on from the text
    column plus 34rem (6 and 4 chunks and four gaps). The text column is the
-   Reading width less 4rem: 48rem, 50rem or 64rem. The body is the query
+   Reading width less 4rem: 48rem, 56rem or 64rem. The body is the query
    container (see the page layout rules at the end of this file). A container
    query cannot read a custom property, so each Reading width and panel state
    gets its own query. The rules are the same in all six, and the asides
@@ -3100,7 +3144,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 78rem) {
+  @container rsm-page (min-width: 84rem) {
     html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))):where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3142,7 +3186,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 84rem) {
+  @container rsm-page (min-width: 90rem) {
     html.has-margin.has-rail:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3714,7 +3758,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 78rem) {
+  @container rsm-page not (min-width: 84rem) {
     html.has-asides:where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -3738,7 +3782,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 84rem) {
+  @container rsm-page not (min-width: 90rem) {
     html.has-asides:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -4500,7 +4544,8 @@ body:has(> main.manuscriptwrapper) { container: rsm-page / inline-size; }
   }
   .manuscriptwrapper .rail-strip-btn[data-mode="split"] { display: none; }
   /* The bar is always there, so nothing unfolds it. */
-  .manuscriptwrapper .rail-strip-btn:is(.rail-strip-fold, .rail-head-views) { display: none; }
+  .manuscriptwrapper .rail-strip-btn:is(.rail-strip-fold, .rail-head-views, .rail-head-close),
+  .manuscriptwrapper .proof-rail .rail-head-info { display: none; }
   .manuscriptwrapper .rail-strip-btn svg { width: 24px; height: 24px; }
   .manuscriptwrapper .rail-strip-label {
     display: block;
