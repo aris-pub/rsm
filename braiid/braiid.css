@@ -44,6 +44,7 @@ body {
 
   /* Handrail spacing (scales with viewport: mobile/tablet/desktop) */
   --hr-zone-width: var(--chunk-third);      /* 12px/14px/16px - width of each zone */
+  --hr-info-size: 32px;                     /* the cell for a number in the info zone */
   --hr-left-total: var(--chunk);            /* 36px/42px/48px - total left region */
   --hr-right-total: var(--chunk);           /* 36px/42px/48px - info zone width */
   --hr-total-offset: var(--chunk-2);        /* 72px/84px/96px - left + right combined */
@@ -281,6 +282,11 @@ body {
   --font-heading: 'Montserrat', sans-serif;
   --font-body: 'Source Sans 3', sans-serif;
   --font-mono: 'Source Code Pro', monospace;
+
+  /* Math */
+  /* The line that an equation's block grows by when its number moves under
+     it: the number's cell (.hr-info) and the info zone's padding below it. */
+  --math-number-line: calc(var(--hr-info-size) + var(--chunk-sixth));
 
   /* Borders */
   --border-thick: 6px;
@@ -1217,8 +1223,8 @@ html.touch {
 /* Handrails: individual elements -- info-zone */
 .manuscriptwrapper .hr .hr-info-zone {
   .hr-info {
-    min-width: 32px;
-    height: 32px;
+    min-width: var(--hr-info-size);
+    height: var(--hr-info-size);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1246,7 +1252,7 @@ html.touch {
     flex-direction: column;
     justify-content: center;
     height: auto;
-    min-height: 32px;
+    min-height: var(--hr-info-size);
 
     .eqn-number, .step-number {padding-bottom: 0;}
     .eqn-number p, .step-number p {margin: 0; line-height: 1.2;}
@@ -1382,6 +1388,30 @@ html.touch {
 }
 .manuscriptwrapper .mathblock > .hr-content-zone.math-more-end {
   --math-shadow-end: var(--shadow-scroll);
+}
+/* A numbered equation that does not fit beside its number gets the number's
+   column as well, and the number moves under it (rsm-cwm.1). mathscroll.js
+   adds math-number-under and sets --math-number-width to the width of the
+   info zone. The info zone keeps its place and size, so the room beside the
+   number measures the same in both states and the move cannot undo itself.
+   The content zone reaches into the number column and grows by one line at
+   the bottom, where the number now sits. */
+.manuscriptwrapper .mathblock.math-number-under > .hr-content-zone {
+  margin-inline-end: calc(-1 * var(--math-number-width));
+  padding-block-end: var(--math-number-line);
+}
+/* The info zone now lies over the right end of the equation, so pointer
+   events pass through it except on the number and a pin's unpin icon. */
+.manuscriptwrapper .mathblock.math-number-under > .hr-info-zone {
+  pointer-events: none;
+}
+.manuscriptwrapper .mathblock.math-number-under > .hr-info-zone > * {
+  pointer-events: auto;
+}
+/* An auto margin moves the number to the bottom of the info zone whether the
+   zone lays out its items in a row (the text) or a column (a pin). */
+.manuscriptwrapper .mathblock.math-number-under > .hr-info-zone > .hr-info {
+  margin-block-start: auto;
 }
 /* mathscroll.js makes an overflowing zone a Tab stop (rsm-dvb). */
 .manuscriptwrapper .mathblock > .hr-content-zone:focus-visible {

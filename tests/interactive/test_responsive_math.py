@@ -75,8 +75,7 @@ def _block(page: Page, sel: str) -> dict:
 
 def _beside(b: dict) -> bool:
     n, m = b["number"], b["math"]
-    middle = (n["top"] + n["bottom"]) / 2
-    return n["left"] >= m["right"] - 1 and m["top"] <= middle <= m["bottom"]
+    return n["left"] >= m["right"] - 1 and n["top"] < m["bottom"] - 1
 
 
 def _under(b: dict) -> bool:
@@ -338,13 +337,16 @@ class TestRemeasure:
                 for (const m of list) {
                   const t = m.target;
                   if (t === document.documentElement) {
-                    if (!t.classList.contains('rsm-loading') && !window.__revealedAt)
+                    const loading = t.classList.contains('rsm-loading');
+                    if (loading) window.__wasLoading = true;
+                    else if (window.__wasLoading && !window.__revealedAt)
                       window.__revealedAt = performance.now();
                   } else if (t.matches && t.matches('.mathblock, .calc')) {
                     window.__lastMathChange = performance.now();
                   }
                 }
-              }).observe(document.documentElement, {
+              // The init script runs before <html> exists, so it watches the document.
+              }).observe(document, {
                 subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
             })();"""
         )

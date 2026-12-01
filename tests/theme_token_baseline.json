@@ -229,6 +229,11 @@
     "dark": "var(--border-primary)",
     "light": "var(--border-primary)"
   },
+  "--hr-info-size": {
+    "category": "redundant",
+    "dark": "32px",
+    "light": "32px"
+  },
   "--icon-action": {
     "category": "ref-pair",
     "dark": "var(--primary-500)",
@@ -253,6 +258,11 @@
     "category": "redundant",
     "dark": "var(--primary-800)",
     "light": "var(--primary-800)"
+  },
+  "--math-number-line": {
+    "category": "redundant",
+    "dark": "calc(var(--hr-info-size) + var(--chunk-sixth))",
+    "light": "calc(var(--hr-info-size) + var(--chunk-sixth))"
   },
   "--orange-100": {
     "category": "raw-pair",

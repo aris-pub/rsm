@@ -1,20 +1,36 @@
 // mathscroll.js
 //
-// A display equation wider than its column scrolls inside its content zone.
+// Display math that does not fit its room (rsm-cwm). Each step applies only if
+// the ones before it did not make the equation fit:
+//
+// 1. A numbered equation's number moves under it: the block gets
+//    math-number-under, and --math-number-width holds the width of the info
+//    zone, which the content zone then reaches into.
+// 2. The equation scrolls inside its content zone. math-more-start and
+//    math-more-end say on which sides it continues, and braiid.css draws a soft
+//    shadow on those sides.
+//
+// braiid.css does the layout. This file only measures and sets that state.
+//
+// Every measurement uses the room that the equation has with its number beside
+// it, which the move does not change, so setting the state never changes what
+// the next measurement finds, and nothing loops.
+//
 // While a zone overflows, it gets tabindex=0, role=region and a label, so
 // keyboard users can Tab to it and scroll it with the arrow keys. Zones that fit
 // get none of these, so equations that fit add no Tab stop.
-//
-// While a zone scrolls, math-more-start and math-more-end say on which sides the
-// equation continues, and braiid.css draws a soft shadow on those sides.
 
 import { mathIdle } from './libraries.js';
 
+const BLOCKS = '.mathblock';
 const ZONES = '.mathblock > .hr-content-zone';
+// Below this many CSS pixels, a difference in width is rounding.
+const SLACK = 0.5;
 
 let observer = null;
 const observed = new Set();
 let listening = false;
+let scheduled = false;
 
 export function zoneOverflows(zone) {
   return zone.scrollWidth > zone.clientWidth;
@@ -28,9 +44,8 @@ function label(zone) {
 
 function shadow(zone) {
   const end = zone.scrollWidth - zone.clientWidth;
-  // Half a pixel of slack: a zone scrolled to its end can stop a fraction short.
-  zone.classList.toggle('math-more-start', end > 0 && zone.scrollLeft > 0.5);
-  zone.classList.toggle('math-more-end', end > 0 && zone.scrollLeft < end - 0.5);
+  zone.classList.toggle('math-more-start', end > 0 && zone.scrollLeft > SLACK);
+  zone.classList.toggle('math-more-end', end > 0 && zone.scrollLeft < end - SLACK);
 }
 
 function update(zone) {
@@ -46,8 +61,106 @@ function update(zone) {
   shadow(zone);
 }
 
+// A pin is drawn with CSS zoom. Rectangles are zoomed and offsetWidth is not,
+// so their ratio turns a rectangle back into CSS pixels.
+function zoomOf(el) {
+  const width = el.offsetWidth;
+  return width ? el.getBoundingClientRect().width / width : 1;
+}
+
+function sidePadding(el) {
+  const style = getComputedStyle(el);
+  return parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+}
+
+// The width of the widest formula in zone, in CSS pixels. Only the visible
+// MathJax output counts, not its hidden copy for assistive technology.
+function mathWidth(zone, zoom) {
+  let width = 0;
+  for (const math of zone.querySelectorAll('mjx-container > mjx-math')) {
+    width = Math.max(width, math.getBoundingClientRect().width);
+  }
+  return width / zoom;
+}
+
+function measureBlock(block) {
+  const zone = block.querySelector(':scope > .hr-content-zone');
+  if (!zone || !zone.querySelector('mjx-container')) return null;
+  const zoom = zoomOf(zone);
+  const need = mathWidth(zone, zoom);
+  const z = zone.getBoundingClientRect();
+  const info = block.querySelector(':scope > .hr-info-zone');
+  const i = info ? info.getBoundingClientRect() : null;
+  const hasInfo = i && i.width > 0;
+  // The info zone does not move, so the room beside it is the same whether the
+  // number is beside the equation or under it.
+  const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
+  const numbered = hasInfo && !!info.querySelector('.eqn-number');
+  const under = numbered && need > beside + SLACK;
+  return { under, numberWidth: under ? i.width / zoom : 0 };
+}
+
+function setStyle(el, name, value) {
+  if (value === null) {
+    if (el.style.getPropertyValue(name)) el.style.removeProperty(name);
+  } else if (el.style.getPropertyValue(name) !== value) {
+    el.style.setProperty(name, value);
+  }
+}
+
+function apply(block, state) {
+  if (block.classList.contains('math-number-under') !== state.under) {
+    block.classList.toggle('math-number-under', state.under);
+  }
+  setStyle(block, '--math-number-width', state.under ? `${state.numberWidth.toFixed(2)}px` : null);
+}
+
+function within(root, selector) {
+  const found = [...root.querySelectorAll(selector)];
+  if (root instanceof Element && root.matches(selector)) found.unshift(root);
+  return found;
+}
+
 export function refresh(root = document) {
-  root.querySelectorAll(ZONES).forEach(update);
+  // Read every block before writing any, so the page is laid out once.
+  const states = within(root, BLOCKS).map((block) => [block, measureBlock(block)]);
+  for (const [block, state] of states) if (state) apply(block, state);
+  within(root, ZONES).forEach(update);
+}
+
+function refreshAll() {
+  scheduled = false;
+  refresh(document);
+}
+
+// Our own changes resize the zones too. Measuring in the next frame, not in the
+// observer's callback, keeps the browser from reporting a ResizeObserver loop,
+// and the second measurement finds nothing to change.
+function schedule() {
+  if (scheduled) return;
+  scheduled = true;
+  requestAnimationFrame(refreshAll);
+}
+
+function watch(root) {
+  if (!observer && typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(schedule);
+  }
+  if (!observer) return;
+  // Studio replaces the page HTML on each re-render. Zones removed with the old
+  // HTML are unobserved so that the observer does not keep them in memory.
+  observed.forEach((zone) => {
+    if (!zone.isConnected) {
+      observer.unobserve(zone);
+      observed.delete(zone);
+    }
+  });
+  within(root, ZONES).forEach((zone) => {
+    if (!observed.has(zone)) {
+      observer.observe(zone);
+      observed.add(zone);
+    }
+  });
 }
 
 function listen() {
@@ -59,32 +172,27 @@ function listen() {
     const zone = event.target;
     if (zone instanceof Element && zone.matches(ZONES)) shadow(zone);
   }, { capture: true, passive: true });
+  // Every math render, including a notation rebind, the MathJax menu and math
+  // copied into a pin or a tooltip (libraries.js).
+  document.addEventListener('rsm:math-rendered', (event) => {
+    const root = event.detail?.root || document;
+    watch(root);
+    refresh(root);
+  });
+  // The text size changes the math without always changing the zones.
+  new MutationObserver(refreshAll).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-reading-size', 'data-reading-measure', 'data-reading-typeface'],
+  });
+  document.fonts?.addEventListener?.('loadingdone', refreshAll);
 }
 
 // Safe to call again after the DOM changes: zones seen before are not observed
 // twice.
 export async function setup(root = document) {
   listen();
-  if (!observer && typeof ResizeObserver !== 'undefined') {
-    observer = new ResizeObserver((entries) => entries.forEach((e) => update(e.target)));
-  }
-  // Studio replaces the page HTML on each re-render. Zones removed with the old
-  // HTML are unobserved so that the observer does not keep them in memory.
-  observed.forEach((zone) => {
-    if (!zone.isConnected) {
-      observer.unobserve(zone);
-      observed.delete(zone);
-    }
-  });
-  root.querySelectorAll(ZONES).forEach((zone) => {
-    if (observer && !observed.has(zone)) {
-      observer.observe(zone);
-      observed.add(zone);
-    }
-  });
+  watch(root);
   refresh(root);
-  // Typesetting and web fonts change how wide an equation is without changing
-  // the size of its zone, so the ResizeObserver does not fire for them.
   await mathIdle();
   refresh(root);
   if (document.fonts) {

@@ -222,11 +222,11 @@ var RSM = (() => {
       input.setAttribute("aria-label", `LaTeX for ${e.label}`);
       const preview = document.createElement("span");
       preview.className = "rail-notation-preview";
-      const apply = document.createElement("button");
-      apply.type = "button";
-      apply.className = "rail-notation-apply";
-      apply.textContent = "Rename";
-      apply.setAttribute("data-tip", "Rename this symbol everywhere in the manuscript");
+      const apply2 = document.createElement("button");
+      apply2.type = "button";
+      apply2.className = "rail-notation-apply";
+      apply2.textContent = "Rename";
+      apply2.setAttribute("data-tip", "Rename this symbol everywhere in the manuscript");
       const locate = document.createElement("button");
       locate.type = "button";
       locate.className = "rail-notation-locate";
@@ -262,10 +262,10 @@ var RSM = (() => {
         }
       });
       input.addEventListener("blur", commit);
-      for (const btn of [apply, locate, reset]) {
+      for (const btn of [apply2, locate, reset]) {
         btn.addEventListener("mousedown", (ev) => ev.preventDefault());
       }
-      apply.addEventListener("click", commit);
+      apply2.addEventListener("click", commit);
       locate.addEventListener("click", () => {
         const el = nearestOf(usesOf(e.macro, root2));
         if (el) jumpTo(el);
@@ -279,7 +279,7 @@ var RSM = (() => {
       });
       const actions = document.createElement("div");
       actions.className = "rail-notation-actions";
-      actions.append(apply, locate, reset);
+      actions.append(apply2, locate, reset);
       edit.append(input, preview);
       row.append(label2, edit, actions);
       panel.appendChild(row);
@@ -376,6 +376,9 @@ var RSM = (() => {
     });
   }
   var UNTRUSTED_HTML_MACROS = ["href", "style", "cssId"];
+  function mathRendered(root2) {
+    document.dispatchEvent(new CustomEvent("rsm:math-rendered", { detail: { root: root2 } }));
+  }
   function mathJaxConfig(resolve, reject) {
     return {
       startup: {
@@ -400,6 +403,14 @@ var RSM = (() => {
         matchFontHeight: true
       },
       options: {
+        // Runs after MathJax has put its output in the page, on every render,
+        // including the re-renders that the MathJax menu starts itself.
+        renderActions: {
+          rsmRendered: [1e3, () => {
+            queueMicrotask(() => mathRendered(document));
+          }, () => {
+          }, false]
+        },
         menuOptions: {
           settings: {
             inTabOrder: false
@@ -508,7 +519,9 @@ var RSM = (() => {
   function typesetMath(root2 = document) {
     const element = root2 === document ? document.body : root2;
     if (!element.querySelector("span.math, div.mathblock")) return Promise.resolve();
-    return track(loadMathJax().then(() => enqueue(() => typesetRaw(element))).catch((err) => {
+    return track(loadMathJax().then(() => enqueue(() => typesetRaw(element))).then(() => {
+      mathRendered(element);
+    }).catch((err) => {
       console.error("MathJax typeset error:", err);
     }));
   }
@@ -2585,10 +2598,13 @@ var RSM = (() => {
   }
 
   // rsm/static/mathscroll.js
+  var BLOCKS = ".mathblock";
   var ZONES = ".mathblock > .hr-content-zone";
+  var SLACK = 0.5;
   var observer = null;
   var observed = /* @__PURE__ */ new Set();
   var listening2 = false;
+  var scheduled = false;
   function zoneOverflows(zone) {
     return zone.scrollWidth > zone.clientWidth;
   }
@@ -2599,8 +2615,8 @@ var RSM = (() => {
   }
   function shadow(zone) {
     const end = zone.scrollWidth - zone.clientWidth;
-    zone.classList.toggle("math-more-start", end > 0 && zone.scrollLeft > 0.5);
-    zone.classList.toggle("math-more-end", end > 0 && zone.scrollLeft < end - 0.5);
+    zone.classList.toggle("math-more-start", end > 0 && zone.scrollLeft > SLACK);
+    zone.classList.toggle("math-more-end", end > 0 && zone.scrollLeft < end - SLACK);
   }
   function update(zone) {
     if (zoneOverflows(zone)) {
@@ -2614,8 +2630,84 @@ var RSM = (() => {
     }
     shadow(zone);
   }
+  function zoomOf(el) {
+    const width = el.offsetWidth;
+    return width ? el.getBoundingClientRect().width / width : 1;
+  }
+  function sidePadding(el) {
+    const style = getComputedStyle(el);
+    return parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  }
+  function mathWidth(zone, zoom) {
+    let width = 0;
+    for (const math of zone.querySelectorAll("mjx-container > mjx-math")) {
+      width = Math.max(width, math.getBoundingClientRect().width);
+    }
+    return width / zoom;
+  }
+  function measureBlock(block) {
+    const zone = block.querySelector(":scope > .hr-content-zone");
+    if (!zone || !zone.querySelector("mjx-container")) return null;
+    const zoom = zoomOf(zone);
+    const need = mathWidth(zone, zoom);
+    const z = zone.getBoundingClientRect();
+    const info = block.querySelector(":scope > .hr-info-zone");
+    const i = info ? info.getBoundingClientRect() : null;
+    const hasInfo = i && i.width > 0;
+    const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
+    const numbered = hasInfo && !!info.querySelector(".eqn-number");
+    const under = numbered && need > beside + SLACK;
+    return { under, numberWidth: under ? i.width / zoom : 0 };
+  }
+  function setStyle(el, name, value) {
+    if (value === null) {
+      if (el.style.getPropertyValue(name)) el.style.removeProperty(name);
+    } else if (el.style.getPropertyValue(name) !== value) {
+      el.style.setProperty(name, value);
+    }
+  }
+  function apply(block, state) {
+    if (block.classList.contains("math-number-under") !== state.under) {
+      block.classList.toggle("math-number-under", state.under);
+    }
+    setStyle(block, "--math-number-width", state.under ? `${state.numberWidth.toFixed(2)}px` : null);
+  }
+  function within(root2, selector) {
+    const found = [...root2.querySelectorAll(selector)];
+    if (root2 instanceof Element && root2.matches(selector)) found.unshift(root2);
+    return found;
+  }
   function refresh(root2 = document) {
-    root2.querySelectorAll(ZONES).forEach(update);
+    const states = within(root2, BLOCKS).map((block) => [block, measureBlock(block)]);
+    for (const [block, state] of states) if (state) apply(block, state);
+    within(root2, ZONES).forEach(update);
+  }
+  function refreshAll() {
+    scheduled = false;
+    refresh(document);
+  }
+  function schedule2() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(refreshAll);
+  }
+  function watch(root2) {
+    if (!observer && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(schedule2);
+    }
+    if (!observer) return;
+    observed.forEach((zone) => {
+      if (!zone.isConnected) {
+        observer.unobserve(zone);
+        observed.delete(zone);
+      }
+    });
+    within(root2, ZONES).forEach((zone) => {
+      if (!observed.has(zone)) {
+        observer.observe(zone);
+        observed.add(zone);
+      }
+    });
   }
   function listen() {
     if (listening2) return;
@@ -2624,24 +2716,20 @@ var RSM = (() => {
       const zone = event.target;
       if (zone instanceof Element && zone.matches(ZONES)) shadow(zone);
     }, { capture: true, passive: true });
+    document.addEventListener("rsm:math-rendered", (event) => {
+      const root2 = event.detail?.root || document;
+      watch(root2);
+      refresh(root2);
+    });
+    new MutationObserver(refreshAll).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-reading-size", "data-reading-measure", "data-reading-typeface"]
+    });
+    document.fonts?.addEventListener?.("loadingdone", refreshAll);
   }
   async function setup7(root2 = document) {
     listen();
-    if (!observer && typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver((entries) => entries.forEach((e) => update(e.target)));
-    }
-    observed.forEach((zone) => {
-      if (!zone.isConnected) {
-        observer.unobserve(zone);
-        observed.delete(zone);
-      }
-    });
-    root2.querySelectorAll(ZONES).forEach((zone) => {
-      if (observer && !observed.has(zone)) {
-        observer.observe(zone);
-        observed.add(zone);
-      }
-    });
+    watch(root2);
     refresh(root2);
     await mathIdle();
     refresh(root2);
