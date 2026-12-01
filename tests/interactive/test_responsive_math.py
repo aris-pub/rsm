@@ -202,9 +202,11 @@ class TestShrink:
         b = _block(page, "#eq-step")
         assert b["scale"] == pytest.approx(FLOOR, abs=0.005), b
         assert b["overflow"] > 0, b
-        cell = page.locator("#eq-step").locator(
-            "xpath=ancestor::div[contains(@class,'step')][1]"
-        ).locator(":scope > .hr-info-zone .hr-info-stack")
+        cell = (
+            page.locator("#eq-step")
+            .locator("xpath=ancestor::div[contains(@class,'step')][1]")
+            .locator(":scope > .hr-info-zone .hr-info-stack")
+        )
         expect(cell.locator(".step-number")).to_be_visible()
         expect(cell.locator(".eqn-number")).to_be_visible()
         # The block does not grow a line for a number.
@@ -262,9 +264,7 @@ class TestShadow:
         left, right = self._edges(page, "#eq-shrink")
         assert left < 6 and right < 6, (left, right)
 
-    def test_shadow_shows_on_a_focused_block(
-        self, page: Page, interactive_server: str
-    ):
+    def test_shadow_shows_on_a_focused_block(self, page: Page, interactive_server: str):
         _open(page, interactive_server, 375)
         page.locator("#eq-wide").focus()
         page.wait_for_timeout(400)
@@ -306,6 +306,46 @@ class TestCalc:
         # The last row fits beside its mark, which stays beside it.
         assert third["zone"]["right"] <= third["info"]["left"] + 1, third
         assert third["mark"]["top"] < third["math"]["bottom"], third
+
+    @pytest.mark.parametrize(
+        "width,calc,equation",
+        [
+            (375, "#calc-two", "#eq-under"),
+            (1280, "#calc-two-desktop", "#eq-under-desktop"),
+        ],
+    )
+    def test_moved_calc_number_sits_like_a_moved_equation_number(
+        self, page: Page, interactive_server: str, width: int, calc: str, equation: str
+    ):
+        """Row 1's cell holds the calc's number and the row's mark. The number
+        sits as far below the row's formula as a moved equation number sits
+        below its equation, clear of the formula, and the mark is below it."""
+        _open(page, interactive_server, width)
+        m = page.evaluate(
+            """([calc, eq]) => {
+              const row = document.querySelector(calc + ' > .hr-content-zone > .step');
+              const zone = row.querySelector(':scope > .hr-content-zone > .statement > .paragraph > .hr-content-zone');
+              const z = zone.getBoundingClientRect();
+              const number = row.querySelector(':scope > .hr-info-zone .eqn-number p').getBoundingClientRect();
+              const mark = row.querySelector(':scope > .hr-info-zone .hr-collapse').getBoundingClientRect();
+              const formulaEnd = z.bottom - parseFloat(getComputedStyle(zone).paddingBottom);
+              const b = document.querySelector(eq);
+              const c = b.querySelector('mjx-container');
+              const n = b.querySelector(':scope > .hr-info-zone .eqn-number p').getBoundingClientRect();
+              const equationEnd = c.getBoundingClientRect().bottom + parseFloat(getComputedStyle(c).marginBottom);
+              return {moved: row.classList.contains('math-number-under'),
+                      calcGap: (number.top + number.bottom) / 2 - formulaEnd,
+                      equationGap: (n.top + n.bottom) / 2 - equationEnd,
+                      numberTop: number.top, numberBottom: number.bottom,
+                      formulaEnd, markTop: mark.top,
+                      rowBottom: row.getBoundingClientRect().bottom, markBottom: mark.bottom}; }""",
+            [calc, equation],
+        )
+        assert m["moved"], m
+        assert abs(m["calcGap"] - m["equationGap"]) <= 1, m
+        assert m["numberTop"] >= m["formulaEnd"] - 0.5, m
+        assert m["markTop"] >= m["numberBottom"] - 0.5, m
+        assert m["markBottom"] <= m["rowBottom"] + 0.5, m
 
     def test_moved_cell_has_the_spacing_of_a_moved_equation_number(
         self, page: Page, interactive_server: str
