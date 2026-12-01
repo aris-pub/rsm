@@ -3658,7 +3658,10 @@ var RSM = (() => {
         makeJumpable(gbody, g.id, g.num ? "Go to step " + g.num : "Go to the goal");
         goalB.body.appendChild(gbody);
       } else {
-        goalB.body.textContent = "the main result";
+        const plain = document.createElement("span");
+        plain.className = "rail-goal-plain";
+        plain.textContent = "the main result";
+        goalB.body.appendChild(plain);
       }
       panel.appendChild(goalB.block);
       const hyps = (st.hyps || []).map((h) => ({
@@ -3709,11 +3712,6 @@ var RSM = (() => {
         ctxB.body.appendChild(cul);
         panel.appendChild(ctxB.block);
       }
-      let maxNum = 0;
-      panel.querySelectorAll(".rail-state-num").forEach((n) => {
-        maxNum = Math.max(maxNum, n.scrollWidth);
-      });
-      if (maxNum > 0) panel.style.setProperty("--rail-num-width", maxNum + "px");
       typesetMath(panel).then(() => reRenderAll(panel));
       createTooltips();
     }
