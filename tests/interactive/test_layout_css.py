@@ -854,3 +854,25 @@ def test_pins(page: Page, interactive_server: str):
     assert abs(shown["hr-info-zone"] - 0.8 * 3 * rem) < 0.1, g
     # Decision 6: menu dots are hidden but keep their space.
     assert g["dots"] and all(d["vis"] == "hidden" and d["w"] > 0 for d in g["dots"]), g
+
+
+class TestHeadingsFollowTextSize:
+    """The reader's text size setting scales headings with the text."""
+
+    SCALE = {"1": 0.9, "2": 1.0, "3": 1.12, "4": 1.25}
+
+    @pytest.mark.parametrize("size", ["1", "2", "3", "4"])
+    def test_section_heading_scales_with_the_text(
+        self, page: Page, interactive_server: str, size
+    ):
+        _load(page, interactive_server, "algorithm-numbering-none")
+        base = page.evaluate(
+            "() => parseFloat(getComputedStyle(document.querySelector('.manuscript h2')).fontSize)"
+        )
+        page.evaluate(
+            f"() => document.documentElement.setAttribute('data-reading-size', '{size}')"
+        )
+        got = page.evaluate(
+            "() => parseFloat(getComputedStyle(document.querySelector('.manuscript h2')).fontSize)"
+        )
+        assert got == pytest.approx(base * self.SCALE[size], abs=0.05)
