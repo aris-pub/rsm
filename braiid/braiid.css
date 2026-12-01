@@ -287,6 +287,8 @@ body {
   /* The line that an equation's block grows by when its number moves under
      it: the number's cell (.hr-info) and the info zone's padding below it. */
   --math-number-line: calc(var(--hr-info-size) + var(--chunk-sixth));
+  /* The least that mathscroll.js shrinks display math to on screen. */
+  --math-fit-floor: 0.8;
 
   /* Borders */
   --border-thick: 6px;
@@ -1412,6 +1414,17 @@ html.touch {
    zone lays out its items in a row (the text) or a column (a pin). */
 .manuscriptwrapper .mathblock.math-number-under > .hr-info-zone > .hr-info {
   margin-block-start: auto;
+}
+/* Display math that still does not fit shrinks (rsm-cwm.4). mathscroll.js
+   sets --math-fit on the block, and it multiplies MathJax's own size, which
+   MathJax sets on mjx-container. Each block starts from 1 so that a block
+   inside another does not take its scale. MathJax's stylesheet gives mjx-math
+   a font size of 100% outside any layer, so only !important can change it. */
+.manuscriptwrapper .mathblock {
+  --math-fit: 1;
+}
+.manuscriptwrapper .mathblock > .hr-content-zone mjx-container > mjx-math {
+  font-size: calc(var(--math-fit) * 100%) !important;
 }
 /* mathscroll.js makes an overflowing zone a Tab stop (rsm-dvb). */
 .manuscriptwrapper .mathblock > .hr-content-zone:focus-visible {

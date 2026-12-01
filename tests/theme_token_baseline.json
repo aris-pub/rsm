@@ -259,6 +259,11 @@
     "dark": "var(--primary-800)",
     "light": "var(--primary-800)"
   },
+  "--math-fit-floor": {
+    "category": "redundant",
+    "dark": "0.8",
+    "light": "0.8"
+  },
   "--math-number-line": {
     "category": "redundant",
     "dark": "calc(var(--hr-info-size) + var(--chunk-sixth))",

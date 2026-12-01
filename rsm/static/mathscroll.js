@@ -6,15 +6,18 @@
 // 1. A numbered equation's number moves under it: the block gets
 //    math-number-under, and --math-number-width holds the width of the info
 //    zone, which the content zone then reaches into.
-// 2. The equation scrolls inside its content zone. math-more-start and
+// 2. The math shrinks to fit, never below --math-fit-floor: --math-fit on the
+//    block multiplies MathJax's own size. The text around it keeps its size.
+// 3. The equation scrolls inside its content zone. math-more-start and
 //    math-more-end say on which sides it continues, and braiid.css draws a soft
 //    shadow on those sides.
 //
 // braiid.css does the layout. This file only measures and sets that state.
 //
-// Every measurement uses the room that the equation has with its number beside
-// it, which the move does not change, so setting the state never changes what
-// the next measurement finds, and nothing loops.
+// Every measurement uses the natural width of the equation (the current scale
+// divided out) and the room that it has with its number beside it, which the
+// move does not change. So setting the state never changes what the next
+// measurement finds, and nothing loops.
 //
 // While a zone overflows, it gets tabindex=0, role=region and a label, so
 // keyboard users can Tab to it and scroll it with the arrow keys. Zones that fit
@@ -83,11 +86,26 @@ function mathWidth(zone, zoom) {
   return width / zoom;
 }
 
-function measureBlock(block) {
+// The --math-fit-floor token. Without it, nothing shrinks.
+function floor() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--math-fit-floor')) || 1;
+}
+
+function fitOf(block) {
+  return parseFloat(block.style.getPropertyValue('--math-fit')) || 1;
+}
+
+// Rounded down, so the scaled math is never a fraction wider than its room.
+function scaleFor(need, room, least) {
+  if (need <= room + SLACK) return 1;
+  return Math.max(least, Math.floor(((room - SLACK) / need) * 1000) / 1000);
+}
+
+function measureBlock(block, least) {
   const zone = block.querySelector(':scope > .hr-content-zone');
   if (!zone || !zone.querySelector('mjx-container')) return null;
   const zoom = zoomOf(zone);
-  const need = mathWidth(zone, zoom);
+  const need = mathWidth(zone, zoom) / fitOf(block);
   const z = zone.getBoundingClientRect();
   const info = block.querySelector(':scope > .hr-info-zone');
   const i = info ? info.getBoundingClientRect() : null;
@@ -97,7 +115,8 @@ function measureBlock(block) {
   const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
   const numbered = hasInfo && !!info.querySelector('.eqn-number');
   const under = numbered && need > beside + SLACK;
-  return { under, numberWidth: under ? i.width / zoom : 0 };
+  const room = under ? beside + i.width / zoom : beside;
+  return { under, numberWidth: under ? i.width / zoom : 0, scale: scaleFor(need, room, least) };
 }
 
 function setStyle(el, name, value) {
@@ -113,6 +132,7 @@ function apply(block, state) {
     block.classList.toggle('math-number-under', state.under);
   }
   setStyle(block, '--math-number-width', state.under ? `${state.numberWidth.toFixed(2)}px` : null);
+  setStyle(block, '--math-fit', state.scale < 1 ? String(state.scale) : null);
 }
 
 function within(root, selector) {
@@ -123,7 +143,8 @@ function within(root, selector) {
 
 export function refresh(root = document) {
   // Read every block before writing any, so the page is laid out once.
-  const states = within(root, BLOCKS).map((block) => [block, measureBlock(block)]);
+  const least = floor();
+  const states = within(root, BLOCKS).map((block) => [block, measureBlock(block, least)]);
   for (const [block, state] of states) if (state) apply(block, state);
   within(root, ZONES).forEach(update);
 }

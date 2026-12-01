@@ -1110,12 +1110,12 @@ var RSM = (() => {
       };
     });
     rows.sort((a, b) => a.anchorTop - b.anchorTop);
-    let floor = -Infinity;
+    let floor2 = -Infinity;
     for (const r of rows) {
-      const top = Math.max(r.anchorTop, floor);
+      const top = Math.max(r.anchorTop, floor2);
       r.item.style.left = r.x - r.zero.left + "px";
       r.item.style.top = top - r.zero.top + "px";
-      floor = top + r.zero.height + STACK_GAP_REM * rem;
+      floor2 = top + r.zero.height + STACK_GAP_REM * rem;
     }
   }
   function schedule() {
@@ -1407,6 +1407,7 @@ var RSM = (() => {
         clone = copyOf($t);
         stripHandrail(clone);
         content = clone.html();
+        if (classes.contains("mathblock")) content = `<div class="mathblock">${content}</div>`;
       }
     }
     content = withWidgetStills(content);
@@ -2645,11 +2646,21 @@ var RSM = (() => {
     }
     return width / zoom;
   }
-  function measureBlock(block) {
+  function floor() {
+    return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--math-fit-floor")) || 1;
+  }
+  function fitOf(block) {
+    return parseFloat(block.style.getPropertyValue("--math-fit")) || 1;
+  }
+  function scaleFor(need, room, least) {
+    if (need <= room + SLACK) return 1;
+    return Math.max(least, Math.floor((room - SLACK) / need * 1e3) / 1e3);
+  }
+  function measureBlock(block, least) {
     const zone = block.querySelector(":scope > .hr-content-zone");
     if (!zone || !zone.querySelector("mjx-container")) return null;
     const zoom = zoomOf(zone);
-    const need = mathWidth(zone, zoom);
+    const need = mathWidth(zone, zoom) / fitOf(block);
     const z = zone.getBoundingClientRect();
     const info = block.querySelector(":scope > .hr-info-zone");
     const i = info ? info.getBoundingClientRect() : null;
@@ -2657,7 +2668,8 @@ var RSM = (() => {
     const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
     const numbered = hasInfo && !!info.querySelector(".eqn-number");
     const under = numbered && need > beside + SLACK;
-    return { under, numberWidth: under ? i.width / zoom : 0 };
+    const room = under ? beside + i.width / zoom : beside;
+    return { under, numberWidth: under ? i.width / zoom : 0, scale: scaleFor(need, room, least) };
   }
   function setStyle(el, name, value) {
     if (value === null) {
@@ -2671,6 +2683,7 @@ var RSM = (() => {
       block.classList.toggle("math-number-under", state.under);
     }
     setStyle(block, "--math-number-width", state.under ? `${state.numberWidth.toFixed(2)}px` : null);
+    setStyle(block, "--math-fit", state.scale < 1 ? String(state.scale) : null);
   }
   function within(root2, selector) {
     const found = [...root2.querySelectorAll(selector)];
@@ -2678,7 +2691,8 @@ var RSM = (() => {
     return found;
   }
   function refresh(root2 = document) {
-    const states = within(root2, BLOCKS).map((block) => [block, measureBlock(block)]);
+    const least = floor();
+    const states = within(root2, BLOCKS).map((block) => [block, measureBlock(block, least)]);
     for (const [block, state] of states) if (state) apply(block, state);
     within(root2, ZONES).forEach(update);
   }
