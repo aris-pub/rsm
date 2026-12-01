@@ -309,8 +309,9 @@ class TestCalc:
         self, page: Page, interactive_server: str
     ):
         """The cell starts where the row's formula ends and ends where the row's
-        own box ends, as a moved equation number does, so every moved mark sits
-        the same distance under its row."""
+        own box ends, and a moved mark sits as far below its row as a moved
+        equation number sits below its equation (the approved mockup), measured
+        to the middle of each, since they differ in height."""
         _open(page, interactive_server, 375)
         rows = page.evaluate(
             """() => [...document.querySelectorAll('#calc-two > .hr-content-zone > .step')]
@@ -323,7 +324,7 @@ class TestCalc:
                 const math = zone.querySelector('mjx-math').getBoundingClientRect();
                 const number = row.querySelector(':scope > .hr-info-zone .eqn-number p');
                 const end = z.bottom - parseFloat(getComputedStyle(zone).paddingBottom);
-                return {formulaEnd: end, markGap: mark.top - end,
+                return {formulaEnd: end, markGap: (mark.top + mark.bottom) / 2 - end,
                         numberGap: number ? number.getBoundingClientRect().top - end : null,
                         rowEnd: z.bottom, cellTop: cell.top, cellBottom: cell.bottom,
                         markBelowMath: mark.top - math.bottom}; })"""
@@ -332,8 +333,14 @@ class TestCalc:
         for row in rows:
             assert abs(row["cellTop"] - row["formulaEnd"]) <= 1, row
             assert abs(row["cellBottom"] - row["rowEnd"]) <= 1, row
-        # A moved mark sits as far below its row as the moved number does.
-        assert abs(rows[1]["markGap"] - rows[0]["numberGap"]) <= 1, rows
+        equation = page.evaluate(
+            """() => { const b = document.querySelector('#eq-under');
+              const c = b.querySelector('mjx-container');
+              const n = b.querySelector(':scope > .hr-info-zone .eqn-number p').getBoundingClientRect();
+              const end = c.getBoundingClientRect().bottom + parseFloat(getComputedStyle(c).marginBottom);
+              return (n.top + n.bottom) / 2 - end; }"""
+        )
+        assert abs(rows[1]["markGap"] - equation) <= 1, (rows, equation)
 
     def test_calc_marks_stay_beside_on_a_wide_screen(
         self, page: Page, interactive_server: str
