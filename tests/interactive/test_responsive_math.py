@@ -122,6 +122,30 @@ class TestNumberUnder:
         assert _under(b), b
         assert b["overflow"] <= 0, b
 
+    @pytest.mark.parametrize("sel", ["#eq-under", "#eq-thm"])
+    def test_number_under_adds_no_space_of_its_own(
+        self, page: Page, interactive_server: str, sel: str
+    ):
+        """As in the approved mockup (variant A): the number's cell starts where
+        the equation's box ends, the block ends where the cell ends, and the
+        number sits in the middle of the cell."""
+        _open(page, interactive_server, 375)
+        m = page.evaluate(
+            """(sel) => { const b = document.querySelector(sel);
+              const c = b.querySelector('mjx-container');
+              const cell = b.querySelector(':scope > .hr-info-zone .hr-info').getBoundingClientRect();
+              const n = b.querySelector(':scope > .hr-info-zone .eqn-number p').getBoundingClientRect();
+              return {equationEnd: c.getBoundingClientRect().bottom
+                        + parseFloat(getComputedStyle(c).marginBottom),
+                      cellTop: cell.top, cellBottom: cell.bottom,
+                      above: n.top - cell.top, below: cell.bottom - n.bottom,
+                      blockBottom: b.getBoundingClientRect().bottom}; }""",
+            sel,
+        )
+        assert abs(m["cellTop"] - m["equationEnd"]) <= 1, m
+        assert abs(m["blockBottom"] - m["cellBottom"]) <= 1, m
+        assert abs(m["above"] - m["below"]) <= 1, m
+
     def test_number_under_keeps_its_hover_look(
         self, page: Page, interactive_server: str
     ):

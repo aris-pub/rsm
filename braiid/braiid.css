@@ -284,9 +284,6 @@ body {
   --font-mono: 'Source Code Pro', monospace;
 
   /* Math */
-  /* The line that an equation's block grows by when its number moves under
-     it: the number's cell (.hr-info) and the info zone's padding below it. */
-  --math-number-line: calc(var(--hr-info-size) + var(--chunk-sixth));
   /* The least that mathscroll.js shrinks display math to on screen. */
   --math-fit-floor: 0.8;
 
@@ -1411,11 +1408,18 @@ html.touch {
    adds math-number-under and sets --math-number-width to the width of the
    info zone. The info zone keeps its place and size, so the room beside the
    number measures the same in both states and the move cannot undo itself.
-   The content zone reaches into the number column and grows by one line at
-   the bottom, where the number now sits. */
+   The content zone reaches into the number column and grows by the height of
+   the number's cell at the bottom, where the number now sits, centred in its
+   cell as in the approved mockup. The cell starts where the equation ends
+   and the block ends where the cell ends. */
 .manuscriptwrapper .mathblock.math-number-under > .hr-content-zone {
   margin-inline-end: calc(-1 * var(--math-number-width));
-  padding-block-end: var(--math-number-line);
+  padding-block-end: var(--hr-info-size);
+}
+.manuscriptwrapper .mathblock.math-number-under.hr > .hr-info-zone {
+  padding-block-end: 0;
+  .eqn-number {padding-bottom: 0;}
+  .eqn-number p {margin: 0; line-height: 1;}
 }
 /* The info zone now lies over the right end of the equation, so pointer
    events pass through it except on the number and a pin's unpin icon. */

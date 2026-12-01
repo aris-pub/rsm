@@ -264,11 +264,6 @@
     "dark": "0.8",
     "light": "0.8"
   },
-  "--math-number-line": {
-    "category": "redundant",
-    "dark": "calc(var(--hr-info-size) + var(--chunk-sixth))",
-    "light": "calc(var(--hr-info-size) + var(--chunk-sixth))"
-  },
   "--orange-100": {
     "category": "raw-pair",
     "dark": "#51200D",
