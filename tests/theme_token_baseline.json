@@ -474,6 +474,11 @@
     "dark": "#F7C5C1",
     "light": "#450A0A"
   },
+  "--shadow-scroll": {
+    "category": "redundant",
+    "dark": "color-mix(in srgb, var(--gray-500) 45%, transparent)",
+    "light": "color-mix(in srgb, var(--gray-500) 45%, transparent)"
+  },
   "--surface-action": {
     "category": "ref-pair",
     "dark": "var(--primary-600)",

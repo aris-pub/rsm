@@ -291,6 +291,9 @@ body {
   /* Shadows */
   --shadow-strong: 0px 1px 2px rgba(0, 0, 0, 30%);
   --shadow-soft: 0px 2px 6px rgba(0, 0, 0, 15%);
+  /* Partly see-through, so it darkens any background it sits on: the page,
+     a tinted block, a pin or a tooltip, in either theme. */
+  --shadow-scroll: color-mix(in srgb, var(--gray-500) 45%, transparent);
 
   /* Transitions */
   --transition-duration: 0.3s;
@@ -1357,6 +1360,29 @@ html.touch {
   overflow-x: auto;
   overflow-y: hidden;
 }
+/* A soft shadow on each side where a scrolling equation continues (rsm-cwm).
+   mathscroll.js sets math-more-start and math-more-end from the scroll
+   position. The shadow is a background fixed to the box, not to the scrolled
+   content, and only darkens what is behind it, so it needs no page-coloured
+   cover and works on any background. It covers the content box only, so it
+   stays beside the equation and not beside a number moved under it. */
+.manuscriptwrapper .mathblock > .hr-content-zone {
+  --math-shadow-start: transparent;
+  --math-shadow-end: transparent;
+  background-image:
+    linear-gradient(to right, var(--math-shadow-start), transparent),
+    linear-gradient(to left, var(--math-shadow-end), transparent);
+  background-position: left, right;
+  background-size: var(--chunk-sixth) 100%;
+  background-repeat: no-repeat;
+  background-origin: content-box;
+}
+.manuscriptwrapper .mathblock > .hr-content-zone.math-more-start {
+  --math-shadow-start: var(--shadow-scroll);
+}
+.manuscriptwrapper .mathblock > .hr-content-zone.math-more-end {
+  --math-shadow-end: var(--shadow-scroll);
+}
 /* mathscroll.js makes an overflowing zone a Tab stop (rsm-dvb). */
 .manuscriptwrapper .mathblock > .hr-content-zone:focus-visible {
   outline: var(--border-thin) solid var(--border-action);
@@ -1408,8 +1434,9 @@ html.touch {
   & > .hr-info-zone {
     /* Follow the accent (--primary-50) instead of a fixed blue. The 50 shade is
        the lightest in light mode and the darkest in dark mode, so a whole proof
-       stays a quiet wash and text keeps its contrast in both themes. */
-    background: var(--primary-50);
+       stays a quiet wash and text keeps its contrast in both themes. Only the
+       colour, so a scrolling equation keeps its shadow (rsm-cwm). */
+    background-color: var(--primary-50);
   }
 
   /* Most active areas include the info zone, except if the active area is a proof step statement */
@@ -3731,7 +3758,6 @@ clipped to the text so the padding that grows the tap target does not show. */
   background-repeat: repeat-x;
   background-origin: content-box;
   background-position: 0 100%;
-  background-clip: content-box;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   border-radius: 3px;

@@ -2588,6 +2588,7 @@ var RSM = (() => {
   var ZONES = ".mathblock > .hr-content-zone";
   var observer = null;
   var observed = /* @__PURE__ */ new Set();
+  var listening2 = false;
   function zoneOverflows(zone) {
     return zone.scrollWidth > zone.clientWidth;
   }
@@ -2595,6 +2596,11 @@ var RSM = (() => {
     const number = zone.parentElement?.querySelector(":scope > .hr-info-zone .eqn-number");
     const text = number ? number.textContent.trim() : "";
     return text ? `Equation ${text}, scrolls horizontally` : "Equation, scrolls horizontally";
+  }
+  function shadow(zone) {
+    const end = zone.scrollWidth - zone.clientWidth;
+    zone.classList.toggle("math-more-start", end > 0 && zone.scrollLeft > 0.5);
+    zone.classList.toggle("math-more-end", end > 0 && zone.scrollLeft < end - 0.5);
   }
   function update(zone) {
     if (zoneOverflows(zone)) {
@@ -2606,11 +2612,21 @@ var RSM = (() => {
       zone.removeAttribute("role");
       zone.removeAttribute("aria-label");
     }
+    shadow(zone);
   }
   function refresh(root2 = document) {
     root2.querySelectorAll(ZONES).forEach(update);
   }
+  function listen() {
+    if (listening2) return;
+    listening2 = true;
+    document.addEventListener("scroll", (event) => {
+      const zone = event.target;
+      if (zone instanceof Element && zone.matches(ZONES)) shadow(zone);
+    }, { capture: true, passive: true });
+  }
   async function setup7(root2 = document) {
+    listen();
     if (!observer && typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver((entries) => entries.forEach((e) => update(e.target)));
     }
@@ -4980,14 +4996,14 @@ var RSM = (() => {
 
   // rsm/static/captions.js
   var CAPTIONS = ".manuscript :is(figure, .table-wrapper) > figcaption.hr";
-  var listening2 = false;
+  var listening3 = false;
   function setup15(root2 = document) {
     for (const cap of root2.querySelectorAll(CAPTIONS)) {
       cap.classList.add("rsm-cap-linked");
       addMarginItem(cap.parentElement, cap);
     }
-    if (listening2) return;
-    listening2 = true;
+    if (listening3) return;
+    listening3 = true;
     document.addEventListener("rsm:margin-layout", alignRails);
     document.addEventListener(
       "scroll",
