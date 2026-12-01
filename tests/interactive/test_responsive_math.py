@@ -1,0 +1,440 @@
+"""Responsive display math (rsm-cwm, rsm-cwm.1, rsm-cwm.4, rsm-12c).
+
+A display equation that does not fit its room goes through three steps, each
+only if the one before did not make it fit:
+
+1. Its number moves under it. The info zone keeps its place, the content zone
+   reaches into the number column, and the number drops to the bottom of the
+   info zone, one line below the equation.
+2. The math shrinks to fit, never below 80% of MathJax's own size.
+3. It scrolls, with a soft shadow on each side where it continues.
+
+A calc shrinks as a whole, to what its widest row needs, and each row scrolls on
+its own. Print measures again for the paper and shrinks with no floor.
+"""
+
+import io
+
+import pytest
+from PIL import Image
+from playwright.sync_api import Page, expect
+
+pytestmark = pytest.mark.interactive
+
+RSM_READY = "() => window.__rsmShown === true"
+SETTLED = (
+    "async () => { await window.rsm.mathIdle(); await document.fonts.ready;"
+    " await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }"
+)
+FLOOR = 0.8
+
+# The scale is read from the page as MathJax's own size against the size used,
+# so the test does not depend on how the scale is stored.
+BLOCK = """(sel) => {
+  const b = document.querySelector(sel);
+  const zone = b.querySelector(':scope > .hr-content-zone');
+  const c = zone.querySelector('mjx-container');
+  const m = c.querySelector(':scope > mjx-math');
+  const num = b.querySelector(':scope > .hr-info-zone .eqn-number p');
+  const r = (e) => { const x = e.getBoundingClientRect();
+    return {left: x.left, right: x.right, top: x.top, bottom: x.bottom, width: x.width}; };
+  return {
+    scale: parseFloat(getComputedStyle(m).fontSize) / parseFloat(getComputedStyle(c).fontSize),
+    containerFont: getComputedStyle(c).fontSize,
+    overflow: zone.scrollWidth - zone.clientWidth,
+    tabindex: zone.getAttribute('tabindex'),
+    math: r(m), zone: r(zone), number: num ? r(num) : null, block: r(b),
+  };
+}"""
+
+ROWS = """(sel) => [...document.querySelectorAll(sel + ' > .hr-content-zone > .step')].map((row) => {
+  const zone = row.querySelector(':scope > .hr-content-zone > .statement > .paragraph > .hr-content-zone');
+  const c = zone.querySelector('mjx-container');
+  const m = c.querySelector(':scope > mjx-math');
+  return {
+    scale: parseFloat(getComputedStyle(m).fontSize) / parseFloat(getComputedStyle(c).fontSize),
+    overflow: zone.scrollWidth - zone.clientWidth,
+    scrolls: (() => { zone.scrollLeft = 9999; const s = zone.scrollLeft; zone.scrollLeft = 0; return s; })(),
+    tabindex: zone.getAttribute('tabindex'),
+  };
+})"""
+
+UNNUMBERED = "div.mathblock:not(:has(.eqn-number)):not(#eq-step)"
+
+
+def _open(page: Page, server: str, width: int, height: int = 900) -> None:
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(f"{server}/responsive-math.html")
+    page.wait_for_function(RSM_READY, timeout=15_000)
+    page.evaluate(SETTLED)
+
+
+def _block(page: Page, sel: str) -> dict:
+    return page.evaluate(BLOCK, sel)
+
+
+def _beside(b: dict) -> bool:
+    n, m = b["number"], b["math"]
+    middle = (n["top"] + n["bottom"]) / 2
+    return n["left"] >= m["right"] - 1 and m["top"] <= middle <= m["bottom"]
+
+
+def _under(b: dict) -> bool:
+    return b["number"]["top"] >= b["math"]["bottom"] - 1
+
+
+class TestNumberUnder:
+    def test_number_moves_under_only_when_the_equation_does_not_fit(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        short = _block(page, "#eq-short")
+        under = _block(page, "#eq-under")
+        assert _beside(short), short
+        assert _under(under), under
+        # It fits once the number is out of the way, so it keeps its size.
+        assert under["scale"] == pytest.approx(1, abs=0.005), under
+        assert under["overflow"] <= 0, under
+        # The number keeps its place on the right of the info zone.
+        assert under["number"]["right"] == pytest.approx(
+            short["number"]["right"], abs=1.5
+        )
+        # The content zone reaches into the number column.
+        assert under["zone"]["right"] > short["zone"]["right"] + 10
+        # The block grows by a line instead of the number covering the math.
+        assert under["block"]["bottom"] - under["block"]["top"] > (
+            short["block"]["bottom"] - short["block"]["top"]
+        )
+
+    def test_every_number_stays_beside_on_a_wide_screen(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 1280)
+        for sel in ("#eq-short", "#eq-under", "#eq-shrink", "#eq-thm"):
+            b = _block(page, sel)
+            assert _beside(b), (sel, b)
+            assert b["scale"] == pytest.approx(1, abs=0.005), (sel, b)
+
+    def test_equation_in_a_theorem_moves_its_number_under(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        b = _block(page, "#eq-thm")
+        assert _under(b), b
+        assert b["overflow"] <= 0, b
+
+    def test_number_under_keeps_its_hover_look(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        number = page.locator("#eq-under > .hr-info-zone .eqn-number p")
+        rest = number.evaluate("e => getComputedStyle(e).fontWeight")
+        page.locator("#eq-under").hover()
+        page.wait_for_timeout(200)
+        assert number.evaluate("e => getComputedStyle(e).fontWeight") != rest
+
+
+class TestShrink:
+    def test_shrinks_to_fit_never_below_the_floor(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        shrink = _block(page, "#eq-shrink")
+        assert _under(shrink), shrink
+        assert FLOOR - 0.005 <= shrink["scale"] < 0.995, shrink
+        assert shrink["overflow"] <= 0, shrink
+        # It fits now, so it is no Tab stop.
+        assert shrink["tabindex"] is None
+
+        wide = _block(page, "#eq-wide")
+        assert wide["scale"] == pytest.approx(FLOOR, abs=0.005), wide
+        assert wide["overflow"] > 0, wide
+        assert wide["tabindex"] == "0"
+
+    def test_only_the_math_shrinks(self, page: Page, interactive_server: str):
+        _open(page, interactive_server, 375)
+        short, wide = _block(page, "#eq-short"), _block(page, "#eq-wide")
+        # MathJax's own size stays, and the scale multiplies it.
+        assert wide["containerFont"] == short["containerFont"]
+        sizes = page.evaluate(
+            "() => [...new Set([...document.querySelectorAll('.manuscript p')]"
+            ".filter(p => !p.closest('mjx-container, .hr-info-zone'))"
+            ".map(p => getComputedStyle(p).fontSize))]"
+        )
+        assert len(sizes) == 1, sizes
+
+    def test_unnumbered_equation_shrinks_without_moving_anything(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        b = _block(page, UNNUMBERED)
+        assert b["number"] is None
+        assert FLOOR - 0.005 <= b["scale"] < 0.995, b
+        assert b["overflow"] <= 0, b
+
+    def test_leading_equation_of_a_step_keeps_its_number_in_the_shared_cell(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        b = _block(page, "#eq-step")
+        assert b["scale"] == pytest.approx(FLOOR, abs=0.005), b
+        assert b["overflow"] > 0, b
+        cell = page.locator("#eq-step").locator(
+            "xpath=ancestor::div[contains(@class,'step')][1]"
+        ).locator(":scope > .hr-info-zone .hr-info-stack")
+        expect(cell.locator(".step-number")).to_be_visible()
+        number = cell.locator(".eqn-number").bounding_box()
+        assert number["y"] < b["math"]["bottom"], (number, b)
+
+
+class TestShadow:
+    @staticmethod
+    def _edges(page: Page, sel: str) -> tuple[int, int]:
+        """How much darker or lighter than the zone's middle its two edges are,
+        with the math hidden so only the shadow is left."""
+        zone = page.locator(f"{sel} > .hr-content-zone")
+        zone.evaluate(
+            "z => z.querySelector('mjx-container').style.visibility = 'hidden'"
+        )
+        img = Image.open(io.BytesIO(zone.screenshot())).convert("RGB")
+        zone.evaluate("z => z.querySelector('mjx-container').style.visibility = ''")
+        y = 3
+        mid = img.getpixel((img.width // 2, y))
+
+        def diff(x):
+            return sum(abs(a - b) for a, b in zip(img.getpixel((x, y)), mid))
+
+        return diff(0), diff(img.width - 1)
+
+    @staticmethod
+    def _scroll(page: Page, sel: str, where: str) -> None:
+        page.locator(f"{sel} > .hr-content-zone").evaluate(
+            "(z, w) => { z.scrollLeft = w === 'start' ? 0 : w === 'end' ? z.scrollWidth"
+            " : (z.scrollWidth - z.clientWidth) / 2; }",
+            where,
+        )
+        page.wait_for_timeout(100)
+
+    @pytest.mark.parametrize("scheme", ["light", "dark"])
+    def test_shadow_shows_on_each_side_where_the_equation_continues(
+        self, page: Page, interactive_server: str, scheme: str
+    ):
+        page.emulate_media(color_scheme=scheme)
+        _open(page, interactive_server, 375)
+        self._scroll(page, "#eq-wide", "start")
+        left, right = self._edges(page, "#eq-wide")
+        assert left < 6 and right > 20, (left, right)
+        self._scroll(page, "#eq-wide", "middle")
+        left, right = self._edges(page, "#eq-wide")
+        assert left > 20 and right > 20, (left, right)
+        self._scroll(page, "#eq-wide", "end")
+        left, right = self._edges(page, "#eq-wide")
+        assert left > 20 and right < 6, (left, right)
+
+    def test_no_shadow_on_an_equation_that_fits(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        left, right = self._edges(page, "#eq-shrink")
+        assert left < 6 and right < 6, (left, right)
+
+    def test_shadow_shows_on_a_focused_block(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        page.locator("#eq-wide").focus()
+        page.wait_for_timeout(400)
+        self._scroll(page, "#eq-wide", "start")
+        left, right = self._edges(page, "#eq-wide")
+        assert left < 6 and right > 20, (left, right)
+
+
+class TestCalc:
+    def test_calc_shrinks_as_a_whole(self, page: Page, interactive_server: str):
+        _open(page, interactive_server, 375)
+        rows = page.evaluate(ROWS, "#calc-fit")
+        assert len(rows) == 2
+        assert rows[0]["scale"] == pytest.approx(rows[1]["scale"], abs=0.002), rows
+        assert FLOOR - 0.005 <= rows[0]["scale"] < 0.995, rows
+        assert all(r["overflow"] <= 0 for r in rows), rows
+
+    def test_wide_calc_row_stops_at_the_floor_and_scrolls(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        wide, short = page.evaluate(ROWS, "#calc-wide")
+        assert wide["scale"] == pytest.approx(FLOOR, abs=0.005), wide
+        assert short["scale"] == pytest.approx(FLOOR, abs=0.005), short
+        assert wide["overflow"] > 0 and wide["scrolls"] > 0, wide
+        assert wide["tabindex"] == "0"
+        assert short["overflow"] <= 0 and short["tabindex"] is None, short
+
+    def test_calc_keeps_its_size_when_it_fits(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 1280)
+        for r in page.evaluate(ROWS, "#calc-fit"):
+            assert r["scale"] == pytest.approx(1, abs=0.005), r
+
+    def test_pinned_calc_row_stays_left_of_the_unpin_icon(
+        self, page: Page, interactive_server: str
+    ):
+        """rsm-12c: the first row of a pinned calc ran under the unpin icon."""
+        _open(page, interactive_server, 1400)
+        page.evaluate("() => localStorage.clear()")
+        page.evaluate(
+            "async () => { const t = await import('/static/tooltips.js');"
+            " t.pinTarget('#calc-wide'); }"
+        )
+        pin = page.locator('.rail-pinned-body > [data-pin-target="#calc-wide"]')
+        expect(pin).to_have_count(1)
+        page.evaluate(SETTLED)
+        page.wait_for_timeout(300)
+        m = pin.evaluate(
+            """p => {
+              const zone = p.querySelector('.step .statement > .paragraph > .hr-content-zone');
+              const icon = p.querySelector('.pin-unpin').getBoundingClientRect();
+              const panel = p.closest('.rail-pinned-body').getBoundingClientRect();
+              const z = zone.getBoundingClientRect();
+              return {zoneRight: z.right, iconLeft: icon.left, panelRight: panel.right,
+                      overflow: zone.scrollWidth - zone.clientWidth};
+            }"""
+        )
+        assert m["zoneRight"] <= m["iconLeft"] + 1, m
+        assert m["zoneRight"] <= m["panelRight"] + 1, m
+        assert m["overflow"] > 0, m
+
+
+class TestRemeasure:
+    def test_no_loop_after_resizing(self, page: Page, interactive_server: str):
+        _open(page, interactive_server, 1280)
+        page.evaluate(
+            """() => {
+              window.__mathMutations = 0;
+              window.__roErrors = 0;
+              addEventListener('error', (e) => { if (/ResizeObserver/.test(e.message)) window.__roErrors++; });
+              new MutationObserver((list) => { window.__mathMutations += list.length; })
+                .observe(document.querySelector('.manuscript'), {
+                  subtree: true, attributes: true, attributeFilter: ['class', 'style', 'tabindex'] });
+            }"""
+        )
+        for width in (375, 700, 375, 1280, 375):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.wait_for_timeout(150)
+        page.wait_for_timeout(600)
+        page.evaluate("() => { window.__mathMutations = 0; }")
+        page.wait_for_timeout(1000)
+        assert page.evaluate("() => window.__mathMutations") == 0
+        assert page.evaluate("() => window.__roErrors") == 0
+        assert _under(_block(page, "#eq-under"))
+
+    def test_layout_is_final_before_the_page_is_shown(
+        self, page: Page, interactive_server: str
+    ):
+        page.add_init_script(
+            """(() => {
+              window.__lastMathChange = 0; window.__revealedAt = 0;
+              new MutationObserver((list) => {
+                for (const m of list) {
+                  const t = m.target;
+                  if (t === document.documentElement) {
+                    if (!t.classList.contains('rsm-loading') && !window.__revealedAt)
+                      window.__revealedAt = performance.now();
+                  } else if (t.matches && t.matches('.mathblock, .calc')) {
+                    window.__lastMathChange = performance.now();
+                  }
+                }
+              }).observe(document.documentElement, {
+                subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+            })();"""
+        )
+        _open(page, interactive_server, 375)
+        page.wait_for_timeout(500)
+        t = page.evaluate("() => [window.__lastMathChange, window.__revealedAt]")
+        assert t[0] > 0, "nothing was measured"
+        assert t[1] > 0, "the page was never hidden"
+        assert t[0] <= t[1], t
+
+    def test_remeasures_after_the_text_size_changes(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        assert _under(_block(page, "#eq-under"))
+        page.evaluate(
+            "() => document.documentElement.setAttribute('data-reading-size', '1')"
+        )
+        page.wait_for_function(
+            """() => { const b = document.querySelector('#eq-under');
+              const n = b.querySelector('.eqn-number p').getBoundingClientRect();
+              const m = b.querySelector('mjx-math').getBoundingClientRect();
+              return n.left >= m.right - 1; }""",
+            timeout=3_000,
+        )
+        page.evaluate(
+            "() => document.documentElement.setAttribute('data-reading-size', '4')"
+        )
+        page.evaluate(SETTLED)
+        page.wait_for_timeout(300)
+        b = _block(page, "#eq-under")
+        assert _under(b), b
+        assert b["scale"] < 0.995, b
+
+    def test_remeasures_after_a_notation_rebind(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        page.evaluate("() => localStorage.clear()")
+        b = _block(page, "#eq-notation")
+        assert _beside(b) and b["scale"] == pytest.approx(1, abs=0.005), b
+        long = " + ".join(f"a_{{{i}}}" for i in range(1, 25))
+        page.evaluate(
+            "async (v) => { const n = await import('/static/notation.js');"
+            " n.setMacro('\\\\tail', v); await window.rsm.mathIdle(); }",
+            long,
+        )
+        page.evaluate(SETTLED)
+        page.wait_for_timeout(300)
+        b = _block(page, "#eq-notation")
+        assert _under(b), b
+        assert b["scale"] == pytest.approx(FLOOR, abs=0.005), b
+        page.evaluate(
+            "async () => { const n = await import('/static/notation.js');"
+            " n.setMacro('\\\\tail', 'a_{0}'); await window.rsm.mathIdle(); }"
+        )
+        page.evaluate(SETTLED)
+        page.wait_for_timeout(300)
+        b = _block(page, "#eq-notation")
+        assert _beside(b) and b["scale"] == pytest.approx(1, abs=0.005), b
+        page.evaluate("() => localStorage.clear()")
+
+    def test_equation_in_a_tooltip_shrinks(self, page: Page, interactive_server: str):
+        _open(page, interactive_server, 1280)
+        ref = page.locator('.manuscript a.reference[href="#eq-wide"]').first
+        ref.scroll_into_view_if_needed()
+        ref.hover()
+        math = page.locator(".tooltipster-base .mathblock mjx-math").last
+        expect(math).to_be_visible(timeout=3_000)
+        page.evaluate(SETTLED)
+        page.wait_for_timeout(200)
+        scale = math.evaluate(
+            "m => parseFloat(getComputedStyle(m).fontSize)"
+            " / parseFloat(getComputedStyle(m.parentElement).fontSize)"
+        )
+        assert scale == pytest.approx(FLOOR, abs=0.005)
+
+
+class TestPrint:
+    def test_print_shrinks_to_fit_with_no_floor(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        page.emulate_media(media="print")
+        page.wait_for_timeout(300)
+        wide = _block(page, "#eq-wide")
+        assert wide["scale"] < FLOOR - 0.01, wide
+        assert wide["overflow"] <= 0, wide
+        assert _under(wide), wide
+        page.emulate_media(media="screen")
+        page.wait_for_timeout(300)
+        wide = _block(page, "#eq-wide")
+        assert wide["scale"] == pytest.approx(FLOOR, abs=0.005), wide
