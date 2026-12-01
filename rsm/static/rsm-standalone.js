@@ -2599,8 +2599,9 @@ var RSM = (() => {
   }
 
   // rsm/static/mathscroll.js
-  var BLOCKS = ".mathblock";
-  var ZONES = ".mathblock > .hr-content-zone";
+  var BLOCKS = ".mathblock, .calc";
+  var ROW = ".step > .hr-content-zone > .statement > .paragraph > .hr-content-zone";
+  var ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
   var SLACK = 0.5;
   var observer = null;
   var observed = /* @__PURE__ */ new Set();
@@ -2610,7 +2611,7 @@ var RSM = (() => {
     return zone.scrollWidth > zone.clientWidth;
   }
   function label(zone) {
-    const number = zone.parentElement?.querySelector(":scope > .hr-info-zone .eqn-number");
+    const number = zone.parentElement?.matches(".mathblock") ? zone.parentElement.querySelector(":scope > .hr-info-zone .eqn-number") : zone.closest(".calc")?.querySelector(":scope > .hr-content-zone > .step > .hr-info-zone .eqn-number");
     const text = number ? number.textContent.trim() : "";
     return text ? `Equation ${text}, scrolls horizontally` : "Equation, scrolls horizontally";
   }
@@ -2671,6 +2672,20 @@ var RSM = (() => {
     const room = under ? beside + i.width / zoom : beside;
     return { under, numberWidth: under ? i.width / zoom : 0, scale: scaleFor(need, room, least) };
   }
+  function measureCalc(calc, least) {
+    const fit = fitOf(calc);
+    let scale = 1;
+    let any = false;
+    for (const zone of calc.querySelectorAll(`:scope > .hr-content-zone > ${ROW}`)) {
+      if (!zone.querySelector("mjx-container")) continue;
+      any = true;
+      const zoom = zoomOf(zone);
+      const need = mathWidth(zone, zoom) / fit;
+      const room = zone.getBoundingClientRect().width / zoom - sidePadding(zone);
+      scale = Math.min(scale, scaleFor(need, room, least));
+    }
+    return any ? { under: false, numberWidth: 0, scale } : null;
+  }
   function setStyle(el, name, value) {
     if (value === null) {
       if (el.style.getPropertyValue(name)) el.style.removeProperty(name);
@@ -2692,7 +2707,10 @@ var RSM = (() => {
   }
   function refresh(root2 = document) {
     const least = floor();
-    const states = within(root2, BLOCKS).map((block) => [block, measureBlock(block, least)]);
+    const states = within(root2, BLOCKS).map((block) => [
+      block,
+      block.matches(".calc") ? measureCalc(block, least) : measureBlock(block, least)
+    ]);
     for (const [block, state] of states) if (state) apply(block, state);
     within(root2, ZONES).forEach(update);
   }

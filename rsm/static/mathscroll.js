@@ -12,6 +12,9 @@
 //    math-more-end say on which sides it continues, and braiid.css draws a soft
 //    shadow on those sides.
 //
+// A calc (rsm-12c) has a scroll box for each row and shrinks as a whole, to what
+// its widest row needs, never below the floor. Its number stays where it is.
+//
 // braiid.css does the layout. This file only measures and sets that state.
 //
 // Every measurement uses the natural width of the equation (the current scale
@@ -25,8 +28,10 @@
 
 import { mathIdle } from './libraries.js';
 
-const BLOCKS = '.mathblock';
-const ZONES = '.mathblock > .hr-content-zone';
+const BLOCKS = '.mathblock, .calc';
+// The formula of a calc row is inline math in the paragraph of the row.
+const ROW = '.step > .hr-content-zone > .statement > .paragraph > .hr-content-zone';
+const ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
 // Below this many CSS pixels, a difference in width is rounding.
 const SLACK = 0.5;
 
@@ -40,7 +45,10 @@ export function zoneOverflows(zone) {
 }
 
 function label(zone) {
-  const number = zone.parentElement?.querySelector(':scope > .hr-info-zone .eqn-number');
+  // A calc's number sits in the info zone of its first row.
+  const number = zone.parentElement?.matches('.mathblock')
+    ? zone.parentElement.querySelector(':scope > .hr-info-zone .eqn-number')
+    : zone.closest('.calc')?.querySelector(':scope > .hr-content-zone > .step > .hr-info-zone .eqn-number');
   const text = number ? number.textContent.trim() : '';
   return text ? `Equation ${text}, scrolls horizontally` : 'Equation, scrolls horizontally';
 }
@@ -119,6 +127,21 @@ function measureBlock(block, least) {
   return { under, numberWidth: under ? i.width / zoom : 0, scale: scaleFor(need, room, least) };
 }
 
+function measureCalc(calc, least) {
+  const fit = fitOf(calc);
+  let scale = 1;
+  let any = false;
+  for (const zone of calc.querySelectorAll(`:scope > .hr-content-zone > ${ROW}`)) {
+    if (!zone.querySelector('mjx-container')) continue;
+    any = true;
+    const zoom = zoomOf(zone);
+    const need = mathWidth(zone, zoom) / fit;
+    const room = zone.getBoundingClientRect().width / zoom - sidePadding(zone);
+    scale = Math.min(scale, scaleFor(need, room, least));
+  }
+  return any ? { under: false, numberWidth: 0, scale } : null;
+}
+
 function setStyle(el, name, value) {
   if (value === null) {
     if (el.style.getPropertyValue(name)) el.style.removeProperty(name);
@@ -144,7 +167,10 @@ function within(root, selector) {
 export function refresh(root = document) {
   // Read every block before writing any, so the page is laid out once.
   const least = floor();
-  const states = within(root, BLOCKS).map((block) => [block, measureBlock(block, least)]);
+  const states = within(root, BLOCKS).map((block) => [
+    block,
+    block.matches('.calc') ? measureCalc(block, least) : measureBlock(block, least),
+  ]);
   for (const [block, state] of states) if (state) apply(block, state);
   within(root, ZONES).forEach(update);
 }

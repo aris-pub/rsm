@@ -1368,13 +1368,26 @@ html.touch {
   overflow-x: auto;
   overflow-y: hidden;
 }
+/* Each row of a calc scrolls on its own too, so a wide formula stays clear of
+   the number and, in a pin, of the unpin icon (rsm-12c). */
+.manuscriptwrapper .calc > .hr-content-zone > .step > .hr-content-zone > .statement > .paragraph > .hr-content-zone {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+/* MathJax's hidden copy of a formula for assistive technology does not
+   shrink with the visible one, and its width would make a shrunk row scroll.
+   It is clipped to nothing on screen anyway. */
+.manuscriptwrapper .calc > .hr-content-zone > .step > .hr-content-zone > .statement mjx-assistive-mml {
+  max-width: 100%;
+}
 /* A soft shadow on each side where a scrolling equation continues (rsm-cwm).
    mathscroll.js sets math-more-start and math-more-end from the scroll
    position. The shadow is a background fixed to the box, not to the scrolled
    content, and only darkens what is behind it, so it needs no page-coloured
    cover and works on any background. It covers the content box only, so it
    stays beside the equation and not beside a number moved under it. */
-.manuscriptwrapper .mathblock > .hr-content-zone {
+.manuscriptwrapper :is(.mathblock, .calc > .hr-content-zone > .step > .hr-content-zone > .statement > .paragraph) > .hr-content-zone {
   --math-shadow-start: transparent;
   --math-shadow-end: transparent;
   background-image:
@@ -1385,10 +1398,10 @@ html.touch {
   background-repeat: no-repeat;
   background-origin: content-box;
 }
-.manuscriptwrapper .mathblock > .hr-content-zone.math-more-start {
+.manuscriptwrapper .hr-content-zone.math-more-start {
   --math-shadow-start: var(--shadow-scroll);
 }
-.manuscriptwrapper .mathblock > .hr-content-zone.math-more-end {
+.manuscriptwrapper .hr-content-zone.math-more-end {
   --math-shadow-end: var(--shadow-scroll);
 }
 /* A numbered equation that does not fit beside its number gets the number's
@@ -1419,15 +1432,17 @@ html.touch {
    sets --math-fit on the block, and it multiplies MathJax's own size, which
    MathJax sets on mjx-container. Each block starts from 1 so that a block
    inside another does not take its scale. MathJax's stylesheet gives mjx-math
-   a font size of 100% outside any layer, so only !important can change it. */
-.manuscriptwrapper .mathblock {
+   a font size of 100% outside any layer, so only !important can change it.
+   A calc shrinks the formulas of all its rows by one scale. */
+.manuscriptwrapper :is(.mathblock, .calc) {
   --math-fit: 1;
 }
-.manuscriptwrapper .mathblock > .hr-content-zone mjx-container > mjx-math {
+.manuscriptwrapper .mathblock > .hr-content-zone mjx-container > mjx-math,
+.manuscriptwrapper .calc > .hr-content-zone > .step > .hr-content-zone > .statement mjx-container > mjx-math {
   font-size: calc(var(--math-fit) * 100%) !important;
 }
 /* mathscroll.js makes an overflowing zone a Tab stop (rsm-dvb). */
-.manuscriptwrapper .mathblock > .hr-content-zone:focus-visible {
+.manuscriptwrapper :is(.mathblock, .calc .statement > .paragraph) > .hr-content-zone:focus-visible {
   outline: var(--border-thin) solid var(--border-action);
   outline-offset: 2px;
 }
