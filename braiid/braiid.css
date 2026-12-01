@@ -1387,7 +1387,9 @@ html.touch {
    content, and only darkens what is behind it, so it needs no page-coloured
    cover and works on any background. It covers the content box only, so it
    stays beside the equation and not beside a number moved under it. */
-.manuscriptwrapper :is(.mathblock, .calc > .hr-content-zone > .step > .hr-content-zone > .statement > .paragraph) > .hr-content-zone {
+/* :where keeps this rule weaker than the two rules below that switch the
+   shadow on. */
+.manuscriptwrapper :where(.mathblock, .calc > .hr-content-zone > .step > .hr-content-zone > .statement > .paragraph) > .hr-content-zone {
   --math-shadow-start: transparent;
   --math-shadow-end: transparent;
   background-image:
