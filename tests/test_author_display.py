@@ -76,11 +76,6 @@ def test_full_list_text_without_the_pills():
     assert p.get_text() == ", ".join(NAMES)
 
 
-def test_the_button_is_hidden_without_the_script():
-    p = _names_p("  :author-display-first: 3\n  :author-display-last: 2\n")
-    assert p.select_one(".author-more").has_attr("hidden")
-
-
 def test_first_alone_counts_last_as_zero():
     p = _names_p("  :author-display-first: 3\n")
     assert p.select_one(".author-more button").get_text() == "5 more"

@@ -3251,7 +3251,12 @@ html:not(.touch) {
 
 /* authors.js sets data-authors to closed or open. Without the script the
    attribute is never set, so every name and all the details show, and the
-   controls keep their hidden attribute. */
+   controls stay hidden. */
+.manuscriptwrapper .author-block .author-more,
+.manuscriptwrapper .author-block .author-fewer,
+.manuscriptwrapper .author-block .author-summary {
+  display: none; }
+
 .manuscriptwrapper .author-block[data-authors="closed"] .author-hidden-names,
 .manuscriptwrapper .author-block[data-authors="closed"] .author-details {
   display: none; }

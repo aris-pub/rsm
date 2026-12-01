@@ -1786,9 +1786,9 @@ class Translator:
 
         Every name stays in the HTML, so readers without JavaScript and search
         engines get the full list. The "N more" pill sits where the hidden
-        names start and the "Show fewer" pill where they end. Both start out
-        hidden, and the stylesheet shows one of them once the page script sets
-        the block's state.
+        names start and the "Show fewer" pill where they end. The stylesheet
+        hides both until the page script sets the block's state, then shows
+        one of them.
         """
         first = getattr(self.tree, "author_display_first", 0)
         last = getattr(self.tree, "author_display_last", 0)
@@ -1821,9 +1821,9 @@ class Translator:
             'aria-label="Show fewer authors">Show fewer</button>'
         )
         return (
-            f'{head}<span class="author-more" hidden>{sep[first]}{more}</span>'
+            f'{head}<span class="author-more">{sep[first]}{more}</span>'
             f'<span class="author-hidden-names">{middle}'
-            f'<span class="author-fewer" hidden> {fewer}</span></span>{tail}'
+            f'<span class="author-fewer"> {fewer}</span></span>{tail}'
         )
 
     def visit_authornotes(self, node: nodes.AuthorNotes) -> EditCommand:
@@ -1867,8 +1867,8 @@ class Translator:
             f"{n} {one if n == 1 else many}" for n, one, many in counts if n
         )
         html = (
-            '<button type="button" class="author-summary" aria-expanded="false" '
-            f"hidden>{label}</button>\n"
+            '<button type="button" class="author-summary" aria-expanded="false">'
+            f"{label}</button>\n"
         )
         html += '<div class="author-details">\n'
 
