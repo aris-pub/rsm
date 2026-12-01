@@ -2324,6 +2324,15 @@ html.touch {
   .pin-unpin:focus-visible { opacity: 1; }
 
   .rail-section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  /* A section that shows a graph is a one-row grid. The row takes the room
+     left in the panel, and a grid gives its item a fixed height, so the
+     graph's max-height: 100% (below) has a height to refer to. */
+  .proof-rail.scope-document.doc-view-map .rail-document,
+  .proof-rail.scope-proof.proof-view-map:not(.no-proof, .proof-collapsed) .rail-proof {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
 
   /* Document sub-tab routing. */
   .proof-rail.doc-view-map .rail-notation { display: none; }
@@ -2518,15 +2527,15 @@ html.touch {
     font-size: 0.82rem;
   }
 
-  /* Capped to the gutter box: a tree larger than this scales down (aspect
-     preserved) to fit entirely; a smaller one stays at its natural size. No
-     overflow, so the rail never shows a scrollbar. */
+  /* A graph larger than the room in the panel scales down, keeping its
+     proportions, to fit entirely. A smaller one stays at its natural size.
+     The panel never shows a scrollbar. */
   .proof-rail svg.toc-tree {
     display: block;
     width: auto;
     height: auto;
     max-width: 100%;
-    max-height: calc(90vh - 2.5rem);
+    max-height: 100%;
     overflow: visible;
   }
 
