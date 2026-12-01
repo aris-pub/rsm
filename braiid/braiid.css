@@ -3898,6 +3898,7 @@ clipped to the text so the padding that grows the tap target does not show. */
   background-repeat: repeat-x;
   background-origin: content-box;
   background-position: 0 100%;
+  background-clip: content-box;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   border-radius: 3px;

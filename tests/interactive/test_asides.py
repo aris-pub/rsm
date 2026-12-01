@@ -734,3 +734,16 @@ def test_phrase_tap_area_does_not_cover_other_links(browser, interactive_server:
     )
     ctx.close()
     assert covered == [], covered
+
+
+def test_phrase_underline_is_clipped_to_the_text(page: Page, interactive_server: str):
+    """The dotted underline of an aside or note phrase is a background clipped
+    to the content box, so the padding that grows the tap target stays clear.
+    An edit of braiid.css once dropped the clip, and the dots changed in every
+    visual test of asides and notes."""
+    _load(page, interactive_server, 1280)
+    clips = page.evaluate(
+        "() => [...new Set([...document.querySelectorAll('a.aside-phrase')]"
+        ".map((a) => getComputedStyle(a).backgroundClip))]"
+    )
+    assert clips == ["content-box"], clips
