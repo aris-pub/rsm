@@ -6,9 +6,10 @@ where it continues. A calc row does the same with its reason mark (and, on the
 first row, the calc's number), and a calc shrinks as a whole. The same rules
 apply in tooltips and pins.
 
-Each shot is clipped to the element it guards. At 1280 most of these equations
-fit, so those shots guard the resting layout. The fixture is shared with
-tests/interactive/test_responsive_math.py.
+Each shot is clipped to the element it guards. The rules apply at every width,
+so the fixture has each state twice: once sized for the 375px column and once
+for the wider 1280px column, and each test picks the one for its width. The
+fixture is shared with tests/interactive/test_responsive_math.py.
 """
 
 from pathlib import Path
@@ -21,17 +22,29 @@ FIXTURE = Path(__file__).parents[1] / "interactive" / "fixtures" / "responsive-m
 
 WIDTHS = [("mobile", 375, 667), ("desktop", 1280, 720)]
 
-# What each equation in the fixture shows at 375px.
+# The equation that shows each state, by the width of the viewport.
 EQUATIONS = [
-    pytest.param("#eq-short", None, id="fits"),
-    pytest.param("#eq-under", None, id="number-under"),
-    pytest.param("#eq-shrink", None, id="shrunk"),
-    pytest.param("#eq-wide", None, id="floor-scrolls"),
-    pytest.param("#eq-wide", "middle", id="floor-scrolled-to-middle"),
+    pytest.param({"mobile": "#eq-short", "desktop": "#eq-short"}, None, id="fits"),
+    pytest.param(
+        {"mobile": "#eq-under", "desktop": "#eq-under-desktop"}, None, id="number-under"
+    ),
+    pytest.param(
+        {"mobile": "#eq-shrink", "desktop": "#eq-shrink-desktop"}, None, id="shrunk"
+    ),
+    pytest.param(
+        {"mobile": "#eq-wide", "desktop": "#eq-wide-desktop"}, None, id="floor-scrolls"
+    ),
+    pytest.param(
+        {"mobile": "#eq-wide", "desktop": "#eq-wide-desktop"},
+        "middle",
+        id="floor-scrolled-to-middle",
+    ),
 ]
 
-CALC = "#calc-two"
-MOVED_ROW = f"{CALC} > .hr-content-zone > .step >> nth=1"
+# A calc whose first two rows do not fit beside their marks, by width.
+CALCS = {"mobile": "#calc-two", "desktop": "#calc-two-desktop"}
+# Shrunk in a tooltip at both widths: the tooltip is narrower than the column.
+TOOLTIP_REF = "#eq-shrink"
 
 
 def _load(serve_rsm_html, page: Page, width: int, height: int, theme: str) -> None:
@@ -71,7 +84,7 @@ def _hover_ref(page: Page, href: str) -> None:
 
 @pytest.mark.visual
 class TestResponsiveMath:
-    @pytest.mark.parametrize("selector,scroll", EQUATIONS)
+    @pytest.mark.parametrize("selectors,scroll", EQUATIONS)
     @pytest.mark.parametrize("theme", ["light", "dark"])
     @pytest.mark.parametrize("viewport_name,width,height", WIDTHS)
     def test_equation(
@@ -83,9 +96,10 @@ class TestResponsiveMath:
         width: int,
         height: int,
         theme: str,
-        selector: str,
+        selectors: dict,
         scroll: str | None,
     ) -> None:
+        selector = selectors[viewport_name]
         _load(serve_rsm_html, page, width, height, theme)
         if scroll == "middle":
             page.locator(f"{selector} > .hr-content-zone").evaluate(
@@ -107,8 +121,9 @@ class TestResponsiveMath:
         theme: str,
         state: str,
     ) -> None:
+        calc = CALCS[viewport_name]
         _load(serve_rsm_html, page, width, height, theme)
-        row = page.locator(MOVED_ROW)
+        row = page.locator(f"{calc} > .hr-content-zone > .step").nth(1)
         row.scroll_into_view_if_needed()
         if state == "reason-open":
             row.locator(":scope > .hr-info-zone .hr-collapse").click()
@@ -118,7 +133,7 @@ class TestResponsiveMath:
             )
         elif state == "row-focused":
             row.focus()
-        assert_snapshot(_shot(page, CALC))
+        assert_snapshot(_shot(page, calc))
 
     @pytest.mark.parametrize("theme", ["light", "dark"])
     @pytest.mark.parametrize("viewport_name,width,height", WIDTHS)
@@ -133,7 +148,7 @@ class TestResponsiveMath:
         theme: str,
     ) -> None:
         _load(serve_rsm_html, page, width, height, theme)
-        _hover_ref(page, "#eq-wide")
+        _hover_ref(page, TOOLTIP_REF)
         assert_snapshot(
             page.locator(".tooltipster-base").last.screenshot(animations="disabled")
         )
