@@ -55,6 +55,13 @@ function loadScript(urls, parent, attrs = {}) {
 // untrusted. They then render as undefined commands.
 const UNTRUSTED_HTML_MACROS = ['href', 'style', 'cssId'];
 
+// mathscroll.js measures display math again after every render, because a
+// render can change how wide an equation is. Math copied into a pin or a
+// tooltip is not rendered again, so typesetMath reports those too.
+function mathRendered(root) {
+  document.dispatchEvent(new CustomEvent('rsm:math-rendered', { detail: { root } }));
+}
+
 function mathJaxConfig(resolve, reject) {
   return {
     startup: {
@@ -79,6 +86,11 @@ function mathJaxConfig(resolve, reject) {
       matchFontHeight: true,
     },
     options: {
+      // Runs after MathJax has put its output in the page, on every render,
+      // including the re-renders that the MathJax menu starts itself.
+      renderActions: {
+        rsmRendered: [1000, () => { queueMicrotask(() => mathRendered(document)); }, () => {}, false],
+      },
       menuOptions: {
         settings: {
           inTabOrder: false,
@@ -220,7 +232,9 @@ export function typesetMath(root = document) {
   // document must not load MathJax.
   if (!element.querySelector('span.math, div.mathblock')) return Promise.resolve();
 
-  return track(loadMathJax().then(() => enqueue(() => typesetRaw(element))).catch((err) => {
+  return track(loadMathJax().then(() => enqueue(() => typesetRaw(element))).then(() => {
+    mathRendered(element);
+  }).catch((err) => {
     console.error('MathJax typeset error:', err);
   }));
 }

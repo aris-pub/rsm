@@ -123,6 +123,9 @@ function buildExcerpt(rawHref) {
       clone = copyOf($t);
       stripHandrail(clone);
       content = clone.html();
+      // A display equation keeps a plain .mathblock around its content zone,
+      // so that it shrinks and scrolls in the tooltip as in the text.
+      if (classes.contains("mathblock")) content = `<div class="mathblock">${content}</div>`;
     }
   }
   content = withWidgetStills(content);

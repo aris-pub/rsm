@@ -222,11 +222,11 @@ var RSM = (() => {
       input.setAttribute("aria-label", `LaTeX for ${e.label}`);
       const preview = document.createElement("span");
       preview.className = "rail-notation-preview";
-      const apply = document.createElement("button");
-      apply.type = "button";
-      apply.className = "rail-notation-apply";
-      apply.textContent = "Rename";
-      apply.setAttribute("data-tip", "Rename this symbol everywhere in the manuscript");
+      const apply2 = document.createElement("button");
+      apply2.type = "button";
+      apply2.className = "rail-notation-apply";
+      apply2.textContent = "Rename";
+      apply2.setAttribute("data-tip", "Rename this symbol everywhere in the manuscript");
       const locate = document.createElement("button");
       locate.type = "button";
       locate.className = "rail-notation-locate";
@@ -262,10 +262,10 @@ var RSM = (() => {
         }
       });
       input.addEventListener("blur", commit);
-      for (const btn of [apply, locate, reset]) {
+      for (const btn of [apply2, locate, reset]) {
         btn.addEventListener("mousedown", (ev) => ev.preventDefault());
       }
-      apply.addEventListener("click", commit);
+      apply2.addEventListener("click", commit);
       locate.addEventListener("click", () => {
         const el = nearestOf(usesOf(e.macro, root2));
         if (el) jumpTo(el);
@@ -279,7 +279,7 @@ var RSM = (() => {
       });
       const actions = document.createElement("div");
       actions.className = "rail-notation-actions";
-      actions.append(apply, locate, reset);
+      actions.append(apply2, locate, reset);
       edit.append(input, preview);
       row.append(label2, edit, actions);
       panel.appendChild(row);
@@ -376,6 +376,9 @@ var RSM = (() => {
     });
   }
   var UNTRUSTED_HTML_MACROS = ["href", "style", "cssId"];
+  function mathRendered(root2) {
+    document.dispatchEvent(new CustomEvent("rsm:math-rendered", { detail: { root: root2 } }));
+  }
   function mathJaxConfig(resolve, reject) {
     return {
       startup: {
@@ -400,6 +403,14 @@ var RSM = (() => {
         matchFontHeight: true
       },
       options: {
+        // Runs after MathJax has put its output in the page, on every render,
+        // including the re-renders that the MathJax menu starts itself.
+        renderActions: {
+          rsmRendered: [1e3, () => {
+            queueMicrotask(() => mathRendered(document));
+          }, () => {
+          }, false]
+        },
         menuOptions: {
           settings: {
             inTabOrder: false
@@ -508,7 +519,9 @@ var RSM = (() => {
   function typesetMath(root2 = document) {
     const element = root2 === document ? document.body : root2;
     if (!element.querySelector("span.math, div.mathblock")) return Promise.resolve();
-    return track(loadMathJax().then(() => enqueue(() => typesetRaw(element))).catch((err) => {
+    return track(loadMathJax().then(() => enqueue(() => typesetRaw(element))).then(() => {
+      mathRendered(element);
+    }).catch((err) => {
       console.error("MathJax typeset error:", err);
     }));
   }
@@ -1097,12 +1110,12 @@ var RSM = (() => {
       };
     });
     rows.sort((a, b) => a.anchorTop - b.anchorTop);
-    let floor = -Infinity;
+    let floor2 = -Infinity;
     for (const r of rows) {
-      const top = Math.max(r.anchorTop, floor);
+      const top = Math.max(r.anchorTop, floor2);
       r.item.style.left = r.x - r.zero.left + "px";
       r.item.style.top = top - r.zero.top + "px";
-      floor = top + r.zero.height + STACK_GAP_REM * rem;
+      floor2 = top + r.zero.height + STACK_GAP_REM * rem;
     }
   }
   function schedule() {
@@ -1394,6 +1407,7 @@ var RSM = (() => {
         clone = copyOf($t);
         stripHandrail(clone);
         content = clone.html();
+        if (classes.contains("mathblock")) content = `<div class="mathblock">${content}</div>`;
       }
     }
     content = withWidgetStills(content);
@@ -2585,16 +2599,28 @@ var RSM = (() => {
   }
 
   // rsm/static/mathscroll.js
-  var ZONES = ".mathblock > .hr-content-zone";
+  var BLOCKS = ".mathblock, .calc";
+  var ROW_ZONE = ".hr-content-zone > .statement > .paragraph > .hr-content-zone";
+  var ROW = `.step > ${ROW_ZONE}`;
+  var ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
+  var SLACK = 0.5;
   var observer = null;
   var observed = /* @__PURE__ */ new Set();
+  var listening2 = false;
+  var scheduled = false;
+  var printing = window.matchMedia("print");
   function zoneOverflows(zone) {
     return zone.scrollWidth > zone.clientWidth;
   }
   function label(zone) {
-    const number = zone.parentElement?.querySelector(":scope > .hr-info-zone .eqn-number");
+    const number = zone.parentElement?.matches(".mathblock") ? zone.parentElement.querySelector(":scope > .hr-info-zone .eqn-number") : zone.closest(".calc")?.querySelector(":scope > .hr-content-zone > .step > .hr-info-zone .eqn-number");
     const text = number ? number.textContent.trim() : "";
     return text ? `Equation ${text}, scrolls horizontally` : "Equation, scrolls horizontally";
+  }
+  function shadow(zone) {
+    const end = zone.scrollWidth - zone.clientWidth;
+    zone.classList.toggle("math-more-start", end > 0 && zone.scrollLeft > SLACK);
+    zone.classList.toggle("math-more-end", end > 0 && zone.scrollLeft < end - SLACK);
   }
   function update(zone) {
     if (zoneOverflows(zone)) {
@@ -2606,26 +2632,162 @@ var RSM = (() => {
       zone.removeAttribute("role");
       zone.removeAttribute("aria-label");
     }
+    shadow(zone);
+  }
+  function zoomOf(el) {
+    const width = el.offsetWidth;
+    return width ? el.getBoundingClientRect().width / width : 1;
+  }
+  function sidePadding(el) {
+    const style = getComputedStyle(el);
+    return parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  }
+  function mathWidth(zone, zoom) {
+    let width = 0;
+    for (const math of zone.querySelectorAll("mjx-container > mjx-math")) {
+      width = Math.max(width, math.getBoundingClientRect().width);
+    }
+    return width / zoom;
+  }
+  function floor() {
+    if (printing.matches) return 0;
+    return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--math-fit-floor")) || 1;
+  }
+  function fitOf(block) {
+    return parseFloat(block.style.getPropertyValue("--math-fit")) || 1;
+  }
+  function scaleFor(need, room, least) {
+    if (need <= room + SLACK) return 1;
+    return Math.max(least, Math.floor((room - SLACK) / need * 1e3) / 1e3);
+  }
+  function reachOf(info, width, zoom) {
+    const cell = info.querySelector(":scope > .hr-info");
+    if (!cell) return 0;
+    const reach = sidePadding(info) + parseFloat(getComputedStyle(cell).minWidth);
+    return width / zoom + SLACK >= reach ? reach : 0;
+  }
+  function measureBlock(block, least) {
+    const zone = block.querySelector(":scope > .hr-content-zone");
+    if (!zone || !zone.querySelector("mjx-container")) return null;
+    const zoom = zoomOf(zone);
+    const need = mathWidth(zone, zoom) / fitOf(block);
+    const z = zone.getBoundingClientRect();
+    const info = block.querySelector(":scope > .hr-info-zone");
+    const i = info ? info.getBoundingClientRect() : null;
+    const hasInfo = i && i.width > 0;
+    const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
+    const reach = hasInfo && info.querySelector(".eqn-number") ? reachOf(info, i.width, zoom) : 0;
+    const under = reach > 0 && need > beside + SLACK;
+    const room = under ? beside + reach : beside;
+    return { under, scale: scaleFor(need, room, least) };
+  }
+  function measureRow(row, zone, need, zoom) {
+    const z = zone.getBoundingClientRect();
+    const info = row.querySelector(":scope > .hr-info-zone");
+    const i = info ? info.getBoundingClientRect() : null;
+    const hasInfo = i && i.width > 0;
+    const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
+    const reach = hasInfo ? reachOf(info, i.width, zoom) : 0;
+    const under = reach > 0 && need > beside + SLACK;
+    return { under, room: under ? beside + reach : beside };
+  }
+  function measureCalc(calc, least) {
+    const fit = fitOf(calc);
+    let scale = 1;
+    const rows = [];
+    for (const row of calc.querySelectorAll(":scope > .hr-content-zone > .step")) {
+      const zone = row.querySelector(`:scope > ${ROW_ZONE}`);
+      if (!zone || !zone.querySelector("mjx-container")) continue;
+      const zoom = zoomOf(zone);
+      const need = mathWidth(zone, zoom) / fit;
+      const state = measureRow(row, zone, need, zoom);
+      rows.push([row, state]);
+      scale = Math.min(scale, scaleFor(need, state.room, least));
+    }
+    return rows.length ? { under: false, scale, rows } : null;
+  }
+  function setStyle(el, name, value) {
+    if (value === null) {
+      if (el.style.getPropertyValue(name)) el.style.removeProperty(name);
+    } else if (el.style.getPropertyValue(name) !== value) {
+      el.style.setProperty(name, value);
+    }
+  }
+  function moveNumber(el, state) {
+    if (el.classList.contains("math-number-under") !== state.under) {
+      el.classList.toggle("math-number-under", state.under);
+    }
+  }
+  function apply(block, state) {
+    moveNumber(block, state);
+    for (const [row, rowState] of state.rows || []) moveNumber(row, rowState);
+    setStyle(block, "--math-fit", state.scale < 1 ? String(state.scale) : null);
+  }
+  function within(root2, selector) {
+    const found = [...root2.querySelectorAll(selector)];
+    if (root2 instanceof Element && root2.matches(selector)) found.unshift(root2);
+    return found;
   }
   function refresh(root2 = document) {
-    root2.querySelectorAll(ZONES).forEach(update);
+    const least = floor();
+    const states = within(root2, BLOCKS).map((block) => [
+      block,
+      block.matches(".calc") ? measureCalc(block, least) : measureBlock(block, least)
+    ]);
+    for (const [block, state] of states) if (state) apply(block, state);
+    within(root2, ZONES).forEach(update);
   }
-  async function setup7(root2 = document) {
+  function refreshAll() {
+    scheduled = false;
+    refresh(document);
+  }
+  function schedule2() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(refreshAll);
+  }
+  function watch(root2) {
     if (!observer && typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver((entries) => entries.forEach((e) => update(e.target)));
+      observer = new ResizeObserver(schedule2);
     }
+    if (!observer) return;
     observed.forEach((zone) => {
       if (!zone.isConnected) {
         observer.unobserve(zone);
         observed.delete(zone);
       }
     });
-    root2.querySelectorAll(ZONES).forEach((zone) => {
-      if (observer && !observed.has(zone)) {
+    within(root2, ZONES).forEach((zone) => {
+      if (!observed.has(zone)) {
         observer.observe(zone);
         observed.add(zone);
       }
     });
+  }
+  function listen() {
+    if (listening2) return;
+    listening2 = true;
+    document.addEventListener("scroll", (event) => {
+      const zone = event.target;
+      if (zone instanceof Element && zone.matches(ZONES)) shadow(zone);
+    }, { capture: true, passive: true });
+    document.addEventListener("rsm:math-rendered", (event) => {
+      const root2 = event.detail?.root || document;
+      watch(root2);
+      refresh(root2);
+    });
+    new MutationObserver(refreshAll).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-reading-size", "data-reading-measure", "data-reading-typeface"]
+    });
+    document.fonts?.addEventListener?.("loadingdone", refreshAll);
+    window.addEventListener("beforeprint", refreshAll);
+    window.addEventListener("afterprint", refreshAll);
+    printing.addEventListener?.("change", refreshAll);
+  }
+  async function setup7(root2 = document) {
+    listen();
+    watch(root2);
     refresh(root2);
     await mathIdle();
     refresh(root2);
@@ -4980,14 +5142,14 @@ var RSM = (() => {
 
   // rsm/static/captions.js
   var CAPTIONS = ".manuscript :is(figure, .table-wrapper) > figcaption.hr";
-  var listening2 = false;
+  var listening3 = false;
   function setup15(root2 = document) {
     for (const cap of root2.querySelectorAll(CAPTIONS)) {
       cap.classList.add("rsm-cap-linked");
       addMarginItem(cap.parentElement, cap);
     }
-    if (listening2) return;
-    listening2 = true;
+    if (listening3) return;
+    listening3 = true;
     document.addEventListener("rsm:margin-layout", alignRails);
     document.addEventListener(
       "scroll",

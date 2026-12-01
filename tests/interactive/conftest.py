@@ -80,6 +80,7 @@ SIDEBAR_FIXTURES = {
     "rawhtml",
     "toc_switch_sidebar",
     "pin_targets",
+    "responsive-math",
     "tabs",
 }
 

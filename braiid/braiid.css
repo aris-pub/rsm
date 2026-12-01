@@ -44,6 +44,10 @@ body {
 
   /* Handrail spacing (scales with viewport: mobile/tablet/desktop) */
   --hr-zone-width: var(--chunk-third);      /* 12px/14px/16px - width of each zone */
+  --hr-info-size: 32px;                     /* the cell for a number in the info zone */
+  --hr-info-reach: calc(var(--hr-info-size) + 2 * var(--chunk-sixth)); /* the number column */
+  --hr-gap: 1em;                            /* space below a block */
+  --hr-gap-proof: 0.5em;                    /* space below a block in a proof */
   --hr-left-total: var(--chunk);            /* 36px/42px/48px - total left region */
   --hr-right-total: var(--chunk);           /* 36px/42px/48px - info zone width */
   --hr-total-offset: var(--chunk-2);        /* 72px/84px/96px - left + right combined */
@@ -282,6 +286,10 @@ body {
   --font-body: 'Source Sans 3', sans-serif;
   --font-mono: 'Source Code Pro', monospace;
 
+  /* Math */
+  /* The least that mathscroll.js shrinks display math to on screen. */
+  --math-fit-floor: 0.8;
+
   /* Borders */
   --border-thick: 6px;
   --border-med: 4px;
@@ -291,6 +299,9 @@ body {
   /* Shadows */
   --shadow-strong: 0px 1px 2px rgba(0, 0, 0, 30%);
   --shadow-soft: 0px 2px 6px rgba(0, 0, 0, 15%);
+  /* Partly see-through, so it darkens any background it sits on: the page,
+     a tinted block, a pin or a tooltip, in either theme. */
+  --shadow-scroll: color-mix(in srgb, var(--gray-500) 45%, transparent);
 
   /* Transitions */
   --transition-duration: 0.3s;
@@ -606,6 +617,12 @@ body {
     border-radius: var(--radius-xl);
     border: var(--border-thin) solid var(--border-primary);
     margin: 0;
+  }
+  /* The box is a flex item, so a wide equation would stretch it past the
+     tooltip's maxWidth and past the screen. Held to the tooltip's width, the
+     equation shrinks and scrolls inside it as in the text (rsm-cwm). */
+  .tooltipster-box:has(.mathblock, .calc) {
+    min-width: 0;
   }
 
   .tooltipster-arrow {
@@ -1033,7 +1050,7 @@ html.touch {
   }
 
   /* Margins between most elements */
-  .hr {margin-block-end: 1em;}
+  .hr {margin-block-end: var(--hr-gap);}
   .hr.mathblock, .hr.codeblock {margin-block-end: 0em;}
   .hr > .hr-content-zone > ol.enumerate,
   .hr > .hr-content-zone > ul.itemize {
@@ -1047,7 +1064,7 @@ html.touch {
   ol.enumerate ol.enumerate {list-style-type: lower-alpha;}
   ol.enumerate ol.enumerate ol.enumerate {list-style-type: lower-roman;}
 
-  .proof .hr.statement, .proof .hr.paragraph {margin-block-end: 0.5em;}
+  .proof .hr.statement, .proof .hr.paragraph {margin-block-end: var(--hr-gap-proof);}
 
   /* MathJax's own CSS gives a display equation `margin: 1em 0`. The last
    equation in a block drops its bottom margin so it does not double up with
@@ -1214,8 +1231,8 @@ html.touch {
 /* Handrails: individual elements -- info-zone */
 .manuscriptwrapper .hr .hr-info-zone {
   .hr-info {
-    min-width: 32px;
-    height: 32px;
+    min-width: var(--hr-info-size);
+    height: var(--hr-info-size);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1243,7 +1260,7 @@ html.touch {
     flex-direction: column;
     justify-content: center;
     height: auto;
-    min-height: 32px;
+    min-height: var(--hr-info-size);
 
     .eqn-number, .step-number {padding-bottom: 0;}
     .eqn-number p, .step-number p {margin: 0; line-height: 1.2;}
@@ -1357,8 +1374,157 @@ html.touch {
   overflow-x: auto;
   overflow-y: hidden;
 }
+/* Each row of a calc scrolls on its own too, so a wide formula stays clear of
+   the number and, in a pin, of the unpin icon (rsm-12c). */
+.manuscriptwrapper .calc > .hr-content-zone > .step > .hr-content-zone > .statement > .paragraph > .hr-content-zone {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+/* MathJax's hidden copy of a formula for assistive technology does not
+   shrink with the visible one, and its width would make a shrunk row scroll.
+   It is clipped to nothing on screen anyway. */
+.manuscriptwrapper .calc > .hr-content-zone > .step > .hr-content-zone > .statement mjx-assistive-mml {
+  max-width: 100%;
+}
+/* A soft shadow on each side where a scrolling equation continues (rsm-cwm).
+   mathscroll.js sets math-more-start and math-more-end from the scroll
+   position. The shadow is a background fixed to the box, not to the scrolled
+   content, and only darkens what is behind it, so it needs no page-coloured
+   cover and works on any background. It covers the content box only, so it
+   stays beside the equation and not beside a number moved under it. */
+/* :where keeps this rule weaker than the two rules below that switch the
+   shadow on. */
+.manuscriptwrapper :where(.mathblock, .calc > .hr-content-zone > .step > .hr-content-zone > .statement > .paragraph) > .hr-content-zone {
+  --math-shadow-start: transparent;
+  --math-shadow-end: transparent;
+  background-image:
+    linear-gradient(to right, var(--math-shadow-start), transparent),
+    linear-gradient(to left, var(--math-shadow-end), transparent);
+  background-position: left, right;
+  background-size: var(--chunk-sixth) 100%;
+  background-repeat: no-repeat;
+  background-origin: content-box;
+}
+.manuscriptwrapper .hr-content-zone.math-more-start {
+  --math-shadow-start: var(--shadow-scroll);
+}
+.manuscriptwrapper .hr-content-zone.math-more-end {
+  --math-shadow-end: var(--shadow-scroll);
+}
+/* A numbered equation that does not fit beside its number gets the number's
+   column as well, and the number moves under it (rsm-cwm.1). mathscroll.js
+   adds math-number-under. The content zone reaches as far as the info zone is
+   wide when its number fits the number's cell: the cell and the info zone's
+   side padding, which mathscroll.js reads to measure the room. The info zone
+   keeps its place and size, so the room beside the
+   number measures the same in both states and the move cannot undo itself.
+   The content zone reaches into the number column and grows by the height of
+   the number's cell at the bottom, where the number now sits, centred in its
+   cell as in the approved mockup. The cell starts where the equation ends
+   and the block ends where the cell ends.
+   A calc row is treated the same way, with its info cell (its reason mark,
+   and on the first row the calc's number too) in place of the number. */
+.manuscriptwrapper :is(
+  .mathblock.math-number-under > .hr-content-zone,
+  .calc .step.math-number-under > .hr-content-zone > .statement > .paragraph > .hr-content-zone
+) {
+  margin-inline-end: calc(-1 * var(--hr-info-reach));
+  padding-block-end: var(--hr-info-size);
+}
+.manuscriptwrapper :is(.mathblock, .calc .step).math-number-under.hr > .hr-info-zone {
+  padding-block-end: 0;
+  .eqn-number {padding-bottom: 0;}
+  .eqn-number p {margin: 0; line-height: 1;}
+}
+/* On a touch page the info zone has no side padding. */
+html.touch {
+  --hr-info-reach: var(--hr-info-size);
+}
+/* The info zone now lies over the right end of the equation, so pointer
+   events pass through it except on the number, a reason mark and a pin's
+   unpin icon. */
+.manuscriptwrapper :is(.mathblock, .calc .step).math-number-under > .hr-info-zone {
+  pointer-events: none;
+}
+.manuscriptwrapper :is(.mathblock, .calc .step).math-number-under > .hr-info-zone > * {
+  pointer-events: auto;
+}
+/* An auto margin moves the number to the bottom of the info zone whether the
+   zone lays out its items in a row (the text) or a column (a pin). A calc
+   row's info zone is not a flex box until then. */
+.manuscriptwrapper .calc .step.math-number-under > .hr-info-zone {
+  display: flex;
+}
+.manuscriptwrapper :is(.mathblock, .calc .step).math-number-under > .hr-info-zone > .hr-info {
+  margin-block-start: auto;
+}
+/* A calc row holds its reason below the formula, and an open reason makes the
+   row taller, so the bottom of the row is not the bottom of the formula. A
+   moved row becomes a grid: its formula's paragraph and its reason are the
+   rows of the first column, and its info zone is the second column, next to
+   the paragraph only. The cell then sits right under the formula, the reason
+   opens below it, and the mark does not move when the reader opens it.
+   The row reaches into the number column, so its own box covers its info
+   cell, as the content zone and the info zone together did. */
+.manuscriptwrapper .calc .step.math-number-under {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--hr-info-reach);
+  /* Every block in a section has width: 100%, which a negative margin cannot
+     widen. */
+  width: auto;
+  margin-inline-end: calc(-1 * var(--hr-info-reach));
+}
+.manuscriptwrapper .calc .step.math-number-under > .hr-content-zone,
+.manuscriptwrapper .calc .step.math-number-under > .hr-content-zone > .statement {
+  display: contents;
+}
+.manuscriptwrapper .calc .step.math-number-under > .hr-content-zone > .statement > .paragraph {
+  grid-area: 1 / 1;
+}
+.manuscriptwrapper .calc .step.math-number-under > .hr-content-zone > .subproof {
+  grid-area: 2 / 1;
+}
+/* The info zone fills the paragraph's grid row less the paragraph's bottom
+   margin, which that row also holds, so the cell ends where the paragraph
+   ends. */
+.manuscriptwrapper .calc .step.math-number-under.hr-offset > .hr-info-zone {
+  position: static;
+  grid-area: 1 / 2;
+  height: auto;
+  margin-block-end: var(--hr-gap);
+}
+.manuscriptwrapper .proof .calc .step.math-number-under.hr-offset > .hr-info-zone {
+  margin-block-end: var(--hr-gap-proof);
+}
+/* The content zone no longer has a box to wash, so the row's own box takes
+   the wash, with the info zone's rounded corners. The info zone lies over the
+   end of the formula and stays clear. */
+.manuscriptwrapper:not([data-selecting]) .calc .step.math-number-under:focus,
+.manuscriptwrapper .calc .step.math-number-under.active {
+  background-color: var(--primary-50);
+  border-start-end-radius: var(--radius-xl);
+  border-end-end-radius: var(--radius-xl);
+}
+.manuscriptwrapper:not([data-selecting]) .calc .step.math-number-under:focus > .hr-info-zone,
+.manuscriptwrapper .calc .step.math-number-under.active > .hr-info-zone {
+  background-color: transparent;
+}
+/* Display math that still does not fit shrinks (rsm-cwm.4). mathscroll.js
+   sets --math-fit on the block, and it multiplies MathJax's own size, which
+   MathJax sets on mjx-container. Each block starts from 1 so that a block
+   inside another does not take its scale. MathJax's stylesheet gives mjx-math
+   a font size of 100% outside any layer, so only !important can change it.
+   A calc shrinks the formulas of all its rows by one scale. */
+.manuscriptwrapper :is(.mathblock, .calc) {
+  --math-fit: 1;
+}
+.manuscriptwrapper .mathblock > .hr-content-zone mjx-container > mjx-math,
+.manuscriptwrapper .calc > .hr-content-zone > .step > .hr-content-zone > .statement mjx-container > mjx-math {
+  font-size: calc(var(--math-fit) * 100%) !important;
+}
 /* mathscroll.js makes an overflowing zone a Tab stop (rsm-dvb). */
-.manuscriptwrapper .mathblock > .hr-content-zone:focus-visible {
+.manuscriptwrapper :is(.mathblock, .calc .statement > .paragraph) > .hr-content-zone:focus-visible {
   outline: var(--border-thin) solid var(--border-action);
   outline-offset: 2px;
 }
@@ -1408,8 +1574,9 @@ html.touch {
   & > .hr-info-zone {
     /* Follow the accent (--primary-50) instead of a fixed blue. The 50 shade is
        the lightest in light mode and the darkest in dark mode, so a whole proof
-       stays a quiet wash and text keeps its contrast in both themes. */
-    background: var(--primary-50);
+       stays a quiet wash and text keeps its contrast in both themes. Only the
+       colour, so a scrolling equation keeps its shadow (rsm-cwm). */
+    background-color: var(--primary-50);
   }
 
   /* Most active areas include the info zone, except if the active area is a proof step statement */

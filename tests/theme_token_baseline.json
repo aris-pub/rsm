@@ -229,6 +229,26 @@
     "dark": "var(--border-primary)",
     "light": "var(--border-primary)"
   },
+  "--hr-gap": {
+    "category": "redundant",
+    "dark": "1em",
+    "light": "1em"
+  },
+  "--hr-gap-proof": {
+    "category": "redundant",
+    "dark": "0.5em",
+    "light": "0.5em"
+  },
+  "--hr-info-reach": {
+    "category": "redundant",
+    "dark": "calc(var(--hr-info-size) + 2 * var(--chunk-sixth))",
+    "light": "calc(var(--hr-info-size) + 2 * var(--chunk-sixth))"
+  },
+  "--hr-info-size": {
+    "category": "redundant",
+    "dark": "32px",
+    "light": "32px"
+  },
   "--icon-action": {
     "category": "ref-pair",
     "dark": "var(--primary-500)",
@@ -253,6 +273,11 @@
     "category": "redundant",
     "dark": "var(--primary-800)",
     "light": "var(--primary-800)"
+  },
+  "--math-fit-floor": {
+    "category": "redundant",
+    "dark": "0.8",
+    "light": "0.8"
   },
   "--orange-100": {
     "category": "raw-pair",
@@ -473,6 +498,11 @@
     "category": "raw-pair",
     "dark": "#F7C5C1",
     "light": "#450A0A"
+  },
+  "--shadow-scroll": {
+    "category": "redundant",
+    "dark": "color-mix(in srgb, var(--gray-500) 45%, transparent)",
+    "light": "color-mix(in srgb, var(--gray-500) 45%, transparent)"
   },
   "--surface-action": {
     "category": "ref-pair",
