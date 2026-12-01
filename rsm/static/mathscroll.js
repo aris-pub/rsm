@@ -4,8 +4,9 @@
 // the ones before it did not make the equation fit:
 //
 // 1. A numbered equation's number moves under it: the block gets
-//    math-number-under, and --math-number-width holds the width of the info
-//    zone, which the content zone then reaches into.
+//    math-number-under, and the content zone reaches into the number column,
+//    as far as braiid.css gives it (the number's cell and the info zone's
+//    padding).
 // 2. The math shrinks to fit, never below --math-fit-floor: --math-fit on the
 //    block multiplies MathJax's own size. The text around it keeps its size.
 // 3. The equation scrolls inside its content zone. math-more-start and
@@ -118,6 +119,18 @@ function scaleFor(need, room, least) {
   return Math.max(least, Math.floor(((room - SLACK) / need) * 1000) / 1000);
 }
 
+// How far a content zone reaches into the number column when its number
+// moves under it. braiid.css gives that reach as the number's cell
+// (--hr-info-size) and the info zone's side padding, so the room is read from
+// the same computed values. An info zone narrower than that is not a number
+// column (the first row of a pinned calc), and nothing moves into it.
+function reachOf(info, width, zoom) {
+  const cell = info.querySelector(':scope > .hr-info');
+  if (!cell) return 0;
+  const reach = sidePadding(info) + parseFloat(getComputedStyle(cell).minWidth);
+  return width / zoom + SLACK >= reach ? reach : 0;
+}
+
 function measureBlock(block, least) {
   const zone = block.querySelector(':scope > .hr-content-zone');
   if (!zone || !zone.querySelector('mjx-container')) return null;
@@ -130,10 +143,10 @@ function measureBlock(block, least) {
   // The info zone does not move, so the room beside it is the same whether the
   // number is beside the equation or under it.
   const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
-  const numbered = hasInfo && !!info.querySelector('.eqn-number');
-  const under = numbered && need > beside + SLACK;
-  const room = under ? beside + i.width / zoom : beside;
-  return { under, numberWidth: under ? i.width / zoom : 0, scale: scaleFor(need, room, least) };
+  const reach = hasInfo && info.querySelector('.eqn-number') ? reachOf(info, i.width, zoom) : 0;
+  const under = reach > 0 && need > beside + SLACK;
+  const room = under ? beside + reach : beside;
+  return { under, scale: scaleFor(need, room, least) };
 }
 
 // The room beside a row's info cell and, if the row does not fit there, the
@@ -144,7 +157,8 @@ function measureRow(row, zone, need, zoom) {
   const i = info ? info.getBoundingClientRect() : null;
   const hasInfo = i && i.width > 0;
   const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
-  const under = hasInfo && need > beside + SLACK;
+  const reach = hasInfo ? reachOf(info, i.width, zoom) : 0;
+  const under = reach > 0 && need > beside + SLACK;
   // How far below the top of the row the formula ends. The row's open reason
   // follows the formula, so the cell is placed from the top of the row, not
   // from its bottom. The padding that the move adds below the formula is left
@@ -153,8 +167,7 @@ function measureRow(row, zone, need, zoom) {
     - parseFloat(getComputedStyle(zone).paddingBottom);
   return {
     under,
-    numberWidth: under ? i.width / zoom : 0,
-    room: under ? beside + i.width / zoom : beside,
+    room: under ? beside + reach : beside,
     formulaEnd,
   };
 }
@@ -172,7 +185,7 @@ function measureCalc(calc, least) {
     rows.push([row, state]);
     scale = Math.min(scale, scaleFor(need, state.room, least));
   }
-  return rows.length ? { under: false, numberWidth: 0, scale, rows } : null;
+  return rows.length ? { under: false, scale, rows } : null;
 }
 
 function setStyle(el, name, value) {
@@ -187,7 +200,6 @@ function moveNumber(el, state) {
   if (el.classList.contains('math-number-under') !== state.under) {
     el.classList.toggle('math-number-under', state.under);
   }
-  setStyle(el, '--math-number-width', state.under ? `${state.numberWidth.toFixed(2)}px` : null);
   if (state.formulaEnd !== undefined) {
     setStyle(el, '--math-row-end', state.under ? `${state.formulaEnd.toFixed(2)}px` : null);
   }

@@ -1411,8 +1411,10 @@ html.touch {
 }
 /* A numbered equation that does not fit beside its number gets the number's
    column as well, and the number moves under it (rsm-cwm.1). mathscroll.js
-   adds math-number-under and sets --math-number-width to the width of the
-   info zone. The info zone keeps its place and size, so the room beside the
+   adds math-number-under. The content zone reaches as far as the info zone is
+   wide when its number fits the number's cell: the cell and the info zone's
+   side padding, which mathscroll.js reads to measure the room. The info zone
+   keeps its place and size, so the room beside the
    number measures the same in both states and the move cannot undo itself.
    The content zone reaches into the number column and grows by the height of
    the number's cell at the bottom, where the number now sits, centred in its
@@ -1424,13 +1426,20 @@ html.touch {
   .mathblock.math-number-under > .hr-content-zone,
   .calc .step.math-number-under > .hr-content-zone > .statement > .paragraph > .hr-content-zone
 ) {
-  margin-inline-end: calc(-1 * var(--math-number-width));
+  margin-inline-end: calc(-1 * (var(--hr-info-size) + 2 * var(--chunk-sixth)));
   padding-block-end: var(--hr-info-size);
 }
 .manuscriptwrapper :is(.mathblock, .calc .step).math-number-under.hr > .hr-info-zone {
   padding-block-end: 0;
   .eqn-number {padding-bottom: 0;}
   .eqn-number p {margin: 0; line-height: 1;}
+}
+/* On a touch page the info zone has no side padding. */
+html.touch .manuscriptwrapper :is(
+  .mathblock.math-number-under > .hr-content-zone,
+  .calc .step.math-number-under > .hr-content-zone > .statement > .paragraph > .hr-content-zone
+) {
+  margin-inline-end: calc(-1 * var(--hr-info-size));
 }
 /* The info zone now lies over the right end of the equation, so pointer
    events pass through it except on the number, a reason mark and a pin's

@@ -2660,6 +2660,12 @@ var RSM = (() => {
     if (need <= room + SLACK) return 1;
     return Math.max(least, Math.floor((room - SLACK) / need * 1e3) / 1e3);
   }
+  function reachOf(info, width, zoom) {
+    const cell = info.querySelector(":scope > .hr-info");
+    if (!cell) return 0;
+    const reach = sidePadding(info) + parseFloat(getComputedStyle(cell).minWidth);
+    return width / zoom + SLACK >= reach ? reach : 0;
+  }
   function measureBlock(block, least) {
     const zone = block.querySelector(":scope > .hr-content-zone");
     if (!zone || !zone.querySelector("mjx-container")) return null;
@@ -2670,10 +2676,10 @@ var RSM = (() => {
     const i = info ? info.getBoundingClientRect() : null;
     const hasInfo = i && i.width > 0;
     const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
-    const numbered = hasInfo && !!info.querySelector(".eqn-number");
-    const under = numbered && need > beside + SLACK;
-    const room = under ? beside + i.width / zoom : beside;
-    return { under, numberWidth: under ? i.width / zoom : 0, scale: scaleFor(need, room, least) };
+    const reach = hasInfo && info.querySelector(".eqn-number") ? reachOf(info, i.width, zoom) : 0;
+    const under = reach > 0 && need > beside + SLACK;
+    const room = under ? beside + reach : beside;
+    return { under, scale: scaleFor(need, room, least) };
   }
   function measureRow(row, zone, need, zoom) {
     const z = zone.getBoundingClientRect();
@@ -2681,12 +2687,12 @@ var RSM = (() => {
     const i = info ? info.getBoundingClientRect() : null;
     const hasInfo = i && i.width > 0;
     const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
-    const under = hasInfo && need > beside + SLACK;
+    const reach = hasInfo ? reachOf(info, i.width, zoom) : 0;
+    const under = reach > 0 && need > beside + SLACK;
     const formulaEnd = (z.bottom - row.getBoundingClientRect().top) / zoom - parseFloat(getComputedStyle(zone).paddingBottom);
     return {
       under,
-      numberWidth: under ? i.width / zoom : 0,
-      room: under ? beside + i.width / zoom : beside,
+      room: under ? beside + reach : beside,
       formulaEnd
     };
   }
@@ -2703,7 +2709,7 @@ var RSM = (() => {
       rows.push([row, state]);
       scale = Math.min(scale, scaleFor(need, state.room, least));
     }
-    return rows.length ? { under: false, numberWidth: 0, scale, rows } : null;
+    return rows.length ? { under: false, scale, rows } : null;
   }
   function setStyle(el, name, value) {
     if (value === null) {
@@ -2716,7 +2722,6 @@ var RSM = (() => {
     if (el.classList.contains("math-number-under") !== state.under) {
       el.classList.toggle("math-number-under", state.under);
     }
-    setStyle(el, "--math-number-width", state.under ? `${state.numberWidth.toFixed(2)}px` : null);
     if (state.formulaEnd !== void 0) {
       setStyle(el, "--math-row-end", state.under ? `${state.formulaEnd.toFixed(2)}px` : null);
     }

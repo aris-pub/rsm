@@ -587,6 +587,42 @@ class TestRemeasure:
         assert t["scale"] < 0.995, t
 
 
+class TestStateOnly:
+    # Layout lives in CSS: mathscroll.js may set classes and the unitless
+    # --math-fit, never a measured length for CSS to place things with.
+    PX_PROPERTIES = """() => [...document.querySelectorAll('.mathblock, .calc, .calc .step, .hr-content-zone')]
+      .flatMap((el) => [...el.style].filter((p) => p.startsWith('--')
+        && /px/.test(el.style.getPropertyValue(p))).map((p) => p + ' on ' + el.className))"""
+
+    @pytest.mark.xfail(
+        strict=True,
+        reason="--math-row-end still places a moved calc row's cell; how to do "
+        "that in CSS alone is for Leo to decide",
+    )
+    def test_no_measured_length_in_a_custom_property(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        assert _under(_block(page, "#eq-under"))
+        assert page.evaluate(self.PX_PROPERTIES) == []
+
+    def test_number_column_reach_comes_from_css(
+        self, page: Page, interactive_server: str
+    ):
+        """The content zone of a moved equation reaches to the end of the
+        number column, which CSS gives, without a width from JS."""
+        _open(page, interactive_server, 375)
+        b = page.evaluate(
+            """() => { const b = document.querySelector('#eq-under');
+              const z = b.querySelector(':scope > .hr-content-zone').getBoundingClientRect();
+              const i = b.querySelector(':scope > .hr-info-zone').getBoundingClientRect();
+              return {zoneRight: z.right, infoRight: i.right,
+                      props: [...b.style].filter((p) => p.startsWith('--'))}; }"""
+        )
+        assert abs(b["zoneRight"] - b["infoRight"]) <= 1, b
+        assert "--math-number-width" not in b["props"], b
+
+
 class TestPrint:
     def test_print_shrinks_to_fit_with_no_floor(
         self, page: Page, interactive_server: str
