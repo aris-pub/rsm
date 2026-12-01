@@ -321,7 +321,10 @@ class TestCalc:
                 const cell = row.querySelector(':scope > .hr-info-zone > .hr-info').getBoundingClientRect();
                 const mark = row.querySelector(':scope > .hr-info-zone .hr-collapse').getBoundingClientRect();
                 const math = zone.querySelector('mjx-math').getBoundingClientRect();
-                return {formulaEnd: z.bottom - parseFloat(getComputedStyle(zone).paddingBottom),
+                const number = row.querySelector(':scope > .hr-info-zone .eqn-number p');
+                const end = z.bottom - parseFloat(getComputedStyle(zone).paddingBottom);
+                return {formulaEnd: end, markGap: mark.top - end,
+                        numberGap: number ? number.getBoundingClientRect().top - end : null,
                         rowEnd: z.bottom, cellTop: cell.top, cellBottom: cell.bottom,
                         markBelowMath: mark.top - math.bottom}; })"""
         )
@@ -329,9 +332,8 @@ class TestCalc:
         for row in rows:
             assert abs(row["cellTop"] - row["formulaEnd"]) <= 1, row
             assert abs(row["cellBottom"] - row["rowEnd"]) <= 1, row
-        # The second row's mark is alone in its cell, so it sits in the middle
-        # of the cell, no further down than the first row's number and mark.
-        assert rows[1]["markBelowMath"] <= rows[0]["markBelowMath"] + 1, rows
+        # A moved mark sits as far below its row as the moved number does.
+        assert abs(rows[1]["markGap"] - rows[0]["numberGap"]) <= 1, rows
 
     def test_calc_marks_stay_beside_on_a_wide_screen(
         self, page: Page, interactive_server: str

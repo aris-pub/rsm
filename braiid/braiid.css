@@ -1459,6 +1459,17 @@ html.touch {
 .manuscriptwrapper .proof .calc .step.math-number-under.hr > .hr-info-zone {
   padding-block-end: var(--hr-gap-proof);
 }
+/* The first row's cell holds the calc's number over the mark and fills the
+   cell, so the number starts at its top. The other rows' marks start at the
+   top of the cell too, so every moved mark sits as far below its row as the
+   moved number does. */
+.manuscriptwrapper .calc .step.math-number-under > .hr-info-zone > .hr-info {
+  align-items: flex-start;
+}
+.manuscriptwrapper .calc .step.math-number-under > .hr-info-zone > .hr-info.hr-info-stack {
+  align-items: center;
+  justify-content: flex-start;
+}
 .manuscriptwrapper :is(.mathblock, .calc .step).math-number-under > .hr-info-zone > .hr-info {
   margin-block-start: auto;
 }
