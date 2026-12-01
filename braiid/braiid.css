@@ -2324,6 +2324,15 @@ html.touch {
   .pin-unpin:focus-visible { opacity: 1; }
 
   .rail-section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  /* A section that shows a graph is a one-row grid. The row takes the room
+     left in the panel, and a grid gives its item a fixed height, so the
+     graph's max-height: 100% (below) has a height to refer to. */
+  .proof-rail.scope-document.doc-view-map .rail-document,
+  .proof-rail.scope-proof.proof-view-map:not(.no-proof, .proof-collapsed) .rail-proof {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
 
   /* Document sub-tab routing. */
   .proof-rail.doc-view-map .rail-notation { display: none; }
@@ -2518,15 +2527,15 @@ html.touch {
     font-size: 0.82rem;
   }
 
-  /* Capped to the gutter box: a tree larger than this scales down (aspect
-     preserved) to fit entirely; a smaller one stays at its natural size. No
-     overflow, so the rail never shows a scrollbar. */
+  /* A graph larger than the room in the panel scales down, keeping its
+     proportions, to fit entirely. A smaller one stays at its natural size.
+     The panel never shows a scrollbar. */
   .proof-rail svg.toc-tree {
     display: block;
     width: auto;
     height: auto;
     max-width: 100%;
-    max-height: calc(90vh - 2.5rem);
+    max-height: 100%;
     overflow: visible;
   }
 
@@ -2548,8 +2557,13 @@ html.touch {
      box from getBBox, so the box re-fits the larger text automatically. */
   .proof-rail svg.toc-tree .toc-hover-label text { font-size: var(--toc-hover-px, 13px); }
 
-  /* State view: live hypotheses and current goal, cloned from the body. */
+  /* State view: live hypotheses and current goal, cloned from the body.
+     One grid sets two columns for every band: the step numbers, as wide as
+     the widest number in all bands, then the content. The bands, their
+     bodies, lists and rows pass the columns down with subgrid. */
   .rail-state {
+    display: grid;
+    grid-template-columns: max-content 1fr;
     font-size: 0.82rem;
     color: var(--text-body);
     overflow: hidden; /* hard rule: no scrollbars */
@@ -2557,6 +2571,16 @@ html.touch {
   }
   .rail-state .hr-content-zone { width: auto; }
   .rail-state-block { margin-bottom: var(--chunk-half); }
+  .rail-state-block,
+  .rail-state-body,
+  .rail-state-body ul,
+  .rail-jump-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .rail-state-head,
+  .rail-state-empty { grid-column: 1 / -1; }
   /* No trailing gap below the last band; the card padding alone sets the inset,
      matching the left/right padding instead of stacking a band gap on top. */
   .rail-state-block:last-child { margin-bottom: 0; }
@@ -2567,6 +2591,9 @@ html.touch {
     width: 100%; background: none; border: none; padding: 0;
     margin-bottom: var(--chunk-sixth); cursor: pointer;
   }
+  /* Margins do not collapse in a grid. Without this, a folded band would
+     have the head's gap and the band's gap below it, not only the larger. */
+  .rail-state-block.collapsed:not(:last-child) > .rail-state-head { margin-bottom: 0; }
   .rail-state-label {
     font-size: 0.7rem;
     text-transform: uppercase;
@@ -2587,34 +2614,35 @@ html.touch {
 
   .rail-goal .rail-state-body { color: var(--gray-900); }
   /* The accent rule is ONE continuous bar per band, parked at the gutter/content
-     boundary, so it can never break between rows of differing height. */
+     boundary, so it can never break between rows of differing height. Placed
+     in the content column, the absolutely positioned bar starts at that
+     column's left edge. */
   .rail-state-body { position: relative; }
   .rail-state-body::before {
     content: ""; position: absolute; top: 0; bottom: 0;
-    left: var(--rail-num-width, 2.8ch);
+    grid-column: 2; left: 0;
     width: 2px; background: var(--gray-300);
   }
   .rail-hyps .rail-state-body::before { background: var(--primary-400); }
   .rail-goal .rail-state-body::before { width: 3px; background: var(--primary-600); }
-  .rail-state-body ul {
-    list-style: none; margin: 0; padding: 0;
-    display: flex; flex-direction: column;
+  .rail-state-body ul { list-style: none; margin: 0; padding: 0; }
+  /* Text with no number: "no assumptions yet", or "the main result" for a
+     proof that follows no theorem. */
+  .rail-hyp-empty,
+  .rail-goal-plain {
+    grid-column: 2;
+    padding-left: var(--chunk-sixth);
   }
-  .rail-hyp-empty {
-    color: var(--gray-700); font-style: italic;
-    padding-left: calc(var(--rail-num-width, 2.8ch) + var(--chunk-sixth));
-  }
+  .rail-hyp-empty { color: var(--gray-700); font-style: italic; }
 
   /* Every row jumps to where its item was introduced: the whole row is the
-     mouse target, the leading keyword the keyboard control. A two-column grid
-     reads "number │ content": the provenance number sits in a left gutter, the
+     mouse target, the leading keyword the keyboard control. The two columns
+     read "number │ content": the provenance number sits in a left gutter, the
      band's accent rule (drawn once on the body, above) runs at the column
      boundary, then the cloned construct. Markers align to the first text
      baseline. A faint wash on hover (or keyboard focus) is the only affordance. */
   .rail-jump-row {
     cursor: pointer;
-    display: grid;
-    grid-template-columns: var(--rail-num-width, 2.8ch) 1fr;
     align-items: baseline;
   }
   .rail-jump-control { cursor: pointer; }
@@ -2622,10 +2650,7 @@ html.touch {
      document that recolors its surfaces instead of a fixed gray. */
   .rail-jump-row:hover,
   .rail-jump-row:focus-within { background: var(--surface-hover); }
-  /* justify-self:end keeps the marker content-sized (not stretched to the
-     column), so it stays right-aligned against the rule AND its measured
-     scrollWidth is the true text width, letting the gutter shrink again after a
-     deeply-nested proof. */
+  /* justify-self:end keeps a narrower marker right-aligned against the rule. */
   .rail-state-num {
     justify-self: end;
     white-space: nowrap;

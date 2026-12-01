@@ -158,33 +158,6 @@ export function setupStrip(strip, rail, api) {
     step();
   }
 
-  // A graph (Contents, Proof steps) scales down to fit what is left of the
-  // panel below its head, so it is never cut off.
-  function fitGraphs() {
-    if (!open) return;
-    const cs = getComputedStyle(rail);
-    const box = rail.getBoundingClientRect();
-    const maxH = parseFloat(cs.maxHeight);
-    const bottom = box.top + (Number.isFinite(maxH) ? Math.max(maxH, box.height) : box.height);
-    for (const svg of rail.querySelectorAll("svg.toc-tree")) {
-      if (!svg.getClientRects().length) continue;
-      svg.style.maxHeight = "";
-      const section = svg.closest(".rail-section");
-      const pad =
-        parseFloat(cs.paddingBottom) +
-        (section ? parseFloat(getComputedStyle(section).paddingBottom) : 0) +
-        parseFloat(cs.borderBottomWidth);
-      // Measured from the top of the graph's section (just below the head),
-      // not the graph itself, which may already overflow it.
-      const top = section
-        ? section.getBoundingClientRect().top + parseFloat(getComputedStyle(section).paddingTop)
-        : svg.getBoundingClientRect().top;
-      const room = bottom - pad - top;
-      if (room > 0) svg.style.maxHeight = Math.floor(room) + "px";
-    }
-  }
-  window.addEventListener("resize", () => requestAnimationFrame(fitGraphs));
-
   // braiid.css leaves room at the end of the page for the phone sheet, which
   // sizes to its content: it reads the sheet's height from --rail-sheet-h.
   new ResizeObserver(() => {
@@ -203,7 +176,6 @@ export function setupStrip(strip, rail, api) {
     html.classList.toggle("rail-open", on);
     rail.classList.toggle("open", on);
     paintStrip();
-    requestAnimationFrame(fitGraphs);
     holdAnchor(anchor);
     if (persist && !isPhone()) api.saveLayout({ view: view });
   }
@@ -215,7 +187,6 @@ export function setupStrip(strip, rail, api) {
     view = id;
     paintHead();
     paintStrip();
-    requestAnimationFrame(fitGraphs);
   }
 
   // Open a view; the open view's own button closes it.
@@ -288,7 +259,6 @@ export function setupStrip(strip, rail, api) {
   rail.addEventListener("rail:subview", () => {
     paintHead();
     paintStrip();
-    requestAnimationFrame(fitGraphs);
   });
 
   // Other modules ask for a view: { view, open }. Without open, the view is

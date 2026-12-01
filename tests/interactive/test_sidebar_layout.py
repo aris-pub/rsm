@@ -172,3 +172,122 @@ def test_phone_sheet_leaves_no_large_gap_above_a_short_sheet(
     }""")
     assert g["lastBottom"] <= g["sheetTop"], g
     assert g["sheetTop"] - g["lastBottom"] < 80, g
+
+
+_GRAPH_ROOM = """(sel) => {
+    const rail = document.querySelector('.proof-rail');
+    const cs = getComputedStyle(rail);
+    const r = rail.getBoundingClientRect();
+    const svg = document.querySelector(sel);
+    const s = svg.getBoundingClientRect();
+    const sec = svg.closest('.rail-section');
+    const sr = sec.getBoundingClientRect();
+    const box = svg.parentElement.getBoundingClientRect();
+    return {
+        contentBottom: r.bottom - parseFloat(cs.paddingBottom)
+            - parseFloat(cs.borderBottomWidth)
+            - parseFloat(getComputedStyle(sec).paddingBottom),
+        sectionTop: sr.top, sectionBottom: sr.bottom,
+        boxTop: box.top, boxWidth: box.width,
+        svgTop: s.top, svgBottom: s.bottom, svgWidth: s.width, svgHeight: s.height,
+        naturalWidth: +svg.getAttribute('width'),
+        naturalHeight: +svg.getAttribute('height'),
+        inlineMaxHeight: svg.style.maxHeight,
+        panelHeight: r.height, panelMaxHeight: parseFloat(cs.maxHeight),
+    };
+}"""
+_CONTENTS_SVG = ".proof-rail .rail-doc-map svg.toc-tree"
+_STEPS_SVG = ".proof-rail .proof-rail-item.shown .rail-map svg.toc-tree"
+
+
+def _pick_step(page: Page, label: str) -> None:
+    page.evaluate(
+        """(l) => { const s = document.getElementById(l);
+            s.scrollIntoView({block: 'center'}); s.click(); }""",
+        label,
+    )
+
+
+def _open_steps(page: Page, label: str) -> None:
+    _pick_step(page, label)
+    _open(page, "steps")
+    _pick_step(page, label)
+    page.wait_for_selector(_STEPS_SVG, timeout=5_000)
+    page.wait_for_timeout(200)
+
+
+@pytest.mark.parametrize("view", ["contents", "steps"])
+def test_graph_height_is_set_by_css(page: Page, interactive_server: str, view):
+    """braiid.css fits the graph to the panel: no script writes its height."""
+    _load(
+        page,
+        interactive_server,
+        page_name="sidebar_long" if view == "contents" else "sidebar_state_nested",
+        viewport={"width": 1280, "height": 420},
+    )
+    if view == "contents":
+        _open(page, "contents")
+        sel = _CONTENTS_SVG
+    else:
+        _open_steps(page, "lp-10-2")
+        sel = _STEPS_SVG
+    g = page.evaluate(_GRAPH_ROOM, sel)
+    assert g["inlineMaxHeight"] == "", g
+
+
+def test_tall_contents_graph_fills_the_panel(page: Page, interactive_server: str):
+    """In a short window a tall graph shrinks to the room below the head."""
+    _load(
+        page,
+        interactive_server,
+        page_name="sidebar_long",
+        viewport={"width": 1280, "height": 420},
+    )
+    _open(page, "contents")
+    g = page.evaluate(_GRAPH_ROOM, _CONTENTS_SVG)
+    assert g["svgHeight"] < g["naturalHeight"], g
+    assert g["svgTop"] >= g["sectionTop"] - 0.5, g
+    assert abs(g["svgBottom"] - g["contentBottom"]) <= 1, g
+    ratio = g["naturalWidth"] / g["naturalHeight"]
+    assert abs(g["svgWidth"] / g["svgHeight"] - ratio) < 0.01, g
+
+
+def test_tall_steps_graph_fits_with_nothing_cut_off(
+    page: Page, interactive_server: str
+):
+    """A Proof steps graph that is limited by the panel height fits below the
+    gap above it, so neither its top nor its bottom is cut off."""
+    _load(
+        page,
+        interactive_server,
+        page_name="sidebar_state_nested",
+        viewport={"width": 1280, "height": 460},
+    )
+    _open_steps(page, "lp-10-2")
+    g = page.evaluate(_GRAPH_ROOM, _STEPS_SVG)
+    assert g["svgHeight"] < g["boxWidth"] * g["naturalHeight"] / g["naturalWidth"] - 1, g
+    assert g["svgTop"] >= g["boxTop"] - 0.5, g
+    assert g["svgBottom"] <= g["sectionBottom"] + 0.5, g
+    assert abs(g["svgBottom"] - g["contentBottom"]) <= 1, g
+
+
+def test_short_contents_graph_keeps_its_natural_size(
+    page: Page, interactive_server: str
+):
+    _load(page, interactive_server, viewport={"width": 1600, "height": 900})
+    _open(page, "contents")
+    g = page.evaluate(_GRAPH_ROOM, _CONTENTS_SVG)
+    assert abs(g["svgWidth"] - g["naturalWidth"]) < 0.5, g
+    assert abs(g["svgHeight"] - g["naturalHeight"]) < 0.5, g
+
+
+def test_wide_steps_graph_is_limited_by_width_only(
+    page: Page, interactive_server: str
+):
+    """A graph wider than the panel takes the panel's width, and the panel
+    stays shorter than the window."""
+    _load(page, interactive_server, viewport={"width": 1600, "height": 900})
+    _open_steps(page, "st-1")
+    g = page.evaluate(_GRAPH_ROOM, _STEPS_SVG)
+    assert abs(g["svgWidth"] - g["boxWidth"]) < 0.5, g
+    assert g["panelHeight"] < g["panelMaxHeight"] - 1, g

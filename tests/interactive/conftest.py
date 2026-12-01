@@ -66,6 +66,7 @@ SIDEBAR_FIXTURES = {
     "sidebar",
     "sidebar_figure",
     "sidebar_long",
+    "sidebar_state_nested",
     "collapsed",
     "deplens",
     "reorder",

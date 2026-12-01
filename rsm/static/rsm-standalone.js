@@ -3039,23 +3039,6 @@ var RSM = (() => {
       };
       step();
     }
-    function fitGraphs() {
-      if (!open) return;
-      const cs = getComputedStyle(rail);
-      const box = rail.getBoundingClientRect();
-      const maxH = parseFloat(cs.maxHeight);
-      const bottom = box.top + (Number.isFinite(maxH) ? Math.max(maxH, box.height) : box.height);
-      for (const svg of rail.querySelectorAll("svg.toc-tree")) {
-        if (!svg.getClientRects().length) continue;
-        svg.style.maxHeight = "";
-        const section = svg.closest(".rail-section");
-        const pad = parseFloat(cs.paddingBottom) + (section ? parseFloat(getComputedStyle(section).paddingBottom) : 0) + parseFloat(cs.borderBottomWidth);
-        const top = section ? section.getBoundingClientRect().top + parseFloat(getComputedStyle(section).paddingTop) : svg.getBoundingClientRect().top;
-        const room = bottom - pad - top;
-        if (room > 0) svg.style.maxHeight = Math.floor(room) + "px";
-      }
-    }
-    window.addEventListener("resize", () => requestAnimationFrame(fitGraphs));
     new ResizeObserver(() => {
       html.style.setProperty("--rail-sheet-h", rail.offsetHeight + "px");
     }).observe(rail);
@@ -3070,7 +3053,6 @@ var RSM = (() => {
       html.classList.toggle("rail-open", on);
       rail.classList.toggle("open", on);
       paintStrip();
-      requestAnimationFrame(fitGraphs);
       holdAnchor(anchor);
       if (persist && !isPhone()) api.saveLayout({ view });
     }
@@ -3081,7 +3063,6 @@ var RSM = (() => {
       view = id;
       paintHead();
       paintStrip();
-      requestAnimationFrame(fitGraphs);
     }
     function openView(id, { toggle: toggle3 = true, persist = true } = {}) {
       id = translate(id);
@@ -3138,7 +3119,6 @@ var RSM = (() => {
     rail.addEventListener("rail:subview", () => {
       paintHead();
       paintStrip();
-      requestAnimationFrame(fitGraphs);
     });
     document.addEventListener("rail:show", (ev) => {
       const d = ev.detail || {};
@@ -3678,7 +3658,10 @@ var RSM = (() => {
         makeJumpable(gbody, g.id, g.num ? "Go to step " + g.num : "Go to the goal");
         goalB.body.appendChild(gbody);
       } else {
-        goalB.body.textContent = "the main result";
+        const plain = document.createElement("span");
+        plain.className = "rail-goal-plain";
+        plain.textContent = "the main result";
+        goalB.body.appendChild(plain);
       }
       panel.appendChild(goalB.block);
       const hyps = (st.hyps || []).map((h) => ({
@@ -3729,11 +3712,6 @@ var RSM = (() => {
         ctxB.body.appendChild(cul);
         panel.appendChild(ctxB.block);
       }
-      let maxNum = 0;
-      panel.querySelectorAll(".rail-state-num").forEach((n) => {
-        maxNum = Math.max(maxNum, n.scrollWidth);
-      });
-      if (maxNum > 0) panel.style.setProperty("--rail-num-width", maxNum + "px");
       typesetMath(panel).then(() => reRenderAll(panel));
       createTooltips();
     }

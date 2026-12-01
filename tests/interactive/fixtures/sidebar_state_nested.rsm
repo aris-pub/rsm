@@ -1,0 +1,61 @@
+# Nested Proof State
+
+## Setup
+  {:label: sec-setup}
+
+We :write: $G$ for a finite graph :: and :write: $n$ for its order :: here.
+
+This paragraph is filler so the proof below starts off-screen on load.
+This paragraph is filler so the proof below starts off-screen on load.
+This paragraph is filler so the proof below starts off-screen on load.
+This paragraph is filler so the proof below starts off-screen on load.
+This paragraph is filler so the proof below starts off-screen on load.
+This paragraph is filler so the proof below starts off-screen on load.
+
+## Result
+  {:label: sec-result}
+
+:theorem: {:label: thm-long} A claim about $G$.::
+
+:proof: {:of: thm-long}
+  :step: {:label: lp-1} :assume: $G$ is connected.:: ::
+  :step: {:label: lp-2} Step two uses :ref:lp-1::.::
+  :step: {:label: lp-3} Step three uses :ref:lp-2::.::
+  :step: {:label: lp-4} Step four uses :ref:lp-3::.::
+  :step: {:label: lp-5} Step five uses :ref:lp-4::.::
+  :step: {:label: lp-6} Step six uses :ref:lp-5::.::
+  :step: {:label: lp-7} Step seven uses :ref:lp-6::.::
+  :step: {:label: lp-8} Step eight uses :ref:lp-7::.::
+  :step: {:label: lp-9} Step nine uses :ref:lp-8::.::
+  :step: {:label: lp-10}
+
+    :claim: Step ten uses :ref:lp-9::.::
+
+    :pf:
+
+      :step: {:label: lp-10-1} :assume: $n$ is even.:: ::
+
+      :step: {:label: lp-10-2} The inner step uses :ref:lp-10-1::.::
+
+    ::
+
+  ::
+  :step: {:label: lp-11} Step eleven uses :ref:lp-10::.::
+  :step: {:label: lp-12} :qed: Done by :ref:lp-11::.::
+::
+
+Trailing prose so the proof can scroll fully into the reading band.
+Trailing prose so the proof can scroll fully into the reading band.
+Trailing prose so the proof can scroll fully into the reading band.
+Trailing prose so the proof can scroll fully into the reading band.
+Trailing prose so the proof can scroll fully into the reading band.
+
+## Without a result
+  {:label: sec-free}
+
+A proof that follows no theorem, so its setup step has no goal to show.
+
+:proof:
+  :step: {:label: fp-1} :assume: $n$ is odd.:: ::
+  :step: {:label: fp-2} :qed: Done by :ref:fp-1::.::
+::

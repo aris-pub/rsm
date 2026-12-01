@@ -682,7 +682,11 @@ export function setup(root = document) {
       makeJumpable(gbody, g.id, g.num ? "Go to step " + g.num : "Go to the goal");
       goalB.body.appendChild(gbody);
     } else {
-      goalB.body.textContent = "the main result";
+      // In an element, not bare text, so CSS can place it in the content column.
+      const plain = document.createElement("span");
+      plain.className = "rail-goal-plain";
+      plain.textContent = "the main result";
+      goalB.body.appendChild(plain);
     }
     panel.appendChild(goalB.block);
 
@@ -743,16 +747,6 @@ export function setup(root = document) {
       ctxB.body.appendChild(cul);
       panel.appendChild(ctxB.block);
     }
-
-    // Size the marker gutter to the widest marker actually present (a dotted
-    // ⟨3.3⟩ or ⟨1.5.1⟩ needs more room than a bare ⟨3⟩), so no marker overlaps
-    // the rule and single-digit proofs waste no space. scrollWidth is the true
-    // content width even while the column still clips it.
-    let maxNum = 0;
-    panel.querySelectorAll(".rail-state-num").forEach((n) => {
-      maxNum = Math.max(maxNum, n.scrollWidth);
-    });
-    if (maxNum > 0) panel.style.setProperty("--rail-num-width", maxNum + "px");
 
     // Clones can carry math the body has not typeset yet (typesetMath runs
     // progressively, so a proof scrolled to early may still hold raw \(...\)).
