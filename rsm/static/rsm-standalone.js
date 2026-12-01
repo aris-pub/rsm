@@ -2607,6 +2607,7 @@ var RSM = (() => {
   var observed = /* @__PURE__ */ new Set();
   var listening2 = false;
   var scheduled = false;
+  var printing = window.matchMedia("print");
   function zoneOverflows(zone) {
     return zone.scrollWidth > zone.clientWidth;
   }
@@ -2648,6 +2649,7 @@ var RSM = (() => {
     return width / zoom;
   }
   function floor() {
+    if (printing.matches) return 0;
     return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--math-fit-floor")) || 1;
   }
   function fitOf(block) {
@@ -2758,6 +2760,9 @@ var RSM = (() => {
       attributeFilter: ["data-reading-size", "data-reading-measure", "data-reading-typeface"]
     });
     document.fonts?.addEventListener?.("loadingdone", refreshAll);
+    window.addEventListener("beforeprint", refreshAll);
+    window.addEventListener("afterprint", refreshAll);
+    printing.addEventListener?.("change", refreshAll);
   }
   async function setup7(root2 = document) {
     listen();

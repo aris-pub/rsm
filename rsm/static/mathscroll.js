@@ -12,6 +12,9 @@
 //    math-more-end say on which sides it continues, and braiid.css draws a soft
 //    shadow on those sides.
 //
+// Print measures again for the paper and shrinks with no floor, since paper
+// cannot scroll.
+//
 // A calc (rsm-12c) has a scroll box for each row and shrinks as a whole, to what
 // its widest row needs, never below the floor. Its number stays where it is.
 //
@@ -39,6 +42,7 @@ let observer = null;
 const observed = new Set();
 let listening = false;
 let scheduled = false;
+const printing = window.matchMedia('print');
 
 export function zoneOverflows(zone) {
   return zone.scrollWidth > zone.clientWidth;
@@ -94,8 +98,9 @@ function mathWidth(zone, zoom) {
   return width / zoom;
 }
 
-// The --math-fit-floor token. Without it, nothing shrinks.
+// The --math-fit-floor token. Without it, nothing shrinks on screen.
 function floor() {
+  if (printing.matches) return 0;
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--math-fit-floor')) || 1;
 }
 
@@ -232,6 +237,12 @@ function listen() {
     attributeFilter: ['data-reading-size', 'data-reading-measure', 'data-reading-typeface'],
   });
   document.fonts?.addEventListener?.('loadingdone', refreshAll);
+  // Chrome fires beforeprint while the page still has its screen layout, and
+  // then this change once it is laid out for the paper. A browser that lays
+  // out for print first measures the paper on beforeprint.
+  window.addEventListener('beforeprint', refreshAll);
+  window.addEventListener('afterprint', refreshAll);
+  printing.addEventListener?.('change', refreshAll);
 }
 
 // Safe to call again after the DOM changes: zones seen before are not observed
