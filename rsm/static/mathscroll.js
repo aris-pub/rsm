@@ -159,17 +159,7 @@ function measureRow(row, zone, need, zoom) {
   const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
   const reach = hasInfo ? reachOf(info, i.width, zoom) : 0;
   const under = reach > 0 && need > beside + SLACK;
-  // How far below the top of the row the formula ends. The row's open reason
-  // follows the formula, so the cell is placed from the top of the row, not
-  // from its bottom. The padding that the move adds below the formula is left
-  // out, so the value is the same in both states.
-  const formulaEnd = (z.bottom - row.getBoundingClientRect().top) / zoom
-    - parseFloat(getComputedStyle(zone).paddingBottom);
-  return {
-    under,
-    room: under ? beside + reach : beside,
-    formulaEnd,
-  };
+  return { under, room: under ? beside + reach : beside };
 }
 
 function measureCalc(calc, least) {
@@ -199,9 +189,6 @@ function setStyle(el, name, value) {
 function moveNumber(el, state) {
   if (el.classList.contains('math-number-under') !== state.under) {
     el.classList.toggle('math-number-under', state.under);
-  }
-  if (state.formulaEnd !== undefined) {
-    setStyle(el, '--math-row-end', state.under ? `${state.formulaEnd.toFixed(2)}px` : null);
   }
 }
 

@@ -2689,12 +2689,7 @@ var RSM = (() => {
     const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
     const reach = hasInfo ? reachOf(info, i.width, zoom) : 0;
     const under = reach > 0 && need > beside + SLACK;
-    const formulaEnd = (z.bottom - row.getBoundingClientRect().top) / zoom - parseFloat(getComputedStyle(zone).paddingBottom);
-    return {
-      under,
-      room: under ? beside + reach : beside,
-      formulaEnd
-    };
+    return { under, room: under ? beside + reach : beside };
   }
   function measureCalc(calc, least) {
     const fit = fitOf(calc);
@@ -2721,9 +2716,6 @@ var RSM = (() => {
   function moveNumber(el, state) {
     if (el.classList.contains("math-number-under") !== state.under) {
       el.classList.toggle("math-number-under", state.under);
-    }
-    if (state.formulaEnd !== void 0) {
-      setStyle(el, "--math-row-end", state.under ? `${state.formulaEnd.toFixed(2)}px` : null);
     }
   }
   function apply(block, state) {

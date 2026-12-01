@@ -373,6 +373,52 @@ class TestCalc:
         assert abs(after["cellTop"] - after["formulaEnd"]) <= 1, after
         assert after["reasonTop"] >= after["cellBottom"] - 1, after
 
+    # The boxes painted with the focus wash, for one row of a calc.
+    WASH = """(row) => {
+      const wash = getComputedStyle(document.documentElement).getPropertyValue('--primary-50').trim();
+      const probe = document.createElement('div');
+      probe.style.backgroundColor = wash;
+      document.body.append(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const zone = row.querySelector(':scope > .hr-content-zone > .statement > .paragraph > .hr-content-zone');
+      const parts = [row, ...row.querySelectorAll('*')].filter((e) => !e.closest('.subproof')
+        && getComputedStyle(e).backgroundColor === color && e.getClientRects().length);
+      const boxes = parts.map((e) => e.getBoundingClientRect());
+      const info = row.querySelector(':scope > .hr-info-zone').getBoundingClientRect();
+      const z = zone.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      // Today a row is washed over its content and its info cell.
+      const content = row.querySelector(':scope > .hr-content-zone').getBoundingClientRect();
+      const left = content.width ? content.left : z.left;
+      return {
+        wash: {left: Math.min(...boxes.map((b) => b.left)), right: Math.max(...boxes.map((b) => b.right)),
+               top: Math.min(...boxes.map((b) => b.top)), bottom: Math.max(...boxes.map((b) => b.bottom))},
+        row: {left, right: info.right, top: r.top, bottom: r.bottom},
+        // A washed box that is not around the formula but lies over its end
+        // would hide the end of the formula.
+        overFormula: parts.filter((e) => !e.contains(zone)).map((e) => e.getBoundingClientRect())
+          .filter((b) => b.left < z.right && b.right > z.left && b.top < z.bottom && b.bottom > z.top).length,
+      };
+    }"""
+
+    @pytest.mark.parametrize("nth", [1, 2])
+    def test_focus_wash_covers_the_row_as_today(
+        self, page: Page, interactive_server: str, nth: int
+    ):
+        """Row 2 of the calc has moved its mark, row 3 has not: both are washed
+        over the whole row and its info cell, and nothing washed hides the end
+        of the formula."""
+        _open(page, interactive_server, 375)
+        row = page.locator("#calc-two > .hr-content-zone > .step").nth(nth)
+        row.scroll_into_view_if_needed()
+        row.focus()
+        page.wait_for_timeout(300)
+        m = row.evaluate(self.WASH)
+        for side in ("left", "right", "top", "bottom"):
+            assert abs(m["wash"][side] - m["row"][side]) <= 1, (side, m)
+        assert m["overFormula"] == 0, m
+
     def test_calc_marks_stay_beside_on_a_wide_screen(
         self, page: Page, interactive_server: str
     ):
@@ -594,11 +640,6 @@ class TestStateOnly:
       .flatMap((el) => [...el.style].filter((p) => p.startsWith('--')
         && /px/.test(el.style.getPropertyValue(p))).map((p) => p + ' on ' + el.className))"""
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="--math-row-end still places a moved calc row's cell; how to do "
-        "that in CSS alone is for Leo to decide",
-    )
     def test_no_measured_length_in_a_custom_property(
         self, page: Page, interactive_server: str
     ):
