@@ -273,7 +273,55 @@ class TestShadow:
         assert left < 6 and right > 20, (left, right)
 
 
+# For each row of a calc: the formula, the row's info cell and what it holds.
+CELLS = """(sel) => [...document.querySelectorAll(sel + ' > .hr-content-zone > .step')].map((row) => {
+  const zone = row.querySelector(':scope > .hr-content-zone > .statement > .paragraph > .hr-content-zone');
+  const r = (e) => { const x = e.getBoundingClientRect();
+    return {left: x.left, right: x.right, top: x.top, bottom: x.bottom}; };
+  const info = row.querySelector(':scope > .hr-info-zone');
+  const cell = info.querySelector(':scope > .hr-info');
+  const mark = info.querySelector('.hr-collapse');
+  const number = info.querySelector('.eqn-number p');
+  return {math: r(zone.querySelector('mjx-math')), zone: r(zone), info: r(info), cell: r(cell),
+          mark: mark ? r(mark) : null, number: number ? r(number) : null, row: r(row)};
+})"""
+
+
 class TestCalc:
+    def test_marks_and_number_move_under_only_the_rows_that_do_not_fit(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        first, second, third = page.evaluate(CELLS, "#calc-two")
+        for row in (first, second):
+            # The row reaches into the number column.
+            assert row["zone"]["right"] > row["info"]["left"] + 10, row
+            # Its mark, and the calc's number on the first row, drop below it.
+            assert row["mark"]["top"] >= row["math"]["bottom"] - 1, row
+            # The cell sits at the bottom of the info zone, which keeps its place.
+            assert abs(row["cell"]["bottom"] - row["row"]["bottom"]) <= 1, row
+        assert first["number"]["top"] >= first["math"]["bottom"] - 1, first
+        # The last row fits beside its mark, which stays beside it.
+        assert third["zone"]["right"] <= third["info"]["left"] + 1, third
+        assert third["mark"]["top"] < third["math"]["bottom"], third
+
+    def test_calc_marks_stay_beside_on_a_wide_screen(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 1280)
+        for row in page.evaluate(CELLS, "#calc-two"):
+            assert row["zone"]["right"] <= row["info"]["left"] + 1, row
+            assert row["mark"]["top"] < row["math"]["bottom"], row
+
+    def test_rows_that_do_not_fit_after_the_move_shrink_and_scroll(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        rows = page.evaluate(ROWS, "#calc-two")
+        assert all(r["scale"] == pytest.approx(FLOOR, abs=0.005) for r in rows), rows
+        assert rows[0]["overflow"] > 0 and rows[1]["overflow"] > 0, rows
+        assert rows[2]["overflow"] <= 0, rows
+
     def test_calc_shrinks_as_a_whole(self, page: Page, interactive_server: str):
         _open(page, interactive_server, 375)
         rows = page.evaluate(ROWS, "#calc-fit")

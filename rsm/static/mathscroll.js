@@ -15,8 +15,11 @@
 // Print measures again for the paper and shrinks with no floor, since paper
 // cannot scroll.
 //
-// A calc (rsm-12c) has a scroll box for each row and shrinks as a whole, to what
-// its widest row needs, never below the floor. Its number stays where it is.
+// A calc (rsm-12c) has a scroll box for each row. Each row is treated as an
+// equation whose number is its info cell (its reason mark, and on the first
+// row the calc's number too): a row that does not fit beside its cell gets
+// math-number-under, and the cell moves under the row. Then the calc shrinks
+// as a whole, to what its widest row needs, never below the floor.
 //
 // braiid.css does the layout. This file only measures and sets that state.
 //
@@ -33,7 +36,8 @@ import { mathIdle } from './libraries.js';
 
 const BLOCKS = '.mathblock, .calc';
 // The formula of a calc row is inline math in the paragraph of the row.
-const ROW = '.step > .hr-content-zone > .statement > .paragraph > .hr-content-zone';
+const ROW_ZONE = '.hr-content-zone > .statement > .paragraph > .hr-content-zone';
+const ROW = `.step > ${ROW_ZONE}`;
 const ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
 // Below this many CSS pixels, a difference in width is rounding.
 const SLACK = 0.5;
@@ -132,19 +136,32 @@ function measureBlock(block, least) {
   return { under, numberWidth: under ? i.width / zoom : 0, scale: scaleFor(need, room, least) };
 }
 
+// The room beside a row's info cell and, if the row does not fit there, the
+// width of the cell, which the row then gets as well.
+function measureRow(row, zone, need, zoom) {
+  const z = zone.getBoundingClientRect();
+  const info = row.querySelector(':scope > .hr-info-zone');
+  const i = info ? info.getBoundingClientRect() : null;
+  const hasInfo = i && i.width > 0;
+  const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
+  const under = hasInfo && need > beside + SLACK;
+  return { under, numberWidth: under ? i.width / zoom : 0, room: under ? beside + i.width / zoom : beside };
+}
+
 function measureCalc(calc, least) {
   const fit = fitOf(calc);
   let scale = 1;
-  let any = false;
-  for (const zone of calc.querySelectorAll(`:scope > .hr-content-zone > ${ROW}`)) {
-    if (!zone.querySelector('mjx-container')) continue;
-    any = true;
+  const rows = [];
+  for (const row of calc.querySelectorAll(':scope > .hr-content-zone > .step')) {
+    const zone = row.querySelector(`:scope > ${ROW_ZONE}`);
+    if (!zone || !zone.querySelector('mjx-container')) continue;
     const zoom = zoomOf(zone);
     const need = mathWidth(zone, zoom) / fit;
-    const room = zone.getBoundingClientRect().width / zoom - sidePadding(zone);
-    scale = Math.min(scale, scaleFor(need, room, least));
+    const state = measureRow(row, zone, need, zoom);
+    rows.push([row, state]);
+    scale = Math.min(scale, scaleFor(need, state.room, least));
   }
-  return any ? { under: false, numberWidth: 0, scale } : null;
+  return rows.length ? { under: false, numberWidth: 0, scale, rows } : null;
 }
 
 function setStyle(el, name, value) {
@@ -155,11 +172,16 @@ function setStyle(el, name, value) {
   }
 }
 
-function apply(block, state) {
-  if (block.classList.contains('math-number-under') !== state.under) {
-    block.classList.toggle('math-number-under', state.under);
+function moveNumber(el, state) {
+  if (el.classList.contains('math-number-under') !== state.under) {
+    el.classList.toggle('math-number-under', state.under);
   }
-  setStyle(block, '--math-number-width', state.under ? `${state.numberWidth.toFixed(2)}px` : null);
+  setStyle(el, '--math-number-width', state.under ? `${state.numberWidth.toFixed(2)}px` : null);
+}
+
+function apply(block, state) {
+  moveNumber(block, state);
+  for (const [row, rowState] of state.rows || []) moveNumber(row, rowState);
   setStyle(block, '--math-fit', state.scale < 1 ? String(state.scale) : null);
 }
 

@@ -1417,27 +1417,37 @@ html.touch {
    The content zone reaches into the number column and grows by the height of
    the number's cell at the bottom, where the number now sits, centred in its
    cell as in the approved mockup. The cell starts where the equation ends
-   and the block ends where the cell ends. */
-.manuscriptwrapper .mathblock.math-number-under > .hr-content-zone {
+   and the block ends where the cell ends.
+   A calc row is treated the same way, with its info cell (its reason mark,
+   and on the first row the calc's number too) in place of the number. */
+.manuscriptwrapper :is(
+  .mathblock.math-number-under > .hr-content-zone,
+  .calc .step.math-number-under > .hr-content-zone > .statement > .paragraph > .hr-content-zone
+) {
   margin-inline-end: calc(-1 * var(--math-number-width));
   padding-block-end: var(--hr-info-size);
 }
-.manuscriptwrapper .mathblock.math-number-under.hr > .hr-info-zone {
+.manuscriptwrapper :is(.mathblock, .calc .step).math-number-under.hr > .hr-info-zone {
   padding-block-end: 0;
   .eqn-number {padding-bottom: 0;}
   .eqn-number p {margin: 0; line-height: 1;}
 }
 /* The info zone now lies over the right end of the equation, so pointer
-   events pass through it except on the number and a pin's unpin icon. */
-.manuscriptwrapper .mathblock.math-number-under > .hr-info-zone {
+   events pass through it except on the number, a reason mark and a pin's
+   unpin icon. */
+.manuscriptwrapper :is(.mathblock, .calc .step).math-number-under > .hr-info-zone {
   pointer-events: none;
 }
-.manuscriptwrapper .mathblock.math-number-under > .hr-info-zone > * {
+.manuscriptwrapper :is(.mathblock, .calc .step).math-number-under > .hr-info-zone > * {
   pointer-events: auto;
 }
 /* An auto margin moves the number to the bottom of the info zone whether the
-   zone lays out its items in a row (the text) or a column (a pin). */
-.manuscriptwrapper .mathblock.math-number-under > .hr-info-zone > .hr-info {
+   zone lays out its items in a row (the text) or a column (a pin). A calc
+   row's info zone is not a flex box until then. */
+.manuscriptwrapper .calc .step.math-number-under > .hr-info-zone {
+  display: flex;
+}
+.manuscriptwrapper :is(.mathblock, .calc .step).math-number-under > .hr-info-zone > .hr-info {
   margin-block-start: auto;
 }
 /* Display math that still does not fit shrinks (rsm-cwm.4). mathscroll.js

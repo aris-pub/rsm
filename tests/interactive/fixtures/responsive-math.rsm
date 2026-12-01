@@ -74,7 +74,7 @@ A calculation that fits once it is a little smaller:
 
 :calc: {:label: calc-fit}
 
-  :step: $a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} = b$
+  :step: $a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} = b$
 
     :pf: by definition ::
 
@@ -95,6 +95,30 @@ A calculation with a row that is much too wide:
   :step: $a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} = b$
 
     :pf: by definition ::
+
+  ::
+
+  :step: $= c$
+
+    :pf: by algebra ::
+
+  ::
+
+::
+
+A calculation with two rows that are much too wide:
+
+:calc: {:label: calc-two}
+
+  :step: $a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} = b$
+
+    :pf: by definition ::
+
+  ::
+
+  :step: $= b_1 + b_2 + b_3 + b_4 + b_5 + b_6 + b_7 + b_8 + b_9 + b_{10} + b_{11} + b_{12} + b_{13} + b_{14} + b_{15} + b_{16}$
+
+    :pf: by algebra ::
 
   ::
 

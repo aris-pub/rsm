@@ -2600,7 +2600,8 @@ var RSM = (() => {
 
   // rsm/static/mathscroll.js
   var BLOCKS = ".mathblock, .calc";
-  var ROW = ".step > .hr-content-zone > .statement > .paragraph > .hr-content-zone";
+  var ROW_ZONE = ".hr-content-zone > .statement > .paragraph > .hr-content-zone";
+  var ROW = `.step > ${ROW_ZONE}`;
   var ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
   var SLACK = 0.5;
   var observer = null;
@@ -2674,19 +2675,29 @@ var RSM = (() => {
     const room = under ? beside + i.width / zoom : beside;
     return { under, numberWidth: under ? i.width / zoom : 0, scale: scaleFor(need, room, least) };
   }
+  function measureRow(row, zone, need, zoom) {
+    const z = zone.getBoundingClientRect();
+    const info = row.querySelector(":scope > .hr-info-zone");
+    const i = info ? info.getBoundingClientRect() : null;
+    const hasInfo = i && i.width > 0;
+    const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
+    const under = hasInfo && need > beside + SLACK;
+    return { under, numberWidth: under ? i.width / zoom : 0, room: under ? beside + i.width / zoom : beside };
+  }
   function measureCalc(calc, least) {
     const fit = fitOf(calc);
     let scale = 1;
-    let any = false;
-    for (const zone of calc.querySelectorAll(`:scope > .hr-content-zone > ${ROW}`)) {
-      if (!zone.querySelector("mjx-container")) continue;
-      any = true;
+    const rows = [];
+    for (const row of calc.querySelectorAll(":scope > .hr-content-zone > .step")) {
+      const zone = row.querySelector(`:scope > ${ROW_ZONE}`);
+      if (!zone || !zone.querySelector("mjx-container")) continue;
       const zoom = zoomOf(zone);
       const need = mathWidth(zone, zoom) / fit;
-      const room = zone.getBoundingClientRect().width / zoom - sidePadding(zone);
-      scale = Math.min(scale, scaleFor(need, room, least));
+      const state = measureRow(row, zone, need, zoom);
+      rows.push([row, state]);
+      scale = Math.min(scale, scaleFor(need, state.room, least));
     }
-    return any ? { under: false, numberWidth: 0, scale } : null;
+    return rows.length ? { under: false, numberWidth: 0, scale, rows } : null;
   }
   function setStyle(el, name, value) {
     if (value === null) {
@@ -2695,11 +2706,15 @@ var RSM = (() => {
       el.style.setProperty(name, value);
     }
   }
-  function apply(block, state) {
-    if (block.classList.contains("math-number-under") !== state.under) {
-      block.classList.toggle("math-number-under", state.under);
+  function moveNumber(el, state) {
+    if (el.classList.contains("math-number-under") !== state.under) {
+      el.classList.toggle("math-number-under", state.under);
     }
-    setStyle(block, "--math-number-width", state.under ? `${state.numberWidth.toFixed(2)}px` : null);
+    setStyle(el, "--math-number-width", state.under ? `${state.numberWidth.toFixed(2)}px` : null);
+  }
+  function apply(block, state) {
+    moveNumber(block, state);
+    for (const [row, rowState] of state.rows || []) moveNumber(row, rowState);
     setStyle(block, "--math-fit", state.scale < 1 ? String(state.scale) : null);
   }
   function within(root2, selector) {
