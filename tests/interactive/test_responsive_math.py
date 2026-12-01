@@ -434,27 +434,41 @@ class TestRemeasure:
         assert _beside(b) and b["scale"] == pytest.approx(1, abs=0.005), b
         page.evaluate("() => localStorage.clear()")
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="a tooltip grows to the width of its equation, even past the "
-        "screen, so the equation always fits it: how wide a tooltip may get is "
-        "for Leo to decide",
-    )
-    def test_equation_in_a_tooltip_shrinks(self, page: Page, interactive_server: str):
-        # On a wide screen the tooltip grows to fit the equation.
-        _open(page, interactive_server, 375)
-        ref = page.locator('.manuscript a.reference[href="#eq-wide"]').first
+    @staticmethod
+    def _tooltip(page: Page, href: str) -> dict:
+        ref = page.locator(f'.manuscript a.reference[href="{href}"]').first
         ref.scroll_into_view_if_needed()
         ref.hover()
         math = page.locator(".tooltipster-base .mathblock mjx-math").last
         expect(math).to_be_visible(timeout=3_000)
         page.evaluate(SETTLED)
         page.wait_for_timeout(200)
-        scale = math.evaluate(
-            "m => parseFloat(getComputedStyle(m).fontSize)"
-            " / parseFloat(getComputedStyle(m.parentElement).fontSize)"
+        return math.evaluate(
+            """m => { const box = m.closest('.tooltipster-base').querySelector('.tooltipster-box');
+              const zone = m.closest('.hr-content-zone');
+              const r = box.getBoundingClientRect();
+              return {scale: parseFloat(getComputedStyle(m).fontSize)
+                        / parseFloat(getComputedStyle(m.parentElement).fontSize),
+                      left: r.left, right: r.right, width: r.width,
+                      overflow: zone.scrollWidth - zone.clientWidth}; }"""
         )
-        assert scale == pytest.approx(FLOOR, abs=0.005)
+
+    def test_equation_in_a_tooltip_shrinks_within_the_screen(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 375)
+        t = self._tooltip(page, "#eq-wide")
+        assert t["left"] >= -1 and t["right"] <= 376, t
+        assert t["scale"] == pytest.approx(FLOOR, abs=0.005), t
+        assert t["overflow"] > 0, t
+
+    def test_tooltip_keeps_its_max_width_for_a_wide_equation(
+        self, page: Page, interactive_server: str
+    ):
+        _open(page, interactive_server, 1280)
+        t = self._tooltip(page, "#eq-wide")
+        assert t["width"] <= 501, t
+        assert t["scale"] < 0.995, t
 
 
 class TestPrint:
