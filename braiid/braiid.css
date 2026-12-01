@@ -450,9 +450,11 @@ body {
   --font-heading: 'Atkinson Hyperlegible', 'Source Sans 3', sans-serif;
   --font-body: 'Atkinson Hyperlegible', 'Source Sans 3', sans-serif;
 }
-:root[data-reading-size="1"] { --font-size: 90%; }
-:root[data-reading-size="3"] { --font-size: 112%; }
-:root[data-reading-size="4"] { --font-size: 125%; }
+/* The text size setting scales the text and the manuscript headings alike. */
+:root { --reading-scale: 1; }
+:root[data-reading-size="1"] { --font-size: 90%; --reading-scale: 0.9; }
+:root[data-reading-size="3"] { --font-size: 112%; --reading-scale: 1.12; }
+:root[data-reading-size="4"] { --font-size: 125%; --reading-scale: 1.25; }
 :root[data-reading-leading="tight"] { --body-line-height: 1.3; }
 :root[data-reading-leading="loose"] { --body-line-height: 1.85; }
 /* The text column is 4rem narrower (the wrapper's padding): 48, 56 or 64rem. */
@@ -528,6 +530,8 @@ body {
     --h3-size: 1.1em;
     --h4-size: 1em;
     --h5-size: 1em;
+    /* These sizes are in em, so they already follow the text size. */
+    --reading-scale: 1;
   }
 
 }
@@ -949,27 +953,27 @@ html.touch {
   }
 
   h1 {
-    font-size: var(--h1-size);
+    font-size: calc(var(--h1-size) * var(--reading-scale));
     font-weight: var(--weight-bold);
   }
 
   h2 {
-    font-size: var(--h2-size);
+    font-size: calc(var(--h2-size) * var(--reading-scale));
     font-weight: var(--weight-semi);
   }
 
   h3 {
-    font-size: var(--h3-size);
+    font-size: calc(var(--h3-size) * var(--reading-scale));
     font-weight: var(--weight-medium);
   }
 
   h4 {
-    font-size: var(--h4-size);
+    font-size: calc(var(--h4-size) * var(--reading-scale));
     font-weight: var(--weight-medium);
   }
 
   h5 {
-    font-size: var(--h5-size);
+    font-size: calc(var(--h5-size) * var(--reading-scale));
     font-weight: var(--weight-regular);
   }
 
