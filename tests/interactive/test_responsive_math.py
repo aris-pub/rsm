@@ -298,12 +298,40 @@ class TestCalc:
             assert row["zone"]["right"] > row["info"]["left"] + 10, row
             # Its mark, and the calc's number on the first row, drop below it.
             assert row["mark"]["top"] >= row["math"]["bottom"] - 1, row
-            # The cell sits at the bottom of the info zone, which keeps its place.
-            assert abs(row["cell"]["bottom"] - row["row"]["bottom"]) <= 1, row
+            # The cell ends where the row's paragraph ends.
+            assert abs(row["cell"]["bottom"] - row["zone"]["bottom"]) <= 1, row
         assert first["number"]["top"] >= first["math"]["bottom"] - 1, first
         # The last row fits beside its mark, which stays beside it.
         assert third["zone"]["right"] <= third["info"]["left"] + 1, third
         assert third["mark"]["top"] < third["math"]["bottom"], third
+
+    def test_moved_cell_has_the_spacing_of_a_moved_equation_number(
+        self, page: Page, interactive_server: str
+    ):
+        """The cell starts where the row's formula ends and ends where the row's
+        own box ends, as a moved equation number does, so every moved mark sits
+        the same distance under its row."""
+        _open(page, interactive_server, 375)
+        rows = page.evaluate(
+            """() => [...document.querySelectorAll('#calc-two > .hr-content-zone > .step')]
+              .filter((row) => row.classList.contains('math-number-under'))
+              .map((row) => {
+                const zone = row.querySelector(':scope > .hr-content-zone > .statement > .paragraph > .hr-content-zone');
+                const z = zone.getBoundingClientRect();
+                const cell = row.querySelector(':scope > .hr-info-zone > .hr-info').getBoundingClientRect();
+                const mark = row.querySelector(':scope > .hr-info-zone .hr-collapse').getBoundingClientRect();
+                const math = zone.querySelector('mjx-math').getBoundingClientRect();
+                return {formulaEnd: z.bottom - parseFloat(getComputedStyle(zone).paddingBottom),
+                        rowEnd: z.bottom, cellTop: cell.top, cellBottom: cell.bottom,
+                        markBelowMath: mark.top - math.bottom}; })"""
+        )
+        assert len(rows) == 2, rows
+        for row in rows:
+            assert abs(row["cellTop"] - row["formulaEnd"]) <= 1, row
+            assert abs(row["cellBottom"] - row["rowEnd"]) <= 1, row
+        # The second row's mark is alone in its cell, so it sits in the middle
+        # of the cell, no further down than the first row's number and mark.
+        assert rows[1]["markBelowMath"] <= rows[0]["markBelowMath"] + 1, rows
 
     def test_calc_marks_stay_beside_on_a_wide_screen(
         self, page: Page, interactive_server: str

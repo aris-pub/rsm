@@ -45,6 +45,8 @@ body {
   /* Handrail spacing (scales with viewport: mobile/tablet/desktop) */
   --hr-zone-width: var(--chunk-third);      /* 12px/14px/16px - width of each zone */
   --hr-info-size: 32px;                     /* the cell for a number in the info zone */
+  --hr-gap: 1em;                            /* space below a block */
+  --hr-gap-proof: 0.5em;                    /* space below a block in a proof */
   --hr-left-total: var(--chunk);            /* 36px/42px/48px - total left region */
   --hr-right-total: var(--chunk);           /* 36px/42px/48px - info zone width */
   --hr-total-offset: var(--chunk-2);        /* 72px/84px/96px - left + right combined */
@@ -1047,7 +1049,7 @@ html.touch {
   }
 
   /* Margins between most elements */
-  .hr {margin-block-end: 1em;}
+  .hr {margin-block-end: var(--hr-gap);}
   .hr.mathblock, .hr.codeblock {margin-block-end: 0em;}
   .hr > .hr-content-zone > ol.enumerate,
   .hr > .hr-content-zone > ul.itemize {
@@ -1061,7 +1063,7 @@ html.touch {
   ol.enumerate ol.enumerate {list-style-type: lower-alpha;}
   ol.enumerate ol.enumerate ol.enumerate {list-style-type: lower-roman;}
 
-  .proof .hr.statement, .proof .hr.paragraph {margin-block-end: 0.5em;}
+  .proof .hr.statement, .proof .hr.paragraph {margin-block-end: var(--hr-gap-proof);}
 
   /* MathJax's own CSS gives a display equation `margin: 1em 0`. The last
    equation in a block drops its bottom margin so it does not double up with
@@ -1446,6 +1448,16 @@ html.touch {
    row's info zone is not a flex box until then. */
 .manuscriptwrapper .calc .step.math-number-under > .hr-info-zone {
   display: flex;
+}
+/* The space below a calc row is the bottom margin of its paragraph, inside the
+   row. The info zone keeps the same space below the cell, so the cell ends
+   where the paragraph ends, as a moved equation number ends where its block
+   ends. */
+.manuscriptwrapper .calc .step.math-number-under.hr > .hr-info-zone {
+  padding-block-end: var(--hr-gap);
+}
+.manuscriptwrapper .proof .calc .step.math-number-under.hr > .hr-info-zone {
+  padding-block-end: var(--hr-gap-proof);
 }
 .manuscriptwrapper :is(.mathblock, .calc .step).math-number-under > .hr-info-zone > .hr-info {
   margin-block-start: auto;
