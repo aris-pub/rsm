@@ -190,9 +190,9 @@ function showMenuFor(hr) {
   const labelSep = singletonMenu.querySelector('[data-role="label-sep"]');
   if (labelEl) {
     labelEl.textContent = label;
-    labelEl.parentElement.style.display = label ? "" : "none";
+    labelEl.parentElement.hidden = !label;
   }
-  if (labelSep) labelSep.style.display = label ? "" : "none";
+  if (labelSep) labelSep.hidden = !label;
 
   // Configure collapse items
   configureItem(singletonMenu.querySelector('[data-role="collapse"]'), collapse);
@@ -207,7 +207,7 @@ function showMenuFor(hr) {
   const collapseSep = singletonMenu.querySelector('[data-role="collapse-sep"]');
   if (collapseSep) {
     const anyCollapse = collapse || collapseAll;
-    collapseSep.style.display = anyCollapse ? "" : "none";
+    collapseSep.hidden = !anyCollapse;
   }
 
   // Pin: only with the sidebar, on blocks a reader can pin. A pinned block
@@ -247,7 +247,7 @@ function showMenuFor(hr) {
   const staticToggleEl = singletonMenu.querySelector('[data-role="static-toggle"]');
   const staticSep = singletonMenu.querySelector('[data-role="static-sep"]');
   configureItem(staticToggleEl, staticToggle);
-  if (staticSep) staticSep.style.display = staticToggle ? "" : "none";
+  if (staticSep) staticSep.hidden = !staticToggle;
   if (staticToggleEl && staticToggle && staticToggle !== "disabled") {
     const figure = hr.closest("figure") || hr.closest("figcaption")?.parentElement;
     const isShowingStatic = figure && figure.classList.contains("showing-static");
@@ -262,7 +262,7 @@ function showMenuFor(hr) {
   const tocViewEl = singletonMenu.querySelector('[data-role="toc-view"]');
   const tocViewSep = singletonMenu.querySelector('[data-role="toc-view-sep"]');
   configureItem(tocViewEl, tocView);
-  if (tocViewSep) tocViewSep.style.display = tocView ? "" : "none";
+  if (tocViewSep) tocViewSep.hidden = !tocView;
   if (tocViewEl && tocView && tocView !== "disabled") {
     const toc = hr.closest(".toc");
     const isTree = toc && toc.classList.contains("tree");
@@ -285,7 +285,7 @@ function showMenuFor(hr) {
   const reorderEl = singletonMenu.querySelector('[data-role="reorder"]');
   const reorderSep = singletonMenu.querySelector('[data-role="reorder-sep"]');
   configureItem(reorderEl, reorder);
-  if (reorderSep) reorderSep.style.display = reorder ? "" : "none";
+  if (reorderSep) reorderSep.hidden = !reorder;
   if (reorderEl && reorder) {
     const textEl = reorderEl.querySelector(".hr-menu-item-text");
     if (touch) {
@@ -317,7 +317,7 @@ function showMenuFor(hr) {
   const focusEl = singletonMenu.querySelector('[data-role="focus"]');
   const focusSep = singletonMenu.querySelector('[data-role="focus-sep"]');
   configureItem(focusEl, focus);
-  if (focusSep) focusSep.style.display = focus ? "" : "none";
+  if (focusSep) focusSep.hidden = !focus;
 
   // Dependency lens: on a proof step OR a named result (theorem/lemma/...),
   // offer "What does this rest on?" (its upstream cone) and "What rests on
@@ -361,7 +361,7 @@ function showMenuFor(hr) {
       ? "Nothing else in the proof uses this step."
       : "No other result uses this one.",
   );
-  if (lensSep) lensSep.style.display = lensUp || lensDown ? "" : "none";
+  if (lensSep) lensSep.hidden = !(lensUp || lensDown);
 
   // Position, then portal to <body>. An open menu can pop into the gutter where
   // the floating proof-rail sits; an ancestor of the handrail (proof/section/
@@ -374,8 +374,7 @@ function showMenuFor(hr) {
   const zone = hr.querySelector(":scope > .hr-menu-zone");
   if (zone) {
     zone.appendChild(singletonMenu);
-    singletonMenu.style.display = "";
-    zone.style.display = "block";
+    singletonMenu.hidden = false;
     portalMenuToBody();
   }
 }
@@ -474,11 +473,11 @@ function setDisabledHint(el, value, disabledText) {
 function configureItem(el, value) {
   if (!el) return;
   if (!value) {
-    el.style.display = "none";
+    el.hidden = true;
     el.classList.remove("disabled");
     return;
   }
-  el.style.display = "";
+  el.hidden = false;
   if (value === "disabled") {
     el.classList.add("disabled");
   } else {
@@ -545,7 +544,7 @@ function allSubstepsCollapsed(hr) {
 
 function hideMenu() {
   if (!singletonMenu) return;
-  singletonMenu.style.display = "none";
+  singletonMenu.hidden = true;
   // Undo the portal: drop the inline absolute coordinates and the marker class so
   // the next open re-measures from a clean state inside the handrail zone.
   singletonMenu.classList.remove("hr-menu-portaled");
@@ -558,8 +557,6 @@ function hideMenu() {
   singletonMenu.querySelectorAll(".hr-menu-item").forEach(it => it.classList.remove("active"));
   if (activeHr) {
     activeHr.classList.remove("hr-menu-open");
-    const zone = activeHr.querySelector(":scope > .hr-menu-zone");
-    if (zone) zone.style.display = "";
   }
   // Return the (now hidden) singleton to its build-time home in the manuscript,
   // rather than leaving it parented to <body>, so it stays a single element
@@ -1035,7 +1032,6 @@ function showSource(hr) {
   `;
 
   document.body.appendChild(modal);
-  modal.style.display = "block";
 
   const closeBtn = modal.querySelector(".close-modal");
   const copyBtn = modal.querySelector(".copy-source");
@@ -1099,9 +1095,9 @@ function toggleStaticView(hr, menuItem) {
   const container = fallback.parentElement;
   for (const child of container.children) {
     if (child === fallback) continue;
-    child.style.display = isShowingStatic ? "none" : "";
+    child.hidden = isShowingStatic;
   }
-  fallback.style.display = isShowingStatic ? "" : "none";
+  fallback.hidden = !isShowingStatic;
 
   const textEl = menuItem.querySelector(".hr-menu-item-text");
   if (textEl) textEl.textContent = isShowingStatic ? "Interactive" : "Static";

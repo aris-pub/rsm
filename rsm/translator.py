@@ -3340,12 +3340,9 @@ class Translator:
         #     static-toggle (toggleStaticView), and
         #   * a <noscript> copy that browsers render only when JS is disabled,
         #     so the static still appears with scripting off or when printing.
-        # The inline display:none must stay off the noscript copy: CSS cannot
-        # override it, which is exactly why the JS path needs it and the no-JS
-        # path must not have it.
-        toggleable = (
-            f'<span class="static-fallback" style="display:none">{inner}</span>'
-        )
+        # The hidden attribute must stay off the noscript copy, which has to
+        # show when scripting is off.
+        toggleable = f'<span class="static-fallback" hidden>{inner}</span>'
         noscript = f"<noscript>{inner}</noscript>"
         return toggleable + noscript
 
@@ -4111,7 +4108,7 @@ class HandrailsTranslator(Translator):
 
     def _make_singleton_menu(self) -> AppendText:
         """Emit the single shared menu template with all possible items."""
-        html = '<div id="hr-menu-singleton" style="display:none">\n'
+        html = '<div id="hr-menu-singleton" hidden>\n'
         html += '<div class="hr-menu">\n'
         html += '  <div class="hr-menu-label"><span class="hr-menu-item-text" data-role="label"></span></div>\n'
         html += '  <div class="hr-menu-separator" data-role="label-sep"></div>\n'

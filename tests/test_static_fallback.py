@@ -50,9 +50,9 @@ def test_static_fallback_has_noscript_copy():
     assert "assets/interactive-static.png" in noscript
 
 
-def test_static_fallback_noscript_not_inline_hidden():
-    """The noscript copy must not carry an inline display:none (that cannot be
-    overridden), otherwise it would stay blank even with JS off."""
+def test_static_fallback_noscript_not_hidden():
+    """The noscript copy must not be hidden, otherwise it would stay blank
+    with JS off."""
     html = _render(
         """
         :figure: {
@@ -64,6 +64,7 @@ def test_static_fallback_noscript_not_inline_hidden():
     )
     noscript = html.split("<noscript>")[1].split("</noscript>")[0]
     assert "display:none" not in noscript
+    assert "hidden" not in noscript
 
 
 def test_static_fallback_dark_variant_emitted():
