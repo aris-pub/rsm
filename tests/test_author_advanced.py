@@ -34,7 +34,7 @@ def test_two_authors_same_affiliation():
 
         <div class="author-block">
         <p class="author-names"><span class="author-name"><span class="author-name-text" data-affiliation="1">Alice</span></span>, <span class="author-name"><span class="author-name-text" data-affiliation="1">Bob</span></span></p>
-        <button type="button" class="author-summary" aria-expanded="false" hidden>1 affiliation</button>
+        <button type="button" class="author-summary" aria-expanded="false">1 affiliation</button>
         <div class="author-details">
         <ol class="author-affiliations">
         <li data-affiliation="1">MIT</li>
@@ -84,7 +84,7 @@ def test_two_authors_different_affiliations():
 
         <div class="author-block">
         <p class="author-names"><span class="author-name"><span class="author-name-text" data-affiliation="1">Alice</span><sup data-affiliation="1">1</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="2">Bob</span><sup data-affiliation="2">2</sup></span></p>
-        <button type="button" class="author-summary" aria-expanded="false" hidden>2 affiliations</button>
+        <button type="button" class="author-summary" aria-expanded="false">2 affiliations</button>
         <div class="author-details">
         <ol class="author-affiliations">
         <li value="1" data-affiliation="1"><sup>1</sup>MIT</li>
@@ -141,7 +141,7 @@ def test_three_authors_mixed_affiliations():
 
         <div class="author-block">
         <p class="author-names"><span class="author-name"><span class="author-name-text" data-affiliation="1">Alice</span><sup data-affiliation="1">1</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="2">Bob</span><sup data-affiliation="2">2</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="1">Carol</span><sup data-affiliation="1">1</sup></span></p>
-        <button type="button" class="author-summary" aria-expanded="false" hidden>2 affiliations</button>
+        <button type="button" class="author-summary" aria-expanded="false">2 affiliations</button>
         <div class="author-details">
         <ol class="author-affiliations">
         <li value="1" data-affiliation="1"><sup>1</sup>MIT</li>
@@ -229,7 +229,7 @@ def test_two_authors_same_note():
 
         <div class="author-block">
         <p class="author-names"><span class="author-name"><span class="author-name-text" data-note="*">Alice</span></span>, <span class="author-name"><span class="author-name-text" data-note="*">Bob</span></span></p>
-        <button type="button" class="author-summary" aria-expanded="false" hidden>1 note</button>
+        <button type="button" class="author-summary" aria-expanded="false">1 note</button>
         <div class="author-details">
         <p class="author-note" data-note="*">Equal contribution</p>
         </div>
@@ -277,7 +277,7 @@ def test_two_authors_different_notes():
 
         <div class="author-block">
         <p class="author-names"><span class="author-name"><span class="author-name-text" data-note="*">Alice</span><sup data-note="*">*</sup></span>, <span class="author-name"><span class="author-name-text" data-note="†">Bob</span><sup data-note="†">†</sup></span></p>
-        <button type="button" class="author-summary" aria-expanded="false" hidden>2 notes</button>
+        <button type="button" class="author-summary" aria-expanded="false">2 notes</button>
         <div class="author-details">
         <p class="author-note" data-note="*"><sup>*</sup>Equal contribution</p>
         <p class="author-note" data-note="†"><sup>†</sup>Now at MIT</p>
@@ -321,7 +321,7 @@ def test_author_with_affiliation_and_note():
 
         <div class="author-block">
         <p class="author-names"><span class="author-name"><span class="author-name-text" data-affiliation="1" data-note="*">Alice</span></span></p>
-        <button type="button" class="author-summary" aria-expanded="false" hidden>1 affiliation<span aria-hidden="true"> · </span>1 note</button>
+        <button type="button" class="author-summary" aria-expanded="false">1 affiliation<span aria-hidden="true"> · </span>1 note</button>
         <div class="author-details">
         <ol class="author-affiliations">
         <li data-affiliation="1">MIT</li>
@@ -408,7 +408,7 @@ def test_many_notes_symbol_progression():
 
         <div class="author-block">
         <p class="author-names"><span class="author-name"><span class="author-name-text" data-note="*">A1</span><sup data-note="*">*</sup></span>, <span class="author-name"><span class="author-name-text" data-note="†">A2</span><sup data-note="†">†</sup></span>, <span class="author-name"><span class="author-name-text" data-note="‡">A3</span><sup data-note="‡">‡</sup></span>, <span class="author-name"><span class="author-name-text" data-note="§">A4</span><sup data-note="§">§</sup></span>, <span class="author-name"><span class="author-name-text" data-note="¶">A5</span><sup data-note="¶">¶</sup></span>, <span class="author-name"><span class="author-name-text" data-note="‖">A6</span><sup data-note="‖">‖</sup></span>, <span class="author-name"><span class="author-name-text" data-note="**">A7</span><sup data-note="**">**</sup></span>, <span class="author-name"><span class="author-name-text" data-note="††">A8</span><sup data-note="††">††</sup></span></p>
-        <button type="button" class="author-summary" aria-expanded="false" hidden>8 notes</button>
+        <button type="button" class="author-summary" aria-expanded="false">8 notes</button>
         <div class="author-details">
         <p class="author-note" data-note="*"><sup>*</sup>Note 1</p>
         <p class="author-note" data-note="†"><sup>†</sup>Note 2</p>
@@ -473,7 +473,7 @@ def test_complex_author_combination():
 
         <div class="author-block">
         <p class="author-names"><span class="author-name"><span class="author-name-text" data-affiliation="1" data-note="*">Alice</span><sup data-affiliation="1">1</sup><a class="author-contact" href="https://orcid.org/0000-0001-1111-1111" aria-label="ORCID record of Alice" data-tip="ORCID record of Alice"><span class="icon orcid" aria-hidden="true"><svg overflow="visible"><use href="#hr-icon-orcid" width="100%" height="100%"/></svg></span></a></span>, <span class="author-name"><span class="author-name-text" data-affiliation="2" data-note="*">Bob</span><sup data-affiliation="2">2</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="1">Carol</span><sup data-affiliation="1">1</sup><a class="author-contact" href="https://orcid.org/0000-0002-2222-2222" aria-label="ORCID record of Carol" data-tip="ORCID record of Carol"><span class="icon orcid" aria-hidden="true"><svg overflow="visible"><use href="#hr-icon-orcid" width="100%" height="100%"/></svg></span></a></span></p>
-        <button type="button" class="author-summary" aria-expanded="false" hidden>2 affiliations<span aria-hidden="true"> · </span>2 ORCIDs<span aria-hidden="true"> · </span>1 note</button>
+        <button type="button" class="author-summary" aria-expanded="false">2 affiliations<span aria-hidden="true"> · </span>2 ORCIDs<span aria-hidden="true"> · </span>1 note</button>
         <div class="author-details">
         <ol class="author-affiliations">
         <li value="1" data-affiliation="1"><sup>1</sup>MIT</li>

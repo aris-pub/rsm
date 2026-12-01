@@ -52,7 +52,7 @@ def test_five_authors_no_collapse():
 
         <div class="author-block">
         <p class="author-names"><span class="author-name"><span class="author-name-text" data-affiliation="1">Author 1</span><sup data-affiliation="1">1</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="2">Author 2</span><sup data-affiliation="2">2</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="3">Author 3</span><sup data-affiliation="3">3</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="4">Author 4</span><sup data-affiliation="4">4</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="5">Author 5</span><sup data-affiliation="5">5</sup></span></p>
-        <button type="button" class="author-summary" aria-expanded="false" hidden>5 affiliations</button>
+        <button type="button" class="author-summary" aria-expanded="false">5 affiliations</button>
         <div class="author-details">
         <ol class="author-affiliations">
         <li value="1" data-affiliation="1"><sup>1</sup>MIT</li>
@@ -130,7 +130,7 @@ def test_six_authors():
 
         <div class="author-block">
         <p class="author-names"><span class="author-name"><span class="author-name-text" data-affiliation="1">Author 1</span><sup data-affiliation="1">1</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="2">Author 2</span><sup data-affiliation="2">2</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="3">Author 3</span><sup data-affiliation="3">3</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="4">Author 4</span><sup data-affiliation="4">4</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="5">Author 5</span><sup data-affiliation="5">5</sup></span>, <span class="author-name"><span class="author-name-text" data-affiliation="6">Author 6</span><sup data-affiliation="6">6</sup></span></p>
-        <button type="button" class="author-summary" aria-expanded="false" hidden>6 affiliations</button>
+        <button type="button" class="author-summary" aria-expanded="false">6 affiliations</button>
         <div class="author-details">
         <ol class="author-affiliations">
         <li value="1" data-affiliation="1"><sup>1</sup>MIT</li>

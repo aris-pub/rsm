@@ -1952,16 +1952,16 @@ var RSM = (() => {
     const labelSep = singletonMenu.querySelector('[data-role="label-sep"]');
     if (labelEl) {
       labelEl.textContent = label2;
-      labelEl.parentElement.style.display = label2 ? "" : "none";
+      labelEl.parentElement.hidden = !label2;
     }
-    if (labelSep) labelSep.style.display = label2 ? "" : "none";
+    if (labelSep) labelSep.hidden = !label2;
     configureItem(singletonMenu.querySelector('[data-role="collapse"]'), collapse);
     configureItem(singletonMenu.querySelector('[data-role="collapse-all"]'), collapseAll2);
     refreshCollapseLabels(hr);
     const collapseSep = singletonMenu.querySelector('[data-role="collapse-sep"]');
     if (collapseSep) {
       const anyCollapse = collapse || collapseAll2;
-      collapseSep.style.display = anyCollapse ? "" : "none";
+      collapseSep.hidden = !anyCollapse;
     }
     const pinHref = document.querySelector(".proof-rail .rail-pinned") ? pinHrefOf(hr) : null;
     const pinEl = singletonMenu.querySelector('[data-role="pin"]');
@@ -1989,7 +1989,7 @@ var RSM = (() => {
     const staticToggleEl = singletonMenu.querySelector('[data-role="static-toggle"]');
     const staticSep = singletonMenu.querySelector('[data-role="static-sep"]');
     configureItem(staticToggleEl, staticToggle);
-    if (staticSep) staticSep.style.display = staticToggle ? "" : "none";
+    if (staticSep) staticSep.hidden = !staticToggle;
     if (staticToggleEl && staticToggle && staticToggle !== "disabled") {
       const figure = hr.closest("figure") || hr.closest("figcaption")?.parentElement;
       const isShowingStatic = figure && figure.classList.contains("showing-static");
@@ -2002,7 +2002,7 @@ var RSM = (() => {
     const tocViewEl = singletonMenu.querySelector('[data-role="toc-view"]');
     const tocViewSep = singletonMenu.querySelector('[data-role="toc-view-sep"]');
     configureItem(tocViewEl, tocView);
-    if (tocViewSep) tocViewSep.style.display = tocView ? "" : "none";
+    if (tocViewSep) tocViewSep.hidden = !tocView;
     if (tocViewEl && tocView && tocView !== "disabled") {
       const toc = hr.closest(".toc");
       const isTree = toc && toc.classList.contains("tree");
@@ -2016,7 +2016,7 @@ var RSM = (() => {
     const reorderEl = singletonMenu.querySelector('[data-role="reorder"]');
     const reorderSep = singletonMenu.querySelector('[data-role="reorder-sep"]');
     configureItem(reorderEl, reorder);
-    if (reorderSep) reorderSep.style.display = reorder ? "" : "none";
+    if (reorderSep) reorderSep.hidden = !reorder;
     if (reorderEl && reorder) {
       const textEl = reorderEl.querySelector(".hr-menu-item-text");
       if (touch) {
@@ -2037,7 +2037,7 @@ var RSM = (() => {
     const focusEl = singletonMenu.querySelector('[data-role="focus"]');
     const focusSep = singletonMenu.querySelector('[data-role="focus-sep"]');
     configureItem(focusEl, focus);
-    if (focusSep) focusSep.style.display = focus ? "" : "none";
+    if (focusSep) focusSep.hidden = !focus;
     const isResult = !!hr.id && (hr.classList.contains("theorem") || hr.classList.contains("lemma") || hr.classList.contains("corollary") || hr.classList.contains("proposition")) && !hr.classList.contains("definition");
     let lensUp = null;
     let lensDown = null;
@@ -2061,12 +2061,11 @@ var RSM = (() => {
       lensDown,
       isStep ? "Nothing else in the proof uses this step." : "No other result uses this one."
     );
-    if (lensSep) lensSep.style.display = lensUp || lensDown ? "" : "none";
+    if (lensSep) lensSep.hidden = !(lensUp || lensDown);
     const zone = hr.querySelector(":scope > .hr-menu-zone");
     if (zone) {
       zone.appendChild(singletonMenu);
-      singletonMenu.style.display = "";
-      zone.style.display = "block";
+      singletonMenu.hidden = false;
       portalMenuToBody();
     }
   }
@@ -2126,11 +2125,11 @@ var RSM = (() => {
   function configureItem(el, value) {
     if (!el) return;
     if (!value) {
-      el.style.display = "none";
+      el.hidden = true;
       el.classList.remove("disabled");
       return;
     }
-    el.style.display = "";
+    el.hidden = false;
     if (value === "disabled") {
       el.classList.add("disabled");
     } else {
@@ -2184,7 +2183,7 @@ var RSM = (() => {
   }
   function hideMenu() {
     if (!singletonMenu) return;
-    singletonMenu.style.display = "none";
+    singletonMenu.hidden = true;
     singletonMenu.classList.remove("hr-menu-portaled");
     const popup = menuPopup();
     if (popup) {
@@ -2195,8 +2194,6 @@ var RSM = (() => {
     singletonMenu.querySelectorAll(".hr-menu-item").forEach((it) => it.classList.remove("active"));
     if (activeHr) {
       activeHr.classList.remove("hr-menu-open");
-      const zone = activeHr.querySelector(":scope > .hr-menu-zone");
-      if (zone) zone.style.display = "";
     }
     const home = document.querySelector(".manuscriptwrapper");
     if (home && singletonMenu.parentElement !== home) home.appendChild(singletonMenu);
@@ -2531,7 +2528,6 @@ var RSM = (() => {
     </div>
   `;
     document.body.appendChild(modal);
-    modal.style.display = "block";
     const closeBtn = modal.querySelector(".close-modal");
     const copyBtn = modal.querySelector(".copy-source");
     const closeModal = () => {
@@ -2579,9 +2575,9 @@ var RSM = (() => {
     const container = fallback.parentElement;
     for (const child of container.children) {
       if (child === fallback) continue;
-      child.style.display = isShowingStatic ? "none" : "";
+      child.hidden = isShowingStatic;
     }
-    fallback.style.display = isShowingStatic ? "" : "none";
+    fallback.hidden = !isShowingStatic;
     const textEl = menuItem.querySelector(".hr-menu-item-text");
     if (textEl) textEl.textContent = isShowingStatic ? "Interactive" : "Static";
     const useEl = menuItem.querySelector("svg use");

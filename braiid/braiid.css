@@ -3251,7 +3251,12 @@ html:not(.touch) {
 
 /* authors.js sets data-authors to closed or open. Without the script the
    attribute is never set, so every name and all the details show, and the
-   controls keep their hidden attribute. */
+   controls stay hidden. */
+.manuscriptwrapper .author-block .author-more,
+.manuscriptwrapper .author-block .author-fewer,
+.manuscriptwrapper .author-block .author-summary {
+  display: none; }
+
 .manuscriptwrapper .author-block[data-authors="closed"] .author-hidden-names,
 .manuscriptwrapper .author-block[data-authors="closed"] .author-details {
   display: none; }
@@ -3887,7 +3892,6 @@ a.reference.external:hover::after {
 
 /* RSM Source Modal */
 .rsm-source-modal {
-  display: none;
   position: fixed;
   z-index: 2000;
   left: 0;
@@ -4197,13 +4201,13 @@ a.reference.external:hover::after {
 @media print {
 
   /* Interactive widget figures: show the static image, hide the live mount.
-     The .static-fallback span carries an inline display:none (set by the JS
-     toggle, see translator._static_fallback_img), so revealing it needs
-     !important to beat that inline style. The live mount is every non-fallback
+     The .static-fallback span carries the hidden attribute until the JS toggle
+     shows it, and the [hidden] rule is !important, so revealing it needs
+     !important too. revert would fall back to the browser's own [hidden] rule. The live mount is every non-fallback
      child of a content-zone inside the figure: the <picture>/<img> for an image
      figure, or the HTML (and its <script>s) for a figure that holds HTML. */
   figure[data-static] .static-fallback {
-    display: revert !important;
+    display: inline !important;
   }
   figure[data-static] .static-fallback .static-fallback-light {
     display: revert;
@@ -4380,6 +4384,12 @@ a.reference.external:hover::after {
 .ps-algorithm > .ps-line:first-child {
   border-top-color: var(--gray-300) !important;
 }
+
+/* Scripts hide elements with the hidden attribute. Without !important, any
+   display rule on the element would show it again. */
+[hidden] { display: none !important; }
+
+.manuscriptwrapper .hr.hr-menu-open > .hr-menu-zone { display: block; }
 
 /* Preamble math nodes contain macro definitions and should be invisible */
 .math-preamble { display: none; }

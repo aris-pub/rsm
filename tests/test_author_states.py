@@ -52,7 +52,6 @@ class TestShortened:
     def test_more_pill_sits_after_the_first_names(self):
         p = _block(SHORTEN).select_one("p.author-names")
         more = p.select_one(".author-more")
-        assert more.has_attr("hidden")
         button = more.select_one("button")
         assert button["type"] == "button"
         assert button.get_text() == "3 more"
@@ -67,7 +66,6 @@ class TestShortened:
         assert names == ["Dana Patel", "Eli Novak", "Fay Okafor"]
         fewer = hidden.contents[-1]
         assert "author-fewer" in fewer["class"]
-        assert fewer.has_attr("hidden")
         button = fewer.select_one("button")
         assert button["type"] == "button"
         assert button.get_text() == "Show fewer"
@@ -101,7 +99,6 @@ class TestShortened:
     def test_summary_label(self):
         summary = _block(SHORTEN).select_one("button.author-summary")
         assert summary["type"] == "button"
-        assert summary.has_attr("hidden")
         assert summary["aria-expanded"] == "false"
         assert summary.get_text() == "4 affiliations · 1 email · 1 ORCID · 1 note"
 
@@ -157,7 +154,6 @@ class TestNotShortened:
     def test_summary_label_and_details(self):
         block = _block()
         summary = block.select_one("button.author-summary")
-        assert summary.has_attr("hidden")
         assert summary.get_text() == "4 affiliations · 1 email · 1 ORCID · 1 note"
         assert block.select_one("div.author-details ol.author-affiliations")
 

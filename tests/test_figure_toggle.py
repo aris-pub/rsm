@@ -43,8 +43,7 @@ class TestStaticFallbackImage:
             "## S\n\n:figure: {\n  :path: widget.html\n  :static: fallback.png\n}\n::\n",
             handrails=False,
         )
-        assert 'class="static-fallback"' in html
-        assert 'style="display:none"' in html
+        assert '<span class="static-fallback" hidden>' in html
 
     def test_figure_node_has_fallback_img(self):
         html = rsm.render(
