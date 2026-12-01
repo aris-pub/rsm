@@ -298,8 +298,10 @@ class TestCalc:
             assert row["zone"]["right"] > row["info"]["left"] + 10, row
             # Its mark, and the calc's number on the first row, drop below it.
             assert row["mark"]["top"] >= row["math"]["bottom"] - 1, row
-            # The cell ends where the row's paragraph ends.
-            assert abs(row["cell"]["bottom"] - row["zone"]["bottom"]) <= 1, row
+            # The cell starts where the row's formula ends and stays inside the
+            # row. The first row's cell holds the number and the mark, so it can
+            # be taller than the line that the row grows by.
+            assert row["cell"]["bottom"] <= row["row"]["bottom"] + 1, row
         assert first["number"]["top"] >= first["math"]["bottom"] - 1, first
         # The last row fits beside its mark, which stays beside it.
         assert third["zone"]["right"] <= third["info"]["left"] + 1, third
@@ -308,8 +310,8 @@ class TestCalc:
     def test_moved_cell_has_the_spacing_of_a_moved_equation_number(
         self, page: Page, interactive_server: str
     ):
-        """The cell starts where the row's formula ends and ends where the row's
-        own box ends, and a moved mark sits as far below its row as a moved
+        """The cell starts where the row's formula ends and stays inside the
+        row, and a moved mark sits as far below its row as a moved
         equation number sits below its equation (the approved mockup), measured
         to the middle of each, since they differ in height."""
         _open(page, interactive_server, 375)
@@ -326,13 +328,13 @@ class TestCalc:
                 const end = z.bottom - parseFloat(getComputedStyle(zone).paddingBottom);
                 return {formulaEnd: end, markGap: (mark.top + mark.bottom) / 2 - end,
                         numberGap: number ? number.getBoundingClientRect().top - end : null,
-                        rowEnd: z.bottom, cellTop: cell.top, cellBottom: cell.bottom,
+                        rowEnd: row.getBoundingClientRect().bottom, cellTop: cell.top, cellBottom: cell.bottom,
                         markBelowMath: mark.top - math.bottom}; })"""
         )
         assert len(rows) == 2, rows
         for row in rows:
             assert abs(row["cellTop"] - row["formulaEnd"]) <= 1, row
-            assert abs(row["cellBottom"] - row["rowEnd"]) <= 1, row
+            assert row["cellBottom"] <= row["rowEnd"] + 1, row
         equation = page.evaluate(
             """() => { const b = document.querySelector('#eq-under');
               const c = b.querySelector('mjx-container');
@@ -341,6 +343,35 @@ class TestCalc:
               return (n.top + n.bottom) / 2 - end; }"""
         )
         assert abs(rows[1]["markGap"] - equation) <= 1, (rows, equation)
+
+    def test_open_reason_goes_below_the_moved_mark(
+        self, page: Page, interactive_server: str
+    ):
+        """Opening a moved row's reason keeps its mark right under the formula,
+        where the reader clicked it, and the reason opens below the mark."""
+        _open(page, interactive_server, 375)
+        row = page.locator("#calc-two > .hr-content-zone > .step").nth(1)
+        mark = row.locator(":scope > .hr-info-zone .hr-collapse")
+        measure = """(row) => {
+          const zone = row.querySelector(':scope > .hr-content-zone > .statement > .paragraph > .hr-content-zone');
+          const z = zone.getBoundingClientRect();
+          const cell = row.querySelector(':scope > .hr-info-zone > .hr-info').getBoundingClientRect();
+          const mark = row.querySelector(':scope > .hr-info-zone .hr-collapse').getBoundingClientRect();
+          const reason = row.querySelector(':scope > .hr-content-zone > .subproof').getBoundingClientRect();
+          return {formulaEnd: z.bottom - parseFloat(getComputedStyle(zone).paddingBottom),
+                  cellTop: cell.top, cellBottom: cell.bottom, markTop: mark.top,
+                  reasonTop: reason.top, reasonHeight: reason.height,
+                  open: !row.classList.contains('hr-collapsed')}; }"""
+        mark.scroll_into_view_if_needed()
+        page.wait_for_timeout(200)
+        before = row.evaluate(measure)
+        mark.click()
+        page.wait_for_timeout(400)
+        after = row.evaluate(measure)
+        assert after["open"] and after["reasonHeight"] > 0, after
+        assert abs(after["markTop"] - before["markTop"]) <= 1, (before, after)
+        assert abs(after["cellTop"] - after["formulaEnd"]) <= 1, after
+        assert after["reasonTop"] >= after["cellBottom"] - 1, after
 
     def test_calc_marks_stay_beside_on_a_wide_screen(
         self, page: Page, interactive_server: str
