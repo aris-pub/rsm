@@ -1,44 +1,183 @@
-"""The standalone build renders offline with braiid.css, jQuery and tooltipster
-JS inlined, so it needs no network for those (rsm-nyg piece 1)."""
+"""A standalone page is the offline mode: one HTML file that fetches nothing
+(rsm-nyg). Each page here is opened from file:// with every http(s) request
+blocked, and the test fails on any request at all."""
+
+import shutil
+from pathlib import Path
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 import rsm
 
 pytestmark = pytest.mark.interactive
 
-SRC = (
-    ":rsm:\n\n# Hello\n\n"
+RSM_READY = "() => window.__rsmShown === true"
+FIGURE_PNG = Path(__file__).parent.parent / "visual" / "fixtures" / "figure-light.png"
+
+BASE = (
+    "# Hello\n\n"
     "A paragraph with a :ref:thm:: link.\n\n"
-    ":theorem: {:label: thm}\n  A statement. ::\n\n::"
+    ":theorem: {:label: thm}\n  A statement about $x + y$. ::\n\n"
 )
 
+PAGES = {
+    "plain": (BASE, {}),
+    "notation": (
+        "# Notation\n\n:notation:\n  \\eig $\\lambda$ eigenvalue\n::\n\n"
+        "We write $\\eig$ for the spectral radius, as in :ref:thm::.\n\n"
+        ":theorem: {:label: thm}\n  A claim about $\\eig$. ::\n\n",
+        {"sidebar": True},
+    ),
+    "serif": (
+        "# Serif\n\n:config: {\n  :typography: serif\n}\n::\n\n" + BASE[8:],
+        {"sidebar": True},
+    ),
+    "code": (
+        BASE + ":codeblock: {:lang: python}\ndef f(x):\n    return x + 1\n::\n\n",
+        {"sidebar": True},
+    ),
+    "sidebar": (BASE + "## Two\n\nMore text.\n", {"sidebar": True}),
+    "asides": (
+        BASE + "Text with :aside:a1,a phrase:: in it.\n\n"
+        ":aside: {:label: a1} An aside with $x^2$. ::\n\n",
+        {"sidebar": True},
+    ),
+    "figure": (
+        BASE + ":figure: {:label: fig :path: fig.png :alt: A figure.}\n\n"
+        "  :caption: A local image.\n\n::\n\n",
+        {"sidebar": True},
+    ),
+    "dark": (BASE, {"sidebar": True}),
+}
 
-def test_standalone_renders_offline_with_inlined_assets(page: Page, tmp_path):
-    html = rsm.build(SRC, handrails=True, lint=False, standalone=True)
-    out = tmp_path / "standalone.html"
+
+def _open_offline(page: Page, tmp_path: Path, name: str) -> list[str]:
+    """Build the page, open it from file:// and return the list that collects
+    every http(s) request it attempts (each one is blocked)."""
+    src, kwargs = PAGES[name]
+    shutil.copy(FIGURE_PNG, tmp_path / "fig.png")
+    rsm_file = tmp_path / f"{name}.rsm"
+    rsm_file.write_text(src)
+    html = rsm.build(
+        path=str(rsm_file),
+        handrails=True,
+        lint=False,
+        standalone=True,
+        root_dir=tmp_path,
+        **kwargs,
+    )
+    out = tmp_path / f"{name}.html"
     out.write_text(html)
 
-    blocked: list[str] = []
+    attempted: list[str] = []
 
     def handle(route):
         url = route.request.url
         if url.startswith(("http://", "https://")):
-            blocked.append(url)
+            attempted.append(url)
             route.abort()
         else:
             route.continue_()
 
+    page.set_viewport_size({"width": 1400, "height": 900})
+    if name == "dark":
+        page.emulate_media(color_scheme="dark")
     page.route("**/*", handle)
     page.goto(out.as_uri(), wait_until="load")
-    page.wait_for_timeout(500)
+    page.wait_for_function(RSM_READY, timeout=15_000)
+    page.wait_for_function(
+        "() => document.querySelector('span.math mjx-container')", timeout=15_000
+    )
+    return attempted
 
-    # braiid.css applied from the inline <style>, with no network: a reference
-    # link takes braiid's --link-default (blue-700), not the UA default blue.
+
+def _settle(page: Page) -> None:
+    page.evaluate("() => document.fonts.ready")
+    page.wait_for_timeout(300)
+
+
+@pytest.mark.parametrize("name", list(PAGES))
+def test_standalone_page_fetches_nothing(page: Page, tmp_path, monkeypatch, name):
+    monkeypatch.chdir(tmp_path)
+    attempted = _open_offline(page, tmp_path, name)
+    sidebar = PAGES[name][1].get("sidebar", False)
+
+    if sidebar:
+        page.click('.rail-strip-btn[data-view="reading"]')
+        page.wait_for_selector(".proof-rail.open", timeout=5_000)
+        tiles = page.locator('.reading-row[data-control="typeface"] .reading-opt')
+        for i in range(tiles.count()):
+            tiles.nth(i).click()
+            _settle(page)
+        page.click('.reading-row[data-control="typeface"] [data-value="sans"]')
+
+    ref = page.locator('.manuscript a.reference[href="#thm"]').first
+    ref.scroll_into_view_if_needed()
+    ref.hover()
+    expect(page.locator(".tooltipster-base").last).to_be_visible(timeout=5_000)
+    _settle(page)
+
+    if sidebar:
+        pin = page.locator('.tooltipster-base .ref-pin[data-pin-target="#thm"]').last
+        expect(pin).to_be_visible(timeout=3_000)
+        pin.click()
+        expect(
+            page.locator('.rail-pinned-body > [data-pin-target="#thm"]')
+        ).to_have_count(1)
+        _settle(page)
+
+    if name == "figure":
+        # The local image is inlined as a data URI and shows.
+        img = page.locator(".manuscript figure img").first
+        assert img.get_attribute("src").startswith("data:image/png")
+        assert img.evaluate("i => i.complete && i.naturalWidth > 0")
+
+    assert attempted == []
+
+
+def test_standalone_uses_system_fonts(page: Page, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    _open_offline(page, tmp_path, "code")
+    body = page.eval_on_selector(
+        ".manuscript .paragraph p, .manuscript p", "p => getComputedStyle(p).fontFamily"
+    )
+    assert body.startswith("system-ui"), body
+    heading = page.eval_on_selector("h1", "h => getComputedStyle(h).fontFamily")
+    assert heading == body
+    code = page.eval_on_selector(
+        ".manuscript pre", "p => getComputedStyle(p).fontFamily"
+    )
+    assert code.startswith("ui-monospace"), code
+    page.click('.rail-strip-btn[data-view="reading"]')
+    page.click('.reading-row[data-control="typeface"] [data-value="serif"]')
+    serif = page.eval_on_selector(
+        ".manuscript .paragraph p, .manuscript p", "p => getComputedStyle(p).fontFamily"
+    )
+    assert serif.startswith("Charter"), serif
+
+
+def test_standalone_notation_macro_expands_offline(page: Page, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    attempted = _open_offline(page, tmp_path, "notation")
+    text = page.evaluate(
+        "() => [...document.querySelectorAll('.manuscript span.math mjx-assistive-mml')]"
+        ".map(m => m.textContent).join(' ')"
+    )
+    assert "λ" in text, text
+    assert page.locator(".manuscript mjx-merror").count() == 0
+    assert attempted == []
+
+
+def test_standalone_renders_offline_with_inlined_assets(
+    page: Page, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
+    attempted = _open_offline(page, tmp_path, "plain")
+    # braiid.css applied from the inline <style>: a reference link takes
+    # braiid's --link-default (blue-700), not the UA default blue.
     link_color = page.eval_on_selector("a.reference", "a => getComputedStyle(a).color")
     assert link_color == "rgb(3, 97, 161)", link_color
-    # braiid.css applied: its chunk token is defined on the root.
     assert (
         page.evaluate(
             "() => getComputedStyle(document.documentElement)"
@@ -46,17 +185,8 @@ def test_standalone_renders_offline_with_inlined_assets(page: Page, tmp_path):
         )
         == "3rem"
     )
-
-    # jQuery is inlined and live.
     assert page.evaluate("() => typeof window.jQuery") == "function"
-
-    # None of the inlined libraries were fetched over the network.
-    fetched = [
-        u
-        for u in blocked
-        if any(k in u.lower() for k in ("jquery", "braiid", "tooltipster.bundle.js"))
-    ]
-    assert not fetched, fetched
+    assert attempted == []
 
 
 MATH_SRC = """# Math
@@ -78,18 +208,17 @@ Inline $x + y$.
 
 def test_standalone_math_and_pseudocode_use_inlined_libraries(page: Page, tmp_path):
     """MathJax, its fonts and pseudocode.js are inlined, so math and algorithms
-    render with no request for them, and pseudocode's KaTeX css is not fetched
-    (rsm-nyg.2)."""
+    render with no request at all (rsm-nyg.2)."""
     html = rsm.build(MATH_SRC, handrails=True, lint=False, standalone=True)
     out = tmp_path / "math.html"
     out.write_text(html)
 
-    blocked: list[str] = []
+    attempted: list[str] = []
 
     def handle(route):
         url = route.request.url
         if url.startswith(("http://", "https://")):
-            blocked.append(url)
+            attempted.append(url)
             route.abort()
         else:
             route.continue_()
@@ -100,18 +229,12 @@ def test_standalone_math_and_pseudocode_use_inlined_libraries(page: Page, tmp_pa
         "() => document.querySelector('.ps-root') && document.querySelector('span.math mjx-container')",
         timeout=10_000,
     )
-
-    fetched = [
-        u
-        for u in blocked
-        if any(k in u.lower() for k in ("pseudocode", "katex", "mathjax", ".woff"))
-    ]
-    assert not fetched, fetched
     # MathJax's fonts load from their data URIs.
     page.evaluate("() => document.fonts.ready")
     assert page.evaluate(
         "() => [...document.fonts].some(f => f.family.replace(/\"/g, '') === 'MJXTEX-I' && f.status === 'loaded')"
     )
+    assert attempted == []
 
 
 KEYS_SRC = "# T\n\n## A\n\nFirst paragraph.\n\nSecond paragraph.\n"
