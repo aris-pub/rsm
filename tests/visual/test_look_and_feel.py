@@ -33,12 +33,27 @@ def _settle(page: Page) -> None:
     page.wait_for_timeout(300)
 
 
-def _shot(page: Page, selector: str) -> bytes:
+def _shot(page: Page, selector: str, also: str = "", below: int = 0) -> bytes:
+    """A shot of the element, grown to take in the elements matched by `also`
+    and `below` more pixels at the bottom (for a fold label, which is drawn by
+    CSS and has no element of its own)."""
     element = page.locator(selector).first
     element.scroll_into_view_if_needed()
     page.mouse.move(0, 0)
     _settle(page)
-    return element.screenshot(animations="disabled")
+    box = page.evaluate(
+        """([sel, also]) => {
+            const els = [document.querySelector(sel)];
+            if (also) els.push(...document.querySelectorAll(also));
+            const rs = els.map(e => e.getBoundingClientRect());
+            const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top));
+            const r = Math.max(...rs.map(r => r.right)), b = Math.max(...rs.map(r => r.bottom));
+            return {x: l, y: t, width: r - l, height: b - t};
+        }""",
+        [selector, also],
+    )
+    box["height"] += below
+    return page.screenshot(clip=box, animations="disabled")
 
 
 @pytest.mark.visual
@@ -47,7 +62,7 @@ class TestLookAndFeel:
     def test_reading_width(
         self, serve_rsm_html, page: Page, assert_snapshot, measure
     ) -> None:
-        """The text column at each Reading width, 13, 15 and 17 chunks."""
+        """The text column at each Reading width, 12, 14 and 16 chunks."""
         _load(serve_rsm_html, page, 1440, 900, "light")
         if measure != "normal":
             page.evaluate(
@@ -91,8 +106,10 @@ class TestLookAndFeel:
     ) -> None:
         """A block label has no line under it, also on a folded proof."""
         _load(serve_rsm_html, page, 1440, 900, "light")
-        selector = "#thm-lf" if block == "theorem" else "#sec-lf-folded .proof.hr"
-        assert_snapshot(_shot(page, selector))
+        if block == "theorem":
+            assert_snapshot(_shot(page, "#thm-lf"))
+        else:
+            assert_snapshot(_shot(page, "#sec-lf-folded .proof.hr", below=32))
 
     @pytest.mark.parametrize("equation", ["eq-lf-mid", "eq-lf-step", "eq-lf-last"])
     def test_equation_number_centred(
@@ -101,7 +118,9 @@ class TestLookAndFeel:
         """Each equation number is centred on its equation, the last equation
         of a block too."""
         _load(serve_rsm_html, page, 1440, 900, "light")
-        assert_snapshot(_shot(page, f"#{equation}"))
+        assert_snapshot(
+            _shot(page, f"#{equation}", also=f"#{equation} > .hr-info-zone")
+        )
 
     @pytest.mark.parametrize("state", ["rest", "active", "folded"])
     @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -113,7 +132,7 @@ class TestLookAndFeel:
         curved foot."""
         _load(serve_rsm_html, page, 1440, 900, theme)
         if state == "folded":
-            assert_snapshot(_shot(page, "#sec-lf-folded"))
+            assert_snapshot(_shot(page, "#sec-lf-folded", below=32))
             return
         if state == "active":
             page.locator("#thm-lf").click(position={"x": 200, "y": 10})
