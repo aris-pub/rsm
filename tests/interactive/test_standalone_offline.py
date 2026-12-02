@@ -2,6 +2,7 @@
 (rsm-nyg). Each page here is opened from file:// with every http(s) request
 blocked, and the test fails on any request at all."""
 
+import json
 import shutil
 from pathlib import Path
 
@@ -269,7 +270,9 @@ LOADING_MENU_ITEMS = [
 ]
 
 
-def test_standalone_mathjax_menu_loads_nothing(page: Page, tmp_path):
+def _open_math_offline(page: Page, tmp_path) -> tuple[list[str], list[str]]:
+    """Open a standalone math page from file:// with http(s) blocked. Returns
+    the lists that collect every request and every failed load."""
     out = tmp_path / "menu.html"
     out.write_text(rsm.build(MATH_SRC, handrails=True, lint=False, standalone=True))
     requests: list[str] = []
@@ -290,16 +293,25 @@ def test_standalone_mathjax_menu_loads_nothing(page: Page, tmp_path):
     page.wait_for_function(
         "() => document.querySelector('span.math mjx-container')", timeout=10_000
     )
+    return requests, failures
+
+
+def test_standalone_mathjax_menu_loads_nothing(page: Page, tmp_path):
+    requests, failures = _open_math_offline(page, tmp_path)
     before = len(requests)
 
     page.locator("span.math mjx-container").first.click(button="right")
     page.locator(".CtxtMenu_MenuItem", has_text="Accessibility").first.hover()
     page.wait_for_timeout(400)
-    shown = page.evaluate(
-        "() => [...document.querySelectorAll('.CtxtMenu_MenuItem')]"
-        ".map(e => e.textContent.trim())"
-    )
-    assert not any(s.startswith(("Activate", "Collapsible Math")) for s in shown)
+    # Only the two items that need no other part of MathJax are left, with no
+    # separator lines.
+    accessibility = page.locator(".CtxtMenu_Menu").last
+    shown = accessibility.locator(":scope > .CtxtMenu_MenuItem").all_inner_texts()
+    assert [s.split("\n")[0].strip() for s in shown] == [
+        "Include in Tab Order",
+        "Include Hidden MathML",
+    ], shown
+    assert accessibility.locator(":scope > .CtxtMenu_MenuRule").count() == 0
     page.keyboard.press("Escape")
 
     for path, name, value in LOADING_MENU_ITEMS:
@@ -316,6 +328,25 @@ def test_standalone_mathjax_menu_loads_nothing(page: Page, tmp_path):
     later = [u for u in requests[before:] if not u.startswith("data:")]
     assert later == []
     assert failures == []
+
+
+def test_saved_mathjax_settings_load_nothing_at_startup(page: Page, tmp_path):
+    # MathJax saves menu settings in localStorage and applies them when it
+    # starts. A page built before these items were removed could have saved
+    # them, and file:// pages share one localStorage.
+    removed = {"explorer": True, "collapsible": True, "locale": "de", "renderer": "SVG"}
+    saved = {**removed, "zoom": "Click"}
+    page.add_init_script(
+        f"localStorage.setItem('MathJax-Menu-Settings', '{json.dumps(saved)}')"
+    )
+    requests, failures = _open_math_offline(page, tmp_path)
+    page.wait_for_timeout(2_000)
+    assert [u for u in requests if not u.startswith(("data:", "file:///"))] == []
+    assert len([u for u in requests if u.startswith("file://")]) == 1, requests
+    assert failures == []
+    # The settings that need the network are gone, and the others are kept.
+    left = page.evaluate("() => localStorage.getItem('MathJax-Menu-Settings')")
+    assert json.loads(left) == {"zoom": "Click"}, left
 
 
 KEYS_SRC = "# T\n\n## A\n\nFirst paragraph.\n\nSecond paragraph.\n"
