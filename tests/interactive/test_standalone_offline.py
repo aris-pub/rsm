@@ -258,6 +258,66 @@ def test_standalone_math_and_pseudocode_use_inlined_libraries(page: Page, tmp_pa
     assert attempted == []
 
 
+# The MathJax menu items that load a part of MathJax that tex-chtml-full.js does
+# not hold (or, for the speech language, fetch rule files from a CDN), with the
+# menu variable that each one sets.
+LOADING_MENU_ITEMS = [
+    (["Accessibility", "Activate"], "explorer", True),
+    (["Accessibility", "Collapsible"], "collapsible", True),
+    (["Accessibility", "Speech", "A11yLanguage"], "locale", "de"),
+    (["Settings", "Renderer", "SVG"], "renderer", "SVG"),
+]
+
+
+def test_standalone_mathjax_menu_loads_nothing(page: Page, tmp_path):
+    out = tmp_path / "menu.html"
+    out.write_text(rsm.build(MATH_SRC, handrails=True, lint=False, standalone=True))
+    requests: list[str] = []
+    failures: list[str] = []
+    page.on("request", lambda r: requests.append(r.url))
+    page.on("requestfailed", lambda r: failures.append(r.url))
+    page.on(
+        "console",
+        lambda m: failures.append(m.text) if "load" in m.text.lower() else None,
+    )
+    page.route(
+        "**/*",
+        lambda route: route.abort()
+        if route.request.url.startswith(("http://", "https://"))
+        else route.continue_(),
+    )
+    page.goto(out.as_uri(), wait_until="load")
+    page.wait_for_function(
+        "() => document.querySelector('span.math mjx-container')", timeout=10_000
+    )
+    before = len(requests)
+
+    page.locator("span.math mjx-container").first.click(button="right")
+    page.locator(".CtxtMenu_MenuItem", has_text="Accessibility").first.hover()
+    page.wait_for_timeout(400)
+    shown = page.evaluate(
+        "() => [...document.querySelectorAll('.CtxtMenu_MenuItem')]"
+        ".map(e => e.textContent.trim())"
+    )
+    assert not any(s.startswith(("Activate", "Collapsible Math")) for s in shown)
+    page.keyboard.press("Escape")
+
+    for path, name, value in LOADING_MENU_ITEMS:
+        assert page.evaluate(
+            "(p) => MathJax.startup.document.menu.menu.findID(...p).isHidden()", path
+        ), path
+        # Setting the menu's own variable is what a click on the item does.
+        page.evaluate(
+            "([n, v]) => MathJax.startup.document.menu.menu.pool.lookup(n).setValue(v)",
+            [name, value],
+        )
+        page.wait_for_timeout(1_000)
+
+    later = [u for u in requests[before:] if not u.startswith("data:")]
+    assert later == []
+    assert failures == []
+
+
 KEYS_SRC = "# T\n\n## A\n\nFirst paragraph.\n\nSecond paragraph.\n"
 
 

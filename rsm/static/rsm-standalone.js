@@ -379,6 +379,22 @@ var RSM = (() => {
   function mathRendered(root2) {
     document.dispatchEvent(new CustomEvent("rsm:math-rendered", { detail: { root: root2 } }));
   }
+  var STANDALONE_MENU_REMOVED = [
+    [["Accessibility", "Activate"], "explorer"],
+    [["Accessibility", "Collapsible"], "collapsible"],
+    [["Accessibility", "Speech", "A11yLanguage"], "locale"],
+    [["Settings", "Renderer", "SVG"], "renderer"]
+  ];
+  function trimStandaloneMenu(MJ) {
+    const menu = MJ.startup.document?.menu?.menu;
+    if (!menu) return;
+    for (const [path, variable] of STANDALONE_MENU_REMOVED) {
+      menu.findID(...path)?.hide();
+      const v = menu.pool.lookup(variable);
+      if (v) v.setter = () => {
+      };
+    }
+  }
   function mathJaxConfig(resolve, reject) {
     return {
       startup: {
@@ -388,6 +404,7 @@ var RSM = (() => {
           const html = MJ._?.input?.tex?.MapHandler?.MapHandler?.getMap("html_macros");
           for (const name of UNTRUSTED_HTML_MACROS) html?.remove(name);
           MJ.startup.defaultReady();
+          if (typeof window.__rsmMathJax === "function") trimStandaloneMenu(MJ);
           MJ.startup.promise.then(resolve, reject);
         }
       },
