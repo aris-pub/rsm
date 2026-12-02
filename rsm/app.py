@@ -459,7 +459,9 @@ class FullBuildApp(ProcessorApp):
         assert self.translator.tree is not None
         if isinstance(self.builder, builder.StandaloneBuilder):
             items = builder.find_network_content(
-                self.translator.tree, self.builder.custom_css
+                self.translator.tree,
+                self.builder.custom_css,
+                self.builder.asset_resolver,
             )
             if items:
                 raise builder.network_content_error(items)

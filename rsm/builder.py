@@ -127,14 +127,31 @@ def _html_network_items(html: str) -> list[tuple[int, str]]:
     return sorted(items)
 
 
-def find_network_content(tree: nodes.Manuscript, custom_css: str | None) -> list[str]:
+def _html_file_network_items(path: str, asset_resolver: AssetResolver) -> list[str]:
+    html = asset_resolver.resolve_asset(path)
+    if not isinstance(html, str):
+        return []
+    return [
+        f"{path}, line {html.count(chr(10), 0, offset) + 1}: {item}"
+        for offset, item in _html_network_items(html)
+    ]
+
+
+def find_network_content(
+    tree: nodes.Manuscript,
+    custom_css: str | None,
+    asset_resolver: AssetResolver,
+) -> list[str]:
     """Every item that a standalone page would have to load from outside the
     file, each as "line N: what it is". The standalone page is one file that
     fetches nothing, so it cannot hold a video file, a YouTube video, an image
-    from a URL, raw HTML that loads anything from a URL, or a stylesheet or
-    image that the author's CSS loads from a URL."""
+    from a URL, raw HTML that loads anything from a URL (in the document or in
+    a figure's HTML file), or a stylesheet or image that the author's CSS loads
+    from a URL."""
     items = []
     for node in tree.traverse():
+        if isinstance(node, nodes.Figure) and str(node.path).lower().endswith(".html"):
+            items += _html_file_network_items(str(node.path), asset_resolver)
         if isinstance(node, nodes.Asset):
             items += [_line(node) + item for item in _asset_network_items(node)]
         htmls = []

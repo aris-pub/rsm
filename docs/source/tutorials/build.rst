@@ -40,9 +40,10 @@ that the folder build loads from Google Fonts.
 
 Since the file must load nothing, the standalone build stops with an error if
 the document has a video file, a YouTube video, an image from a web address,
-raw HTML that loads something from a web address (a script, image, frame,
-stylesheet or other file), or a web address in the ``--css`` file. A link to
-a web page is fine. The error names each one and its line.
+or a web address in the ``--css`` file. It also stops if raw HTML in the
+document, or the HTML file of a figure, loads a script, image, frame,
+stylesheet or other file from a web address. A link to a web page is fine.
+The error names each item and its line.
 
 
 The reader sidebar

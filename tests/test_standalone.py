@@ -496,6 +496,20 @@ class TestStandaloneRefusesNetworkContent:
         )
         assert "the site" in _standalone(src)
 
+    def test_html_figure_file_is_checked(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "widget.html").write_text(
+            "<div>A widget</div>\n"
+            '<iframe src="https://example.com/frame"></iframe>\n'
+            '<script src="https://cdn.example.com/w.js"></script>\n'
+            '<a href="https://example.com">link</a>\n'
+        )
+        src = "# T\n\n:figure: {:label: w :path: widget.html}\n::\n"
+        msg = _standalone_error(src)
+        assert "widget.html, line 2: iframe https://example.com/frame" in msg
+        assert "widget.html, line 3: script https://cdn.example.com/w.js" in msg
+        assert ": a https://example.com" not in msg
+
     def test_inline_script_without_src_is_allowed(self):
         src = "# T\n\n:htmlblock: {:alt: y}\n<script>var a = 1;</script>\n::\n"
         assert "var a = 1;" in _standalone(src)
