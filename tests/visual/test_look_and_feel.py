@@ -84,3 +84,12 @@ class TestLookAndFeel:
         colour, next to links in the link colour."""
         _load(serve_rsm_html, page, 1440, 900, theme)
         assert_snapshot(_shot(page, ".proof.hr"))
+
+    @pytest.mark.parametrize("block", ["theorem", "folded-proof"])
+    def test_block_label_has_no_rule(
+        self, serve_rsm_html, page: Page, assert_snapshot, block
+    ) -> None:
+        """A block label has no line under it, also on a folded proof."""
+        _load(serve_rsm_html, page, 1440, 900, "light")
+        selector = "#thm-lf" if block == "theorem" else "#sec-lf-folded .proof.hr"
+        assert_snapshot(_shot(page, selector))

@@ -126,6 +126,21 @@ def test_proof_keywords_are_bold_text_colour(
     assert got["linkWeight"] == "600", got
 
 
+def test_no_rule_under_block_labels(page: Page, interactive_server: str):
+    _load(page, interactive_server)
+    labels = page.evaluate(
+        """() => [...document.querySelectorAll('.manuscript .hr-labeled > .hr-content-zone > .hr-label')]
+            .map(l => { const cs = getComputedStyle(l);
+                return {block: l.closest('.hr').classList[0], border: cs.borderBottomWidth,
+                        style: cs.borderBottomStyle, pad: cs.paddingBottom}; })"""
+    )
+    blocks = {lab["block"] for lab in labels}
+    assert {"theorem", "lemma", "proof"} <= blocks, blocks
+    for lab in labels:
+        assert lab["border"] == "0px" or lab["style"] == "none", lab
+        assert lab["pad"] == "0px", lab
+
+
 @pytest.mark.parametrize(
     "width,touch", [(375, True), (639, False), (640, False), (1023, False)]
 )
