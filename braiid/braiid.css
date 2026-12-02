@@ -22,16 +22,16 @@ body {
   color-scheme: light dark;
   /* Dark-only palette value (no light counterpart); used by --text-subtle. */
   --gray-550: #788188;
-  /* Base font size - mobile-first responsive scaling */
+  /* Base font size: 14px below 1024px, 16px from 1024px */
   /* A page that shows this one in a frame can set --embedded-font-size on
      this page's root, because inside a frame the window width is the
      frame's and not the reader's screen. */
-  font-size: var(--embedded-font-size, 12px);  /* Mobile default (< 640px) */
+  font-size: var(--embedded-font-size, 14px);
 
   /* General */
   --side-padding: 1rem;    /* Mobile-first, scaled up at breakpoints */
 
-  /* Spacing - chunk system (1 chunk = 3rem: 36px mobile, 42px tablet, 48px desktop) */
+  /* Spacing - chunk system (1 chunk = 3rem: 42px below 1024px, 48px desktop) */
   --chunk: 3rem;              /* base unit */
   --chunk-twelfth: 0.25rem;   /* chunk ÷ 12 */
   --chunk-sixth: 0.5rem;      /* chunk ÷ 6 */
@@ -42,15 +42,15 @@ body {
   --chunk-3: 9rem;            /* chunk × 3 */
   --chunk-20: 60rem;          /* chunk × 20 - max manuscript width */
 
-  /* Handrail spacing (scales with viewport: mobile/tablet/desktop) */
-  --hr-zone-width: var(--chunk-third);      /* 12px/14px/16px - width of each zone */
+  /* Handrail spacing (scales with viewport: below 1024px and desktop) */
+  --hr-zone-width: var(--chunk-third);      /* 14px/16px - width of each zone */
   --hr-info-size: 32px;                     /* the cell for a number in the info zone */
   --hr-info-reach: calc(var(--hr-info-size) + 2 * var(--chunk-sixth)); /* the number column */
   --hr-gap: 1em;                            /* space below a block */
   --hr-gap-proof: 0.5em;                    /* space below a block in a proof */
-  --hr-left-total: var(--chunk);            /* 36px/42px/48px - total left region */
-  --hr-right-total: var(--chunk);           /* 36px/42px/48px - info zone width */
-  --hr-total-offset: var(--chunk-2);        /* 72px/84px/96px - left + right combined */
+  --hr-left-total: var(--chunk);            /* 42px/48px - total left region */
+  --hr-right-total: var(--chunk);           /* 42px/48px - info zone width */
+  --hr-total-offset: var(--chunk-2);        /* 84px/96px - left + right combined */
 
   /* Radius - border radius scale (in rem for responsive scaling) */
   --radius-none: 0;
@@ -1292,10 +1292,10 @@ html.touch {
 html.touch {
   .manuscriptwrapper .hr > .hr-collapse-zone .hr-collapse { display: none; }
   /* Remove the fold column itself, on every block. Hiding only the chevron
-     left the column 0 wide in foldable blocks but 12px wide (its spacer) in
-     the others, so their rails sat 12px apart. */
+     left the column 0 wide in foldable blocks but one zone wide (its spacer) in
+     the others, so their rails sat one zone apart. */
   .manuscriptwrapper .hr > .hr-collapse-zone { display: none; }
-  /* And give the same 12px back on the right: the equation-number column
+  /* And give the same width back on the right: the equation-number column
      drops its side padding (numbers still fit its 32px). */
   .manuscriptwrapper .hr > .hr-info-zone { padding-inline: 0; }
   /* Reveal the dots. At rest their background matches the page, so they break
@@ -4088,12 +4088,11 @@ a.reference.external:hover::after {
 }
 
 /* Responsive: mobile-first scaling (Tailwind-inspired breakpoints) */
-/* Mobile: < 640px uses default 12px from :root */
+/* The root is 14px below 1024px (set on :root above). */
 
 @media (min-width: 640px) {
   /* sm: Small tablets and up */
   :root {
-    font-size: var(--embedded-font-size, 14px);  /* 116.7% of mobile */
     --side-padding: 3rem;
   }
 }
@@ -4101,7 +4100,7 @@ a.reference.external:hover::after {
 @media (min-width: 1024px) {
   /* lg: Desktop and up */
   :root {
-    font-size: var(--embedded-font-size, 16px);  /* 133% of mobile, 114% of tablet */
+    font-size: var(--embedded-font-size, 16px);  /* 114% of phones and tablets */
     --side-padding: 6.5rem;
   }
 }

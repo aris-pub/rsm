@@ -5,6 +5,7 @@
 ### Changed
 
 - The text column is narrower. The narrow, normal and wide Reading widths are 13, 15 and 17 chunks, about 67, 81 and 95 characters per line.
+- Phones use a 14px root font size, the size that tablets use, in place of 12px.
 
 ## [2.0.0] - 2026-11-22
 

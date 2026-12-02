@@ -57,3 +57,21 @@ class TestLookAndFeel:
         page.evaluate("() => scrollTo(0, 0)")
         _settle(page)
         assert_snapshot(page.screenshot(animations="disabled"))
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("viewport_name,width,height", [("phone", 375, 667)])
+    def test_phone_text_size(
+        self,
+        serve_rsm_html,
+        page: Page,
+        assert_snapshot,
+        viewport_name,
+        width,
+        height,
+        theme,
+    ) -> None:
+        """A phone has the 14px root of a tablet."""
+        _load(serve_rsm_html, page, width, height, theme)
+        page.evaluate("() => scrollTo(0, 0)")
+        _settle(page)
+        assert_snapshot(page.screenshot(full_page=True, animations="disabled"))

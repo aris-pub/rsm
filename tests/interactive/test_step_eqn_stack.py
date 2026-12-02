@@ -44,20 +44,7 @@ def test_step_number_sits_above_the_equation_number(
     assert abs((s["x"] + s["width"] / 2) - (e["x"] + e["width"] / 2)) <= 2
 
 
-@pytest.mark.parametrize(
-    "width",
-    [
-        pytest.param(
-            375,
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason="at 375 the equation after step 1's short text line sits "
-                "close enough that (1.1) touches step 1's number, as on main",
-            ),
-        ),
-        1280,
-    ],
-)
+@pytest.mark.parametrize("width", [375, 1280])
 def test_no_number_in_the_info_column_overlaps_another(
     page: Page, interactive_server: str, width: int
 ):

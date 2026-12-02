@@ -10,9 +10,9 @@ Tokens are the foundational values that define BRAIID's visual language. This do
 
 ### The Chunk
 
-The foundational unit is **3rem** (48px at desktop, 42px at tablet, 36px at mobile), called a "chunk" in the design system. This value was chosen because:
+The foundational unit is **3rem** (48px at desktop, 42px on phones and tablets), called a "chunk" in the design system. This value was chosen because:
 
-- Large enough for comfortable touch targets on mobile (minimum 36×36px)
+- Large enough for comfortable touch targets on phones (42×42px)
 - Divides evenly into halves, thirds, sixths, twelfths
 - Creates clear visual rhythm at document scale
 - Scales proportionally with viewport via root font-size
@@ -21,27 +21,27 @@ Everything in BRAIID is a multiple or divisor of the chunk.
 
 ### Scale
 
-| Token | rem | Mobile (12px) | Tablet (14px) | Desktop (16px) | Relation | Use |
-|-------|-----|---------------|---------------|----------------|----------|-----|
-| `chunk-twelfth` | 0.25rem | 3px | 3.5px | 4px | chunk ÷ 12 | Tight gaps |
-| `chunk-sixth` | 0.5rem | 6px | 7px | 8px | chunk ÷ 6 | Small spacing |
-| `chunk-quarter` | 0.75rem | 9px | 10.5px | 12px | chunk ÷ 4 | — |
-| `chunk-third` | 1rem | 12px | 14px | 16px | chunk ÷ 3 | Zone width |
-| `chunk-half` | 1.5rem | 18px | 21px | 24px | chunk ÷ 2 | Section gaps |
-| `chunk` | 3rem | 36px | 42px | 48px | **base unit** | Handrail width |
-| `chunk-2` | 6rem | 72px | 84px | 96px | chunk × 2 | Depth offset |
-| `chunk-3` | 9rem | 108px | 126px | 144px | chunk × 3 | — |
+| Token | rem | Phone and tablet (14px) | Desktop (16px) | Relation | Use |
+|-------|-----|---------------|----------------|----------|-----|
+| `chunk-twelfth` | 0.25rem | 3.5px | 4px | chunk ÷ 12 | Tight gaps |
+| `chunk-sixth` | 0.5rem | 7px | 8px | chunk ÷ 6 | Small spacing |
+| `chunk-quarter` | 0.75rem | 10.5px | 12px | chunk ÷ 4 | — |
+| `chunk-third` | 1rem | 14px | 16px | chunk ÷ 3 | Zone width |
+| `chunk-half` | 1.5rem | 21px | 24px | chunk ÷ 2 | Section gaps |
+| `chunk` | 3rem | 42px | 48px | **base unit** | Handrail width |
+| `chunk-2` | 6rem | 84px | 96px | chunk × 2 | Depth offset |
+| `chunk-3` | 9rem | 126px | 144px | chunk × 3 | — |
 
 ### Handrail Spacing
 
 The handrail left region is exactly one chunk, divided into three equal zones:
 
-| Token | Value | Mobile | Tablet | Desktop | Purpose |
-|-------|-------|--------|--------|---------|---------|
-| `hr-zone-width` | `chunk-third` (1rem) | 12px | 14px | 16px | Width of each zone |
-| `hr-left-total` | `chunk` (3rem) | 36px | 42px | 48px | Total left region |
-| `hr-right-total` | `chunk` (3rem) | 36px | 42px | 48px | Info zone width |
-| `hr-total-offset` | `chunk-2` (6rem) | 72px | 84px | 96px | Left + right combined |
+| Token | Value | Phone and tablet | Desktop | Purpose |
+|-------|-------|--------|---------|---------|
+| `hr-zone-width` | `chunk-third` (1rem) | 14px | 16px | Width of each zone |
+| `hr-left-total` | `chunk` (3rem) | 42px | 48px | Total left region |
+| `hr-right-total` | `chunk` (3rem) | 42px | 48px | Info zone width |
+| `hr-total-offset` | `chunk-2` (6rem) | 84px | 96px | Left + right combined |
 
 Note: The menu zone and border zone overlap — they occupy the same `chunk-third` column, not two columns combined.
 
@@ -51,14 +51,14 @@ Note: The menu zone and border zone overlap — they occupy the same `chunk-thir
 
 Border radii follow the chunk scale and scale with viewport:
 
-| Token | rem | Mobile | Tablet | Desktop | Relation | Use |
-|-------|-----|--------|--------|---------|----------|-----|
-| `radius-none` | 0 | 0 | 0 | 0 | — | Sharp corners |
-| `radius-sm` | 0.125rem | 1.5px | 1.75px | 2px | chunk ÷ 24 | Halmos symbol |
-| `radius-md` | 0.25rem | 3px | 3.5px | 4px | `chunk-twelfth` | Small elements |
-| `radius-lg` | 0.5rem | 6px | 7px | 8px | `chunk-sixth` | Buttons, controls |
-| `radius-xl` | 1rem | 12px | 14px | 16px | `chunk-third` | Cards, modals |
-| `radius-full` | 50% | 50% | 50% | 50% | — | Circles |
+| Token | rem | Phone and tablet | Desktop | Relation | Use |
+|-------|-----|--------|---------|----------|-----|
+| `radius-none` | 0 | 0 | 0 | — | Sharp corners |
+| `radius-sm` | 0.125rem | 1.75px | 2px | chunk ÷ 24 | Halmos symbol |
+| `radius-md` | 0.25rem | 3.5px | 4px | `chunk-twelfth` | Small elements |
+| `radius-lg` | 0.5rem | 7px | 8px | `chunk-sixth` | Buttons, controls |
+| `radius-xl` | 1rem | 14px | 16px | `chunk-third` | Cards, modals |
+| `radius-full` | 50% | 50% | 50% | — | Circles |
 
 The progression (0.125→0.25→0.5→1) doubles at each step, creating consistent visual relationships.
 

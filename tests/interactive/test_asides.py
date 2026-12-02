@@ -624,7 +624,7 @@ def test_aside_card_look(page: Page, interactive_server: str, width, theme):
     assert abs(st["lineRatio"] - 1.5) < 0.01, st
     # Below its paragraph an aside has 1/4 chunk of padding, in the margin
     # column 1/3 chunk (rsm-j51).
-    rem = 12 if width < 640 else 16
+    rem = 14 if width < 1024 else 16
     want = 0.75 * rem if width < 1000 else rem
     assert st["padPx"] == [f"{want:g}px"] * 4, st
     assert st["numbers"] == 0, "an aside card has no number"

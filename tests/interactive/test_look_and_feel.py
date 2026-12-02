@@ -85,3 +85,23 @@ def test_characters_per_line(page: Page, interactive_server: str, measure):
     got = page.evaluate(_COLUMN)
     assert got["lines"] > 5, got
     assert abs(got["cpl"] - CHARS_PER_LINE[measure]) <= 4, (measure, got)
+
+
+@pytest.mark.parametrize(
+    "width,touch", [(375, True), (639, False), (640, False), (1023, False)]
+)
+def test_root_is_14px_below_1024px(browser, interactive_server: str, width, touch):
+    ctx = browser.new_context(
+        viewport={"width": width, "height": 800}, is_mobile=touch, has_touch=touch
+    )
+    try:
+        page = ctx.new_page()
+        page.goto(f"{interactive_server}/look_and_feel.html")
+        page.wait_for_function(RSM_READY, timeout=10_000)
+        got = page.evaluate(
+            """() => [getComputedStyle(document.documentElement).fontSize,
+                getComputedStyle(document.querySelector('.paragraph p')).fontSize]"""
+        )
+        assert got == ["14px", "14px"], (width, got)
+    finally:
+        ctx.close()
