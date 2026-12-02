@@ -595,7 +595,7 @@ export function menuOpenOn(hr) {
 
 
 // The author block's handrail does not fold its content: its chevron switches
-// the block between closed and open (authors.js), and braiid.css turns the
+// the block between closed and open (authors.js), and setFoldIcon turns the
 // chevron to show the state.
 function isFolded(hr) {
   const authors = authorBlockOf(hr);
@@ -620,14 +620,16 @@ export function toggleHandrail(target) {
 };
 
 
-// The chevron shows "collapse" on an open block and "expand" on a folded one.
+// The chevron shows the block's state, not what a click does: it points down
+// (the "expand" icon) on an open block and right (the "collapse" icon) on a
+// folded one. The button's name says what a click does.
 export function setFoldIcon(hr, folded) {
   const icon = hr.querySelector(":scope > .hr-collapse-zone .icon.expand, :scope > .hr-collapse-zone .icon.collapse");
   if (!icon) return;
-  icon.classList.toggle("expand", folded);
-  icon.classList.toggle("collapse", !folded);
+  icon.classList.toggle("collapse", folded);
+  icon.classList.toggle("expand", !folded);
   const use = icon.querySelector("use");
-  if (use) use.setAttribute("href", folded ? "#hr-icon-expand" : "#hr-icon-collapse");
+  if (use) use.setAttribute("href", folded ? "#hr-icon-collapse" : "#hr-icon-expand");
 }
 
 export function openHandrail(hr) {

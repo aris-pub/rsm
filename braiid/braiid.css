@@ -1830,7 +1830,7 @@ html.touch {
   & > .hr-collapse-zone > .hr-collapse {
     opacity: 100%;
 
-    .icon.expand svg { stroke: var(--primary-700); }
+    .icon svg { stroke: var(--primary-700); }
 
   }
 

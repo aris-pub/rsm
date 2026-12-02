@@ -52,9 +52,11 @@ def _names_text(page: Page) -> str:
 
 
 def _chevron_icon(page: Page) -> str:
-    """The chevron's icon, as on every other block: expand when folded."""
+    """Which way the chevron points, as on every other block: right when
+    closed, down when open. A chevron that points down is wider than tall."""
     return page.locator(CHEVRON_ICON).evaluate(
-        "(e) => e.querySelector('use').getAttribute('href')"
+        "(e) => { const r = e.querySelector('use').getBoundingClientRect();"
+        " return r.width > r.height ? 'down' : 'right'; }"
     )
 
 
@@ -77,7 +79,7 @@ def _assert_closed(page: Page, short=True):
     expect(page.locator(FEWER)).to_have_count(1 if short else 0)
     if short:
         expect(page.locator(FEWER)).to_be_hidden()
-    assert _chevron_icon(page) == "#hr-icon-expand"
+    assert _chevron_icon(page) == "right"
     expect(page.locator(CHEVRON)).to_have_attribute("aria-expanded", "false")
 
 
@@ -89,7 +91,7 @@ def _assert_open(page: Page, short=True):
     if short:
         expect(page.locator(MORE)).to_be_hidden()
         expect(page.locator(FEWER)).to_be_visible()
-    assert _chevron_icon(page) == "#hr-icon-collapse"
+    assert _chevron_icon(page) == "down"
     expect(page.locator(CHEVRON)).to_have_attribute("aria-expanded", "true")
 
 

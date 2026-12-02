@@ -256,6 +256,58 @@ def test_folded_block_keeps_its_rounded_foot(page: Page, interactive_server: str
     assert got["footColor"] == got["barColor"], got
 
 
+# Which way a block's fold chevron points, from the drawn shape: a chevron that
+# points down is wider than tall, one that points right is taller than wide.
+CHEVRON_DIRECTION = """(hr) => {
+    const btn = hr.querySelector(':scope > .hr-collapse-zone > .hr-collapse');
+    const r = btn.querySelector('svg use').getBoundingClientRect();
+    return {direction: r.width > r.height ? 'down' : 'right',
+            expanded: btn.getAttribute('aria-expanded'),
+            label: btn.getAttribute('aria-label')};
+}"""
+
+
+def test_fold_chevron_shows_the_state(page: Page, interactive_server: str):
+    """Leo's decision of 2026-12-02: a fold chevron points down on an open
+    block and right on a folded one. The button's name says what a click does."""
+    _load(page, interactive_server)
+    lemma = page.locator("#lem-lf")
+    folded = page.locator("#sec-lf-folded .proof.hr")
+    lemma.hover()
+    got = lemma.evaluate(CHEVRON_DIRECTION)
+    assert got["direction"] == "down", got
+    assert got["expanded"] == "true" and got["label"].startswith("Hide "), got
+    got = folded.evaluate(CHEVRON_DIRECTION)
+    assert got["direction"] == "right", got
+    assert got["expanded"] == "false" and got["label"].startswith("Show "), got
+
+    lemma.locator(":scope > .hr-collapse-zone > .hr-collapse").click()
+    got = lemma.evaluate(CHEVRON_DIRECTION)
+    assert got["direction"] == "right", got
+    assert got["expanded"] == "false" and got["label"].startswith("Show "), got
+    folded.hover()
+    folded.locator(":scope > .hr-collapse-zone > .hr-collapse").click()
+    got = folded.evaluate(CHEVRON_DIRECTION)
+    assert got["direction"] == "down", got
+    assert got["expanded"] == "true" and got["label"].startswith("Hide "), got
+
+
+def test_fold_chevron_points_down_without_scripts(browser, interactive_server: str):
+    ctx = browser.new_context(
+        java_script_enabled=False, viewport={"width": 1440, "height": 900}
+    )
+    try:
+        page = ctx.new_page()
+        page.goto(f"{interactive_server}/look_and_feel.html", wait_until="load")
+        dirs = page.locator(".manuscript .hr").evaluate_all(
+            f"""hrs => hrs.filter(h => h.querySelector(':scope > .hr-collapse-zone > button.hr-collapse'))
+                .map(h => ({CHEVRON_DIRECTION})(h).direction)"""
+        )
+        assert dirs and set(dirs) == {"down"}, dirs
+    finally:
+        ctx.close()
+
+
 @pytest.mark.parametrize(
     "width,touch", [(375, True), (639, False), (640, False), (1023, False)]
 )
