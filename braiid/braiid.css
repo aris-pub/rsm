@@ -286,6 +286,7 @@ body {
   --font-heading: 'Montserrat', sans-serif;
   --font-body: 'Source Sans 3', sans-serif;
   --font-mono: 'Source Code Pro', monospace;
+  --letter-spacing-wide: 0.04em;
 
   /* Math */
   /* The least that mathscroll.js shrinks display math to on screen. */
@@ -427,7 +428,8 @@ body {
    carrier, not on :root, because a custom property's var() resolves where the
    property is declared and :root's --primary-* is always the blue default.
    Declared here, they recompute against the carrier's own accent so links,
-   keywords and action colors follow :accent: in both themes (rsm-mwf). */
+   the end-of-proof mark and action colors follow :accent: in both themes
+   (rsm-mwf). */
 [data-accent] {
   --surface-action: light-dark(var(--primary-500), var(--primary-600));
   --surface-action-hover: light-dark(var(--primary-600), var(--primary-500));
@@ -1033,8 +1035,8 @@ html.touch {
    section head: that distinguishes them from the h2 section heads and avoids
    colliding with the h3 subsection heads. Sized at h5 (not the body-sized h6) so
    the short label still has presence in the full-width handrail row. Semantic
-   level and visual size are deliberately decoupled. (letter-spacing has no token
-   in braiid; the em value follows the existing label convention.) */
+   level and visual size are deliberately decoupled. The letter spacing follows
+   the existing label convention. */
   /* The heading row is a flex container, so its content-zone (the highlight box)
    stretches to the height of the taller control gutter. Center the short eyebrow
    label in that box so the highlight has equal space above and below it. */
@@ -2331,7 +2333,7 @@ html.touch {
   .reading-label {
     font-size: 0.75rem;
     font-weight: var(--weight-semi);
-    letter-spacing: 0.04em;
+    letter-spacing: var(--letter-spacing-wide);
     text-transform: uppercase;
     color: var(--text-subtle);
   }
@@ -3449,8 +3451,9 @@ html:not(.touch) {
 
 /* Other */
 .manuscriptwrapper .keyword {
-  color: var(--text-keyword);
-  font-weight: var(--weight-semi); }
+  color: var(--text-body);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--letter-spacing-wide); }
 /* Author block */
 .manuscriptwrapper .author-block {
   margin-top: var(--chunk-half);

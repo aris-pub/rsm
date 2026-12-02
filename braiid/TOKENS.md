@@ -137,7 +137,7 @@ Contextual meaning. These are what components use:
 **Text:**
 - `text-body` — main text
 - `text-disabled` — disabled states
-- `text-keyword` — RSM keywords
+- `text-keyword` — the end-of-proof mark
 - `text-action` — interactive text
 - `text-error` — error messages
 - `text-hilite-bg` — highlight background
@@ -212,8 +212,18 @@ The scale uses approximately 1.125 ratio (major second). This interval was chose
 | `weight-light` | 300 | — |
 | `weight-regular` | 400 | Body text |
 | `weight-medium` | 500 | H3, H4 |
-| `weight-semi` | 600 | H2, labels, keywords |
-| `weight-bold` | 700 | H1 |
+| `weight-semi` | 600 | H2, labels, links |
+| `weight-bold` | 700 | H1, proof keywords |
+
+### Letter Spacing
+
+| Token | Value | Use |
+|-------|-------|-----|
+| `letter-spacing-wide` | 0.04em | Proof keywords (LET, ASSUME, WRITE, ⊢), small uppercase labels |
+
+Proof keywords are in the text colour (`text-body`), bold and spaced by
+`letter-spacing-wide`, so that they differ from links, which are in the link
+colour.
 
 ### Line Heights
 

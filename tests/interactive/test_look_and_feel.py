@@ -87,6 +87,45 @@ def test_characters_per_line(page: Page, interactive_server: str, measure):
     assert abs(got["cpl"] - CHARS_PER_LINE[measure]) <= 4, (measure, got)
 
 
+_KEYWORDS = """() => {
+    const cs = (e) => getComputedStyle(e);
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--text-body)';
+    document.querySelector('.manuscript').appendChild(probe);
+    const body = cs(probe).color;
+    probe.remove();
+    const link = document.querySelector('.manuscript a.reference');
+    return {
+        body,
+        link: cs(link).color,
+        linkWeight: cs(link).fontWeight,
+        keywords: [...document.querySelectorAll('.manuscript .keyword')].map(k => ({
+            text: k.textContent.trim(), color: cs(k).color,
+            weight: cs(k).fontWeight, spacing: cs(k).letterSpacing,
+            size: parseFloat(cs(k).fontSize)})),
+    };
+}"""
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_proof_keywords_are_bold_text_colour(
+    page: Page, interactive_server: str, theme
+):
+    page.emulate_media(color_scheme=theme)
+    _load(page, interactive_server)
+    got = page.evaluate(_KEYWORDS)
+    texts = {k["text"] for k in got["keywords"]}
+    assert {"LET", "ASSUME", "WRITE", "⊢"} <= texts, texts
+    for k in got["keywords"]:
+        assert k["color"] == got["body"], (k, got["body"])
+        assert k["color"] != got["link"], (k, got["link"])
+        assert k["weight"] == "700", k
+        assert k["spacing"] == f"{0.04 * k['size']:g}px", k
+    # Links stay as they are.
+    assert got["link"] != got["body"], got
+    assert got["linkWeight"] == "600", got
+
+
 @pytest.mark.parametrize(
     "width,touch", [(375, True), (639, False), (640, False), (1023, False)]
 )

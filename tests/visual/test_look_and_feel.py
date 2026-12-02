@@ -75,3 +75,12 @@ class TestLookAndFeel:
         page.evaluate("() => scrollTo(0, 0)")
         _settle(page)
         assert_snapshot(page.screenshot(full_page=True, animations="disabled"))
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_proof_keywords(
+        self, serve_rsm_html, page: Page, assert_snapshot, theme
+    ) -> None:
+        """LET, ASSUME, WRITE and the turnstile are bold and spaced, in the text
+        colour, next to links in the link colour."""
+        _load(serve_rsm_html, page, 1440, 900, theme)
+        assert_snapshot(_shot(page, ".proof.hr"))

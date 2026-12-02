@@ -270,9 +270,8 @@ def test_accent_changes_link_color_in_both_themes():
 
 
 def test_accent_changes_keyword_color_in_both_themes():
-    """Proof keywords (SUFFICES/ASSUME/QED) use --text-keyword, which is
-    --primary-700 in light and --primary-600 in dark; both must follow the
-    accent (rsm-mwf)."""
+    """The end-of-proof mark uses --text-keyword, which is --primary-700 in
+    light and --primary-600 in dark; both must follow the accent (rsm-mwf)."""
     problems = []
     for accent in ACCENTS:
         for theme, level in (("light", 700), ("dark", 600)):
