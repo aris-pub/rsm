@@ -9,6 +9,7 @@
 - Proof keywords (LET, ASSUME, WRITE and the turnstile) are bold and slightly spaced, in the text colour instead of the link colour.
 - The label of a theorem, proof or other labelled block has no line under it.
 - An equation number is centred on its equation, also on the last equation of a block.
+- Handrail bars are one border step wider, 4px for blocks and 6px for headings, with round ends.
 
 ## [2.0.0] - 2026-11-22
 

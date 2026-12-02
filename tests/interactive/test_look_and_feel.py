@@ -175,6 +175,87 @@ def test_equation_number_is_centred_on_its_equation(
         assert abs(e["off"]) <= 1, e
 
 
+_BARS = """() => {
+    const probe = (v) => { const s = document.createElement('span');
+        s.style.color = v; document.querySelector('.manuscript').appendChild(s);
+        const c = getComputedStyle(s).color; s.remove(); return c; };
+    const rest = probe('var(--handrail-default)');
+    const active = probe('var(--handrail-active)');
+    const bar = (hr) => {
+        const zone = hr.querySelector(':scope > .hr-border-zone');
+        const rect = zone.querySelector(':scope > .hr-border-rect');
+        const cs = getComputedStyle(rect, '::before');
+        const z = zone.getBoundingClientRect(), r = rect.getBoundingClientRect();
+        const left = r.left + parseFloat(cs.left);
+        return {kind: hr.classList[0], width: cs.width, radius: cs.borderTopLeftRadius,
+                bottomRadius: cs.borderBottomLeftRadius, color: cs.backgroundColor,
+                content: cs.content, opacity: getComputedStyle(zone).opacity,
+                height: parseFloat(cs.height), blockHeight: hr.getBoundingClientRect().height,
+                centre: left + parseFloat(cs.width) / 2 - (z.left + z.width / 2)};
+    };
+    return {rest, active, bar,
+        blocks: ['.heading.hr', '#thm-lf', '#lem-lf', '.proof.hr', '.step.hr']
+            .map(s => bar(document.querySelector('.manuscript ' + s)))};
+}"""
+
+
+def _bars(page: Page) -> dict:
+    return page.evaluate(_BARS)
+
+
+@pytest.mark.parametrize("width", [1440, 800])
+def test_handrail_bars_are_wider_with_round_ends(
+    page: Page, interactive_server: str, width
+):
+    _load(page, interactive_server, width=width)
+    page.mouse.move(1, 1)
+    got = _bars(page)
+    rem = 16 if width >= 1024 else 14
+    for b in got["blocks"]:
+        want = "6px" if b["kind"] == "heading" else "4px"
+        assert b["content"] == '""', b
+        assert b["width"] == want, b
+        assert b["radius"] == f"{rem / 2:g}px" == b["bottomRadius"], b
+        assert b["color"] == got["rest"], (b, got["rest"])
+        assert abs(b["centre"]) <= 0.5, b
+        # Shown at rest, as before.
+        assert b["opacity"] == "1", b
+        assert abs(b["height"] - b["blockHeight"]) <= 0.5, b
+
+
+def test_active_bar_takes_the_active_colour(page: Page, interactive_server: str):
+    _load(page, interactive_server)
+    page.locator("#thm-lf").click(position={"x": 200, "y": 10})
+    page.mouse.move(1, 1)
+    page.wait_for_timeout(200)
+    got = page.evaluate(
+        "() => { const r = document.querySelector('#thm-lf > .hr-border-zone > .hr-border-rect');"
+        " return getComputedStyle(r, '::before').backgroundColor; }"
+    )
+    assert got == _bars(page)["active"], got
+
+
+def test_folded_block_keeps_its_rounded_foot(page: Page, interactive_server: str):
+    _load(page, interactive_server)
+    got = page.evaluate(
+        """() => { const hr = document.querySelector('#sec-lf-folded .proof.hr');
+            const rect = hr.querySelector(':scope > .hr-border-zone > .hr-border-rect');
+            const bar = getComputedStyle(rect, '::before');
+            const foot = getComputedStyle(rect, '::after');
+            const spacer = getComputedStyle(hr.querySelector(':scope > .hr-spacer-zone'));
+            return {collapsed: hr.classList.contains('hr-collapsed'),
+                    barWidth: bar.width, footLeft: foot.borderLeftWidth,
+                    footBottom: foot.borderBottomWidth, footRadius: foot.borderBottomLeftRadius,
+                    footColor: foot.borderLeftColor, barColor: bar.backgroundColor,
+                    spacerBottom: spacer.borderBottomWidth}; }"""
+    )
+    assert got["collapsed"], got
+    assert got["footLeft"] == got["barWidth"] == "4px", got
+    assert got["footBottom"] == got["spacerBottom"] == "4px", got
+    assert got["footRadius"] == "24px", got
+    assert got["footColor"] == got["barColor"], got
+
+
 @pytest.mark.parametrize(
     "width,touch", [(375, True), (639, False), (640, False), (1023, False)]
 )

@@ -1166,19 +1166,33 @@ html.touch {
     .icon {padding-top: var(--chunk-sixth); padding-bottom: var(--chunk-sixth);}
 
   }
+  /* The rect starts at the bar's left edge and reaches into the spacer zone,
+     so an active block's wash covers the gutter right of the bar. Its ::before
+     draws the bar with round ends, centred in the border zone, and a folded
+     block's ::after draws the bar's curved foot. */
   .hr-border-rect {
     position: relative;
     top: calc(-2 * var(--hr-zone-width));
-    left: calc(var(--chunk-sixth) - var(--border-thin) / 2);
+    left: calc(var(--chunk-sixth) - var(--border-med) / 2);
     height: 100%;
     min-height: var(--chunk-sixth);
-    border-left: var(--border-thin) solid var(--handrail-default);
+  }
+  .hr-border-rect::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: var(--border-med);
+    border-radius: var(--radius-lg);
+    background: var(--handrail-default);
   }
 }
 .manuscriptwrapper .hr.heading {
   .hr-border-rect {
-    left: calc(var(--chunk-sixth) - var(--border-med) / 2);
-    border-left: var(--border-med) solid var(--handrail-default);
+    left: calc(var(--chunk-sixth) - var(--border-thick) / 2);
+  }
+  .hr-border-rect::before {
+    width: var(--border-thick);
   }
 }
 .manuscriptwrapper .hr.step .hr.paragraph .hr-border-zone {
@@ -1589,10 +1603,13 @@ html.touch {
       background: var(--handrail-active);
       color: light-dark(var(--text-body), var(--surface-page));
     }
-    .hr-border-rect {border-left-color: var(--handrail-active);}
+    .hr-border-rect::before {background: var(--handrail-active);}
   }
-  &.hr-collapsed > .hr-spacer-zone, &.hr-collapsed > .hr-border-zone > .hr-border-rect {
+  &.hr-collapsed > .hr-spacer-zone {
     border-bottom-color: var(--handrail-active) !important;
+  }
+  &.hr-collapsed > .hr-border-zone > .hr-border-rect::after {
+    border-color: var(--handrail-active) !important;
   }
 
   /* highlight ONLY the current active handrail's collapse and dots */
@@ -1773,23 +1790,41 @@ html.touch {
     margin-bottom: 0;
   }
 
-  & > .hr-border-zone > .hr-border-rect {
+  /* The bar stops where its curved foot starts, and the foot turns into the
+     line along the bottom of the spacer zone. */
+  & > .hr-border-zone > .hr-border-rect::before {
+    bottom: var(--chunk-half);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  & > .hr-border-zone > .hr-border-rect::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: var(--chunk-half);
+    border-left: var(--border-med) solid var(--handrail-default);
     border-bottom-left-radius: var(--chunk-half);
+  }
+
+  &.heading > .hr-border-zone > .hr-border-rect::after {
+    border-left-width: var(--border-thick);
   }
 
   & > .hr-spacer-zone {
     border-bottom-left-radius: var(--chunk-twelfth);
   }
 
-  & > .hr-spacer-zone, & > .hr-border-zone > .hr-border-rect {
-    border-bottom: var(--border-med) solid var(--handrail-default);
+  & > .hr-spacer-zone, & > .hr-border-zone > .hr-border-rect::after {
+    border-bottom: var(--border-thick) solid var(--handrail-default);
   }
 
   &.hr-labeled > .hr-spacer-zone,
-  &.hr-labeled > .hr-border-zone > .hr-border-rect,
+  &.hr-labeled > .hr-border-zone > .hr-border-rect::after,
   &.step > .hr-spacer-zone,
-  &.step > .hr-border-zone > .hr-border-rect {
-    border-bottom: var(--border-thin) solid var(--handrail-default);
+  &.step > .hr-border-zone > .hr-border-rect::after {
+    border-bottom: var(--border-med) solid var(--handrail-default);
   }
 
   & > .hr-collapse-zone > .hr-collapse {
@@ -4488,10 +4523,16 @@ a.reference.external:hover::after {
   .proof.hr > .hr-border-zone > .hr-border-rect {
     /* The on-screen rect is shifted up by two gutter-zone heights to clear the
        stacked collapse/menu zones; those are gone in print, so reset it to sit
-       flush with the proof. Also drop the collapsed fold cap (border-bottom) so
+       flush with the proof. Also drop the collapsed fold foot (::after) so
        the bracket is a single clean vertical line. */
     top: 0 !important;
-    border-bottom: none !important;
+  }
+  .proof.hr > .hr-border-zone > .hr-border-rect::before {
+    bottom: 0 !important;
+    border-radius: var(--radius-lg) !important;
+  }
+  .proof.hr > .hr-border-zone > .hr-border-rect::after {
+    content: none !important;
   }
 
   /* Unfold everything JS collapsed. closeHandrail adds .hide (display:none

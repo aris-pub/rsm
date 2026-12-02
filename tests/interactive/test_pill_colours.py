@@ -48,7 +48,7 @@ READ_JS = """() => {
   return {
     pill: window.__pillResolve(getComputedStyle(dots).backgroundColor),
     dots: window.__pillResolve(getComputedStyle(svg).color),
-    rail: window.__pillResolve(getComputedStyle(rect).borderLeftColor),
+    rail: window.__pillResolve(getComputedStyle(rect, '::before').backgroundColor),
   };
 }"""
 

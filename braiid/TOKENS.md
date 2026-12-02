@@ -56,7 +56,7 @@ Border radii follow the chunk scale and scale with viewport:
 | `radius-none` | 0 | 0 | 0 | — | Sharp corners |
 | `radius-sm` | 0.125rem | 1.75px | 2px | chunk ÷ 24 | Halmos symbol |
 | `radius-md` | 0.25rem | 3.5px | 4px | `chunk-twelfth` | Small elements |
-| `radius-lg` | 0.5rem | 7px | 8px | `chunk-sixth` | Buttons, controls |
+| `radius-lg` | 0.5rem | 7px | 8px | `chunk-sixth` | Buttons, controls, round ends of handrail bars |
 | `radius-xl` | 1rem | 14px | 16px | `chunk-third` | Cards, modals |
 | `radius-full` | 50% | 50% | 50% | — | Circles |
 
@@ -239,9 +239,9 @@ colour.
 | Token | Value | Use |
 |-------|-------|-----|
 | `border-extrathin` | 1px | Subtle dividers |
-| `border-thin` | 2px | Default borders, handrail lines |
-| `border-med` | 4px | Heading handrails |
-| `border-thick` | 6px | — |
+| `border-thin` | 2px | Default borders |
+| `border-med` | 4px | Handrail bars of blocks |
+| `border-thick` | 6px | Handrail bars of headings |
 
 ---
 

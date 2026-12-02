@@ -102,3 +102,31 @@ class TestLookAndFeel:
         of a block too."""
         _load(serve_rsm_html, page, 1440, 900, "light")
         assert_snapshot(_shot(page, f"#{equation}"))
+
+    @pytest.mark.parametrize("state", ["rest", "active", "folded"])
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_handrail_bars(
+        self, serve_rsm_html, page: Page, assert_snapshot, state, theme
+    ) -> None:
+        """Bars are 4px for blocks and 6px for headings, with round ends. An
+        active bar takes the active colour, and a folded block keeps its
+        curved foot."""
+        _load(serve_rsm_html, page, 1440, 900, theme)
+        if state == "folded":
+            assert_snapshot(_shot(page, "#sec-lf-folded"))
+            return
+        if state == "active":
+            page.locator("#thm-lf").click(position={"x": 200, "y": 10})
+        section = page.locator("#sec-lf-intro")
+        section.scroll_into_view_if_needed()
+        page.mouse.move(0, 0)
+        _settle(page)
+        box = page.locator("#thm-lf").bounding_box()
+        head = page.locator("#sec-lf-intro > .heading.hr").bounding_box()
+        clip = {
+            "x": head["x"] - 48,
+            "y": head["y"],
+            "width": 400,
+            "height": box["y"] + box["height"] - head["y"] + 8,
+        }
+        assert_snapshot(page.screenshot(clip=clip, animations="disabled"))
