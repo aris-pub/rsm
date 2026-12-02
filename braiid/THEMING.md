@@ -126,6 +126,11 @@ Two typography modes via the `:typography:` config key:
 
 Implemented using the `--font-heading` and `--font-body` custom properties.
 
+Standalone pages use system fonts in place of these, since they load nothing
+from the network: a system sans-serif for headings and body, and Charter or a
+similar system serif for `serif`. See `system-fonts.css` and the Font Families
+section of TOKENS.md.
+
 ---
 
 ## To define

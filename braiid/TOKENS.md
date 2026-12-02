@@ -186,6 +186,16 @@ Dark mode inverts the primitive scales. Semantic tokens remain stable — `surfa
 
 When `:typography: serif` is set, both `--font-heading` and `--font-body` are overridden to use Source Serif 4.
 
+braiid.css loads these fonts from Google Fonts. A standalone page (`rsm build --standalone`) loads nothing from the network, so the standalone build removes the Google Fonts imports and adds `system-fonts.css`, which sets the tokens to system fonts:
+
+| Token | Standalone value |
+|-------|------------------|
+| `--font-heading` | system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif |
+| `--font-body` | system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif |
+| `--font-mono` | ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace |
+
+Headings and body use the same font and differ only by weight. With `:typography: serif`, both use Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif.
+
 ### Scale
 
 The scale uses approximately 1.125 ratio (major second). This interval was chosen for:

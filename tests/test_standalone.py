@@ -1,9 +1,8 @@
 """Tests for standalone HTML output mode.
 
 When standalone=True, the RSM builder produces a single HTML file that can be
-opened directly in a browser without requiring a web server. This is achieved by:
-1. Using CDN URLs for third-party libraries (jQuery, Tooltipster)
-2. Using absolute URLs to the Studio backend for RSM-specific assets
+opened directly in a browser without a web server. Every library, style and
+font that the page uses is inside the file, so it fetches nothing.
 """
 
 import re as _re

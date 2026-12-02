@@ -64,6 +64,10 @@ The page has handrails.
 
 ``--standalone``
    Writes one HTML file that holds everything, with no ``static/`` folder.
+   The file loads nothing from the network and uses the reader's system
+   fonts. The build stops with an error if the document has content that
+   needs other files or the network, such as a video file or an image from a
+   web address.
 
 ``--sidebar``
    Adds the reader sidebar, with the table of contents, the notation, the
