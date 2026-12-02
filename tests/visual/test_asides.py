@@ -20,7 +20,7 @@ import rsm
 FIXTURES = Path(__file__).parents[1] / "interactive" / "fixtures"
 SRC = (FIXTURES / "asides.rsm").read_text()
 
-# 1440: the column fits (from 1104px at the normal Reading width). 1024, 768
+# 1440: the column fits (from 1056px at the normal Reading width). 1024, 768
 # and 375: it does not.
 WIDTHS = [
     ("wide-1440", 1440),
@@ -31,8 +31,8 @@ WIDTHS = [
 ]
 NARROW = WIDTHS[2:]
 # Widths where an aside sits in the margin column with the panel closed. At
-# 1160 the column goes away when the panel opens (it needs 1200px then).
-IN_MARGIN = [("wide-1440", 1440), ("desktop-1160", 1160)]
+# 1100 the column goes away when the panel opens (it needs 1152px then).
+IN_MARGIN = [("wide-1440", 1440), ("desktop-1100", 1100)]
 
 
 def _open(page: Page, serve_rsm_html, width: int, scheme: str):
@@ -146,9 +146,9 @@ class TestAsides:
     def test_reading_width(
         self, serve_rsm_html, page: Page, assert_snapshot, measure
     ) -> None:
-        """At 1250 with the Reading panel open: the column fits at Narrow and
+        """At 1200 with the Reading panel open: the column fits at Narrow and
         Normal, not at Wide."""
-        _open(page, serve_rsm_html, 1250, "light")
+        _open(page, serve_rsm_html, 1200, "light")
         page.click('.rail-strip-btn[data-view="reading"]')
         page.wait_for_timeout(700)
         page.click(
@@ -159,13 +159,13 @@ class TestAsides:
 
     @pytest.mark.parametrize("scheme", ["light", "dark"])
     @pytest.mark.parametrize(
-        "name,width", [("desktop-1160", 1160), ("mobile-375", 375)]
+        "name,width", [("desktop-1100", 1100), ("mobile-375", 375)]
     )
     def test_hover_preview(
         self, serve_rsm_html, page: Page, assert_snapshot, name, width, scheme
     ) -> None:
         """On a pointer device without the column, hovering the phrase of a
-        closed aside previews it. At 1160 the panel is opened to take the
+        closed aside previews it. At 1100 the panel is opened to take the
         column away."""
         _open(page, serve_rsm_html, width, scheme)
         if width >= 1000:

@@ -13,8 +13,8 @@ RSM_READY = "() => window.__rsmShown === true"
 
 # --content-max-width in chunks for each Reading width, and the characters on a
 # full line of body text (Source Sans 3 at the 16px root) that these give.
-WIDTH_CHUNKS = {"narrow": 13, "normal": 15, "wide": 17}
-CHARS_PER_LINE = {"narrow": 67, "normal": 81, "wide": 95}
+WIDTH_CHUNKS = {"narrow": 12, "normal": 14, "wide": 16}
+CHARS_PER_LINE = {"narrow": 60, "normal": 74, "wide": 89}
 
 
 def _load(page: Page, server: str, width: int = 1600) -> None:

@@ -175,9 +175,9 @@ by the reader's Reading width:
 
 | Reading width | Chunks | Desktop (16px) | Characters per full line |
 |---------------|--------|----------------|--------------------------|
-| Narrow | 13 | 624px | about 67 |
-| Normal (default) | 15 | 720px | about 81 |
-| Wide | 17 | 816px | about 95 |
+| Narrow | 12 | 576px | about 60 |
+| Normal (default) | 14 | 672px | about 74 |
+| Wide | 16 | 768px | about 89 |
 
 The text column is 4rem narrower than the page (the wrapper's padding).
 Screens below 768px keep a 54rem page at the normal width. Below 640px that is

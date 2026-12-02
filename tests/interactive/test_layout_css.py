@@ -111,10 +111,10 @@ class TestOffsetHandrailZones:
         assert bad == []
 
 
-# Reading widths in rem (--content-max-width: 13, 15 and 17 chunks). The text
-# column is the Reading width less the wrapper's 2rem padding on each side: 35,
-# 41, 47rem.
-MEASURES = {"narrow": 39, "normal": 45, "wide": 51}
+# Reading widths in rem (--content-max-width: 12, 14 and 16 chunks). The text
+# column is the Reading width less the wrapper's 2rem padding on each side: 32,
+# 38, 44rem.
+MEASURES = {"narrow": 36, "normal": 42, "wide": 48}
 PAD_REM = 2
 GAP_REM = 1  # 1/3 chunk
 # A 1-chunk button, the strip's 1/12 chunk padding and 1px border each side.
@@ -173,30 +173,32 @@ _STATE = """() => {
 }"""
 
 # 16px root from 1024px, 14px below. With a 16px root the margin column turns
-# on with the panel closed at the text column plus 28rem (normal 1104px, wide
-# 1200px), with it open at plus 34rem (narrow 1104, normal 1200, wide 1296), and
-# the panel grows past 6 chunks at plus 40rem (1200, 1296, 1392). With the
-# 14px root the column turns on with the panel closed at 882px (narrow) and
-# 966px (normal), and with it open at 966px (narrow).
+# on with the panel closed at the text column plus 28rem (normal 1056px, wide
+# 1152px), with it open at plus 34rem (narrow 1056, normal 1152, wide 1248), and
+# the panel grows past 6 chunks at plus 40rem (1152, 1248, 1344). With the
+# 14px root the column turns on with the panel closed at 840px (narrow), 924px
+# (normal) and 1008px (wide), and with it open at 924px (narrow) and 1008px
+# (normal). There the panel grows past 6 chunks at 1008px (narrow).
 WIDTHS = [
     768,
     800,
-    881,
-    882,
+    839,
+    840,
     900,
-    965,
-    966,
+    923,
+    924,
+    1007,
+    1008,
     1023,
     1024,
-    1103,
-    1104,
-    1199,
-    1200,
-    1280,
-    1295,
-    1296,
-    1391,
-    1392,
+    1055,
+    1056,
+    1151,
+    1152,
+    1247,
+    1248,
+    1343,
+    1344,
     1440,
     1600,
     1920,
@@ -332,7 +334,7 @@ def test_without_js_text_is_dead_centre(browser: Browser, interactive_server: st
                     inText: a.getBoundingClientRect().right <= m.right + 0.5}; }"""
         )
         assert abs(got["l"] - (got["vw"] - got["r"])) < 0.6, got
-        assert abs((got["r"] - got["l"]) - 41 * 16) < 0.6, got
+        assert abs((got["r"] - got["l"]) - 38 * 16) < 0.6, got
         assert got["strip"] == "none", got
         assert got["aside"] == "static" and got["shown"] and got["inText"], got
     finally:

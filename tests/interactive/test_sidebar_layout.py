@@ -285,9 +285,9 @@ def test_wide_steps_graph_is_limited_by_width_only(
     page: Page, interactive_server: str
 ):
     """A graph wider than the panel takes the panel's width, and the panel
-    stays shorter than the window. At 1360px the panel is 320px wide,
+    stays shorter than the window. At 1312px the panel is 320px wide,
     narrower than the graph."""
-    _load(page, interactive_server, viewport={"width": 1360, "height": 900})
+    _load(page, interactive_server, viewport={"width": 1312, "height": 900})
     _open_steps(page, "st-1")
     g = page.evaluate(_GRAPH_ROOM, _STEPS_SVG)
     assert abs(g["svgWidth"] - g["boxWidth"]) < 0.5, g

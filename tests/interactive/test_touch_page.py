@@ -100,17 +100,17 @@ def _tips(page: Page) -> list[str]:
 
 
 class TestAside:
-    # At 950px a computer has no room for the right-hand column, so asides
+    # At 900px a computer has no room for the right-hand column, so asides
     # open below their block.
     def test_pointing_does_not_preview_the_aside(self, page: Page, interactive_server):
-        page.set_viewport_size({"width": 950, "height": 900})
+        page.set_viewport_size({"width": 900, "height": 900})
         _load(page, f"{interactive_server}/asides.html", ASIDES_READY)
         page.hover("#call-a-three")
         page.wait_for_timeout(700)
         assert not any("third aside" in t for t in _tips(page))
 
     def test_click_opens_the_aside(self, page: Page, interactive_server):
-        page.set_viewport_size({"width": 950, "height": 900})
+        page.set_viewport_size({"width": 900, "height": 900})
         _load(page, f"{interactive_server}/asides.html", ASIDES_READY)
         page.click("#call-a-three")
         page.wait_for_timeout(300)
