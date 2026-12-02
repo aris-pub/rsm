@@ -205,9 +205,9 @@ def test_long_caption_pushes_the_next_one_down(page: Page, interactive_server: s
 
 
 def test_panel_open_switches_to_stacked_and_back(page: Page, interactive_server: str):
-    # 1400px: the column fits with the panel closed (from 1344px) but not with it
-    # open (from 1440px).
-    _load(page, interactive_server, 1400)
+    # 1100px: the column fits with the panel closed (from 1056px) but not with it
+    # open (from 1152px).
+    _load(page, interactive_server, 1100)
     page.evaluate("() => { window.__noReload = true; }")
     _assert_in_margin(_geom(page, "figure#fig-a"))
 
@@ -238,11 +238,11 @@ def test_panel_open_keeps_margin_when_there_is_room(
 
 
 def test_reading_width_switches_live(page: Page, interactive_server: str):
-    """At 1500px with the Reading panel open the column fits at the normal
-    width (from 1440px) but not at the wide one (from 1568px). Choosing Wide
+    """At 1200px with the Reading panel open the column fits at the normal
+    width (from 1152px) but not at the wide one (from 1248px). Choosing Wide
     stacks the captions, choosing Normal again puts them back, without a
     reload."""
-    _load(page, interactive_server, 1500)
+    _load(page, interactive_server, 1200)
     page.evaluate("() => { window.__noReload = true; }")
     _toggle_panel(page, "reading")
     _assert_in_margin(_geom(page, "figure#fig-a"))
@@ -264,7 +264,7 @@ def test_reading_width_switches_live(page: Page, interactive_server: str):
 def test_window_resize_switches_live(page: Page, interactive_server: str):
     _load(page, interactive_server, 1440)
     _assert_in_margin(_geom(page, "figure#fig-a"))
-    page.set_viewport_size({"width": 1200, "height": 900})
+    page.set_viewport_size({"width": 1050, "height": 900})
     _settle(page)
     _assert_stacked(_geom(page, "figure#fig-a"))
     page.set_viewport_size({"width": 1440, "height": 900})
@@ -324,7 +324,7 @@ def test_same_caption_style_in_margin_and_stacked(
         _load(page, interactive_server, width)
         _force_theme(page, theme)
         s = page.evaluate(_STYLE, KINDS[kind][0])
-        assert abs(s["sizeRatio"] - 0.84) < 0.02, s
+        assert abs(s["sizeRatio"] - 0.85) < 0.02, s
         assert abs(s["lineRatio"] - 1.5) < 0.05, s
         assert s["color"] == s["subtle"], s
         assert s["labelColor"] == s["body"], s
@@ -508,9 +508,9 @@ def plain_page(tmp_path: Path):
 
 
 def test_without_sidebar_captions_stack(page: Page, plain_page: str):
-    # Below 1136px a page without the sidebar has no margin column at the
+    # Below 1056px a page without the sidebar has no margin column at the
     # default Reading width (tests/interactive/test_margin_no_sidebar.py).
-    page.set_viewport_size({"width": 1100, "height": 900})
+    page.set_viewport_size({"width": 1040, "height": 900})
     page.goto(plain_page)
     page.wait_for_function(RSM_READY, timeout=10_000)
     _settle(page)
@@ -521,3 +521,57 @@ def test_without_sidebar_captions_stack(page: Page, plain_page: str):
     page.hover("#fig-a > figcaption .label")
     page.wait_for_timeout(200)
     _assert_rail_in_gutter(_geom(page, "figure#fig-a"))
+
+
+@pytest.fixture
+def minimap_page(tmp_path: Path):
+    """The visual minimap fixture: a long page with two figures, built with the
+    sidebar as one standalone file."""
+    visual = Path(__file__).parents[1] / "visual" / "fixtures"
+    shutil.copy(visual / "minimap.rsm", tmp_path / "minimap.rsm")
+    shutil.copy(visual / "figure-light.png", tmp_path / "figure-light.png")
+    rsm.build(
+        path=str(tmp_path / "minimap.rsm"),
+        output_dir=str(tmp_path),
+        output_filename="minimap.html",
+        write_output=True,
+        handrails=True,
+        standalone=True,
+        sidebar=True,
+    )
+    return (tmp_path / "minimap.html").as_uri()
+
+
+@pytest.mark.parametrize("motion", ["reduce", "no-preference"])
+def test_margin_captions_and_their_rails_stay_by_their_figure(
+    page: Page, minimap_page: str, motion
+):
+    """With reduced motion every element gets a 0.01ms transition, so a caption
+    measured right after margin.js moves it could still be at its old place.
+    The caption and its rail must sit level with the figure, and the page must
+    end where its content ends."""
+    page.emulate_media(reduced_motion=motion)
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(minimap_page)
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    _settle(page)
+    got = page.evaluate(
+        """() => {
+            const y = (e) => e.getBoundingClientRect().top + scrollY;
+            const main = document.querySelector('main.manuscriptwrapper');
+            return {
+                margin: getComputedStyle(main).getPropertyValue('--rsm-margin-on').trim(),
+                height: document.documentElement.scrollHeight,
+                end: main.getBoundingClientRect().bottom + scrollY,
+                caps: [...document.querySelectorAll('figure > figcaption.rsm-cap-linked')].map(c => ({
+                    figure: y(c.parentElement), caption: y(c),
+                    rail: y(c.querySelector(':scope > .hr-border-zone'))})),
+            };
+        }"""
+    )
+    assert got["margin"] == "1", got
+    assert len(got["caps"]) == 2, got
+    for c in got["caps"]:
+        assert abs(c["caption"] - c["figure"]) <= 1, got
+        assert abs(c["rail"] - c["figure"]) <= 1, got
+    assert got["height"] <= got["end"] + 4, got

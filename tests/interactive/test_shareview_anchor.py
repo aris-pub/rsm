@@ -481,9 +481,11 @@ class TestSlowLoad:
             page, f"{interactive_server}/shareview_long.html#par-4-2", "par-4-2"
         )
         shown = self._shown(page)
-        assert 0 <= shown["top"] < 200, shown
+        # The browser scrolls by whole pixels, so a target at a fractional
+        # position can sit a fraction of a pixel above the top.
+        assert -1 < shown["top"] < 200, shown
         settled = _top(page, "par-4-2")
-        assert 0 <= settled < 200, settled
+        assert -1 < settled < 200, settled
         assert page.evaluate("() => document.activeElement.id") == "par-4-2"
 
     def test_shared_anchor_is_in_view_when_the_page_is_shown(
@@ -511,7 +513,7 @@ class TestSlowLoad:
         self._open_with_slow_fonts(
             page, f"{interactive_server}/shareview_long.html#par-4-2", "par-4-2", scroll
         )
-        assert 0 <= self._shown(page)["top"] < 200
+        assert -1 < self._shown(page)["top"] < 200
         assert read_at["top"] < -400, read_at
         # The page is not pulled back to the target.
         assert abs(_top(page, "par-4-2") - read_at["top"]) <= TOLERANCE, read_at

@@ -1,0 +1,92 @@
+# Look and feel
+
+:abstract:
+
+  A short abstract, so that the page has the front matter of a typical paper.
+
+::
+
+## Introduction
+  {:label: sec-lf-intro}
+
+How many edges can a graph on many vertices have before some local structure
+becomes unavoidable? Questions of this shape define extremal graph theory, and
+the first of them was answered by Mantel in 1907. This paragraph is long, and
+it has no math, so that the number of characters on each of its lines depends
+only on the width of the text column and on the size of the text. A reader who
+changes the width of the text column in the reading settings sees the lines of
+this paragraph grow longer or shorter. The answer to the question above is
+that a graph with more than a quarter of the square of the number of its
+vertices as edges must contain a triangle, and that the complete bipartite
+graph with two equal parts shows that this bound cannot be improved. Turán
+later asked the same question for larger cliques and found the answer in a
+family of graphs that now carry his name.
+
+:theorem: {
+  :label: thm-lf
+  :title: Mantel
+}
+
+  If $G$ has no triangle, then $G$ has at most $n^2/4$ edges.
+
+::
+
+:lemma: {
+  :label: lem-lf
+  :title: Edge bound
+}
+
+  :claim: The edge count satisfies ::
+  $$ {
+    :label: eq-lf-mid
+  }
+  e(T) \le \left(1 - \frac{1}{r}\right)\frac{n^2}{2},
+  $$
+  with equality if and only if $r$ divides $n$.
+
+::
+
+:proof: {:of: lem-lf}
+
+  :step: {:label: st-lf-one}
+
+    :let: $n \ge 1$ be an integer ::. :assume: $r \le n$ ::. :write: $n_1,
+    \ldots, n_r$ for the part sizes, so that $n_1 + \cdots + n_r = n$ ::.
+    :claim: Then ::
+    $$ {
+      :label: eq-lf-step
+    }
+    e(T) = \frac{1}{2}\left(n^2 - \sum_i n_i^2\right).
+    $$
+
+    :pf: By :ref:thm-lf::, and since every pair in a common part is missing.
+    ::
+
+  ::
+
+  :step: The bound follows from :ref:eq-lf-step::. ::
+
+::
+
+A paragraph that ends in an equation:
+$$ {
+  :label: eq-lf-last
+}
+a^2 + b^2 = c^2.
+$$
+
+## Folded proof
+  {:label: sec-lf-folded}
+
+:theorem: {:label: thm-lf-folded} A second statement. ::
+
+:proof: {
+  :of: thm-lf-folded
+  :collapsed:
+}
+
+  :step: A first step. ::
+
+  :step: A second step. ::
+
+::

@@ -111,9 +111,10 @@ class TestOffsetHandrailZones:
         assert bad == []
 
 
-# Reading widths in rem (--content-max-width). The text column is the
-# Reading width less the wrapper's 2rem padding on each side: 48, 56, 64rem.
-MEASURES = {"narrow": 52, "normal": 60, "wide": 68}
+# Reading widths in rem (--content-max-width: 12, 14 and 16 chunks). The text
+# column is the Reading width less the wrapper's 2rem padding on each side: 32,
+# 38, 44rem.
+MEASURES = {"narrow": 36, "normal": 42, "wide": 48}
 PAD_REM = 2
 GAP_REM = 1  # 1/3 chunk
 # A 1-chunk button, the strip's 1/12 chunk padding and 1px border each side.
@@ -172,37 +173,34 @@ _STATE = """() => {
 }"""
 
 # 16px root from 1024px, 14px below. With a 16px root the margin column turns
-# on with the panel closed at the text column plus 28rem (narrow 1216px, normal
-# 1344px, wide 1472px), with it open at plus 34rem (1312, 1440, 1568), and the
-# panel grows past 6 chunks at plus 40rem (1408, 1536, 1664).
+# on with the panel closed at the text column plus 28rem (normal 1056px, wide
+# 1152px), with it open at plus 34rem (narrow 1056, normal 1152, wide 1248), and
+# the panel grows past 6 chunks at plus 40rem (1152, 1248, 1344). With the
+# 14px root the column turns on with the panel closed at 840px (narrow), 924px
+# (normal) and 1008px (wide), and with it open at 924px (narrow) and 1008px
+# (normal). There the panel grows past 6 chunks at 1008px (narrow).
 WIDTHS = [
     768,
     800,
+    839,
+    840,
     900,
+    923,
+    924,
+    1007,
+    1008,
     1023,
     1024,
-    1215,
-    1216,
+    1055,
+    1056,
+    1151,
+    1152,
     1247,
     1248,
-    1280,
-    1311,
-    1312,
     1343,
     1344,
-    1407,
-    1408,
-    1439,
     1440,
-    1471,
-    1472,
-    1535,
-    1536,
-    1567,
-    1568,
     1600,
-    1663,
-    1664,
     1920,
 ]
 
@@ -336,7 +334,7 @@ def test_without_js_text_is_dead_centre(browser: Browser, interactive_server: st
                     inText: a.getBoundingClientRect().right <= m.right + 0.5}; }"""
         )
         assert abs(got["l"] - (got["vw"] - got["r"])) < 0.6, got
-        assert abs((got["r"] - got["l"]) - 56 * 16) < 0.6, got
+        assert abs((got["r"] - got["l"]) - 38 * 16) < 0.6, got
         assert got["strip"] == "none", got
         assert got["aside"] == "static" and got["shown"] and got["inText"], got
     finally:
@@ -721,13 +719,16 @@ def test_phone_tabs_keep_one_size(page: Page, interactive_server: str):
     assert len(sizes) == 2 and sizes[0][1] == sizes[1][1], sizes
 
 
-def test_phone_keeps_the_old_normal_width(page: Page, interactive_server: str):
-    _load(page, interactive_server, "sidebar", width=767)
+@pytest.mark.parametrize("width", [700, 767])
+def test_small_screen_uses_the_reading_width(
+    page: Page, interactive_server: str, width
+):
+    _load(page, interactive_server, "sidebar", width=width)
     w = page.evaluate(
         "() => document.querySelector('main.manuscriptwrapper').getBoundingClientRect().width"
     )
-    # 54rem at the 14px root, the normal width before the change.
-    assert abs(w - 54 * 14) < 0.6, w
+    # The normal Reading width, 14 chunks, at the 14px root.
+    assert abs(w - MEASURES["normal"] * 14) < 0.6, w
 
 
 def test_head_and_fold_buttons_say_switch_view(page: Page, interactive_server: str):

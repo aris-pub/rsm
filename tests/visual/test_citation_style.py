@@ -54,6 +54,13 @@ def test_author_year_citations_dark(
     page.set_viewport_size({"width": 1280, "height": 900})
     serve_rsm_html(SRC)
     page.wait_for_function(RSM_READY, timeout=10_000)
+    # The page fades between themes over 0.3s. Without transitions the shot
+    # shows the dark theme as soon as it is drawn.
+    page.add_style_tag(
+        content="*, *::before, *::after { transition: none !important; }"
+    )
     page.eval_on_selector("html", "h => h.classList.add('dark-theme')")
-    page.wait_for_timeout(100)
+    page.evaluate(
+        "() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"
+    )
     assert_snapshot(page.screenshot())

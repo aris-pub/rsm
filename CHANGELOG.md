@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- The text column is narrower. The narrow, normal and wide Reading widths are 12, 14 and 16 chunks, about 60, 74 and 89 characters per line. Screens below 768px use the Reading width too.
+- Phones use a 14px root font size, the size that tablets use, in place of 12px.
+- Proof keywords (LET, ASSUME, WRITE and the turnstile) are bold and slightly spaced, in the text colour instead of the link colour.
+- The label of a theorem, proof or other labelled block has no line under it.
+- An equation number is centred on its equation, also on the last equation of a block.
+- Handrail bars are one border step wider, 4px for blocks and 6px for headings, with round ends.
+- Font sizes in braiid.css come from BRAIID tokens: a UI scale in rem (`--text-xs` to `--text-base`), sizes relative to the text in em (`--text-rel-xs` to `--text-rel-lg`), the Reading panel previews (`--reading-preview-1` to `--reading-preview-4`) and the author size classes (`--size-tiny` to `--size-huger`). Some sizes move by up to about 1px.
+- Letter spacing comes from two tokens, `--letter-spacing-wide` (0.04em) and `--letter-spacing-wider` (0.08em). Small uppercase labels in the sidebar are spaced a little wider.
+- A fold chevron shows the block's state: it points down on an open block and right on a folded one, the author block included.
+
 ## [2.0.0] - 2026-11-22
 
 ### Added

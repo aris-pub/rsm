@@ -47,7 +47,7 @@ def _geom(page: Page, server: str, width: int) -> dict:
 
 
 def test_label_sits_under_the_code(page: Page, interactive_server: str):
-    g = _geom(page, interactive_server, 1100)
+    g = _geom(page, interactive_server, 1040)
     assert not g["margin"], g
     assert g["labelText"] == "Code Block 1.1. "
     gap = g["label"]["t"] - g["pre"]["b"]

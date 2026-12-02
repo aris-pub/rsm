@@ -94,11 +94,11 @@ def assert_snapshot(pytestconfig: Any, request: Any, browser_name: str) -> Calla
 
 
 # Viewport configurations aligned with BRAIID responsive breakpoints
-# Mobile-first approach: 12px base (< 640px), 14px (640px+), 16px (1024px+)
+# Mobile-first approach: 14px base below 1024px, 16px from 1024px
 VIEWPORTS = [
-    ("mobile", 375, 667),  # narrow desktop window: mouse, phone width (12px base)
+    ("mobile", 375, 667),  # narrow desktop window: mouse, phone width (14px base)
     ("phone", 375, 667),  # a phone: touch and mobile viewport (see the page fixture)
-    ("tablet", 768, 1024),  # iPad - tests sm breakpoint (14px base, 640px-1024px)
+    ("tablet", 768, 1024),  # iPad - tests sm breakpoint (14px base, wider side padding)
     (
         "desktop",
         1280,

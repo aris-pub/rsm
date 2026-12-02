@@ -3655,9 +3655,11 @@ class HandrailsTranslator(Translator):
             # generic fallback; handrails.js replaces it with the block's own
             # "Show X" / "Hide X" and sets aria-expanded and aria-controls from
             # the live state (it also gives the content zone an id to point at).
+            # The chevron shows the state: it points down on an open block, and
+            # every block starts open.
             content = f"""
             <button type="button" class="hr-collapse" aria-expanded="true" aria-label="Show or hide this block">
-              {self._icon_ref("collapse")}
+              {self._icon_ref("expand")}
             </button>
 """
         else:

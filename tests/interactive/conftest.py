@@ -82,6 +82,7 @@ SIDEBAR_FIXTURES = {
     "pin_targets",
     "responsive-math",
     "tabs",
+    "look_and_feel",
 }
 
 # Fixtures whose :figure: assets must be read at build time. Asset paths resolve

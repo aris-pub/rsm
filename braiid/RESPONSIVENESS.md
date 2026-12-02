@@ -19,7 +19,7 @@ At different viewports, the root font-size changes, and all rem-based spacing sc
 
 | Viewport | Root font-size | 1 chunk | Scale |
 |----------|----------------|---------|-------|
-| Mobile (< 640px) | 12px | 36px | 75% |
+| Phone (< 640px) | 14px | 42px | 87.5% |
 | Tablet (640px-1024px) | 14px | 42px | 87.5% |
 | Desktop (≥ 1024px) | 16px | 48px | 100% |
 
@@ -30,15 +30,15 @@ At different viewports, the root font-size changes, and all rem-based spacing sc
 Aligned with Tailwind CSS conventions, using **mobile-first** (`min-width`) media queries:
 
 ```css
-/* Mobile: < 640px (default) */
+/* Below 1024px (default) */
 :root {
-  font-size: 12px;
+  font-size: 14px;
 }
 
-/* sm: Small tablets and up (640px+) */
+/* sm: Small tablets and up (640px+) only widen the side padding */
 @media (min-width: 640px) {
   :root {
-    font-size: 14px;
+    --side-padding: 3rem;
   }
 }
 
@@ -52,7 +52,7 @@ Aligned with Tailwind CSS conventions, using **mobile-first** (`min-width`) medi
 
 ### Why These Breakpoints?
 
-- **640px (sm)**: Captures landscape phones and small tablets
+- **640px (sm)**: Captures landscape phones and small tablets. Phones below it use the same 14px root, so text on a phone is as large as on a tablet
 - **1024px (lg)**: Standard desktop/laptop threshold
 - **Tailwind-inspired**: Aligns with industry conventions for consistency across Aris products
 
@@ -76,14 +76,14 @@ All spacing uses the chunk system, defined in rem units:
 
 These scale automatically at each breakpoint:
 
-| Token | Mobile | Tablet | Desktop |
-|-------|--------|--------|---------|
-| `--chunk-twelfth` | 3px | 3.5px | 4px |
-| `--chunk-sixth` | 6px | 7px | 8px |
-| `--chunk-third` | 12px | 14px | 16px |
-| `--chunk-half` | 18px | 21px | 24px |
-| `--chunk` | 36px | 42px | 48px |
-| `--chunk-2` | 72px | 84px | 96px |
+| Token | Phone and tablet | Desktop |
+|-------|------------------|---------|
+| `--chunk-twelfth` | 3.5px | 4px |
+| `--chunk-sixth` | 7px | 8px |
+| `--chunk-third` | 14px | 16px |
+| `--chunk-half` | 21px | 24px |
+| `--chunk` | 42px | 48px |
+| `--chunk-2` | 84px | 96px |
 
 ---
 
@@ -107,8 +107,8 @@ No need to write media queries for every spacing value. Define it once in rem, i
 
 ### ✅ Visual Testing
 Test at three viewports to verify the entire responsive system:
-- Mobile (375×667) - tests 12px base
-- Tablet (768×1024) - tests 14px base
+- Mobile (375×667) - tests the 14px base on a phone
+- Tablet (768×1024) - tests the 14px base
 - Desktop (1280×720) - tests 16px base
 
 ---
@@ -152,7 +152,7 @@ Also converted to rem for scaling:
 
 ### Handrails on Mobile
 
-At 12px base font-size (mobile), handrails are 36px wide (--chunk). This is acceptable for touch targets but we should test:
+At the 14px base font-size on phones, handrails are 42px wide (--chunk). This is acceptable for touch targets but we should test:
 - [ ] Are handrail controls still usable?
 - [ ] Should we hide handrails on mobile entirely?
 - [ ] Alternative interaction patterns (bottom sheet, swipe)?
@@ -170,10 +170,18 @@ Or keep fixed rem values and let the root font-size handle all scaling?
 
 ### Content Width
 
-`--chunk-20` (max manuscript width) scales:
-- Mobile: 750px (60rem × 12px)
-- Tablet: 840px (60rem × 14px)
-- Desktop: 960px (60rem × 16px)
+`--content-max-width` (max manuscript width) is a whole number of chunks, set
+by the reader's Reading width:
+
+| Reading width | Chunks | Desktop (16px) | Characters per full line |
+|---------------|--------|----------------|--------------------------|
+| Narrow | 12 | 576px | about 60 |
+| Normal (default) | 14 | 672px | about 74 |
+| Wide | 16 | 768px | about 89 |
+
+The text column is 4rem narrower than the page (the wrapper's padding).
+Every screen uses the Reading width. A screen narrower than that width is
+filled by the page.
 
 Should max-width be fixed at a certain viewport?
 

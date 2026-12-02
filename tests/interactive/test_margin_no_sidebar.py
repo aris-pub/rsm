@@ -24,8 +24,9 @@ RSM_READY = (
 )
 
 # The narrowest window with the margin column, for each Reading measure: the
-# text column (48, 56 or 64rem) plus 28rem, at 16px.
-THRESHOLDS = {"narrow": 1216, "normal": 1344, "wide": 1472}
+# text column (32, 38 or 44rem) plus 28rem. That is 840px for narrow (at the
+# 14px root below 1024px) and 1056px and 1152px for normal and wide (at 16px).
+THRESHOLDS = {"narrow": 840, "normal": 1056, "wide": 1152}
 
 _GEOM = """() => {
     const box = (e) => { const b = e.getBoundingClientRect();
@@ -120,8 +121,8 @@ def test_text_centred_and_margin_fills_the_right(page: Page, interactive_server:
 
 
 def test_text_column_keeps_its_width(page: Page, interactive_server: str):
-    # 1100px: below the threshold, but at the same root size (16px from 1024px).
-    _load(page, interactive_server, 1100)
+    # 1040px: below the threshold, but at the same root size (16px from 1024px).
+    _load(page, interactive_server, 1040)
     narrow = _geom(page)
     _load(page, interactive_server, 1440)
     wide = _geom(page)
@@ -147,7 +148,7 @@ def test_default_measure_without_a_stored_choice(page: Page, interactive_server:
 
 
 def test_measure_change_switches_the_column_live(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1400)
+    _load(page, interactive_server, 1100)
     _assert_on(_geom(page))
     page.evaluate(
         "() => document.documentElement.setAttribute('data-reading-measure', 'wide')"
@@ -164,7 +165,7 @@ def test_measure_change_switches_the_column_live(page: Page, interactive_server:
 def test_window_resize_switches_the_column_live(page: Page, interactive_server: str):
     _load(page, interactive_server, 1440)
     _assert_on(_geom(page))
-    page.set_viewport_size({"width": 1000, "height": 900})
+    page.set_viewport_size({"width": 900, "height": 900})
     _settle(page)
     _assert_off(_geom(page))
     page.set_viewport_size({"width": 1440, "height": 900})
@@ -175,7 +176,7 @@ def test_window_resize_switches_the_column_live(page: Page, interactive_server: 
 def test_phrase_opens_the_aside_below_the_threshold(
     page: Page, interactive_server: str
 ):
-    _load(page, interactive_server, 1000)
+    _load(page, interactive_server, 900)
     page.click("#call-bip")
     _settle(page, 200)
     g = _geom(page)

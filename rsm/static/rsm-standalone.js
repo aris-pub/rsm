@@ -2253,10 +2253,10 @@ var RSM = (() => {
   function setFoldIcon(hr, folded) {
     const icon = hr.querySelector(":scope > .hr-collapse-zone .icon.expand, :scope > .hr-collapse-zone .icon.collapse");
     if (!icon) return;
-    icon.classList.toggle("expand", folded);
-    icon.classList.toggle("collapse", !folded);
+    icon.classList.toggle("collapse", folded);
+    icon.classList.toggle("expand", !folded);
     const use = icon.querySelector("use");
-    if (use) use.setAttribute("href", folded ? "#hr-icon-expand" : "#hr-icon-collapse");
+    if (use) use.setAttribute("href", folded ? "#hr-icon-collapse" : "#hr-icon-expand");
   }
   function openHandrail(hr) {
     if (setAuthorsState(hr, true)) return;

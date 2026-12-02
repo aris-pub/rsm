@@ -31,7 +31,7 @@ def test_two_steps():
         <div class="hr-collapse-zone">
 
                     <button type="button" class="hr-collapse" aria-expanded="true" aria-label="Show or hide this block">
-                      <div class="icon collapse"><svg overflow="visible"><use href="#hr-icon-collapse" width="100%" height="100%"/></svg></div>
+                      <div class="icon expand"><svg overflow="visible"><use href="#hr-icon-expand" width="100%" height="100%"/></svg></div>
                     </button>
 
         </div>
@@ -70,7 +70,7 @@ def test_two_steps():
         <div class="hr-collapse-zone">
 
                     <button type="button" class="hr-collapse" aria-expanded="true" aria-label="Show or hide this block">
-                      <div class="icon collapse"><svg overflow="visible"><use href="#hr-icon-collapse" width="100%" height="100%"/></svg></div>
+                      <div class="icon expand"><svg overflow="visible"><use href="#hr-icon-expand" width="100%" height="100%"/></svg></div>
                     </button>
 
         </div>
@@ -295,7 +295,7 @@ def test_sub_step():
         <div class="hr-collapse-zone">
 
                     <button type="button" class="hr-collapse" aria-expanded="true" aria-label="Show or hide this block">
-                      <div class="icon collapse"><svg overflow="visible"><use href="#hr-icon-collapse" width="100%" height="100%"/></svg></div>
+                      <div class="icon expand"><svg overflow="visible"><use href="#hr-icon-expand" width="100%" height="100%"/></svg></div>
                     </button>
 
         </div>
@@ -334,7 +334,7 @@ def test_sub_step():
         <div class="hr-collapse-zone">
 
                     <button type="button" class="hr-collapse" aria-expanded="true" aria-label="Show or hide this block">
-                      <div class="icon collapse"><svg overflow="visible"><use href="#hr-icon-collapse" width="100%" height="100%"/></svg></div>
+                      <div class="icon expand"><svg overflow="visible"><use href="#hr-icon-expand" width="100%" height="100%"/></svg></div>
                     </button>
 
         </div>
@@ -641,7 +641,7 @@ def test_theorem():
         <div class="hr-collapse-zone">
 
                     <button type="button" class="hr-collapse" aria-expanded="true" aria-label="Show or hide this block">
-                      <div class="icon collapse"><svg overflow="visible"><use href="#hr-icon-collapse" width="100%" height="100%"/></svg></div>
+                      <div class="icon expand"><svg overflow="visible"><use href="#hr-icon-expand" width="100%" height="100%"/></svg></div>
                     </button>
 
         </div>
@@ -750,7 +750,7 @@ def test_proof():
         <div class="hr-collapse-zone">
 
                     <button type="button" class="hr-collapse" aria-expanded="true" aria-label="Show or hide this block">
-                      <div class="icon collapse"><svg overflow="visible"><use href="#hr-icon-collapse" width="100%" height="100%"/></svg></div>
+                      <div class="icon expand"><svg overflow="visible"><use href="#hr-icon-expand" width="100%" height="100%"/></svg></div>
                     </button>
 
         </div>
@@ -789,7 +789,7 @@ def test_proof():
         <div class="hr-collapse-zone">
 
                     <button type="button" class="hr-collapse" aria-expanded="true" aria-label="Show or hide this block">
-                      <div class="icon collapse"><svg overflow="visible"><use href="#hr-icon-collapse" width="100%" height="100%"/></svg></div>
+                      <div class="icon expand"><svg overflow="visible"><use href="#hr-icon-expand" width="100%" height="100%"/></svg></div>
                     </button>
 
         </div>
@@ -937,7 +937,7 @@ def test_proof_with_sketch():
         <div class="hr-collapse-zone">
 
                     <button type="button" class="hr-collapse" aria-expanded="true" aria-label="Show or hide this block">
-                      <div class="icon collapse"><svg overflow="visible"><use href="#hr-icon-collapse" width="100%" height="100%"/></svg></div>
+                      <div class="icon expand"><svg overflow="visible"><use href="#hr-icon-expand" width="100%" height="100%"/></svg></div>
                     </button>
 
         </div>
@@ -976,7 +976,7 @@ def test_proof_with_sketch():
         <div class="hr-collapse-zone">
 
                     <button type="button" class="hr-collapse" aria-expanded="true" aria-label="Show or hide this block">
-                      <div class="icon collapse"><svg overflow="visible"><use href="#hr-icon-collapse" width="100%" height="100%"/></svg></div>
+                      <div class="icon expand"><svg overflow="visible"><use href="#hr-icon-expand" width="100%" height="100%"/></svg></div>
                     </button>
 
         </div>
@@ -1054,7 +1054,7 @@ def test_proof_with_sketch():
         <div class="hr-collapse-zone">
 
                     <button type="button" class="hr-collapse" aria-expanded="true" aria-label="Show or hide this block">
-                      <div class="icon collapse"><svg overflow="visible"><use href="#hr-icon-collapse" width="100%" height="100%"/></svg></div>
+                      <div class="icon expand"><svg overflow="visible"><use href="#hr-icon-expand" width="100%" height="100%"/></svg></div>
                     </button>
 
         </div>

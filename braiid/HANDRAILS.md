@@ -266,7 +266,7 @@ Blocks that carry semantic weight (named environments, structural elements) have
 
 - Collapse zone: hidden (opacity 0)
 - Border dots: hidden (opacity 0)
-- Border line: **visible**, default color (`handrail-default`)
+- Border line: **visible**, default color (`handrail-default`). The line is a bar with round ends (`radius-lg`), `border-med` (4px) wide for blocks and `border-thick` (6px) for headings, centred in the border zone.
 - Menu zone: hidden
 
 ### Hovered
@@ -285,8 +285,8 @@ Blocks that carry semantic weight (named environments, structural elements) have
 ### Collapsed
 
 - Content zone children: hidden
-- Border line: bottom border added (indicates continuation)
-- Collapse icon: expand state
+- Border line: ends in a curved foot that turns into a line along the bottom of the spacer zone (indicates continuation)
+- Collapse icon: the chevron points right. On an open block it points down. The chevron shows the state, and the button's name says what a click does ("Show ..." or "Hide ...")
 - Fold label at the foot of the handrail saying how many steps are hidden ("8 steps hidden"), from the block's `data-fold-label`. A block with no direct steps (a prose proof, a theorem, a step whose only body is its `:pf:`) has none.
 
 ### Mobile

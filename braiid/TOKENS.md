@@ -10,9 +10,9 @@ Tokens are the foundational values that define BRAIID's visual language. This do
 
 ### The Chunk
 
-The foundational unit is **3rem** (48px at desktop, 42px at tablet, 36px at mobile), called a "chunk" in the design system. This value was chosen because:
+The foundational unit is **3rem** (48px at desktop, 42px on phones and tablets), called a "chunk" in the design system. This value was chosen because:
 
-- Large enough for comfortable touch targets on mobile (minimum 36×36px)
+- Large enough for comfortable touch targets on phones (42×42px)
 - Divides evenly into halves, thirds, sixths, twelfths
 - Creates clear visual rhythm at document scale
 - Scales proportionally with viewport via root font-size
@@ -21,27 +21,27 @@ Everything in BRAIID is a multiple or divisor of the chunk.
 
 ### Scale
 
-| Token | rem | Mobile (12px) | Tablet (14px) | Desktop (16px) | Relation | Use |
-|-------|-----|---------------|---------------|----------------|----------|-----|
-| `chunk-twelfth` | 0.25rem | 3px | 3.5px | 4px | chunk ÷ 12 | Tight gaps |
-| `chunk-sixth` | 0.5rem | 6px | 7px | 8px | chunk ÷ 6 | Small spacing |
-| `chunk-quarter` | 0.75rem | 9px | 10.5px | 12px | chunk ÷ 4 | — |
-| `chunk-third` | 1rem | 12px | 14px | 16px | chunk ÷ 3 | Zone width |
-| `chunk-half` | 1.5rem | 18px | 21px | 24px | chunk ÷ 2 | Section gaps |
-| `chunk` | 3rem | 36px | 42px | 48px | **base unit** | Handrail width |
-| `chunk-2` | 6rem | 72px | 84px | 96px | chunk × 2 | Depth offset |
-| `chunk-3` | 9rem | 108px | 126px | 144px | chunk × 3 | — |
+| Token | rem | Phone and tablet (14px) | Desktop (16px) | Relation | Use |
+|-------|-----|---------------|----------------|----------|-----|
+| `chunk-twelfth` | 0.25rem | 3.5px | 4px | chunk ÷ 12 | Tight gaps |
+| `chunk-sixth` | 0.5rem | 7px | 8px | chunk ÷ 6 | Small spacing |
+| `chunk-quarter` | 0.75rem | 10.5px | 12px | chunk ÷ 4 | — |
+| `chunk-third` | 1rem | 14px | 16px | chunk ÷ 3 | Zone width |
+| `chunk-half` | 1.5rem | 21px | 24px | chunk ÷ 2 | Section gaps |
+| `chunk` | 3rem | 42px | 48px | **base unit** | Handrail width |
+| `chunk-2` | 6rem | 84px | 96px | chunk × 2 | Depth offset |
+| `chunk-3` | 9rem | 126px | 144px | chunk × 3 | — |
 
 ### Handrail Spacing
 
 The handrail left region is exactly one chunk, divided into three equal zones:
 
-| Token | Value | Mobile | Tablet | Desktop | Purpose |
-|-------|-------|--------|--------|---------|---------|
-| `hr-zone-width` | `chunk-third` (1rem) | 12px | 14px | 16px | Width of each zone |
-| `hr-left-total` | `chunk` (3rem) | 36px | 42px | 48px | Total left region |
-| `hr-right-total` | `chunk` (3rem) | 36px | 42px | 48px | Info zone width |
-| `hr-total-offset` | `chunk-2` (6rem) | 72px | 84px | 96px | Left + right combined |
+| Token | Value | Phone and tablet | Desktop | Purpose |
+|-------|-------|--------|---------|---------|
+| `hr-zone-width` | `chunk-third` (1rem) | 14px | 16px | Width of each zone |
+| `hr-left-total` | `chunk` (3rem) | 42px | 48px | Total left region |
+| `hr-right-total` | `chunk` (3rem) | 42px | 48px | Info zone width |
+| `hr-total-offset` | `chunk-2` (6rem) | 84px | 96px | Left + right combined |
 
 Note: The menu zone and border zone overlap — they occupy the same `chunk-third` column, not two columns combined.
 
@@ -51,14 +51,14 @@ Note: The menu zone and border zone overlap — they occupy the same `chunk-thir
 
 Border radii follow the chunk scale and scale with viewport:
 
-| Token | rem | Mobile | Tablet | Desktop | Relation | Use |
-|-------|-----|--------|--------|---------|----------|-----|
-| `radius-none` | 0 | 0 | 0 | 0 | — | Sharp corners |
-| `radius-sm` | 0.125rem | 1.5px | 1.75px | 2px | chunk ÷ 24 | Halmos symbol |
-| `radius-md` | 0.25rem | 3px | 3.5px | 4px | `chunk-twelfth` | Small elements |
-| `radius-lg` | 0.5rem | 6px | 7px | 8px | `chunk-sixth` | Buttons, controls |
-| `radius-xl` | 1rem | 12px | 14px | 16px | `chunk-third` | Cards, modals |
-| `radius-full` | 50% | 50% | 50% | 50% | — | Circles |
+| Token | rem | Phone and tablet | Desktop | Relation | Use |
+|-------|-----|--------|---------|----------|-----|
+| `radius-none` | 0 | 0 | 0 | — | Sharp corners |
+| `radius-sm` | 0.125rem | 1.75px | 2px | chunk ÷ 24 | Halmos symbol |
+| `radius-md` | 0.25rem | 3.5px | 4px | `chunk-twelfth` | Small elements |
+| `radius-lg` | 0.5rem | 7px | 8px | `chunk-sixth` | Buttons, controls, round ends of handrail bars |
+| `radius-xl` | 1rem | 14px | 16px | `chunk-third` | Cards, modals |
+| `radius-full` | 50% | 50% | 50% | — | Circles |
 
 The progression (0.125→0.25→0.5→1) doubles at each step, creating consistent visual relationships.
 
@@ -137,7 +137,7 @@ Contextual meaning. These are what components use:
 **Text:**
 - `text-body` — main text
 - `text-disabled` — disabled states
-- `text-keyword` — RSM keywords
+- `text-keyword` — the end-of-proof mark
 - `text-action` — interactive text
 - `text-error` — error messages
 - `text-hilite-bg` — highlight background
@@ -205,6 +205,64 @@ The scale uses approximately 1.125 ratio (major second). This interval was chose
 | `text-body` | 1.000rem (16px) | Body text |
 | `text-small` | 0.875rem (14px) | Captions, labels, equation numbers |
 
+The heading sizes are `--h1-size` to `--h6-size` in braiid.css.
+
+### UI Scale
+
+Sizes for controls and labels around the text: menus, the sidebar, pills and
+tooltips. They are in rem, so they do not follow the reader's text size.
+
+| Token | Size | Use |
+|-------|------|-----|
+| `text-xs` | 0.75rem (12px) | Small labels, tooltips, the phone bottom bar |
+| `text-sm` | 0.8125rem (13px) | Sidebar text, pills, the eyebrow above the title |
+| `text-small` | 0.875rem (14px) | Menus, equation numbers, author details |
+| `text-md` | 0.9375rem (15px) | Sidebar tabs, the date under the title |
+| `text-base` | 1rem (16px) | Author names, sidebar pins on wide screens |
+
+### Relative Sizes
+
+Sizes relative to the text around them, in em, so they follow the reader's
+text size.
+
+| Token | Size | Use |
+|-------|------|-----|
+| `text-rel-xs` | 0.7em | Note marks, small key hints |
+| `text-rel-num` | 0.78em | Step numbers in the sidebar's proof state |
+| `text-rel-sm` | 0.85em | Captions, asides, bibliography lines, the external link icon |
+| `text-rel-md` | 0.92em | The bibliography, its venues, the notes list |
+| `text-rel-lg` | 1.1em | Close and back arrows, a heading in a tooltip |
+
+### Reading Panel Previews
+
+The Reading panel shows the four text sizes as four "A" letters of growing
+size. Each has a token of its own.
+
+| Token | Size |
+|-------|------|
+| `reading-preview-1` | 0.75rem |
+| `reading-preview-2` | 0.9375rem |
+| `reading-preview-3` | 1.125rem |
+| `reading-preview-4` | 1.375rem |
+
+### Author Size Classes
+
+An author can set the size of a span with a class. Each class has a token of
+its own.
+
+| Token | Size |
+|-------|------|
+| `size-tiny` | 0.5rem |
+| `size-smallest` | 0.7rem |
+| `size-smaller` | 0.8rem |
+| `size-small` | 0.9rem |
+| `size-normal` | 1rem |
+| `size-large` | 1.2rem |
+| `size-larger` | 1.44rem |
+| `size-largest` | 1.7281rem |
+| `size-huge` | 2.0741rem |
+| `size-huger` | 2.488rem |
+
 ### Weights
 
 | Token | Value | Use |
@@ -212,8 +270,19 @@ The scale uses approximately 1.125 ratio (major second). This interval was chose
 | `weight-light` | 300 | — |
 | `weight-regular` | 400 | Body text |
 | `weight-medium` | 500 | H3, H4 |
-| `weight-semi` | 600 | H2, labels, keywords |
-| `weight-bold` | 700 | H1 |
+| `weight-semi` | 600 | H2, labels, links |
+| `weight-bold` | 700 | H1, proof keywords |
+
+### Letter Spacing
+
+| Token | Value | Use |
+|-------|-------|-----|
+| `letter-spacing-wide` | 0.04em | Proof keywords (LET, ASSUME, WRITE, ⊢), the Reading panel's labels, keywords in the sidebar's proof state |
+| `letter-spacing-wider` | 0.08em | Small uppercase labels: the abstract and contents headings, the eyebrow above the title, sidebar section labels |
+
+Proof keywords are in the text colour (`text-body`), bold and spaced by
+`letter-spacing-wide`, so that they differ from links, which are in the link
+colour.
 
 ### Line Heights
 
@@ -229,9 +298,9 @@ The scale uses approximately 1.125 ratio (major second). This interval was chose
 | Token | Value | Use |
 |-------|-------|-----|
 | `border-extrathin` | 1px | Subtle dividers |
-| `border-thin` | 2px | Default borders, handrail lines |
-| `border-med` | 4px | Heading handrails |
-| `border-thick` | 6px | — |
+| `border-thin` | 2px | Default borders |
+| `border-med` | 4px | Handrail bars of blocks |
+| `border-thick` | 6px | Handrail bars of headings |
 
 ---
 
