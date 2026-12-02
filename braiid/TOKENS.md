@@ -228,8 +228,22 @@ text size.
 | Token | Size | Use |
 |-------|------|-----|
 | `text-rel-xs` | 0.7em | Note marks, small key hints |
+| `text-rel-num` | 0.78em | Step numbers in the sidebar's proof state |
 | `text-rel-sm` | 0.85em | Captions, asides, bibliography lines, the external link icon |
+| `text-rel-md` | 0.92em | The bibliography, its venues, the notes list |
 | `text-rel-lg` | 1.1em | Close and back arrows, a heading in a tooltip |
+
+### Reading Panel Previews
+
+The Reading panel shows the four text sizes as four "A" letters of growing
+size. Each has a token of its own.
+
+| Token | Size |
+|-------|------|
+| `reading-preview-1` | 0.75rem |
+| `reading-preview-2` | 0.9375rem |
+| `reading-preview-3` | 1.125rem |
+| `reading-preview-4` | 1.375rem |
 
 ### Author Size Classes
 

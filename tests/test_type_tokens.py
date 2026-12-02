@@ -53,8 +53,14 @@ SIZE_TOKENS = {
     "--text-md": "0.9375rem",
     "--text-base": "1rem",
     "--text-rel-xs": "0.7em",
+    "--text-rel-num": "0.78em",
     "--text-rel-sm": "0.85em",
+    "--text-rel-md": "0.92em",
     "--text-rel-lg": "1.1em",
+    "--reading-preview-1": "0.75rem",
+    "--reading-preview-2": "0.9375rem",
+    "--reading-preview-3": "1.125rem",
+    "--reading-preview-4": "1.375rem",
     "--size-tiny": "0.5rem",
     "--size-smallest": "0.7rem",
     "--size-smaller": "0.8rem",
@@ -67,9 +73,6 @@ SIZE_TOKENS = {
     "--size-huger": "2.488rem",
 }
 
-# Sizes that no step of the scales matches within 1px at 16px. They stay
-# until Leo decides them.
-UNMATCHED = sorted(["1.125rem", "1.375rem", "0.78em", "0.92em", "0.92em", "0.92em"])
 
 
 def test_size_tokens():
@@ -77,11 +80,11 @@ def test_size_tokens():
     assert {k: tokens.get(k) for k in SIZE_TOKENS} == SIZE_TOKENS
 
 
-def test_only_unmatched_literal_font_sizes_remain():
+def test_no_literal_font_sizes():
     body = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
     literals = [v.strip() for v in _literal_font_sizes() if "var(" not in v]
     # Sizes inside the font shorthand.
     literals += re.findall(
         r"(?<![\w-])font\s*:\s*[^;]*?\s(\d*\.?\d+(?:rem|em|px))\s*/", body
     )
-    assert sorted(re.sub(r"^\.", "0.", v) for v in literals) == UNMATCHED
+    assert literals == []
