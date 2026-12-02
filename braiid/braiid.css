@@ -4150,6 +4150,10 @@ a.reference.external:hover::after {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  /* That gives every element a 0.01ms transition on every property. margin.js
+     moves a margin item and measures it at once, and would read where the item
+     was, so a margin item has no transition. */
+  .manuscriptwrapper .manuscript .rsm-margin-item { transition-property: none; }
 }
 
 /* Responsive: mobile-first scaling (Tailwind-inspired breakpoints) */

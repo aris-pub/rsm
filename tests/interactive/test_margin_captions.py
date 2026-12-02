@@ -521,3 +521,57 @@ def test_without_sidebar_captions_stack(page: Page, plain_page: str):
     page.hover("#fig-a > figcaption .label")
     page.wait_for_timeout(200)
     _assert_rail_in_gutter(_geom(page, "figure#fig-a"))
+
+
+@pytest.fixture
+def minimap_page(tmp_path: Path):
+    """The visual minimap fixture: a long page with two figures, built with the
+    sidebar as one standalone file."""
+    visual = Path(__file__).parents[1] / "visual" / "fixtures"
+    shutil.copy(visual / "minimap.rsm", tmp_path / "minimap.rsm")
+    shutil.copy(visual / "figure-light.png", tmp_path / "figure-light.png")
+    rsm.build(
+        path=str(tmp_path / "minimap.rsm"),
+        output_dir=str(tmp_path),
+        output_filename="minimap.html",
+        write_output=True,
+        handrails=True,
+        standalone=True,
+        sidebar=True,
+    )
+    return (tmp_path / "minimap.html").as_uri()
+
+
+@pytest.mark.parametrize("motion", ["reduce", "no-preference"])
+def test_margin_captions_and_their_rails_stay_by_their_figure(
+    page: Page, minimap_page: str, motion
+):
+    """With reduced motion every element gets a 0.01ms transition, so a caption
+    measured right after margin.js moves it could still be at its old place.
+    The caption and its rail must sit level with the figure, and the page must
+    end where its content ends."""
+    page.emulate_media(reduced_motion=motion)
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(minimap_page)
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    _settle(page)
+    got = page.evaluate(
+        """() => {
+            const y = (e) => e.getBoundingClientRect().top + scrollY;
+            const main = document.querySelector('main.manuscriptwrapper');
+            return {
+                margin: getComputedStyle(main).getPropertyValue('--rsm-margin-on').trim(),
+                height: document.documentElement.scrollHeight,
+                end: main.getBoundingClientRect().bottom + scrollY,
+                caps: [...document.querySelectorAll('figure > figcaption.rsm-cap-linked')].map(c => ({
+                    figure: y(c.parentElement), caption: y(c),
+                    rail: y(c.querySelector(':scope > .hr-border-zone'))})),
+            };
+        }"""
+    )
+    assert got["margin"] == "1", got
+    assert len(got["caps"]) == 2, got
+    for c in got["caps"]:
+        assert abs(c["caption"] - c["figure"]) <= 1, got
+        assert abs(c["rail"] - c["figure"]) <= 1, got
+    assert got["height"] <= got["end"] + 4, got
