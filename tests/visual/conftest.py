@@ -245,6 +245,42 @@ def serve_rsm_html(page: Any, tmp_path: Path) -> Callable[[str, bool], Any]:
         server.server_close()
 
 
+@pytest.fixture
+def open_standalone(page: Any, tmp_path: Path) -> Callable[[str, bool], Any]:
+    """Build RSM source as a standalone page and open it from file://, the way
+    a reader opens a downloaded page. Returns the body element."""
+
+    def _open(rsm_source: str, dark_theme: bool = False) -> Any:
+        rsm_file = tmp_path / "standalone.rsm"
+        rsm_file.write_text(rsm_source, encoding="utf-8")
+        html = rsm.build(
+            path=str(rsm_file),
+            handrails=True,
+            lint=False,
+            standalone=True,
+            strict=True,
+        )
+        if dark_theme:
+            html = html.replace("<html", '<html class="dark-theme"', 1)
+        html_file = tmp_path / "standalone.html"
+        html_file.write_text(html, encoding="utf-8")
+        page.goto(html_file.as_uri())
+        page.wait_for_function("() => window.__rsmShown === true", timeout=10000)
+        page.wait_for_function(
+            """async () => {
+            await document.fonts.ready;
+            await new Promise(r => setTimeout(r, 100));
+            await document.fonts.ready;
+            return document.fonts.status === 'loaded';
+        }""",
+            timeout=15000,
+        )
+        page.wait_for_timeout(1500)
+        return page.locator("body")
+
+    return _open
+
+
 def pytest_collection_modifyitems(config: Any, items: list[Any]) -> None:
     """Group desktop tests to reduce CPU contention during parallel execution.
 
