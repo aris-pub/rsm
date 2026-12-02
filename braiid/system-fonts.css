@@ -1,0 +1,28 @@
+/* System fonts for standalone pages.
+
+   A standalone page must fetch nothing, so the standalone build removes the
+   Google Fonts imports from braiid.css and adds this file after braiid.css
+   and pygments.css. These rules are outside any cascade layer, so they win
+   over the rules in braiid.css's base layer. The pre and code rule repeats
+   the selectors of pygments.css, which names its font directly. Headings use
+   the body font and differ from the body only by weight. */
+
+:root {
+  --font-heading: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+[data-typography="serif"],
+:root[data-reading-typeface="serif"] {
+  --font-heading: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif;
+  --font-body: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif;
+}
+
+.reading-ag[data-face="sans"] { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.reading-ag[data-face="serif"] { font-family: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif; }
+
+.manuscriptwrapper pre,
+.manuscriptwrapper code {
+  font-family: var(--font-mono);
+}

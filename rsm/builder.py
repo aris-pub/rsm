@@ -9,10 +9,14 @@ from html import escape
 from pathlib import Path
 from textwrap import dedent
 
+from . import nodes
 from .asset_resolver import AssetResolver
 from .manuscript import WebManuscript
 
 logger = logging.getLogger("RSM").getChild("build")
+
+STATIC = Path(__file__).parent / "static"
+BRAIID = Path(__file__).parent.parent / "braiid"
 
 # Vendored, pinned libraries in rsm/static/. libraries.js names the same files.
 PSEUDOCODE_CSS = "pseudocode-2.4.1.min.css"
@@ -25,6 +29,103 @@ MATHJAX_FONTS = f"{MATHJAX_DIR}/output/chtml/fonts/woff-v2"
 _ASSET_REF_RE = re.compile(r'((?:src|srcset|data-static)=")(.*?)(")')
 
 _MATH_SPAN_RE = re.compile(r'<span class="math\b[^"]*"[^>]*>\\\((.*?)\\\)</span>', re.S)
+
+_GOOGLE_FONTS_IMPORT_RE = re.compile(
+    r"@import url\('https://fonts\.googleapis\.com/[^']*'\);\n?"
+)
+
+_URL_RE = r"https?://[^\s\"'<>)]+"
+_SCRIPT_SRC_URL_RE = re.compile(
+    rf"<script\b[^>]*\bsrc\s*=\s*[\"']?\s*({_URL_RE})", re.I
+)
+_CSS_URL_RES = [
+    re.compile(rf"\burl\(\s*[\"']?\s*({_URL_RE})", re.I),
+    re.compile(rf"@import\s+[\"']({_URL_RE})", re.I),
+]
+_WEB_PATH_RE = re.compile(r"^https?:/", re.I)
+_VIDEO_EXTENSIONS = (".mp4", ".webm", ".avi", ".mov")
+
+
+class RSMStandaloneError(Exception):
+    """The standalone build cannot make a page that fetches nothing."""
+
+
+def _missing_message(path: Path) -> str:
+    return (
+        f"The standalone build needs {path}, which is missing from the RSM "
+        "installation. Reinstall RSM to restore it."
+    )
+
+
+def _required(path: Path) -> Path:
+    if not path.exists():
+        raise RSMStandaloneError(_missing_message(path))
+    return path
+
+
+def _line(node: nodes.Node) -> str:
+    row = node.start_point[0]
+    return f"line {row + 1}: " if row >= 0 else ""
+
+
+def _web_path(path: object) -> str:
+    # :dark: and :static: are kept as Path objects, and pathlib turns
+    # "https://" into "https:/", so the second slash is put back.
+    return re.sub(r"^(https?):/(?!/)", r"\1://", str(path), flags=re.I)
+
+
+def _asset_network_items(node: nodes.Asset) -> list[str]:
+    path = _web_path(node.path)
+    lower = path.lower()
+    items = []
+    if "youtube.com/watch" in lower or "youtu.be/" in lower:
+        items.append(f"YouTube video {path}")
+    elif lower.endswith(_VIDEO_EXTENSIONS):
+        items.append(f"video file {path}")
+    elif _WEB_PATH_RE.match(path):
+        items.append(f"image {path}")
+    for extra in (node.dark, node.static):
+        if extra is not None and _WEB_PATH_RE.match(_web_path(extra)):
+            items.append(f"image {_web_path(extra)}")
+    return items
+
+
+def find_network_content(tree: nodes.Manuscript, custom_css: str | None) -> list[str]:
+    """Every item that a standalone page would have to load from outside the
+    file, each as "line N: what it is". The standalone page is one file that
+    fetches nothing, so it cannot hold a video file, a YouTube video, an image
+    from a URL, a script from a URL in raw HTML, or a stylesheet or image that
+    the author's CSS loads from a URL."""
+    items = []
+    for node in tree.traverse():
+        if isinstance(node, nodes.Asset):
+            items += [_line(node) + item for item in _asset_network_items(node)]
+        htmls = []
+        if isinstance(node, nodes.RawHtml | nodes.HtmlBlock):
+            htmls.append(node.html)
+        # The parser moves a figure's :htmlblock: out of its children.
+        if isinstance(node, nodes.Figure) and node.htmlblock is not None:
+            htmls.append(node.htmlblock.html)
+        for html in htmls:
+            for url in _SCRIPT_SRC_URL_RE.findall(html):
+                items.append(f"{_line(node)}script {url}")
+    if custom_css and Path(custom_css).exists():
+        name = Path(custom_css).name
+        for number, text in enumerate(Path(custom_css).read_text().splitlines(), 1):
+            for regex in _CSS_URL_RES:
+                for url in regex.findall(text):
+                    items.append(f"{name}, line {number}: {url}")
+    return items
+
+
+def network_content_error(items: list[str]) -> RSMStandaloneError:
+    listed = "\n".join(f"  {item}" for item in items)
+    return RSMStandaloneError(
+        "A standalone page is one file that loads nothing from outside it, "
+        "but these items need other files or the network:\n"
+        f"{listed}\n"
+        "Remove them, or build without --standalone."
+    )
 
 
 class BaseBuilder(ABC):
@@ -349,25 +450,21 @@ class HTMLBuilder(BaseBuilder):
 class StandaloneBuilder(HTMLBuilder):
     """Builder that produces a single self-contained HTML file.
 
-    Use this builder when the output file needs to work when opened directly
-    in a browser (file:// URLs) without a web server. All RSM JavaScript is
-    inlined directly in the HTML, and so are the vendored third-party
-    libraries in static/ (jQuery, Tooltipster, MathJax and its fonts,
-    pseudocode.js). Text fonts still come from Google Fonts.
+    This is the offline mode: the file fetches nothing. All RSM JavaScript is
+    inlined, and so are braiid.css and the vendored third-party libraries in
+    static/ (jQuery, Tooltipster, MathJax and its fonts, pseudocode.js). The
+    page uses system fonts (braiid/system-fonts.css) in place of the Google
+    Fonts that the folder build loads. If one of these files is missing, the
+    build stops with RSMStandaloneError, because a standalone page cannot load
+    the file from anywhere else.
     """
 
-    CDN_JQUERY = "https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"
-    CDN_TOOLTIPSTER_CSS = "https://cdn.jsdelivr.net/npm/tooltipster@4.2.8/dist/css/tooltipster.bundle.min.css"
-    CDN_TOOLTIPSTER_JS = "https://cdn.jsdelivr.net/npm/tooltipster@4.2.8/dist/js/tooltipster.bundle.min.js"
-    CDN_PSEUDOCODE_CSS = (
-        "https://cdn.jsdelivr.net/npm/pseudocode@2.4.1/build/pseudocode.min.css"
-    )
-    CDN_RSM_CSS = "https://cdn.jsdelivr.net/gh/aris-pub/rsm@main/braiid/braiid.css"
+    def _read_static(self, relpath: str) -> str:
+        return _required(STATIC / relpath).read_text()
 
     def _get_inline_js(self) -> str:
         """Read the bundled RSM JavaScript for inlining."""
-        bundle_path = Path(__file__).parent / "static" / "rsm-standalone.js"
-        return bundle_path.read_text()
+        return self._read_static("rsm-standalone.js")
 
     def _get_custom_css_inline(self) -> str:
         """Read custom CSS and return as inline <style> tag."""
@@ -384,65 +481,48 @@ class StandaloneBuilder(HTMLBuilder):
 
     def _get_pygments_css_inline(self) -> str:
         """Read pygments.css for inlining in standalone output."""
-        css_path = Path(__file__).parent / "static" / "pygments.css"
-        if css_path.exists():
-            return f"<style>\n{css_path.read_text()}\n  </style>\n  "
-        return ""
+        return f"<style>\n{self._read_static('pygments.css')}\n  </style>\n  "
+
+    def _get_system_fonts_css_inline(self) -> str:
+        """The system font stacks. They come after pygments.css, which names
+        its font directly, and before the author's CSS, which can still set
+        its own fonts."""
+        css = _required(BRAIID / "system-fonts.css").read_text()
+        return f"<style>\n{css}\n  </style>\n  "
 
     def _get_braiid_css_inline(self) -> str:
-        """Inline braiid.css so the standalone does not depend on the @main CDN
-        copy. The relative @import of pygments.css is dropped (pygments is
-        inlined separately, and its unlayered copy already wins the cascade);
-        the Google Fonts @imports are kept, since embedding fonts is a later
-        step."""
-        css_path = Path(__file__).parent.parent / "braiid" / "braiid.css"
-        if not css_path.exists():
-            logger.warning(f"BRAIID CSS not found at: {css_path}")
-            return (
-                f'<link rel="stylesheet" type="text/css" href="{self.CDN_RSM_CSS}" />'
-            )
-        css = css_path.read_text().replace(
-            "@import url('pygments.css') layer(base);", ""
-        )
+        """Inline braiid.css without its @imports. pygments.css is inlined
+        separately, and its unlayered copy already wins the cascade. The Google
+        Fonts imports would fetch fonts, and system-fonts.css replaces them."""
+        css = _required(BRAIID / "braiid.css").read_text()
+        css = css.replace("@import url('pygments.css') layer(base);", "")
+        css = _GOOGLE_FONTS_IMPORT_RE.sub("", css)
         return f"<style>\n{css}\n  </style>"
 
     def _get_inline_script(self, filename: str) -> str:
         """Inline a vendored library from static/ as a <script> block."""
-        path = Path(__file__).parent / "static" / filename
-        if not path.exists():
-            logger.warning(f"Vendored library not found: {path}")
-            return ""
-        return f"<script>\n{path.read_text()}\n  </script>"
+        return f"<script>\n{self._read_static(filename)}\n  </script>"
 
     def _get_pseudocode_css_inline(self) -> str:
         """Inline the vendored, pinned pseudocode.js CSS."""
-        path = Path(__file__).parent / "static" / PSEUDOCODE_CSS
-        if not path.exists():
-            logger.warning(f"pseudocode CSS not found: {path}")
-            return f'<link rel="stylesheet" href="{self.CDN_PSEUDOCODE_CSS}">'
-        return f"<style>\n{path.read_text()}\n  </style>"
+        return f"<style>\n{self._read_static(PSEUDOCODE_CSS)}\n  </style>"
 
     def _get_tooltipster_css_inline(self) -> str:
         """Inline the vendored tooltipster CSS in the vendor cascade layer, so
         BRAIID's base-layer tooltip theme wins (rsm-3y7). Both build modes use
         this same vendored file, so they cannot diverge (the CDN build used to
         ship no theme and the local build the shadow theme)."""
-        path = Path(__file__).parent / "static" / "tooltipster.bundle.css"
-        if not path.exists():
-            logger.warning(f"tooltipster CSS not found: {path}")
-            return f'<link rel="stylesheet" href="{self.CDN_TOOLTIPSTER_CSS}" />'
-        return f"<style>\n@layer vendor {{\n{path.read_text()}\n}}\n  </style>"
+        css = self._read_static("tooltipster.bundle.css")
+        return f"<style>\n@layer vendor {{\n{css}\n}}\n  </style>"
 
     def _get_mathjax_inline(self) -> str:
         """MathJax as a function libraries.js calls once its config is set, with
         each font as a data URI so the file needs no network for math."""
-        static = Path(__file__).parent / "static"
-        path = static / MATHJAX_JS
-        if not path.exists():
-            logger.warning(f"Vendored MathJax not found: {path}")
-            return ""
-        js = path.read_text()
-        for font in sorted((static / MATHJAX_FONTS).glob("*.woff")):
+        js = self._read_static(MATHJAX_JS)
+        fonts = sorted(_required(STATIC / MATHJAX_FONTS).glob("*.woff"))
+        if not fonts:
+            raise RSMStandaloneError(_missing_message(STATIC / MATHJAX_FONTS))
+        for font in fonts:
             data = base64.b64encode(font.read_bytes()).decode("ascii")
             js = js.replace(f"%%URL%%/{font.name}", f"data:font/woff;base64,{data}")
         return f"<script>\nwindow.__rsmMathJax = function () {{\n{js}\n}};\n  </script>"
@@ -460,6 +540,7 @@ class StandaloneBuilder(HTMLBuilder):
         pseudocode_css_inline = self._get_pseudocode_css_inline()
         custom_css_inline = self._get_custom_css_inline()
         pygments_css_inline = self._get_pygments_css_inline()
+        system_fonts_css_inline = self._get_system_fonts_css_inline()
 
         menu_position_style = ""
         if self.menu_position == "right":
@@ -515,7 +596,7 @@ class StandaloneBuilder(HTMLBuilder):
   {braiid_css_inline}
   {tooltipster_css_inline}
   {pseudocode_css_inline}
-  {pygments_css_inline}{custom_css_inline}{menu_position_style}
+  {pygments_css_inline}{system_fonts_css_inline}{custom_css_inline}{menu_position_style}
   {jquery_inline}
   {tooltipster_js_inline}
   {mathjax_inline}
