@@ -1459,6 +1459,23 @@ html.touch {
 .manuscriptwrapper :is(.mathblock, .calc .step).math-number-under > .hr-info-zone > .hr-info {
   margin-block-start: auto;
 }
+/* A calc's first row holds the calc's number over the row's mark. Centred
+   together in one cell, the number would rise into the formula. So the number
+   gets a cell of its own, placed as a moved equation number is, and the mark
+   (a button as tall as --chunk-half) goes below it. The first row grows by
+   both. */
+.manuscriptwrapper .calc .step.math-number-under > .hr-info-zone > .hr-info.hr-info-stack {
+  justify-content: flex-start;
+  > .eqn-number {
+    display: flex;
+    align-items: center;
+    height: var(--hr-info-size);
+  }
+}
+.manuscriptwrapper .calc .step.math-number-under:has(> .hr-info-zone .eqn-number)
+  > .hr-content-zone > .statement > .paragraph > .hr-content-zone {
+  padding-block-end: calc(var(--hr-info-size) + var(--chunk-half));
+}
 /* A calc row holds its reason below the formula, and an open reason makes the
    row taller, so the bottom of the row is not the bottom of the formula. A
    moved row becomes a grid: its formula's paragraph and its reason are the

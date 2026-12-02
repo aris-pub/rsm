@@ -130,4 +130,50 @@ A calculation with two rows that are much too wide:
 
 ::
 
+The same states in the wider column of a desktop screen. An equation that fits
+there once its number moves under it:
+
+$$
+  {:label: eq-under-desktop}
+  x = a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} + a_{17} + a_{18} + a_{19} + a_{20}.
+$$
+
+An equation that fits there once it is a little smaller:
+
+$$
+  {:label: eq-shrink-desktop}
+  x = a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} + a_{17} + a_{18} + a_{19} + a_{20} + a_{21} + a_{22} + a_{23}.
+$$
+
+An equation that is much too wide there:
+
+$$
+  {:label: eq-wide-desktop}
+  x = a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} + a_{17} + a_{18} + a_{19} + a_{20} + a_{21} + a_{22} + a_{23} + a_{24} + a_{25} + a_{26} + a_{27} + a_{28} + a_{29} + a_{30}.
+$$
+
+A calculation with two rows that are much too wide there:
+
+:calc: {:label: calc-two-desktop}
+
+  :step: $a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} + a_{17} + a_{18} + a_{19} + a_{20} + a_{21} + a_{22} + a_{23} + a_{24} + a_{25} + a_{26} + a_{27} + a_{28} + a_{29} + a_{30} = b$
+
+    :pf: by definition ::
+
+  ::
+
+  :step: $= b_1 + b_2 + b_3 + b_4 + b_5 + b_6 + b_7 + b_8 + b_9 + b_{10} + b_{11} + b_{12} + b_{13} + b_{14} + b_{15} + b_{16} + b_{17} + b_{18} + b_{19} + b_{20} + b_{21} + b_{22} + b_{23} + b_{24} + b_{25} + b_{26} + b_{27} + b_{28} + b_{29} + b_{30}$
+
+    :pf: by algebra ::
+
+  ::
+
+  :step: $= c$
+
+    :pf: by algebra ::
+
+  ::
+
+::
+
 See :ref:eq-short::, :ref:eq-under::, :ref:eq-shrink::, :ref:eq-wide::, :ref:eq-thm:: and :ref:calc-wide::.
