@@ -190,11 +190,11 @@ braiid.css loads these fonts from Google Fonts. A standalone page (`rsm build --
 
 | Token | Standalone value |
 |-------|------------------|
-| `--font-heading` | system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif |
-| `--font-body` | system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif |
+| `--font-heading` | -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Noto Sans", "Liberation Sans", Helvetica, Arial, sans-serif |
+| `--font-body` | -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Noto Sans", "Liberation Sans", Helvetica, Arial, sans-serif |
 | `--font-mono` | ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace |
 
-Headings and body use the same font and differ only by weight. With `:typography: serif`, both use Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif.
+Headings and body use the same font and differ only by weight. The sans stack leaves out `system-ui`: on Linux it is whatever font fontconfig picks, which can have no bold face, and then headings show in regular weight. With `:typography: serif`, both use Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif.
 
 ### Scale
 

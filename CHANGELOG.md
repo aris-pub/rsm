@@ -13,7 +13,7 @@
 - Font sizes in braiid.css come from BRAIID tokens: a UI scale in rem (`--text-xs` to `--text-base`), sizes relative to the text in em (`--text-rel-xs` to `--text-rel-lg`), the Reading panel previews (`--reading-preview-1` to `--reading-preview-4`) and the author size classes (`--size-tiny` to `--size-huger`). Some sizes move by up to about 1px.
 - Letter spacing comes from two tokens, `--letter-spacing-wide` (0.04em) and `--letter-spacing-wider` (0.08em). Small uppercase labels in the sidebar are spaced a little wider.
 - A fold chevron shows the block's state: it points down on an open block and right on a folded one, the author block included.
-- `rsm build --standalone` makes one HTML file that fetches nothing, so the page works offline. Standalone pages use the system's fonts in place of the Google Fonts that the folder build loads, and their Reading panel has no Legible typeface.
+- `rsm build --standalone` makes one HTML file that fetches nothing, so the page works offline. Standalone pages use fonts that are installed on the reader's system (San Francisco on macOS, Segoe UI on Windows, and Roboto, Ubuntu, Noto Sans or Liberation Sans on Linux) in place of the Google Fonts that the folder build loads, and their Reading panel has no Legible typeface.
 - A standalone build stops with an error when the document has content that needs other files or the network: a video file, a YouTube video, an image from a URL, raw HTML or a figure's HTML file that loads a script, image, frame, stylesheet or other file from a URL, or a URL in the `--css` file. The error names each item and its line. The build also stops with an error when one of RSM's own files is missing, in place of loading it from a CDN.
 
 ## [2.0.0] - 2026-11-22

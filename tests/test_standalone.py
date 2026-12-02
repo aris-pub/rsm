@@ -307,7 +307,8 @@ class TestJSBundle:
 # (rsm-nyg). They use system fonts in place of the Google Fonts that the
 # folder build loads.
 SANS_STACK = (
-    'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Noto Sans", '
+    '"Liberation Sans", Helvetica, Arial, sans-serif'
 )
 SERIF_STACK = 'Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif'
 MONO_STACK = (

@@ -154,7 +154,7 @@ def test_stored_legible_choice_uses_the_system_sans(page: Page, tmp_path, monkey
     body = page.eval_on_selector(
         ".manuscript .paragraph p, .manuscript p", "p => getComputedStyle(p).fontFamily"
     )
-    assert body.startswith("system-ui"), body
+    assert body.startswith("-apple-system"), body
     assert attempted == []
 
 
@@ -164,7 +164,7 @@ def test_standalone_uses_system_fonts(page: Page, tmp_path, monkeypatch):
     body = page.eval_on_selector(
         ".manuscript .paragraph p, .manuscript p", "p => getComputedStyle(p).fontFamily"
     )
-    assert body.startswith("system-ui"), body
+    assert body.startswith("-apple-system"), body
     heading = page.eval_on_selector("h1", "h => getComputedStyle(h).fontFamily")
     assert heading == body
     code = page.eval_on_selector(

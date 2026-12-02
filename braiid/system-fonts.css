@@ -5,19 +5,24 @@
    and pygments.css. These rules are outside any cascade layer, so they win
    over the rules in braiid.css's base layer. The pre and code rule repeats
    the selectors of pygments.css, which names its font directly. Headings use
-   the body font and differ from the body only by weight. */
+   the body font and differ from the body only by weight.
+
+   The sans stack names system fonts and leaves out system-ui. On Linux,
+   system-ui is whatever font fontconfig picks, which can have no bold face
+   (WenQuanYi Zen Hei in the Playwright image), and then every heading shows
+   in regular weight. */
 
 :root {
-  --font-heading: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-heading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Noto Sans", "Liberation Sans", Helvetica, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Noto Sans", "Liberation Sans", Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 /* A standalone page has no Legible tile, but the script that runs before the
    page draws still applies a Legible choice stored by another page. */
 :root[data-reading-typeface="legible"] {
-  --font-heading: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-heading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Noto Sans", "Liberation Sans", Helvetica, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Noto Sans", "Liberation Sans", Helvetica, Arial, sans-serif;
 }
 
 [data-typography="serif"],
@@ -26,7 +31,7 @@
   --font-body: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif;
 }
 
-.reading-ag[data-face="sans"] { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.reading-ag[data-face="sans"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Noto Sans", "Liberation Sans", Helvetica, Arial, sans-serif; }
 .reading-ag[data-face="serif"] { font-family: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif; }
 
 .manuscriptwrapper pre,
