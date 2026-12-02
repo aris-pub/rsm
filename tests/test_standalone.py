@@ -450,6 +450,52 @@ class TestStandaloneRefusesNetworkContent:
         )
         assert "script https://example.com/fig.js" in _standalone_error(src)
 
+    def test_raw_html_that_loads_from_a_url(self):
+        html = (
+            '<img src="https://e.com/img.png">\n'
+            '<iframe src="https://e.com/frame"></iframe>\n'
+            '<link rel="stylesheet" href="https://e.com/style.css">\n'
+            '<picture><source srcset="https://e.com/a.webp 1x, '
+            'https://e.com/b.webp 2x"></picture>\n'
+            '<video poster="https://e.com/poster.png" src="https://e.com/v.mp4">'
+            "</video>\n"
+            "<audio src='https://e.com/a.mp3'></audio>\n"
+            "<embed src=https://e.com/e.swf>\n"
+            '<object data="https://e.com/o.svg"></object>\n'
+            '<img srcset="https://e.com/s.png 2x">\n'
+            '<div style="background: url(https://e.com/bg.png)"></div>\n'
+            "<style>@import 'https://e.com/i.css'; "
+            ".x { background: url('https://e.com/x.png'); }</style>\n"
+        )
+        src = f"# T\n\n:htmlblock: {{:alt: y}}\n{html}::\n"
+        msg = _standalone_error(src)
+        for item in [
+            "img https://e.com/img.png",
+            "iframe https://e.com/frame",
+            "link https://e.com/style.css",
+            "source https://e.com/a.webp",
+            "source https://e.com/b.webp",
+            "video https://e.com/poster.png",
+            "video https://e.com/v.mp4",
+            "audio https://e.com/a.mp3",
+            "embed https://e.com/e.swf",
+            "object https://e.com/o.svg",
+            "img https://e.com/s.png",
+            "div https://e.com/bg.png",
+            "style https://e.com/i.css",
+            "style https://e.com/x.png",
+        ]:
+            assert f"line 3: {item}" in msg, item
+
+    def test_raw_html_links_and_local_files_are_allowed(self):
+        src = (
+            "# T\n\nSee :html: {:alt: x} "
+            '<a href="https://example.com">the site</a>::.\n\n'
+            ':htmlblock: {:alt: y}\n<img src="data:image/png;base64,AAAA">\n'
+            '<a href="http://example.com/a.pdf">PDF</a>\n::\n'
+        )
+        assert "the site" in _standalone(src)
+
     def test_inline_script_without_src_is_allowed(self):
         src = "# T\n\n:htmlblock: {:alt: y}\n<script>var a = 1;</script>\n::\n"
         assert "var a = 1;" in _standalone(src)

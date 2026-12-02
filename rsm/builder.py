@@ -35,9 +35,9 @@ _GOOGLE_FONTS_IMPORT_RE = re.compile(
 )
 
 _URL_RE = r"https?://[^\s\"'<>)]+"
-_SCRIPT_SRC_URL_RE = re.compile(
-    rf"<script\b[^>]*\bsrc\s*=\s*[\"']?\s*({_URL_RE})", re.I
-)
+_HTML_TAG_RE = re.compile(r"<([a-z][\w-]*)\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>", re.I)
+_HTML_ATTR_RE = re.compile(r"([^\s=/>]+)\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)")
+_HTML_STYLE_RE = re.compile(r"<style\b[^>]*>(.*?)</style>", re.I | re.S)
 _CSS_URL_RES = [
     re.compile(rf"\burl\(\s*[\"']?\s*({_URL_RE})", re.I),
     re.compile(rf"@import\s+[\"']({_URL_RE})", re.I),
@@ -90,12 +90,49 @@ def _asset_network_items(node: nodes.Asset) -> list[str]:
     return items
 
 
+def _css_urls(css: str) -> list[tuple[int, str]]:
+    return [
+        (m.start(), m.group(1)) for regex in _CSS_URL_RES for m in regex.finditer(css)
+    ]
+
+
+def _attr_urls(tag: str, name: str, value: str) -> list[str]:
+    """The web addresses that the browser loads for one attribute of a tag.
+    An href loads something only on <link>, so a link to a page is allowed."""
+    if name in ("src", "poster") or (name, tag) in (
+        ("data", "object"),
+        ("href", "link"),
+    ):
+        return [value] if re.match(_URL_RE, value, re.I) else []
+    if name in ("srcset", "imagesrcset"):
+        return [url.rstrip(",") for url in re.findall(_URL_RE, value, re.I)]
+    if name == "style":
+        return [url for _, url in _css_urls(value)]
+    return []
+
+
+def _html_network_items(html: str) -> list[tuple[int, str]]:
+    """Each web address that the browser loads for this HTML, as its offset in
+    the HTML and "tag address"."""
+    items = []
+    for tag in _HTML_TAG_RE.finditer(html):
+        name = tag.group(1).lower()
+        for attr in _HTML_ATTR_RE.finditer(tag.group(2)):
+            value = attr.group(2).strip("\"'").strip()
+            for url in _attr_urls(name, attr.group(1).lower(), value):
+                items.append((tag.start(), f"{name} {url}"))
+    for style in _HTML_STYLE_RE.finditer(html):
+        for offset, url in _css_urls(style.group(1)):
+            items.append((style.start(1) + offset, f"style {url}"))
+    return sorted(items)
+
+
 def find_network_content(tree: nodes.Manuscript, custom_css: str | None) -> list[str]:
     """Every item that a standalone page would have to load from outside the
     file, each as "line N: what it is". The standalone page is one file that
     fetches nothing, so it cannot hold a video file, a YouTube video, an image
-    from a URL, a script from a URL in raw HTML, or a stylesheet or image that
-    the author's CSS loads from a URL."""
+    from a URL, raw HTML that loads anything from a URL, or a stylesheet or
+    image that the author's CSS loads from a URL."""
     items = []
     for node in tree.traverse():
         if isinstance(node, nodes.Asset):
@@ -107,8 +144,7 @@ def find_network_content(tree: nodes.Manuscript, custom_css: str | None) -> list
         if isinstance(node, nodes.Figure) and node.htmlblock is not None:
             htmls.append(node.htmlblock.html)
         for html in htmls:
-            for url in _SCRIPT_SRC_URL_RE.findall(html):
-                items.append(f"{_line(node)}script {url}")
+            items += [_line(node) + item for _, item in _html_network_items(html)]
     if custom_css and Path(custom_css).exists():
         name = Path(custom_css).name
         for number, text in enumerate(Path(custom_css).read_text().splitlines(), 1):

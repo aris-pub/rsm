@@ -39,9 +39,10 @@ also works offline. It uses the reader's system fonts in place of the fonts
 that the folder build loads from Google Fonts.
 
 Since the file must load nothing, the standalone build stops with an error if
-the document has a video file, a YouTube video, an image from a web address, a
-script from a web address in raw HTML, or a web address in the ``--css`` file.
-The error names each one and its line.
+the document has a video file, a YouTube video, an image from a web address,
+raw HTML that loads something from a web address (a script, image, frame,
+stylesheet or other file), or a web address in the ``--css`` file. A link to
+a web page is fine. The error names each one and its line.
 
 
 The reader sidebar
