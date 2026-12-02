@@ -39,3 +39,46 @@ def test_no_literal_letter_spacing_of_the_token_value():
     body = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
     values = re.findall(r"(?<![\w-])letter-spacing\s*:\s*([^;}]+)", body)
     assert [v for v in values if v.strip() == "0.04em"] == []
+
+
+# Leo's decision of 2026-12-02 (A): a UI scale in rem, sizes relative to the
+# text in em, and a scale for the author size classes.
+SIZE_TOKENS = {
+    "--text-xs": "0.75rem",
+    "--text-sm": "0.8125rem",
+    "--text-small": "0.875rem",
+    "--text-md": "0.9375rem",
+    "--text-base": "1rem",
+    "--text-rel-xs": "0.7em",
+    "--text-rel-sm": "0.85em",
+    "--text-rel-lg": "1.1em",
+    "--size-tiny": "0.5rem",
+    "--size-smallest": "0.7rem",
+    "--size-smaller": "0.8rem",
+    "--size-small": "0.9rem",
+    "--size-normal": "1rem",
+    "--size-large": "1.2rem",
+    "--size-larger": "1.44rem",
+    "--size-largest": "1.7281rem",
+    "--size-huge": "2.0741rem",
+    "--size-huger": "2.488rem",
+}
+
+# Sizes that no step of the scales matches within 1px at 16px. They stay
+# until Leo decides them.
+UNMATCHED = sorted(["1.125rem", "1.375rem", "0.78em", "0.92em", "0.92em", "0.92em"])
+
+
+def test_size_tokens():
+    tokens = _root_tokens()
+    assert {k: tokens.get(k) for k in SIZE_TOKENS} == SIZE_TOKENS
+
+
+def test_only_unmatched_literal_font_sizes_remain():
+    body = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    literals = [v.strip() for v in _literal_font_sizes() if "var(" not in v]
+    # Sizes inside the font shorthand.
+    literals += re.findall(
+        r"(?<![\w-])font\s*:\s*[^;]*?\s(\d*\.?\d+(?:rem|em|px))\s*/", body
+    )
+    assert sorted(re.sub(r"^\.", "0.", v) for v in literals) == UNMATCHED

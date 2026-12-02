@@ -509,6 +509,56 @@
     "dark": "color-mix(in srgb, var(--gray-500) 45%, transparent)",
     "light": "color-mix(in srgb, var(--gray-500) 45%, transparent)"
   },
+  "--size-huge": {
+    "category": "redundant",
+    "dark": "2.0741rem",
+    "light": "2.0741rem"
+  },
+  "--size-huger": {
+    "category": "redundant",
+    "dark": "2.488rem",
+    "light": "2.488rem"
+  },
+  "--size-large": {
+    "category": "redundant",
+    "dark": "1.2rem",
+    "light": "1.2rem"
+  },
+  "--size-larger": {
+    "category": "redundant",
+    "dark": "1.44rem",
+    "light": "1.44rem"
+  },
+  "--size-largest": {
+    "category": "redundant",
+    "dark": "1.7281rem",
+    "light": "1.7281rem"
+  },
+  "--size-normal": {
+    "category": "redundant",
+    "dark": "1rem",
+    "light": "1rem"
+  },
+  "--size-small": {
+    "category": "redundant",
+    "dark": "0.9rem",
+    "light": "0.9rem"
+  },
+  "--size-smaller": {
+    "category": "redundant",
+    "dark": "0.8rem",
+    "light": "0.8rem"
+  },
+  "--size-smallest": {
+    "category": "redundant",
+    "dark": "0.7rem",
+    "light": "0.7rem"
+  },
+  "--size-tiny": {
+    "category": "redundant",
+    "dark": "0.5rem",
+    "light": "0.5rem"
+  },
   "--surface-action": {
     "category": "ref-pair",
     "dark": "var(--primary-600)",
@@ -569,6 +619,11 @@
     "dark": "var(--primary-400)",
     "light": "var(--primary-600)"
   },
+  "--text-base": {
+    "category": "redundant",
+    "dark": "1rem",
+    "light": "1rem"
+  },
   "--text-body": {
     "category": "ref-pair",
     "dark": "var(--gray-950)",
@@ -594,6 +649,31 @@
     "dark": "var(--primary-600)",
     "light": "var(--primary-700)"
   },
+  "--text-md": {
+    "category": "redundant",
+    "dark": "0.9375rem",
+    "light": "0.9375rem"
+  },
+  "--text-rel-lg": {
+    "category": "redundant",
+    "dark": "1.1em",
+    "light": "1.1em"
+  },
+  "--text-rel-sm": {
+    "category": "redundant",
+    "dark": "0.85em",
+    "light": "0.85em"
+  },
+  "--text-rel-xs": {
+    "category": "redundant",
+    "dark": "0.7em",
+    "light": "0.7em"
+  },
+  "--text-sm": {
+    "category": "redundant",
+    "dark": "0.8125rem",
+    "light": "0.8125rem"
+  },
   "--text-small": {
     "category": "redundant",
     "dark": "0.875rem",
@@ -603,6 +683,11 @@
     "category": "ref-pair",
     "dark": "var(--gray-550)",
     "light": "var(--gray-750)"
+  },
+  "--text-xs": {
+    "category": "redundant",
+    "dark": "0.75rem",
+    "light": "0.75rem"
   },
   "--yellow-100": {
     "category": "raw-pair",

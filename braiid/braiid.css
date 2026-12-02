@@ -276,7 +276,27 @@ body {
   --h4-size: 1.375rem;
   --h5-size: 1.250rem;
   --h6-size: 1.000rem;
+  /* UI sizes, in rem, so that they do not follow the reader's text size. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
   --text-small: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-base: 1rem;
+  /* Sizes relative to the text around them, in em. */
+  --text-rel-xs: 0.7em;
+  --text-rel-sm: 0.85em;
+  --text-rel-lg: 1.1em;
+  /* The sizes of the author size classes (.tiny to .huger). */
+  --size-tiny: 0.5rem;
+  --size-smallest: 0.7rem;
+  --size-smaller: 0.8rem;
+  --size-small: 0.9rem;
+  --size-normal: 1rem;
+  --size-large: 1.2rem;
+  --size-larger: 1.44rem;
+  --size-largest: 1.7281rem;
+  --size-huge: 2.0741rem;
+  --size-huger: 2.488rem;
   --font-size: 100%;
   --weight-bold: 700;
   --weight-semi: 600;
@@ -662,17 +682,17 @@ body {
     .manuscriptwrapper .hr-label + .hr > .hr-content-zone > p:first-child {padding-top: 0;}
 
     /* A section's tooltip has its heading and first block. The heading is set
-       a little larger than the text (no braiid token has this size), with
+       a little larger than the text (--text-rel-lg), with
        1/6 chunk under it, instead of its size and margins on the page. */
     .manuscriptwrapper .heading {margin-block-end: var(--chunk-sixth);}
-    .manuscriptwrapper .heading :is(h1, h2, h3, h4, h5, h6) {font-size: 1.1em; margin: 0;}
+    .manuscriptwrapper .heading :is(h1, h2, h3, h4, h5, h6) {font-size: var(--text-rel-lg); margin: 0;}
 
     /* Short plain-text control labels (rail tabs/buttons): body font, tooltip
        size, wrapped by the instance maxWidth. Not document content, so no
        .manuscriptwrapper (which would size to the document column width). */
     .rail-tip {
       font-family: var(--font-body);
-      font-size: 0.82rem;
+      font-size: var(--text-sm);
       line-height: 1.35;
       padding: var(--chunk-twelfth) var(--chunk-sixth);
     }
@@ -697,7 +717,7 @@ body {
   gap: var(--chunk-sixth);
   padding: var(--chunk-sixth) var(--chunk-third);
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1;
   color: var(--surface-page);
   background: var(--extra-dark);
@@ -720,7 +740,7 @@ body {
 
 .rsm-back-pill:hover { background: var(--primary-600); }
 .rsm-back-pill:focus-visible { outline: 2px solid var(--primary-600); outline-offset: 2px; }
-.rsm-back-pill-arrow { font-size: 1.05em; }
+.rsm-back-pill-arrow { font-size: var(--text-rel-lg); }
 
 @media (prefers-reduced-motion: reduce) {
   .rsm-back-pill,
@@ -745,7 +765,7 @@ body {
   gap: var(--chunk-sixth);
   padding: var(--chunk-sixth) var(--chunk-sixth) var(--chunk-sixth) var(--chunk-third);
   font-family: var(--font-body);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1;
   color: var(--surface-page);
   background: var(--extra-dark);
@@ -769,7 +789,7 @@ body {
 .rsm-shared-pill-reset:focus-visible { background: var(--primary-100); }
 .rsm-shared-pill-x {
   font: inherit;
-  font-size: 1.1em;
+  font-size: var(--text-rel-lg);
   line-height: 1;
   color: var(--surface-page);
   background: none;
@@ -799,7 +819,7 @@ body {
   /* Portaled to <body>, outside .manuscriptwrapper, so the brand font is not
      inherited (same fix as the singleton menu on body): set it explicitly. */
   font-family: var(--font-body);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1.2;
   color: var(--text-body);
   background: var(--surface-primary);
@@ -849,10 +869,10 @@ body {
 }
 .deplens-bar .deplens-exit:hover,
 .deplens-bar .deplens-exit:focus-visible { background: var(--primary-700); }
-.deplens-bar .deplens-exit-x { font-size: 1.1em; line-height: 1; }
+.deplens-bar .deplens-exit-x { font-size: var(--text-rel-lg); line-height: 1; }
 .deplens-kbd {
   font: inherit;
-  font-size: 0.72em;
+  font-size: var(--text-rel-xs);
   font-weight: var(--weight-semi);
   padding: 0.05em 0.4em;
   border-radius: var(--radius-sm);
@@ -2307,7 +2327,7 @@ html.touch {
   }
   .rail-hint {
     margin: 0;
-    font-size: 0.8125rem;
+    font-size: var(--text-sm);
     line-height: 1.5;
     color: var(--text-subtle);
   }
@@ -2323,7 +2343,7 @@ html.touch {
     border-bottom: var(--border-thin) solid transparent;
     background: none;
     font-family: var(--font-body);
-    font-size: 0.9375rem;
+    font-size: var(--text-md);
     font-weight: var(--weight-semi);
     color: var(--text-subtle);
     cursor: pointer;
@@ -2364,7 +2384,7 @@ html.touch {
     gap: var(--chunk-twelfth);
   }
   .reading-label {
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     font-weight: var(--weight-semi);
     letter-spacing: var(--letter-spacing-wide);
     text-transform: uppercase;
@@ -2394,12 +2414,12 @@ html.touch {
     box-shadow: inset 0 0 0 var(--border-extrathin) var(--primary-700);
   }
   .reading-opt:focus-visible { outline-offset: 1px; }
-  .reading-ag { font-size: 1rem; }
+  .reading-ag { font-size: var(--text-base); }
   .reading-ag[data-face="sans"] { font-family: 'Source Sans 3', sans-serif; }
   .reading-ag[data-face="serif"] { font-family: 'Source Serif 4', serif; }
   .reading-ag[data-face="legible"] { font-family: 'Atkinson Hyperlegible', 'Source Sans 3', sans-serif; }
-  .reading-a[data-size="1"] { font-size: 0.75rem; }
-  .reading-a[data-size="2"] { font-size: 0.9375rem; }
+  .reading-a[data-size="1"] { font-size: var(--text-xs); }
+  .reading-a[data-size="2"] { font-size: var(--text-md); }
   .reading-a[data-size="3"] { font-size: 1.125rem; }
   .reading-a[data-size="4"] { font-size: 1.375rem; }
 
@@ -2429,7 +2449,7 @@ html.touch {
     display: none;
     color: var(--gray-700);
     font-style: italic;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
   }
   .proof-rail:not(.has-pin) .rail-pinned-empty { display: block; }
   .proof-rail:not(.has-pin) .rail-pinned-body { display: none; }
@@ -2447,7 +2467,7 @@ html.touch {
     gap: var(--chunk-sixth);
     min-height: 0;
     overflow-y: auto;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
   }
   /* Desktop pins. A pin is scaled by 0.8 as a whole (zoom), so its zones,
      gaps and icons shrink with its text. The panel gap separates the heading
@@ -2465,7 +2485,7 @@ html.touch {
     .rail-pinned-body {
       gap: var(--rail-gap);
       padding-top: var(--rail-gap);
-      font-size: 1rem;
+      font-size: var(--text-base);
     }
     .rail-pinned-body > * {
       zoom: 0.8;
@@ -2596,13 +2616,13 @@ html.touch {
 
   /* Outside any proof the Proof scope has nothing live to show. */
   /* Outside any proof the panel lists the document's proofs to jump to. */
-  .rail-proof-empty { display: none; font-size: 0.8rem; }
+  .rail-proof-empty { display: none; font-size: var(--text-sm); }
   .proof-rail.no-proof .rail-proof-empty { display: block; }
   .rail-proof-empty-hint { margin: 0; color: var(--gray-700); font-style: italic; }
   .rail-proof-list-head {
     margin: var(--chunk-third) 0 var(--chunk-twelfth);
     color: var(--text-subtle);
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -2617,7 +2637,7 @@ html.touch {
     border-radius: var(--radius-md);
     color: light-dark(var(--primary-700), var(--primary-800));
     text-decoration: none;
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
   }
   .rail-proof-link:hover { background: var(--surface-hover); text-decoration: none; }
   .rail-proof-link:focus-visible {
@@ -2627,7 +2647,7 @@ html.touch {
   .rail-proof-meta {
     margin-left: auto;
     color: var(--text-subtle);
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     white-space: nowrap;
   }
 
@@ -2655,8 +2675,8 @@ html.touch {
     border-color: var(--primary-700);
   }
   .rail-collapsed-title { font-weight: 600; font-size: var(--text-small); color: var(--text-body); }
-  .rail-collapsed-meta { font-size: 0.8rem; color: var(--dark); }  /* --text-subtle fails 4.5:1 on the rail surface (esp. dark); --dark passes */
-  .rail-collapsed-cue { font-size: 0.8rem; color: var(--primary-700); }
+  .rail-collapsed-meta { font-size: var(--text-sm); color: var(--dark); }  /* --text-subtle fails 4.5:1 on the rail surface (esp. dark); --dark passes */
+  .rail-collapsed-cue { font-size: var(--text-sm); color: var(--primary-700); }
 
   /* Notation pane: one rebind row per declared symbol. */
   .rail-notation {
@@ -2669,7 +2689,7 @@ html.touch {
   }
   .rail-notation-row { display: flex; flex-direction: column; gap: var(--chunk-twelfth); }
   .rail-notation-label {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--gray-700);
@@ -2685,7 +2705,7 @@ html.touch {
        dark mode primary-800 is a light accent, so a hard-coded #fff failed. */
     background: var(--primary-800);
     color: var(--primary-50);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     font-weight: 600;
     cursor: pointer;
   }
@@ -2697,7 +2717,7 @@ html.touch {
     flex: 1;
     min-width: 0;
     font-family: var(--font-mono);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     padding: var(--chunk-twelfth) var(--chunk-sixth);
     border: var(--border-extrathin) solid var(--border-primary);
     border-radius: var(--radius-lg);
@@ -2717,7 +2737,7 @@ html.touch {
     min-width: 1.8em;
     text-align: center;
     color: var(--text-subtle);
-    font-size: 0.9rem;
+    font-size: var(--text-md);
   }
   .rail-notation-reset,
   .rail-notation-locate {
@@ -2728,7 +2748,7 @@ html.touch {
     /* These icons are the control's only label, so they need >= 3:1 against the
        rail (WCAG 1.4.11). gray-400 measured 1.88:1 in light mode. */
     color: var(--text-subtle);
-    font-size: 1rem;
+    font-size: var(--text-base);
     line-height: 1;
   }
   .rail-notation-reset:hover,
@@ -2751,7 +2771,7 @@ html.touch {
   .rail-notation-empty {
     color: var(--gray-700);
     font-style: italic;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
   }
 
   /* A graph larger than the room in the panel scales down, keeping its
@@ -2791,7 +2811,7 @@ html.touch {
   .rail-state {
     display: grid;
     grid-template-columns: max-content 1fr;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--text-body);
     overflow: hidden; /* hard rule: no scrollbars */
     overflow-wrap: break-word;
@@ -2822,7 +2842,7 @@ html.touch {
      have the head's gap and the band's gap below it, not only the larger. */
   .rail-state-block.collapsed:not(:last-child) > .rail-state-head { margin-bottom: 0; }
   .rail-state-label {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--gray-700);
@@ -2892,7 +2912,7 @@ html.touch {
      is aria-hidden, so the quieter --text-subtle color is fine here even though
      it would miss AA as body text. */
   .rail-state-num-section {
-    font-size: 0.62em;
+    font-size: var(--text-rel-xs);
     color: var(--text-subtle);
   }
   .rail-jump-row > :not(.rail-state-num) {
@@ -2905,7 +2925,7 @@ html.touch {
   .rail-state .keyword {
     color: var(--gray-700);
     font-weight: 500;
-    font-size: 0.85em;
+    font-size: var(--text-rel-sm);
     letter-spacing: 0.02em;
   }
 
@@ -2921,10 +2941,10 @@ html.touch {
     display: block;
     margin-top: var(--chunk-twelfth);
     background: none; border: none; padding: 0; cursor: pointer; text-align: left;
-    color: var(--primary-600); font-size: 0.78rem; text-decoration: underline;
+    color: var(--primary-600); font-size: var(--text-xs); text-decoration: underline;
   }
 
-  .rail-state-empty { color: var(--gray-700); font-style: italic; font-size: 0.8rem; }
+  .rail-state-empty { color: var(--gray-700); font-style: italic; font-size: var(--text-sm); }
 
   /* Rail nodes are clickable (focus mode), so signal it. */
   .proof-rail-item .toc-node { cursor: pointer; }
@@ -3000,7 +3020,7 @@ html.touch {
     gap: 0.4em;
     max-width: 100%;
     padding: var(--chunk-sixth) var(--chunk-quarter);
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     font-weight: var(--weight-semi);
     line-height: 1.2;
     color: var(--almost-white);
@@ -3018,7 +3038,7 @@ html.touch {
     border-color: var(--primary-700);
   }
 
-  .proof-focus-exit .proof-focus-back { font-size: 1.05em; line-height: 1; }
+  .proof-focus-exit .proof-focus-back { font-size: var(--text-rel-lg); line-height: 1; }
   .proof-focus-exit .proof-focus-show-all { font-weight: var(--weight-semi); }
 
   /* Dependency lens: a sticky, prose-anchored view of one step's cone, the dual
@@ -3159,7 +3179,7 @@ html.touch {
   list-style: none;
   counter-reset: item 1;
   padding-inline-start: var(--chunk);
-  font-size: 0.85em;
+  font-size: var(--text-rel-sm);
 
   li {margin-block: 0.75rem;}
 
@@ -3191,7 +3211,7 @@ html.touch {
   justify-self: start;
   align-self: start;
   margin-top: .3em;
-  font-size: .8em;
+  font-size: var(--text-rel-sm);
   line-height: 1;
   padding: .18em .4em;
   border-radius: 4px;
@@ -3207,7 +3227,7 @@ html.touch {
 .bib-venue {color: var(--text-subtle); font-size: .92em;}
 .bib-line > .bibitem-doi, .bib-line > .bibitem-url, .bib-cited {
   flex: none;
-  font-size: .85em;
+  font-size: var(--text-rel-sm);
   line-height: 1;
   white-space: nowrap;
 }
@@ -3294,7 +3314,7 @@ html:not(.touch) {
   text-align: left;
   margin-block: var(--chunk-third); }
 .manuscriptwrapper :is(figure, .table-wrapper) > figcaption > .hr-content-zone {
-  font-size: 0.84em;
+  font-size: var(--text-rel-sm);
   line-height: 1.5;
   color: var(--text-subtle);
   text-align: left; }
@@ -3493,7 +3513,7 @@ html:not(.touch) {
   margin-bottom: var(--chunk-half); }
 
 .manuscriptwrapper .author-names {
-  font-size: 1.0625rem;
+  font-size: var(--text-base);
   font-weight: var(--weight-medium);
   color: var(--text-body);
   line-height: var(--body-line-height);
@@ -3634,7 +3654,7 @@ html:not(.touch) {
 
 /* Manuscript metadata */
 .manuscriptwrapper .manuscript-eyebrow {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: var(--weight-semi);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3643,7 +3663,7 @@ html:not(.touch) {
   margin-inline-start: var(--chunk); }
 
 .manuscriptwrapper .manuscript-date {
-  font-size: 0.9375rem;
+  font-size: var(--text-md);
   color: var(--gray-700);
   margin-block: 0.5rem 1.5rem;
   margin-inline-start: var(--chunk); }
@@ -3845,16 +3865,16 @@ html:not(.touch) {
 
 /* RSM predefined types */
 .manuscriptwrapper {
-  .tiny {font-size: 0.5rem;}
-  .smallest {font-size: 0.7rem;}
-  .smaller {font-size: 0.8rem;}
-  .small {font-size: 0.9rem;}
-  .normal {font-size: 1rem;}
-  .large {font-size: 1.2rem;}
-  .larger {font-size: 1.44rem;}
-  .largest {font-size: 1.7281rem;}
-  .huge {font-size: 2.0741rem;}
-  .huger {font-size: 2.488rem;}
+  .tiny {font-size: var(--size-tiny);}
+  .smallest {font-size: var(--size-smallest);}
+  .smaller {font-size: var(--size-smaller);}
+  .small {font-size: var(--size-small);}
+  .normal {font-size: var(--size-normal);}
+  .large {font-size: var(--size-large);}
+  .larger {font-size: var(--size-larger);}
+  .largest {font-size: var(--size-largest);}
+  .huge {font-size: var(--size-huge);}
+  .huger {font-size: var(--size-huger);}
   .draft {color: var(--primary-600);}
 }
 
@@ -3868,7 +3888,7 @@ Asides have no marker: their call is the phrase they are about (.aside-phrase). 
   a.note-marker:link, a.note-marker:visited, a.note-marker:active,
   .note__number {
     display: inline-block;
-    font-size: .68em;
+    font-size: var(--text-rel-xs);
     line-height: 1;
     vertical-align: .45em;
     padding: .08em .32em;
@@ -3926,7 +3946,7 @@ Screen only: print shows every aside below its block. */
   padding: var(--chunk-quarter);
   margin: var(--chunk-third) 0;
   /* em, as captions use: the root font is smaller than body text. */
-  font-size: .84em;
+  font-size: var(--text-rel-sm);
   line-height: 1.5;
   color: var(--aside-text);
   text-align: left;
@@ -4060,7 +4080,7 @@ same tint. */
 /* External cross-file references */
 a.reference.external::after {
   content: " ↗";
-  font-size: 0.8em;
+  font-size: var(--text-rel-sm);
   vertical-align: super;
   opacity: 0.6;
 }
@@ -4301,7 +4321,7 @@ a.reference.external:hover::after {
   white-space: nowrap;
   padding: 0.12rem 0.55rem;
   font-family: var(--font-body);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: var(--weight-semi);
   line-height: 1.3;
   color: var(--error-600);
@@ -4329,7 +4349,7 @@ a.reference.external:hover::after {
   align-items: center;
   gap: 0.3rem;
   padding: 0.15rem 0.5rem;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   color: var(--dark);
   background: var(--surface-page);
   border: var(--border-thin) solid var(--border-primary);
@@ -4632,7 +4652,7 @@ a.reference.external:hover::after {
 .ps-linenum {
   font-family: var(--font-mono) !important;
   color: var(--text-subtle) !important;
-  font-size: 0.85em;
+  font-size: var(--text-rel-sm);
 }
 
 .ps-algorithm {
@@ -4696,7 +4716,7 @@ html:not(.has-toc-switch) .manuscriptwrapper .toc .toc-switch { display: none; }
   color: var(--text-body);
   border: var(--border-thin) solid var(--border-action);
   border-radius: var(--radius-md);
-  font: var(--weight-semi) 0.95rem/1.2 var(--font-body);
+  font: var(--weight-semi) var(--text-md)/1.2 var(--font-body);
   text-decoration: none;
   box-shadow: var(--shadow-soft);
   transform: translateY(-150%);
@@ -4823,7 +4843,7 @@ html:has(> body > main.manuscriptwrapper) {
   .manuscriptwrapper .rail-strip-btn svg { width: 24px; height: 24px; }
   .manuscriptwrapper .rail-strip-label {
     display: block;
-    font: var(--weight-semi) 11px/1.1 var(--font-body);
+    font: var(--weight-semi) var(--text-xs)/1.1 var(--font-body);
   }
 
   .manuscriptwrapper .proof-rail.active.open {
@@ -4911,7 +4931,7 @@ html:has(> body > main.manuscriptwrapper) {
   border-radius: var(--radius-md);
   background: var(--text-body);
   color: var(--surface-page);
-  font: var(--weight-semi) 0.75rem/1.35 var(--font-body);
+  font: var(--weight-semi) var(--text-xs)/1.35 var(--font-body);
   box-shadow: var(--shadow-soft);
   pointer-events: none;
   opacity: 0;
@@ -4948,7 +4968,7 @@ html:has(> body > main.manuscriptwrapper) {
 }
 .widget-preview-note {
   color: var(--text-subtle);
-  font-size: 0.9em;
+  font-size: var(--text-rel-sm);
 }
 
 /* The excerpt of a :calc: (tooltips.js calcPreview). In the page each row's
@@ -5113,7 +5133,7 @@ html.rsm-minimap-on::-webkit-scrollbar { display: none; }
   border-radius: var(--radius-md);
   background: var(--text-body);
   color: var(--surface-page);
-  font: var(--weight-semi) 0.75rem/1.35 var(--font-body);
+  font: var(--weight-semi) var(--text-xs)/1.35 var(--font-body);
   box-shadow: var(--shadow-soft);
   pointer-events: none;
   visibility: hidden;

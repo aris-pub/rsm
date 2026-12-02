@@ -205,6 +205,50 @@ The scale uses approximately 1.125 ratio (major second). This interval was chose
 | `text-body` | 1.000rem (16px) | Body text |
 | `text-small` | 0.875rem (14px) | Captions, labels, equation numbers |
 
+The heading sizes are `--h1-size` to `--h6-size` in braiid.css.
+
+### UI Scale
+
+Sizes for controls and labels around the text: menus, the sidebar, pills and
+tooltips. They are in rem, so they do not follow the reader's text size.
+
+| Token | Size | Use |
+|-------|------|-----|
+| `text-xs` | 0.75rem (12px) | Small labels, tooltips, the phone bottom bar |
+| `text-sm` | 0.8125rem (13px) | Sidebar text, pills, the eyebrow above the title |
+| `text-small` | 0.875rem (14px) | Menus, equation numbers, author details |
+| `text-md` | 0.9375rem (15px) | Sidebar tabs, the date under the title |
+| `text-base` | 1rem (16px) | Author names, sidebar pins on wide screens |
+
+### Relative Sizes
+
+Sizes relative to the text around them, in em, so they follow the reader's
+text size.
+
+| Token | Size | Use |
+|-------|------|-----|
+| `text-rel-xs` | 0.7em | Note marks, small key hints |
+| `text-rel-sm` | 0.85em | Captions, asides, bibliography lines, the external link icon |
+| `text-rel-lg` | 1.1em | Close and back arrows, a heading in a tooltip |
+
+### Author Size Classes
+
+An author can set the size of a span with a class. Each class has a token of
+its own.
+
+| Token | Size |
+|-------|------|
+| `size-tiny` | 0.5rem |
+| `size-smallest` | 0.7rem |
+| `size-smaller` | 0.8rem |
+| `size-small` | 0.9rem |
+| `size-normal` | 1rem |
+| `size-large` | 1.2rem |
+| `size-larger` | 1.44rem |
+| `size-largest` | 1.7281rem |
+| `size-huge` | 2.0741rem |
+| `size-huger` | 2.488rem |
+
 ### Weights
 
 | Token | Value | Use |

@@ -10,6 +10,7 @@
 - The label of a theorem, proof or other labelled block has no line under it.
 - An equation number is centred on its equation, also on the last equation of a block.
 - Handrail bars are one border step wider, 4px for blocks and 6px for headings, with round ends.
+- Font sizes in braiid.css come from BRAIID tokens: a UI scale in rem (`--text-xs` to `--text-base`), sizes relative to the text in em (`--text-rel-xs`, `--text-rel-sm`, `--text-rel-lg`) and the author size classes (`--size-tiny` to `--size-huger`). Some sizes move by up to about 1px.
 - A fold chevron shows the block's state: it points down on an open block and right on a folded one, the author block included.
 
 ## [2.0.0] - 2026-11-22

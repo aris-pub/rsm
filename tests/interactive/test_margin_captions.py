@@ -324,7 +324,7 @@ def test_same_caption_style_in_margin_and_stacked(
         _load(page, interactive_server, width)
         _force_theme(page, theme)
         s = page.evaluate(_STYLE, KINDS[kind][0])
-        assert abs(s["sizeRatio"] - 0.84) < 0.02, s
+        assert abs(s["sizeRatio"] - 0.85) < 0.02, s
         assert abs(s["lineRatio"] - 1.5) < 0.05, s
         assert s["color"] == s["subtle"], s
         assert s["labelColor"] == s["body"], s

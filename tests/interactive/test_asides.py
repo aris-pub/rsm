@@ -620,7 +620,7 @@ def test_aside_card_look(page: Page, interactive_server: str, width, theme):
     assert st["bg"] == st["want"], st
     assert st["radius"] == "8px", st
     assert st["borders"] == ["0px"] * 4, "no vertical bars on an aside"
-    assert abs(st["sizeRatio"] - 0.84) < 0.01, st
+    assert abs(st["sizeRatio"] - 0.85) < 0.01, st
     assert abs(st["lineRatio"] - 1.5) < 0.01, st
     # Below its paragraph an aside has 1/4 chunk of padding, in the margin
     # column 1/3 chunk (rsm-j51).
