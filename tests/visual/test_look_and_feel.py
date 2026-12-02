@@ -1,0 +1,59 @@
+"""Visual guard for the look and feel changes of 2026-12-02 (rsm-yyak).
+
+Baselines are generated on Linux CI. The fixture is shared with
+tests/interactive/test_look_and_feel.py, which measures the same changes.
+"""
+
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Page
+
+RSM_READY = "() => window.__rsmShown === true"
+FIXTURE = Path(__file__).parents[1] / "interactive" / "fixtures" / "look_and_feel.rsm"
+
+
+def _load(serve_rsm_html, page: Page, width: int, height: int, theme: str) -> None:
+    page.set_viewport_size({"width": width, "height": height})
+    serve_rsm_html(FIXTURE.read_text(), dark_theme=theme == "dark", sidebar=True)
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.add_style_tag(
+        content="main.manuscriptwrapper { transition: none !important; }"
+    )
+    page.mouse.move(0, 0)
+
+
+def _settle(page: Page) -> None:
+    page.evaluate(
+        """async () => {
+            await document.fonts.ready;
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        }"""
+    )
+    page.wait_for_timeout(300)
+
+
+def _shot(page: Page, selector: str) -> bytes:
+    element = page.locator(selector).first
+    element.scroll_into_view_if_needed()
+    page.mouse.move(0, 0)
+    _settle(page)
+    return element.screenshot(animations="disabled")
+
+
+@pytest.mark.visual
+class TestLookAndFeel:
+    @pytest.mark.parametrize("measure", ["narrow", "normal", "wide"])
+    def test_reading_width(
+        self, serve_rsm_html, page: Page, assert_snapshot, measure
+    ) -> None:
+        """The text column at each Reading width, 13, 15 and 17 chunks."""
+        _load(serve_rsm_html, page, 1440, 900, "light")
+        if measure != "normal":
+            page.evaluate(
+                "(m) => document.documentElement.setAttribute('data-reading-measure', m)",
+                measure,
+            )
+        page.evaluate("() => scrollTo(0, 0)")
+        _settle(page)
+        assert_snapshot(page.screenshot(animations="disabled"))

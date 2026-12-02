@@ -468,11 +468,14 @@ body {
 :root[data-reading-size="4"] { --font-size: 125%; --reading-scale: 1.25; }
 :root[data-reading-leading="tight"] { --body-line-height: 1.3; }
 :root[data-reading-leading="loose"] { --body-line-height: 1.85; }
-/* The text column is 4rem narrower (the wrapper's padding): 48, 56 or 64rem. */
-:root { --content-max-width: 60rem; }  /* default body measure; presets below override */
-:root[data-reading-measure="narrow"] { --content-max-width: 52rem; }
-:root[data-reading-measure="wide"] { --content-max-width: 68rem; }
-/* Phones keep the earlier normal width, which caps the page there. */
+/* The Reading widths are 13, 15 and 17 chunks: about 67, 81 and 95 characters
+   on a full line of body text at the 16px root. The text column is 4rem
+   narrower (the wrapper's padding): 35, 41 or 47rem. */
+:root { --content-max-width: calc(15 * var(--chunk)); }  /* default body measure; presets below override */
+:root[data-reading-measure="narrow"] { --content-max-width: calc(13 * var(--chunk)); }
+:root[data-reading-measure="wide"] { --content-max-width: calc(17 * var(--chunk)); }
+/* Phones keep a 54rem page, the normal width before rsm-j51. It is wider than
+   a phone below 640px, so there the page fills the screen. */
 @media (max-width: 767px) {
   :root:not([data-reading-measure="narrow"], [data-reading-measure="wide"]) { --content-max-width: 54rem; }
 }
@@ -3327,7 +3330,7 @@ html:not(.touch) {
    28rem (2 times 4 chunks and two gaps). With the panel open the panel keeps
    at least 6 chunks and the column takes what is left: it is on from the text
    column plus 34rem (6 and 4 chunks and four gaps). The text column is the
-   Reading width less 4rem: 48rem, 56rem or 64rem. The body is the query
+   Reading width less 4rem: 35rem, 41rem or 47rem. The body is the query
    container (see the page layout rules at the end of this file). A container
    query cannot read a custom property, so each Reading width and panel state
    gets its own query. The rules are the same in all six, and the asides
@@ -3336,7 +3339,7 @@ html:not(.touch) {
    builder's pre-paint script and margin.js set. A page without the sidebar
    gets the column only when it has an aside or a caption to put in it. */
 @media screen {
-  @container rsm-page (min-width: 76rem) {
+  @container rsm-page (min-width: 63rem) {
     html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))):where(:not(.rail-open)[data-reading-measure="narrow"]) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3356,7 +3359,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 84rem) {
+  @container rsm-page (min-width: 69rem) {
     html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))):where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3370,7 +3373,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 92rem) {
+  @container rsm-page (min-width: 75rem) {
     html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))):where(:not(.rail-open)[data-reading-measure="wide"]) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3384,7 +3387,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 82rem) {
+  @container rsm-page (min-width: 69rem) {
     html.has-margin.has-rail:where(.rail-open[data-reading-measure="narrow"]) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3398,7 +3401,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 90rem) {
+  @container rsm-page (min-width: 75rem) {
     html.has-margin.has-rail:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3412,7 +3415,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 98rem) {
+  @container rsm-page (min-width: 81rem) {
     html.has-margin.has-rail:where(.rail-open[data-reading-measure="wide"]) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3959,7 +3962,7 @@ same tint. */
      those of the margin column rules, negated. A page without the sidebar
      has no html.rail-open, so it takes the first three. With scripting off
      html.has-asides is never set, and every aside stays open in the text. */
-  @container rsm-page not (min-width: 76rem) {
+  @container rsm-page not (min-width: 63rem) {
     html.has-asides:where(:not(.rail-open)[data-reading-measure="narrow"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -3975,7 +3978,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 84rem) {
+  @container rsm-page not (min-width: 69rem) {
     html.has-asides:where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -3983,7 +3986,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 92rem) {
+  @container rsm-page not (min-width: 75rem) {
     html.has-asides:where(:not(.rail-open)[data-reading-measure="wide"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -3991,7 +3994,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 82rem) {
+  @container rsm-page not (min-width: 69rem) {
     html.has-asides:where(.rail-open[data-reading-measure="narrow"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -3999,7 +4002,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 90rem) {
+  @container rsm-page not (min-width: 75rem) {
     html.has-asides:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -4007,7 +4010,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 98rem) {
+  @container rsm-page not (min-width: 81rem) {
     html.has-asides:where(.rail-open[data-reading-measure="wide"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }

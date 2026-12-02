@@ -182,7 +182,8 @@ def test_phrase_click_in_margin_does_not_jump(page: Page, interactive_server: st
 
 
 def test_panel_open_moves_asides_below_and_back(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1400)
+    # The column fits with the panel closed from 1104px, and open from 1200px.
+    _load(page, interactive_server, 1150)
     _assert_in_margin(_geom(page, "a-one"))
     _toggle_panel(page)
     for i in CLOSE:
@@ -195,7 +196,8 @@ def test_panel_open_moves_asides_below_and_back(page: Page, interactive_server: 
 def test_reading_width_wide_moves_asides_below_and_back(
     page: Page, interactive_server: str
 ):
-    _load(page, interactive_server, 1400)
+    # The column fits at the normal width from 1104px, at the wide one from 1200px.
+    _load(page, interactive_server, 1150)
     page.evaluate(
         "() => { const v = JSON.stringify({measure: 'wide'});"
         " localStorage.setItem('rsm-reading', v); }"
@@ -215,9 +217,9 @@ def test_reading_width_wide_moves_asides_below_and_back(
 
 
 def test_reading_width_switches_live(page: Page, interactive_server: str):
-    # With the panel open the column fits at the normal width from 1440px and
-    # at the wide one from 1568px.
-    _load(page, interactive_server, 1500)
+    # With the panel open the column fits at the normal width from 1200px and
+    # at the wide one from 1296px.
+    _load(page, interactive_server, 1250)
     page.evaluate("() => { window.__noReload = true; }")
     _toggle_panel(page, "reading")
     _assert_in_margin(_geom(page, "a-one"))
@@ -233,7 +235,7 @@ def test_reading_width_switches_live(page: Page, interactive_server: str):
 def test_window_resize_switches_live(page: Page, interactive_server: str):
     _load(page, interactive_server, 1400)
     _assert_in_margin(_geom(page, "a-one"))
-    page.set_viewport_size({"width": 1000, "height": 900})
+    page.set_viewport_size({"width": 950, "height": 900})
     _settle(page)
     _assert_closed(_geom(page, "a-one"))
     page.set_viewport_size({"width": 1400, "height": 900})
@@ -244,13 +246,13 @@ def test_window_resize_switches_live(page: Page, interactive_server: str):
 def test_opened_aside_stays_open_across_a_margin_round_trip(
     page: Page, interactive_server: str
 ):
-    _load(page, interactive_server, 1000)
+    _load(page, interactive_server, 950)
     page.click("#call-a-two")
     _assert_open_below(_geom(page, "a-two"))
     page.set_viewport_size({"width": 1400, "height": 900})
     _settle(page)
     _assert_in_margin(_geom(page, "a-two"))
-    page.set_viewport_size({"width": 1000, "height": 900})
+    page.set_viewport_size({"width": 950, "height": 900})
     _settle(page)
     _assert_open_below(_geom(page, "a-two"))
     _assert_closed(_geom(page, "a-one"))
@@ -446,9 +448,9 @@ def test_link_to_an_aside_opens_it(page: Page, interactive_server: str):
 
 
 def test_desktop_without_room_uses_tap_to_open(page: Page, interactive_server: str):
-    """At 1000px a desktop window has no room for the column, so it behaves
+    """At 950px a desktop window has no room for the column, so it behaves
     like a phone."""
-    _load(page, interactive_server, 1000)
+    _load(page, interactive_server, 950)
     assert not page.evaluate(_PAGE)["margin"]
     page.click("#call-a-one")
     _assert_open_below(_geom(page, "a-one"))
@@ -461,7 +463,7 @@ _TIP = """() => [...document.querySelectorAll('.tooltipster-base')]
 
 
 def test_hover_preview_of_a_closed_aside(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1000)
+    _load(page, interactive_server, 950)
     page.hover("#call-a-three")
     page.wait_for_timeout(700)
     tips = page.evaluate(_TIP)
@@ -469,7 +471,7 @@ def test_hover_preview_of_a_closed_aside(page: Page, interactive_server: str):
 
 
 def test_no_hover_preview_once_open(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1000)
+    _load(page, interactive_server, 950)
     page.click("#call-a-three")
     _rest(page)
     page.hover("#call-a-three")
@@ -478,7 +480,7 @@ def test_no_hover_preview_once_open(page: Page, interactive_server: str):
 
 
 def test_opening_closes_the_preview(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1000)
+    _load(page, interactive_server, 950)
     page.hover("#call-a-three")
     page.wait_for_timeout(700)
     assert any("third aside" in t for t in page.evaluate(_TIP))

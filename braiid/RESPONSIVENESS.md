@@ -170,10 +170,18 @@ Or keep fixed rem values and let the root font-size handle all scaling?
 
 ### Content Width
 
-`--chunk-20` (max manuscript width) scales:
-- Mobile: 750px (60rem × 12px)
-- Tablet: 840px (60rem × 14px)
-- Desktop: 960px (60rem × 16px)
+`--content-max-width` (max manuscript width) is a whole number of chunks, set
+by the reader's Reading width:
+
+| Reading width | Chunks | Desktop (16px) | Characters per full line |
+|---------------|--------|----------------|--------------------------|
+| Narrow | 13 | 624px | about 67 |
+| Normal (default) | 15 | 720px | about 81 |
+| Wide | 17 | 816px | about 95 |
+
+The text column is 4rem narrower than the page (the wrapper's padding).
+Screens below 768px keep a 54rem page at the normal width. Below 640px that is
+wider than the screen, so the page fills the screen.
 
 Should max-width be fixed at a certain viewport?
 

@@ -205,9 +205,9 @@ def test_long_caption_pushes_the_next_one_down(page: Page, interactive_server: s
 
 
 def test_panel_open_switches_to_stacked_and_back(page: Page, interactive_server: str):
-    # 1400px: the column fits with the panel closed (from 1344px) but not with it
-    # open (from 1440px).
-    _load(page, interactive_server, 1400)
+    # 1150px: the column fits with the panel closed (from 1104px) but not with it
+    # open (from 1200px).
+    _load(page, interactive_server, 1150)
     page.evaluate("() => { window.__noReload = true; }")
     _assert_in_margin(_geom(page, "figure#fig-a"))
 
@@ -238,11 +238,11 @@ def test_panel_open_keeps_margin_when_there_is_room(
 
 
 def test_reading_width_switches_live(page: Page, interactive_server: str):
-    """At 1500px with the Reading panel open the column fits at the normal
-    width (from 1440px) but not at the wide one (from 1568px). Choosing Wide
+    """At 1250px with the Reading panel open the column fits at the normal
+    width (from 1200px) but not at the wide one (from 1296px). Choosing Wide
     stacks the captions, choosing Normal again puts them back, without a
     reload."""
-    _load(page, interactive_server, 1500)
+    _load(page, interactive_server, 1250)
     page.evaluate("() => { window.__noReload = true; }")
     _toggle_panel(page, "reading")
     _assert_in_margin(_geom(page, "figure#fig-a"))
@@ -264,7 +264,7 @@ def test_reading_width_switches_live(page: Page, interactive_server: str):
 def test_window_resize_switches_live(page: Page, interactive_server: str):
     _load(page, interactive_server, 1440)
     _assert_in_margin(_geom(page, "figure#fig-a"))
-    page.set_viewport_size({"width": 1200, "height": 900})
+    page.set_viewport_size({"width": 1050, "height": 900})
     _settle(page)
     _assert_stacked(_geom(page, "figure#fig-a"))
     page.set_viewport_size({"width": 1440, "height": 900})
@@ -508,7 +508,7 @@ def plain_page(tmp_path: Path):
 
 
 def test_without_sidebar_captions_stack(page: Page, plain_page: str):
-    # Below 1136px a page without the sidebar has no margin column at the
+    # Below 1104px a page without the sidebar has no margin column at the
     # default Reading width (tests/interactive/test_margin_no_sidebar.py).
     page.set_viewport_size({"width": 1100, "height": 900})
     page.goto(plain_page)

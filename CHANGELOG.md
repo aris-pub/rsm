@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- The text column is narrower. The narrow, normal and wide Reading widths are 13, 15 and 17 chunks, about 67, 81 and 95 characters per line.
+
 ## [2.0.0] - 2026-11-22
 
 ### Added

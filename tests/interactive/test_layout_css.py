@@ -111,9 +111,10 @@ class TestOffsetHandrailZones:
         assert bad == []
 
 
-# Reading widths in rem (--content-max-width). The text column is the
-# Reading width less the wrapper's 2rem padding on each side: 48, 56, 64rem.
-MEASURES = {"narrow": 52, "normal": 60, "wide": 68}
+# Reading widths in rem (--content-max-width: 13, 15 and 17 chunks). The text
+# column is the Reading width less the wrapper's 2rem padding on each side: 35,
+# 41, 47rem.
+MEASURES = {"narrow": 39, "normal": 45, "wide": 51}
 PAD_REM = 2
 GAP_REM = 1  # 1/3 chunk
 # A 1-chunk button, the strip's 1/12 chunk padding and 1px border each side.
@@ -172,37 +173,32 @@ _STATE = """() => {
 }"""
 
 # 16px root from 1024px, 14px below. With a 16px root the margin column turns
-# on with the panel closed at the text column plus 28rem (narrow 1216px, normal
-# 1344px, wide 1472px), with it open at plus 34rem (1312, 1440, 1568), and the
-# panel grows past 6 chunks at plus 40rem (1408, 1536, 1664).
+# on with the panel closed at the text column plus 28rem (normal 1104px, wide
+# 1200px), with it open at plus 34rem (narrow 1104, normal 1200, wide 1296), and
+# the panel grows past 6 chunks at plus 40rem (1200, 1296, 1392). With the
+# 14px root the column turns on with the panel closed at 882px (narrow) and
+# 966px (normal), and with it open at 966px (narrow).
 WIDTHS = [
     768,
     800,
+    881,
+    882,
     900,
+    965,
+    966,
     1023,
     1024,
-    1215,
-    1216,
-    1247,
-    1248,
+    1103,
+    1104,
+    1199,
+    1200,
     1280,
-    1311,
-    1312,
-    1343,
-    1344,
-    1407,
-    1408,
-    1439,
+    1295,
+    1296,
+    1391,
+    1392,
     1440,
-    1471,
-    1472,
-    1535,
-    1536,
-    1567,
-    1568,
     1600,
-    1663,
-    1664,
     1920,
 ]
 
@@ -336,7 +332,7 @@ def test_without_js_text_is_dead_centre(browser: Browser, interactive_server: st
                     inText: a.getBoundingClientRect().right <= m.right + 0.5}; }"""
         )
         assert abs(got["l"] - (got["vw"] - got["r"])) < 0.6, got
-        assert abs((got["r"] - got["l"]) - 56 * 16) < 0.6, got
+        assert abs((got["r"] - got["l"]) - 41 * 16) < 0.6, got
         assert got["strip"] == "none", got
         assert got["aside"] == "static" and got["shown"] and got["inText"], got
     finally:
