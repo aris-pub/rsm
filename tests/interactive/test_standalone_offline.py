@@ -136,6 +136,27 @@ def test_standalone_page_fetches_nothing(page: Page, tmp_path, monkeypatch, name
     assert attempted == []
 
 
+def test_stored_legible_choice_uses_the_system_sans(page: Page, tmp_path, monkeypatch):
+    # A reader may have chosen Legible on a page that had the tile. The
+    # standalone page has no Legible tile but still applies the stored choice.
+    monkeypatch.chdir(tmp_path)
+    page.add_init_script(
+        "localStorage.setItem('rsm-reading', JSON.stringify({typeface: 'legible'}))"
+    )
+    attempted = _open_offline(page, tmp_path, "sidebar")
+    assert (
+        page.evaluate(
+            "() => document.documentElement.getAttribute('data-reading-typeface')"
+        )
+        == "legible"
+    )
+    body = page.eval_on_selector(
+        ".manuscript .paragraph p, .manuscript p", "p => getComputedStyle(p).fontFamily"
+    )
+    assert body.startswith("system-ui"), body
+    assert attempted == []
+
+
 def test_standalone_uses_system_fonts(page: Page, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     _open_offline(page, tmp_path, "code")

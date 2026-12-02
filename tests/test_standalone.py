@@ -369,6 +369,15 @@ class TestStandaloneSystemFonts:
         )
         assert ".manuscriptwrapper pre,\n.manuscriptwrapper code {" in html
 
+    def test_a_stored_legible_choice_uses_the_system_sans(self):
+        # The pre-paint script applies a stored "legible" choice even though
+        # the page has no Legible tile.
+        html = _standalone()
+        rule = html[html.rindex(':root[data-reading-typeface="legible"]') :]
+        rule = rule[: rule.index("}")]
+        assert f"--font-heading: {SANS_STACK};" in rule
+        assert f"--font-body: {SANS_STACK};" in rule
+
 
 class TestStandaloneReadingPanel:
     def test_standalone_hides_the_legible_typeface(self):
