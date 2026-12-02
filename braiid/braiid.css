@@ -1072,10 +1072,16 @@ html.touch {
 
   .proof .hr.statement, .proof .hr.paragraph {margin-block-end: var(--hr-gap-proof);}
 
-  /* MathJax's own CSS gives a display equation `margin: 1em 0`. The last
-   equation in a block drops its bottom margin so it does not double up with
-   the following element's spacing. MathJax adds its CSS at runtime outside any
-   layer, so only !important lets this layered rule win. */
+  /* MathJax's own CSS gives a display equation `margin: 1em 0`, in the
+   equation's font, which is larger than the text's. A display equation gets
+   a third of a chunk above and below instead, so that the number zone of the
+   last equation can add the same space (see .mathblock:last-child below).
+   The last equation in a block drops its bottom margin so it does not double
+   up with the following element's spacing. MathJax adds its CSS at runtime
+   outside any layer, so only !important lets these layered rules win. */
+  .mathblock mjx-container[jax="CHTML"][display="true"] {
+    margin-block: var(--chunk-third) !important;
+  }
   .mathblock:is(:last-child) mjx-container[jax="CHTML"][display="true"] {
     margin-block-end: 0 !important;
   }
@@ -1256,7 +1262,7 @@ html.touch {
 
   }
 
-  & .eqn-number, & .step-number {padding-bottom: var(--chunk-quarter);}
+  & .step-number {padding-bottom: var(--chunk-quarter);}
 
   /* Two items on one line of the column share one cell, stacked and centred
      (translator: _hr_info_zone). For example a step number over the number of
@@ -1362,6 +1368,12 @@ html.touch {
 .manuscriptwrapper .mathblock > .hr-info-zone {
   display: flex;
   align-items: center;
+}
+/* The last equation in a block has a margin above it and none below, so its
+   number zone gets the same space above, on top of the zone's own padding, and
+   the number centres on the equation. */
+.manuscriptwrapper .mathblock:last-child:not(.math-number-under) > .hr-info-zone {
+  padding-block-start: calc(var(--chunk-sixth) + var(--chunk-third));
 }
 /* Every block's content zone may shrink below the width of what it holds. As a
    flex item it would otherwise keep min-width: auto and grow to fit the widest

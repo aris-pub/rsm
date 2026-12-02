@@ -93,3 +93,12 @@ class TestLookAndFeel:
         _load(serve_rsm_html, page, 1440, 900, "light")
         selector = "#thm-lf" if block == "theorem" else "#sec-lf-folded .proof.hr"
         assert_snapshot(_shot(page, selector))
+
+    @pytest.mark.parametrize("equation", ["eq-lf-mid", "eq-lf-step", "eq-lf-last"])
+    def test_equation_number_centred(
+        self, serve_rsm_html, page: Page, assert_snapshot, equation
+    ) -> None:
+        """Each equation number is centred on its equation, the last equation
+        of a block too."""
+        _load(serve_rsm_html, page, 1440, 900, "light")
+        assert_snapshot(_shot(page, f"#{equation}"))

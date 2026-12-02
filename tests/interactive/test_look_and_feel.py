@@ -141,6 +141,40 @@ def test_no_rule_under_block_labels(page: Page, interactive_server: str):
         assert lab["pad"] == "0px", lab
 
 
+_EQUATIONS = """() => [...document.querySelectorAll('.manuscript div.mathblock[id]')]
+    .filter(b => !b.classList.contains('math-number-under'))
+    .map(b => {
+        const n = b.querySelector(':scope > .hr-info-zone .eqn-number p').getBoundingClientRect();
+        const m = b.querySelector(':scope > .hr-content-zone mjx-math').getBoundingClientRect();
+        return {id: b.id, last: b.matches(':last-child'),
+                off: (n.top + n.bottom) / 2 - (m.top + m.bottom) / 2};
+    })"""
+
+
+@pytest.mark.parametrize("size", [None, "1", "4"])
+@pytest.mark.parametrize("width", [1440, 800])
+def test_equation_number_is_centred_on_its_equation(
+    page: Page, interactive_server: str, width, size
+):
+    _load(page, interactive_server, width=width)
+    if size:
+        page.evaluate(
+            "(s) => document.documentElement.setAttribute('data-reading-size', s)",
+            size,
+        )
+    page.evaluate(
+        "async () => { await window.rsm.mathIdle();"
+        " await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }"
+    )
+    page.wait_for_timeout(200)
+    eqs = page.evaluate(_EQUATIONS)
+    ids = {e["id"] for e in eqs}
+    assert {"eq-lf-mid", "eq-lf-step", "eq-lf-last"} <= ids, eqs
+    assert any(e["last"] for e in eqs) and any(not e["last"] for e in eqs), eqs
+    for e in eqs:
+        assert abs(e["off"]) <= 1, e
+
+
 @pytest.mark.parametrize(
     "width,touch", [(375, True), (639, False), (640, False), (1023, False)]
 )
