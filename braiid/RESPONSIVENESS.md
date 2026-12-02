@@ -180,8 +180,8 @@ by the reader's Reading width:
 | Wide | 16 | 768px | about 89 |
 
 The text column is 4rem narrower than the page (the wrapper's padding).
-Screens below 768px keep a 54rem page at the normal width. Below 640px that is
-wider than the screen, so the page fills the screen.
+Every screen uses the Reading width. A screen narrower than that width is
+filled by the page.
 
 Should max-width be fixed at a certain viewport?
 

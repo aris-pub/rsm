@@ -4,7 +4,7 @@
 
 ### Changed
 
-- The text column is narrower. The narrow, normal and wide Reading widths are 12, 14 and 16 chunks, about 60, 74 and 89 characters per line.
+- The text column is narrower. The narrow, normal and wide Reading widths are 12, 14 and 16 chunks, about 60, 74 and 89 characters per line. Screens below 768px use the Reading width too.
 - Phones use a 14px root font size, the size that tablets use, in place of 12px.
 - Proof keywords (LET, ASSUME, WRITE and the turnstile) are bold and slightly spaced, in the text colour instead of the link colour.
 - The label of a theorem, proof or other labelled block has no line under it.

@@ -477,11 +477,6 @@ body {
 :root { --content-max-width: calc(14 * var(--chunk)); }  /* default body measure; presets below override */
 :root[data-reading-measure="narrow"] { --content-max-width: calc(12 * var(--chunk)); }
 :root[data-reading-measure="wide"] { --content-max-width: calc(16 * var(--chunk)); }
-/* Phones keep a 54rem page, the normal width before rsm-j51. It is wider than
-   a phone below 640px, so there the page fills the screen. */
-@media (max-width: 767px) {
-  :root:not([data-reading-measure="narrow"], [data-reading-measure="wide"]) { --content-max-width: 54rem; }
-}
 
 
 /* Theme switch. Colors are single light-dark() definitions on :root; the

@@ -719,13 +719,16 @@ def test_phone_tabs_keep_one_size(page: Page, interactive_server: str):
     assert len(sizes) == 2 and sizes[0][1] == sizes[1][1], sizes
 
 
-def test_phone_keeps_the_old_normal_width(page: Page, interactive_server: str):
-    _load(page, interactive_server, "sidebar", width=767)
+@pytest.mark.parametrize("width", [700, 767])
+def test_small_screen_uses_the_reading_width(
+    page: Page, interactive_server: str, width
+):
+    _load(page, interactive_server, "sidebar", width=width)
     w = page.evaluate(
         "() => document.querySelector('main.manuscriptwrapper').getBoundingClientRect().width"
     )
-    # 54rem at the 14px root, the normal width before the change.
-    assert abs(w - 54 * 14) < 0.6, w
+    # The normal Reading width, 14 chunks, at the 14px root.
+    assert abs(w - MEASURES["normal"] * 14) < 0.6, w
 
 
 def test_head_and_fold_buttons_say_switch_view(page: Page, interactive_server: str):
