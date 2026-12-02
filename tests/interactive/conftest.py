@@ -145,6 +145,39 @@ def interactive_server(tmp_path_factory: Any):
         httpd.server_close()
 
 
+@pytest.fixture
+def folder_build(tmp_path: Path):
+    """Build RSM as a folder build in tmp_path, served over HTTP, for a test
+    that needs its own document but is not about the standalone build. Call it
+    with the files to copy next to the source (videos, images) and the
+    arguments for rsm.build, and it returns the page's URL."""
+    servers: list[_Server] = []
+
+    def _build(*, name: str = "page", files: tuple = (), **kwargs: Any) -> str:
+        import shutil
+
+        for f in files:
+            shutil.copy(f, tmp_path / Path(f).name)
+        # Asset paths resolve from the working directory.
+        with _chdir(tmp_path):
+            rsm.build(
+                output_dir=str(tmp_path),
+                output_filename=f"{name}.html",
+                write_output=True,
+                **{"handrails": True, "lint": False, **kwargs},
+            )
+        if not servers:
+            handler = functools.partial(_QuietHandler, directory=str(tmp_path))
+            servers.append(_Server(("127.0.0.1", 0), handler))
+            threading.Thread(target=servers[0].serve_forever, daemon=True).start()
+        return f"http://127.0.0.1:{servers[0].server_address[1]}/{name}.html"
+
+    yield _build
+    for server in servers:
+        server.shutdown()
+        server.server_close()
+
+
 @pytest.fixture(scope="session")
 def browser_context_args(browser_context_args: dict[str, Any]) -> dict[str, Any]:
     """Grant clipboard permissions so clipboard tests work outside sandboxed iframes."""
