@@ -32,13 +32,16 @@ def test_no_literal_text_small():
 
 
 def test_letter_spacing_is_a_token():
-    assert _root_tokens()["--letter-spacing-wide"] == "0.04em"
+    tokens = _root_tokens()
+    assert tokens["--letter-spacing-wide"] == "0.04em"
+    assert tokens["--letter-spacing-wider"] == "0.08em"
 
 
-def test_no_literal_letter_spacing_of_the_token_value():
+def test_no_literal_letter_spacing():
     body = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
     values = re.findall(r"(?<![\w-])letter-spacing\s*:\s*([^;}]+)", body)
-    assert [v for v in values if v.strip() == "0.04em"] == []
+    assert values
+    assert [v for v in values if not v.strip().startswith("var(--letter-spacing-")] == []
 
 
 # Leo's decision of 2026-12-02 (A): a UI scale in rem, sizes relative to the

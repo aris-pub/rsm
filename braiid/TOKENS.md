@@ -263,7 +263,8 @@ its own.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `letter-spacing-wide` | 0.04em | Proof keywords (LET, ASSUME, WRITE, ⊢), small uppercase labels |
+| `letter-spacing-wide` | 0.04em | Proof keywords (LET, ASSUME, WRITE, ⊢), the Reading panel's labels, keywords in the sidebar's proof state |
+| `letter-spacing-wider` | 0.08em | Small uppercase labels: the abstract and contents headings, the eyebrow above the title, sidebar section labels |
 
 Proof keywords are in the text colour (`text-body`), bold and spaced by
 `letter-spacing-wide`, so that they differ from links, which are in the link

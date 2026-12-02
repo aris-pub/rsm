@@ -269,6 +269,11 @@
     "dark": "0.04em",
     "light": "0.04em"
   },
+  "--letter-spacing-wider": {
+    "category": "redundant",
+    "dark": "0.08em",
+    "light": "0.08em"
+  },
   "--link-default": {
     "category": "redundant",
     "dark": "var(--primary-700)",
