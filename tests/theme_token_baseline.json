@@ -589,6 +589,11 @@
     "dark": "var(--primary-600)",
     "light": "var(--primary-700)"
   },
+  "--text-small": {
+    "category": "redundant",
+    "dark": "0.875rem",
+    "light": "0.875rem"
+  },
   "--text-subtle": {
     "category": "ref-pair",
     "dark": "var(--gray-550)",

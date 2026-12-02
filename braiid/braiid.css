@@ -276,6 +276,7 @@ body {
   --h4-size: 1.375rem;
   --h5-size: 1.250rem;
   --h6-size: 1.000rem;
+  --text-small: 0.875rem;
   --font-size: 100%;
   --weight-bold: 700;
   --weight-semi: 600;
@@ -1201,7 +1202,7 @@ html.touch {
     align-items: center;
 
     .hr-menu-item-text {
-      font-size: 0.875rem;
+      font-size: var(--text-small);
     }
   }
 
@@ -1243,7 +1244,7 @@ html.touch {
     z-index: 1;
 
     .eqn-number p, .step-number p {
-      font-size: 0.875rem;
+      font-size: var(--text-small);
       color: var(--text-subtle);
     }
 
@@ -1670,7 +1671,7 @@ html.touch {
 }
 #hr-menu-singleton.hr-menu-portaled .hr-menu-item .hr-menu-item-text,
 #hr-menu-singleton.hr-menu-portaled .hr-menu-label .hr-menu-item-text {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 #hr-menu-singleton.hr-menu-portaled .hr-menu-label .hr-menu-item-text {
   font-weight: var(--weight-semi);
@@ -1852,7 +1853,7 @@ html.touch {
        gray but meets WCAG 1.4.3 AA. */
     color: var(--dark);
     font-style: italic;
-    font-size: 0.875rem;
+    font-size: var(--text-small);
   }
   /* Inside .hr-label the label comes before the label's bottom padding, so move
      it down by that padding to land where a step's label does. The layout
@@ -2618,7 +2619,7 @@ html.touch {
     background: var(--primary-50);
     border-color: var(--primary-700);
   }
-  .rail-collapsed-title { font-weight: 600; font-size: 0.875rem; color: var(--text-body); }
+  .rail-collapsed-title { font-weight: 600; font-size: var(--text-small); color: var(--text-body); }
   .rail-collapsed-meta { font-size: 0.8rem; color: var(--dark); }  /* --text-subtle fails 4.5:1 on the rail surface (esp. dark); --dark passes */
   .rail-collapsed-cue { font-size: 0.8rem; color: var(--primary-700); }
 
@@ -3540,7 +3541,7 @@ html:not(.touch) {
   font-family: inherit;
   font-weight: var(--weight-regular);
   font-style: italic;
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   line-height: var(--body-line-height);
   color: var(--dark);
   background: none;
@@ -3565,7 +3566,7 @@ html:not(.touch) {
   margin: 0.75rem 0 0 0; }
 
 .manuscriptwrapper .author-affiliations li {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   font-weight: var(--weight-regular);
   color: var(--text-subtle);
   line-height: 1.4;
@@ -3575,7 +3576,7 @@ html:not(.touch) {
   margin-right: 0.25em; }
 
 .manuscriptwrapper .author-correspondence {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   color: var(--text-subtle);
   margin-top: 0.75rem; }
 
@@ -3586,12 +3587,12 @@ html:not(.touch) {
   color: var(--link-hover); }
 
 .manuscriptwrapper .author-note {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   color: var(--text-subtle);
   margin: 0.25rem 0; }
 
 .manuscriptwrapper .author-orcid {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   color: var(--text-subtle);
   margin: 0.25rem 0; }
 
@@ -3614,7 +3615,7 @@ html:not(.touch) {
 /* Abstract keywords and MSC */
 .manuscriptwrapper .abstract .keywords,
 .manuscriptwrapper .abstract .msc {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   font-style: italic;
   color: var(--gray-700);
   margin-block: 0.75rem;
@@ -3672,7 +3673,7 @@ html:not(.touch) {
     overflow-wrap: anywhere;
 
     &.reference.backlink, &.reference.cite {padding-inline: 0.05em;}
-    &.reference.backlink {font-size: 0.875rem;}
+    &.reference.backlink {font-size: var(--text-small);}
     & > .icon.ext > svg {stroke: var(--link-default);}
 
   }
