@@ -715,3 +715,280 @@ class TestFocusAfterUnpin:
             assert focused["strip"] == "pinned" and focused["visible"], focused
         finally:
             ctx.close()
+
+
+# The icon of the Go to button. Set when the icon is chosen.
+GOTO_ICON = "#hr-icon-goto"
+
+
+def _goto(page: Page, href: str):
+    return page.locator(
+        f'{PINS}[data-pin-target="{href}"] .hr-info-zone .pin-goto'
+    ).first
+
+
+def _pin_from_menu(page: Page, block) -> None:
+    _open_menu(page, block)
+    page.locator('#hr-menu-singleton [data-role="pin"]').click()
+
+
+def _scroll_to_top(page: Page) -> None:
+    page.evaluate("() => window.scrollTo({ top: 0, behavior: 'instant' })")
+    page.wait_for_function("() => window.scrollY === 0")
+
+
+def _arrived(page: Page, block_id: str) -> dict:
+    return page.evaluate(
+        """id => {
+          const el = document.getElementById(id);
+          const r = el.getBoundingClientRect();
+          return {
+            hash: decodeURIComponent(location.hash.slice(1)),
+            focused: document.activeElement === el,
+            inView: r.bottom > 0 && r.top < window.innerHeight,
+          };
+        }""",
+        block_id,
+    )
+
+
+def _wait_focused(page: Page, block_id: str) -> None:
+    page.wait_for_function(
+        "id => document.activeElement === document.getElementById(id)", arg=block_id
+    )
+
+
+class TestGoToButton:
+    """Every pinned card has a Go to button under its Unpin button. It scrolls
+    to the block in the text and focuses it, as following a reference does."""
+
+    def test_go_to_sits_in_the_info_zone_after_unpin(
+        self, page: Page, interactive_server: str
+    ):
+        _load(page, interactive_server)
+        _pin(page, "#thm-x")
+        zone = page.locator(f'{PINS}[data-pin-target="#thm-x"] > .hr-info-zone')
+        buttons = zone.locator(":scope > button")
+        expect(buttons).to_have_count(2)
+        assert buttons.evaluate_all("bs => bs.map(b => b.className)") == [
+            "pin-unpin",
+            "pin-goto",
+        ]
+        goto = _goto(page, "#thm-x")
+        assert goto.get_attribute("type") == "button"
+        expect(goto).to_have_attribute("aria-label", "Go to Theorem 2.1")
+        expect(goto).to_have_attribute("data-tip", "Go to Theorem 2.1")
+        expect(goto.locator("svg")).to_have_attribute("aria-hidden", "true")
+        expect(goto.locator("use")).to_have_attribute("href", GOTO_ICON)
+
+    @pytest.mark.parametrize(
+        "page_name, href, label",
+        [
+            ("sidebar", "#thm-x", "Theorem 2.1"),
+            ("sidebar", "#st-1", "Step ⟨1⟩"),
+            ("pin_targets", "#fig-a", "Figure 1.1"),
+            ("pin_targets", "#tab-a", "Table 1.1"),
+            ("pin_targets", "#eq-a", "Equation (1.1)"),
+            ("pin_targets", "#fn-a", "Footnote"),
+            ("pin_targets", "#knuth", "Reference"),
+            ("widget_preview", "#wid-bare", "Figure 1.2"),
+        ],
+    )
+    def test_go_to_names_the_block(
+        self, page: Page, interactive_server: str, page_name, href, label
+    ):
+        page.set_viewport_size({"width": 1400, "height": 900})
+        page.goto(f"{interactive_server}/{page_name}.html")
+        page.wait_for_function(RSM_READY, timeout=10_000)
+        _pin(page, href)
+        goto = _goto(page, href)
+        expect(goto).to_have_attribute("aria-label", f"Go to {label}")
+        expect(goto).to_have_attribute("data-tip", f"Go to {label}")
+
+    def test_go_to_names_a_paragraph_and_a_proof_by_kind(
+        self, page: Page, interactive_server: str
+    ):
+        _load(page, interactive_server)
+        _pin_from_menu(page, _first_paragraph(page))
+        _pin_from_menu(page, page.locator(".manuscript .proof.hr").first)
+        expect(page.locator(PINS)).to_have_count(2)
+        labels = page.locator(f"{PINS} > .hr-info-zone .pin-goto").evaluate_all(
+            "bs => bs.map(b => b.getAttribute('aria-label'))"
+        )
+        assert labels == ["Go to Proof", "Go to Paragraph"]
+
+    def test_go_to_is_the_same_size_as_unpin_and_sits_under_it(
+        self, page: Page, interactive_server: str
+    ):
+        _load(page, interactive_server)
+        _pin(page, "#thm-x")
+        copy = page.locator(f'{PINS}[data-pin-target="#thm-x"]')
+        copy.hover()
+        geom = copy.evaluate(
+            """c => {
+              const box = (s) => {
+                const r = c.querySelector(s).getBoundingClientRect();
+                return {top: r.top, bottom: r.bottom, left: r.left, right: r.right,
+                        width: r.width, height: r.height};
+              };
+              return {unpin: box('.pin-unpin svg'), goto: box('.pin-goto svg'),
+                      info: box(':scope > .hr-info-zone')};
+            }"""
+        )
+        u, g, info = geom["unpin"], geom["goto"], geom["info"]
+        assert abs(u["width"] - g["width"]) < 0.5, geom
+        assert abs(u["height"] - g["height"]) < 0.5, geom
+        assert abs(u["left"] - g["left"]) < 0.5, geom
+        assert g["top"] >= u["bottom"] - 0.5, geom
+        assert info["left"] - 0.5 <= g["left"] and g["right"] <= info["right"] + 0.5
+
+    def test_go_to_shows_only_on_hover_like_unpin(
+        self, page: Page, interactive_server: str
+    ):
+        _load(page, interactive_server)
+        _pin(page, "#thm-x")
+        _pin(page, "#st-1")
+        page.mouse.move(5, 5)
+        expect(_goto(page, "#thm-x")).to_have_css("opacity", "0")
+        page.locator(f'{PINS}[data-pin-target="#thm-x"]').hover()
+        expect(_goto(page, "#thm-x")).to_have_css("opacity", "1")
+        expect(_goto(page, "#st-1")).to_have_css("opacity", "0")
+
+    def test_click_goes_to_the_block_and_focuses_it(
+        self, page: Page, interactive_server: str
+    ):
+        _load(page, interactive_server)
+        _pin(page, "#thm-x")
+        _scroll_to_top(page)
+        copy = page.locator(f'{PINS}[data-pin-target="#thm-x"]')
+        copy.hover()
+        _goto(page, "#thm-x").click()
+        _wait_focused(page, "thm-x")
+        assert _arrived(page, "thm-x") == {
+            "hash": "thm-x",
+            "focused": True,
+            "inView": True,
+        }
+        # The pin stays.
+        expect(copy).to_have_count(1)
+
+    def test_second_click_goes_there_again(self, page: Page, interactive_server: str):
+        # The hash is the block's already, so the browser fires no hashchange.
+        _load(page, interactive_server)
+        _pin(page, "#thm-x")
+        copy = page.locator(f'{PINS}[data-pin-target="#thm-x"]')
+        copy.hover()
+        _goto(page, "#thm-x").click()
+        _wait_focused(page, "thm-x")
+        page.evaluate("() => document.activeElement.blur()")
+        _scroll_to_top(page)
+        copy.hover()
+        _goto(page, "#thm-x").click()
+        _wait_focused(page, "thm-x")
+        page.wait_for_function(
+            "() => document.getElementById('thm-x').getBoundingClientRect().top"
+            " < innerHeight"
+        )
+
+    def test_go_to_a_figure_without_a_caption(
+        self, page: Page, interactive_server: str
+    ):
+        page.set_viewport_size({"width": 1400, "height": 900})
+        page.goto(f"{interactive_server}/widget_preview.html")
+        page.wait_for_function(RSM_READY, timeout=10_000)
+        _pin(page, "#wid-bare")
+        _scroll_to_top(page)
+        page.locator(f'{PINS}[data-pin-target="#wid-bare"]').hover()
+        _goto(page, "#wid-bare").click()
+        _wait_focused(page, "wid-bare")
+        assert _arrived(page, "wid-bare")["inView"]
+
+    @pytest.mark.parametrize("key", ["Enter", " "], ids=["enter", "space"])
+    def test_keyboard_reaches_go_to_after_unpin(
+        self, page: Page, interactive_server: str, key: str
+    ):
+        _load(page, interactive_server)
+        _pin(page, "#thm-x")
+        _scroll_to_top(page)
+        unpin = page.locator(f'{PINS}[data-pin-target="#thm-x"] .pin-unpin')
+        expect(unpin).to_be_visible()
+        unpin.focus()
+        page.keyboard.press("Tab")
+        goto = _goto(page, "#thm-x")
+        expect(goto).to_be_focused()
+        expect(goto).to_have_css("opacity", "1")
+        page.keyboard.press(key)
+        _wait_focused(page, "thm-x")
+        assert _arrived(page, "thm-x") == {
+            "hash": "thm-x",
+            "focused": True,
+            "inView": True,
+        }
+
+
+def _assert_numbers_below_goto(copy, number_selector: str) -> None:
+    geom = copy.evaluate(_ICON_AND_NUMBERS.replace(".pin-unpin svg", ".pin-goto svg"))
+    icon = geom["icon"]
+    for o in geom["others"]:
+        overlap = not (
+            o["bottom"] <= icon["top"] + 0.5
+            or o["top"] >= icon["bottom"] - 0.5
+            or o["right"] <= icon["left"] + 0.5
+            or o["left"] >= icon["right"] - 0.5
+        )
+        assert not overlap, (o, icon)
+    num = copy.locator(number_selector).first.bounding_box()
+    assert num["y"] >= icon["bottom"] - 0.5, (num, icon)
+
+
+class TestGoToAndNumbers:
+    """A number in the info zone starts below both buttons."""
+
+    def test_step_number_moves_below_go_to(self, page: Page, interactive_server: str):
+        _load(page, interactive_server)
+        _pin(page, "#st-1")
+        copy = page.locator(f'{PINS}[data-pin-target="#st-1"]')
+        copy.hover()
+        _assert_numbers_below_goto(copy, ".step-number")
+
+    def test_equation_number_moves_below_go_to(
+        self, page: Page, interactive_server: str
+    ):
+        page.set_viewport_size({"width": 1400, "height": 900})
+        page.goto(f"{interactive_server}/pin_targets.html")
+        page.wait_for_function(RSM_READY, timeout=10_000)
+        _pin(page, "#eq-a")
+        copy = page.locator(f'{PINS}[data-pin-target="#eq-a"]')
+        copy.hover()
+        _assert_numbers_below_goto(copy, ".eqn-number")
+
+    def test_calc_number_and_reason_dots_move_below_go_to(
+        self, page: Page, interactive_server: str
+    ):
+        page.set_viewport_size({"width": 1400, "height": 900})
+        page.goto(f"{interactive_server}/calc_preview.html")
+        page.wait_for_function(RSM_READY, timeout=10_000)
+        _pin(page, "#eq-chain")
+        copy = page.locator(f'{PINS}[data-pin-target="#eq-chain"]')
+        copy.hover()
+        _assert_numbers_below_goto(copy, ".eqn-number")
+
+
+class TestGoToOnTouch:
+    def test_go_to_always_shown_on_touch(
+        self, playwright, browser, interactive_server: str
+    ):
+        ctx = browser.new_context(**playwright.devices["iPhone 13"])
+        page = ctx.new_page()
+        try:
+            page.goto(f"{interactive_server}/sidebar.html")
+            page.wait_for_function(RSM_READY, timeout=10_000)
+            theorem = page.locator(".manuscript .theorem").first
+            theorem.scroll_into_view_if_needed()
+            theorem.locator(":scope > .hr-border-zone .hr-border-dots").click()
+            page.locator('#hr-menu-singleton [data-role="pin"]').click()
+            expect(page.locator(f"{PINS} > .hr-info-zone .pin-goto")).to_have_css(
+                "opacity", "1"
+            )
+        finally:
+            ctx.close()

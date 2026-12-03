@@ -16,4 +16,10 @@ A paragraph before the figure.
 
 ::
 
-See :ref:fig-html::.
+:theorem: {:label: thm-a}
+
+A claim about the figure.
+
+::
+
+See :ref:fig-html:: and :ref:thm-a::.
