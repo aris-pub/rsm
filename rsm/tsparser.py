@@ -884,12 +884,14 @@ def _check_step_contents(root: "nodes.Node") -> None:
     statement paragraph followed by an optional :pf:.
 
     It runs on the tree as parsed, before the proof model wraps the statement
-    and adds subproofs. Error nodes are skipped so that the CST error report,
-    which gives the cause, is not replaced by this one.
+    and adds subproofs. A step that holds an error node is skipped, because the
+    CST error report gives the cause and this message would hide it.
     """
     for step in root.traverse(nodeclass=nodes.Step):
         row = step.start_point[0] + 1
-        children = [c for c in step.children if not isinstance(c, nodes.Error)]
+        children = step.children
+        if any(isinstance(c, nodes.Error) for c in children):
+            continue
         if not children:
             raise RSMParserError(
                 msg=f"The :step: on line {row} has no statement paragraph. {_STEP_RULE}",

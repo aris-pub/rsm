@@ -174,6 +174,13 @@ def test_error_gives_the_position_of_the_block():
     assert err.position["start_row"] == 7
 
 
+def test_step_with_a_syntax_error_is_left_to_the_syntax_error_report():
+    # The statement must end with a blank line before :pf:, so it parses as an
+    # error node. The build stops with the CST error, not with this rule.
+    src = _proof(":step: Outer.\n  :pf:\n  :step: Inner. ::\n  ::\n::\n")
+    TSParser().parse(src)
+
+
 def test_nested_step_is_checked():
     src = _proof(
         """\
