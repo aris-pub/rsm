@@ -28,6 +28,7 @@
 ### Fixed
 
 - On some screen widths, an equation or calculation that is shrunk to fit no longer switches between two sizes on every frame. Such a page could also stay hidden for 3 seconds before it was shown.
+- Opening a block's menu closes the menu that is already open, and the new menu opens next to its own dots.
 
 ## [2.0.0] - 2026-11-22
 

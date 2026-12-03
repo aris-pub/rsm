@@ -2034,6 +2034,7 @@ var RSM = (() => {
   }
   function showMenuFor(hr) {
     if (!singletonMenu) return;
+    if (activeHr) hideMenu();
     activeHr = hr;
     hr.classList.add("hr-menu-open");
     const label2 = hr.getAttribute("data-menu-label") || "";
