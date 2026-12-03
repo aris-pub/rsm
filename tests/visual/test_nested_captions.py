@@ -115,3 +115,37 @@ class TestNestedCaptions:
         dots.tap()
         page.wait_for_timeout(300)
         assert_snapshot(page.screenshot(animations="disabled"))
+
+    @pytest.mark.parametrize("label", FIGURES.values(), ids=FIGURES.keys())
+    @pytest.mark.parametrize(
+        "viewport_name,width,height",
+        [SIZES[0], SIZES[2]],
+        ids=[SIZES[0][0], SIZES[2][0]],
+    )
+    def test_menu_open_not_hovered(
+        self,
+        serve_rsm_html,
+        page: Page,
+        assert_snapshot,
+        viewport_name,
+        width,
+        height,
+        label,
+        dark,
+    ):
+        _load(serve_rsm_html, page, viewport_name, width, height, dark)
+        dots = page.locator(f"#{label} > figcaption > .hr-border-zone .hr-border-dots")
+        dots.evaluate("(el) => el.scrollIntoView({block: 'center'})")
+        page.wait_for_timeout(200)
+        box = dots.bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        # A tap on empty space, or a pointer that has not been in the menu,
+        # ends the hover and leaves the menu open (rsm-2ht2).
+        if viewport_name == "phone":
+            page.touchscreen.tap(x, y)
+            page.touchscreen.tap(width - 5, 5)
+        else:
+            page.mouse.click(x, y)
+            page.mouse.move(1, height / 2)
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot(animations="disabled"))
