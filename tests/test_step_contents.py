@@ -106,9 +106,7 @@ def test_pf_may_hold_steps_calc_and_display_math():
 
 
 def test_calc_row_follows_the_same_rule():
-    src = (
-        "# T\n\n:calc:\n\n  :step: $a = b$\n\n  More.\n\n    :pf: Reason. ::\n\n  ::\n\n::\n"
-    )
+    src = "# T\n\n:calc:\n\n  :step: $a = b$\n\n  More.\n\n    :pf: Reason. ::\n\n  ::\n\n::\n"
     err = _error(src)
     assert err.msg == f"The :step: on line 5 contains a second paragraph. {RULE}"
 
