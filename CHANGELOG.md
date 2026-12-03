@@ -28,6 +28,7 @@
 
 ### Fixed
 
+- On touch, a tap elsewhere right after a reference, footnote or author tooltip opens closes the tooltip. On a busy page that tap could be ignored.
 - On some screen widths, an equation or calculation that is shrunk to fit no longer switches between two sizes on every frame. Such a page could also stay hidden for 3 seconds before it was shown.
 - Opening a block's menu closes the menu that is already open, and the new menu opens next to its own dots.
 - The menu of a caption inside a theorem, proof, sub-proof or step can be opened at every width. On touch its dots line up with the dots of the paragraphs around it.

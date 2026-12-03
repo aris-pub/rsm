@@ -179,6 +179,41 @@ class TestTapPreview:
         expect(touch_page.locator(PREVIEW)).to_have_count(0, timeout=3000)
         assert touch_page.evaluate("location.hash") == ""
 
+    @pytest.mark.parametrize("inside", [False, True], ids=["elsewhere", "inside"])
+    def test_tap_right_after_the_preview_opens(self, touch_page: Page, inside: bool):
+        # Browsers handle taps before timers. Holding the zero-delay timers
+        # makes the second tap arrive before them on every run (rsm-j84).
+        touch_page.evaluate(
+            """() => {
+              const set = window.setTimeout.bind(window);
+              const held = [];
+              window.setTimeout = (fn, ms, ...args) =>
+                ms ? set(fn, ms, ...args) : held.push(() => fn(...args));
+              window.__runHeldTimers = () => {
+                window.setTimeout = set;
+                for (const fn of held) set(fn, 0);
+                return held.length;
+              };
+            }"""
+        )
+        touch_page.locator(MARKER).tap()
+        preview = touch_page.locator(PREVIEW)
+        expect(preview).to_be_visible(timeout=3000)
+        if inside:
+            box = preview.locator(".tooltipster-box").bounding_box()
+            touch_page.touchscreen.tap(
+                box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            )
+        else:
+            touch_page.touchscreen.tap(200, 800)
+        assert touch_page.evaluate("window.__runHeldTimers()") > 0
+        if inside:
+            touch_page.wait_for_timeout(1000)
+            expect(preview).to_be_visible()
+        else:
+            expect(preview).to_have_count(0, timeout=3000)
+        assert touch_page.evaluate("location.hash") == ""
+
 
 class TestKeyboard:
     def test_marker_is_in_the_tab_order(self, page: Page, interactive_server: str):

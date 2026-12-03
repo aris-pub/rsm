@@ -517,8 +517,28 @@ export function tapToPreview(el) {
     $(el).tooltipster("open");
     // Tooltipster opens nothing when there is no excerpt (an unknown target),
     // and then the tap follows the link as before.
-    if ($(el).tooltipster("status").open) ev.preventDefault();
+    if (!$(el).tooltipster("status").open) return;
+    ev.preventDefault();
+    closeOnEarlyTap(el);
   });
+}
+
+// Tooltipster binds the tap that closes a preview from a zero-delay timer, set
+// as the preview opens. Browsers handle taps before timers, so on a busy page a
+// tap elsewhere could come first and be lost, and the preview stayed open
+// (rsm-j84). The close here also waits for a zero-delay timer, so it runs after
+// tooltipster's own: those would undo a close that came before them. A swipe
+// ends in pointercancel, so it closes nothing.
+function closeOnEarlyTap(el) {
+  let tapped = false;
+  const onPointerUp = (ev) => {
+    if (!el.contains(ev.target) && !ev.target.closest?.(".tooltipster-base")) tapped = true;
+  };
+  document.addEventListener("pointerup", onPointerUp, true);
+  setTimeout(() => {
+    document.removeEventListener("pointerup", onPointerUp, true);
+    if (tapped) $(el).tooltipster("close");
+  }, 0);
 }
 
 // On a phone tooltipster ignores the mouseenter that a tap fires, so pointing
