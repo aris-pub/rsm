@@ -59,6 +59,33 @@ ROWS = """(sel) => [...document.querySelectorAll(sel + ' > .hr-content-zone > .s
   };
 })"""
 
+# Measures several times in a row, then reads each equation and calc. At full
+# size means with --math-fit at 1 and the numbers where they are.
+REFRESH_AND_CHECK = """async () => {
+  const ms = await import('/static/mathscroll.js');
+  const blocks = [...document.querySelectorAll('.manuscript .mathblock, .manuscript .calc')];
+  const scales = blocks.map(() => []);
+  const fit = (b) => parseFloat(b.style.getPropertyValue('--math-fit')) || 1;
+  // The first measurements are for the new screen width.
+  for (let k = 0; k < 8; k++) {
+    ms.refresh(document);
+    if (k > 3) blocks.forEach((b, i) => scales[i].push(fit(b)));
+  }
+  const zones = (b) => [...b.querySelectorAll('.hr-content-zone')]
+    .filter((z) => z.querySelector('mjx-container') && !z.querySelector('.hr-content-zone'));
+  const over = (b) => Math.max(...zones(b).map((z) => z.scrollWidth - z.clientWidth));
+  return blocks.map((b, i) => {
+    const old = b.style.getPropertyValue('--math-fit');
+    const overflow = over(b);
+    b.style.setProperty('--math-fit', '1');
+    const overflowAtFullSize = over(b);
+    if (old) b.style.setProperty('--math-fit', old);
+    else b.style.removeProperty('--math-fit');
+    return { id: b.id || 'block ' + i, kind: b.matches('.calc') ? 'calc' : 'mathblock',
+      scales: scales[i], overflow, overflowAtFullSize };
+  });
+}"""
+
 UNNUMBERED = "div.mathblock:not(:has(.eqn-number)):not(#eq-step)"
 
 
@@ -560,6 +587,16 @@ class TestRemeasure:
         page.add_init_script(
             """(() => {
               window.__lastMathChange = 0; window.__revealedAt = 0;
+              // The page is shown after 3 s even if its layout has not settled, and a
+              // slow machine can reach that limit (rsm-ziuc). That timer never starts
+              // here, so the page is shown only when onload.js calls __rsmReveal.
+              window.__droppedTimers = 0;
+              const start = window.setTimeout.bind(window);
+              window.setTimeout = (fn, ms, ...args) => {
+                if (ms !== 3000) return start(fn, ms, ...args);
+                window.__droppedTimers++;
+                return 0;
+              };
               new MutationObserver((list) => {
                 for (const m of list) {
                   const t = m.target;
@@ -577,12 +614,114 @@ class TestRemeasure:
                 subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
             })();"""
         )
-        _open(page, interactive_server, 375)
+        page.set_viewport_size({"width": 375, "height": 900})
+        page.goto(f"{interactive_server}/responsive-math.html")
+        # The wait runs in the page because pyproject.toml reruns every test that
+        # fails with Playwright's own error for a wait that is too long. A page
+        # that never settles must not pass on a rerun.
+        shown = page.evaluate(
+            """async () => {
+              const end = performance.now() + 15000;
+              while (!window.__rsmShown && performance.now() < end)
+                await new Promise(r => setTimeout(r, 50));
+              return window.__rsmShown === true;
+            }"""
+        )
+        dropped = page.evaluate("() => window.__droppedTimers")
+        assert dropped == 1, "the 3-second timer was not found"
+        assert shown, "the page never settled"
+        page.evaluate(SETTLED)
         page.wait_for_timeout(500)
         t = page.evaluate("() => [window.__lastMathChange, window.__revealedAt]")
         assert t[0] > 0, "nothing was measured"
         assert t[1] > 0, "the page was never hidden"
         assert t[0] <= t[1], t
+
+    def test_measuring_again_changes_nothing(self, page: Page, interactive_server: str):
+        # A width is not exactly proportional to the scale, so a scale computed
+        # from the width at another scale can differ in its last digits. At some
+        # screen widths the page then changed size on every frame (rsm-ziuc).
+        # Those widths depend on the fonts, so this test tries many.
+        _open(page, interactive_server, 340)
+        bad = []
+        kinds = set()
+        for width in range(340, 440):
+            page.set_viewport_size({"width": width, "height": 900})
+            for b in page.evaluate(REFRESH_AND_CHECK):
+                if b["scales"][-1] < 1:
+                    kinds.add(b["kind"])
+                if len(set(b["scales"])) > 1:
+                    bad.append((width, b["id"], "changes", b["scales"]))
+                elif b["scales"][-1] > FLOOR and b["overflow"] > 0:
+                    bad.append((width, b["id"], "overflows", b))
+                elif b["scales"][-1] < 1 and b["overflowAtFullSize"] <= 0:
+                    bad.append((width, b["id"], "fits at scale 1", b))
+        assert kinds == {"mathblock", "calc"}
+        assert not bad, (len(bad), bad[:10])
+
+    @pytest.mark.parametrize("sel", ["#eq-thm", "#calc-fit"])
+    def test_a_small_change_of_scale_does_not_start_a_loop(
+        self, page: Page, interactive_server: str, sel: str
+    ):
+        _open(page, interactive_server, 340)
+        # The scales after one measurement are computed from scale 1, and the
+        # second measurement is the one that could change them. At a width where
+        # it would, the old page could keep changing forever.
+        changes = []
+        for width in range(340, 400):
+            page.set_viewport_size({"width": width, "height": 900})
+            scale = page.evaluate(
+                """async (sel) => { const ms = await import('/static/mathscroll.js');
+                  const b = document.querySelector(sel);
+                  b.style.removeProperty('--math-fit');
+                  ms.refresh(document);
+                  return parseFloat(b.style.getPropertyValue('--math-fit')) || 1; }""",
+                sel,
+            )
+            if scale <= FLOOR or scale >= 1:
+                continue
+            changes.append(
+                page.evaluate(
+                    """async (sel) => { const b = document.querySelector(sel);
+                      const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+                      for (let i = 0; i < 6; i++) await frame();
+                      let n = 0;
+                      const mo = new MutationObserver((list) => { n += list.length; });
+                      mo.observe(b, { attributes: true, attributeFilter: ['class', 'style'] });
+                      for (let i = 0; i < 12; i++) await frame();
+                      mo.disconnect();
+                      return n; }""",
+                    sel,
+                )
+            )
+        assert changes, "no width made it shrink"
+        assert sum(changes) == 0, changes
+
+    def test_the_scale_follows_the_screen_width_both_ways(
+        self, page: Page, interactive_server: str
+    ):
+        # A scale that is nearly right is kept, so the scale at one width can
+        # depend on the width before, but only by the tolerance.
+        def scales() -> dict:
+            # One frame for the resize and one for the measurement after it.
+            page.wait_for_timeout(200)
+            page.evaluate(SETTLED)
+            return {b["id"]: b["scales"][-1] for b in page.evaluate(REFRESH_AND_CHECK)}
+
+        widths = (345, 350, 360, 375, 390, 412)
+        fresh = {}
+        for width in widths:
+            _open(page, interactive_server, width)
+            fresh[width] = scales()
+        _open(page, interactive_server, widths[0])
+        for width in (*widths, *reversed(widths), 1280, 375):
+            page.set_viewport_size({"width": width, "height": 900})
+            now = scales()
+            if width not in fresh:
+                continue
+            for name, scale in fresh[width].items():
+                assert now[name] == pytest.approx(scale, abs=0.004), (width, name)
+                assert (now[name] == 1) == (scale == 1), (width, name)
 
     def test_remeasures_after_the_text_size_changes(
         self, page: Page, interactive_server: str

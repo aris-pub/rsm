@@ -2687,6 +2687,7 @@ var RSM = (() => {
   var ROW = `.step > ${ROW_ZONE}`;
   var ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
   var SLACK = 0.5;
+  var TOLERANCE = 4e-3;
   var observer = null;
   var observed = /* @__PURE__ */ new Set();
   var listening2 = false;
@@ -2749,45 +2750,45 @@ var RSM = (() => {
     const reach = sidePadding(info) + parseFloat(getComputedStyle(cell).minWidth);
     return width / zoom + SLACK >= reach ? reach : 0;
   }
-  function measureBlock(block, least) {
-    const zone = block.querySelector(":scope > .hr-content-zone");
-    if (!zone || !zone.querySelector("mjx-container")) return null;
+  function measureRow(el, zone, fit) {
     const zoom = zoomOf(zone);
-    const need = mathWidth(zone, zoom) / fitOf(block);
+    const width = mathWidth(zone, zoom);
+    const need = width / fit;
     const z = zone.getBoundingClientRect();
-    const info = block.querySelector(":scope > .hr-info-zone");
+    const info = el.querySelector(":scope > .hr-info-zone");
     const i = info ? info.getBoundingClientRect() : null;
     const hasInfo = i && i.width > 0;
     const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
-    const reach = hasInfo && info.querySelector(".eqn-number") ? reachOf(info, i.width, zoom) : 0;
+    const hasCell = hasInfo && (!el.matches(".mathblock") || info.querySelector(".eqn-number"));
+    const reach = hasCell ? reachOf(info, i.width, zoom) : 0;
     const under = reach > 0 && need > beside + SLACK;
     const room = under ? beside + reach : beside;
-    return { under, scale: scaleFor(need, room, least) };
+    return { el, zone, width, need, under, room };
   }
-  function measureRow(row, zone, need, zoom) {
-    const z = zone.getBoundingClientRect();
-    const info = row.querySelector(":scope > .hr-info-zone");
-    const i = info ? info.getBoundingClientRect() : null;
-    const hasInfo = i && i.width > 0;
-    const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
-    const reach = hasInfo ? reachOf(info, i.width, zoom) : 0;
-    const under = reach > 0 && need > beside + SLACK;
-    return { under, room: under ? beside + reach : beside };
+  function measureRows(block, fit) {
+    const rows = block.matches(".calc") ? [...block.querySelectorAll(":scope > .hr-content-zone > .step")].map((row) => [row, row.querySelector(`:scope > ${ROW_ZONE}`)]) : [[block, block.querySelector(":scope > .hr-content-zone")]];
+    return rows.filter(([, zone]) => zone && zone.querySelector("mjx-container")).map(([el, zone]) => measureRow(el, zone, fit));
   }
-  function measureCalc(calc, least) {
-    const fit = fitOf(calc);
-    let scale = 1;
-    const rows = [];
-    for (const row of calc.querySelectorAll(":scope > .hr-content-zone > .step")) {
-      const zone = row.querySelector(`:scope > ${ROW_ZONE}`);
-      if (!zone || !zone.querySelector("mjx-container")) continue;
-      const zoom = zoomOf(zone);
-      const need = mathWidth(zone, zoom) / fit;
-      const state = measureRow(row, zone, need, zoom);
-      rows.push([row, state]);
-      scale = Math.min(scale, scaleFor(need, state.room, least));
+  function nearFullSize(rows) {
+    const ratio = Math.max(...rows.map(({ need, room }) => need / (room + SLACK)));
+    return Math.abs(ratio - 1) < TOLERANCE;
+  }
+  function fitsNow({ el, zone, width, under, room }) {
+    return width <= room && el.classList.contains("math-number-under") === under && !zoneOverflows(zone);
+  }
+  function measure(block, least) {
+    const fit = fitOf(block);
+    const now = measureRows(block, fit);
+    if (!now.length) return null;
+    let rows = now;
+    if (fit < 1 && nearFullSize(now)) {
+      setStyle(block, "--math-fit", null);
+      rows = measureRows(block, 1);
+      setStyle(block, "--math-fit", String(fit));
     }
-    return rows.length ? { under: false, scale, rows } : null;
+    const scale = Math.min(...rows.map(({ need, room }) => scaleFor(need, room, least)));
+    const keep = fit < 1 && scale < 1 && Math.abs(scale - fit) < TOLERANCE && now.every(fitsNow);
+    return { scale: keep ? fit : scale, rows };
   }
   function setStyle(el, name, value) {
     if (value === null) {
@@ -2796,15 +2797,14 @@ var RSM = (() => {
       el.style.setProperty(name, value);
     }
   }
-  function moveNumber(el, state) {
-    if (el.classList.contains("math-number-under") !== state.under) {
-      el.classList.toggle("math-number-under", state.under);
+  function moveNumber({ el, under }) {
+    if (el.classList.contains("math-number-under") !== under) {
+      el.classList.toggle("math-number-under", under);
     }
   }
-  function apply(block, state) {
-    moveNumber(block, state);
-    for (const [row, rowState] of state.rows || []) moveNumber(row, rowState);
-    setStyle(block, "--math-fit", state.scale < 1 ? String(state.scale) : null);
+  function apply(block, { scale, rows }) {
+    for (const row of rows) moveNumber(row);
+    setStyle(block, "--math-fit", scale < 1 ? String(scale) : null);
   }
   function within(root2, selector) {
     const found = [...root2.querySelectorAll(selector)];
@@ -2813,10 +2813,7 @@ var RSM = (() => {
   }
   function refresh(root2 = document) {
     const least = floor();
-    const states = within(root2, BLOCKS).map((block) => [
-      block,
-      block.matches(".calc") ? measureCalc(block, least) : measureBlock(block, least)
-    ]);
+    const states = within(root2, BLOCKS).map((block) => [block, measure(block, least)]);
     for (const [block, state] of states) if (state) apply(block, state);
     within(root2, ZONES).forEach(update);
   }
