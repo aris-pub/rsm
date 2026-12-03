@@ -1,0 +1,404 @@
+# Every captioned block inside other blocks
+
+Top text.
+
+:figure: {
+  :label: top-fig
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: A caption long enough to fill more than one line at every width, so that a change in its width can be seen and measured, and then a few more words to be sure of that.
+::
+
+:table: {
+  :label: top-tab
+}
+
+:tbody:
+
+:tr: :td:one:: :td:two:: ::
+
+::
+
+:caption: A table.
+
+::
+
+:codeblock: {
+  :label: top-code
+}
+x = 1
+:caption: A code block.
+::
+
+:video: {
+  :label: top-vid
+  :path: margin-captions-video.webm
+}
+:caption: A video.
+::
+
+:figure: {
+  :label: top-html
+}
+
+:htmlblock:
+<div style="width:120px;height:40px;background:#406;color:#fff">box</div>
+::
+
+:caption: An HTML figure.
+::
+
+:algorithm: {
+  :label: top-alg
+}
+\begin{algorithm}
+\caption{Steps}
+\begin{algorithmic}
+\PROCEDURE{Steps}{$a$}
+\RETURN $a$
+\ENDPROCEDURE
+\end{algorithmic}
+\end{algorithm}
+::
+
+Text before the code.
+:codeblock: {
+  :label: top-par
+}
+z = 3
+:caption: Code in a paragraph.
+::
+Text after the code.
+
+:theorem: {:label: thm}
+
+Theorem text.
+
+:figure: {
+  :label: thm-fig
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: A caption long enough to fill more than one line at every width, so that a change in its width can be seen and measured, and then a few more words to be sure of that.
+::
+
+:table: {
+  :label: thm-tab
+}
+
+:tbody:
+
+:tr: :td:one:: :td:two:: ::
+
+::
+
+:caption: A table.
+
+::
+
+:codeblock: {
+  :label: thm-code
+}
+x = 1
+:caption: A code block.
+::
+
+:video: {
+  :label: thm-vid
+  :path: margin-captions-video.webm
+}
+:caption: A video.
+::
+
+:figure: {
+  :label: thm-html
+}
+
+:htmlblock:
+<div style="width:120px;height:40px;background:#406;color:#fff">box</div>
+::
+
+:caption: An HTML figure.
+::
+
+:algorithm: {
+  :label: thm-alg
+}
+\begin{algorithm}
+\caption{Steps}
+\begin{algorithmic}
+\PROCEDURE{Steps}{$a$}
+\RETURN $a$
+\ENDPROCEDURE
+\end{algorithmic}
+\end{algorithm}
+::
+
+Text before the code.
+:codeblock: {
+  :label: thm-par
+}
+z = 3
+:caption: Code in a paragraph.
+::
+Text after the code.
+
+:figure: {
+  :label: thm-wide
+}
+
+:htmlblock:
+<div style="width:2500px;height:40px;background:#406">wide</div>
+::
+
+:caption: An HTML figure that is too wide.
+::
+
+::
+
+:proof:
+
+Proof text.
+
+:figure: {
+  :label: prf-fig
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: A caption long enough to fill more than one line at every width, so that a change in its width can be seen and measured, and then a few more words to be sure of that.
+::
+
+:table: {
+  :label: prf-tab
+}
+
+:tbody:
+
+:tr: :td:one:: :td:two:: ::
+
+::
+
+:caption: A table.
+
+::
+
+:codeblock: {
+  :label: prf-code
+}
+x = 1
+:caption: A code block.
+::
+
+:video: {
+  :label: prf-vid
+  :path: margin-captions-video.webm
+}
+:caption: A video.
+::
+
+:figure: {
+  :label: prf-html
+}
+
+:htmlblock:
+<div style="width:120px;height:40px;background:#406;color:#fff">box</div>
+::
+
+:caption: An HTML figure.
+::
+
+:algorithm: {
+  :label: prf-alg
+}
+\begin{algorithm}
+\caption{Steps}
+\begin{algorithmic}
+\PROCEDURE{Steps}{$a$}
+\RETURN $a$
+\ENDPROCEDURE
+\end{algorithmic}
+\end{algorithm}
+::
+
+Text before the code.
+:codeblock: {
+  :label: prf-par
+}
+z = 3
+:caption: Code in a paragraph.
+::
+Text after the code.
+
+:step: {:label: stp} A statement.
+
+:pf:
+
+Sub-proof text.
+
+:figure: {
+  :label: pf-fig
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: A caption long enough to fill more than one line at every width, so that a change in its width can be seen and measured, and then a few more words to be sure of that.
+::
+
+:table: {
+  :label: pf-tab
+}
+
+:tbody:
+
+:tr: :td:one:: :td:two:: ::
+
+::
+
+:caption: A table.
+
+::
+
+:codeblock: {
+  :label: pf-code
+}
+x = 1
+:caption: A code block.
+::
+
+:video: {
+  :label: pf-vid
+  :path: margin-captions-video.webm
+}
+:caption: A video.
+::
+
+:figure: {
+  :label: pf-html
+}
+
+:htmlblock:
+<div style="width:120px;height:40px;background:#406;color:#fff">box</div>
+::
+
+:caption: An HTML figure.
+::
+
+:algorithm: {
+  :label: pf-alg
+}
+\begin{algorithm}
+\caption{Steps}
+\begin{algorithmic}
+\PROCEDURE{Steps}{$a$}
+\RETURN $a$
+\ENDPROCEDURE
+\end{algorithmic}
+\end{algorithm}
+::
+
+Text before the code.
+:codeblock: {
+  :label: pf-par
+}
+z = 3
+:caption: Code in a paragraph.
+::
+Text after the code.
+
+:step: A nested statement.
+
+:pf:
+
+Deep text.
+
+:figure: {
+  :label: deep-fig
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: A caption long enough to fill more than one line at every width, so that a change in its width can be seen and measured, and then a few more words to be sure of that.
+::
+
+:table: {
+  :label: deep-tab
+}
+
+:tbody:
+
+:tr: :td:one:: :td:two:: ::
+
+::
+
+:caption: A table.
+
+::
+
+:codeblock: {
+  :label: deep-code
+}
+x = 1
+:caption: A code block.
+::
+
+:video: {
+  :label: deep-vid
+  :path: margin-captions-video.webm
+}
+:caption: A video.
+::
+
+:figure: {
+  :label: deep-html
+}
+
+:htmlblock:
+<div style="width:120px;height:40px;background:#406;color:#fff">box</div>
+::
+
+:caption: An HTML figure.
+::
+
+:algorithm: {
+  :label: deep-alg
+}
+\begin{algorithm}
+\caption{Steps}
+\begin{algorithmic}
+\PROCEDURE{Steps}{$a$}
+\RETURN $a$
+\ENDPROCEDURE
+\end{algorithmic}
+\end{algorithm}
+::
+
+Text before the code.
+:codeblock: {
+  :label: deep-par
+}
+z = 3
+:caption: Code in a paragraph.
+::
+Text after the code.
+
+::
+
+::
+
+::
+
+::
+
+::
+
+Text after.
+
+Text with a note.:note:n-one::
+
+:note: {:label: n-one} Note text.
+:codeblock: {
+  :label: note-par
+}
+z = 3
+:caption: Code in a note.
+::
+Text after the code. ::

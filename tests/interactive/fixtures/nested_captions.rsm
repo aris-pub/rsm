@@ -68,3 +68,21 @@ A paragraph in the sub-proof.
 ::
 
 Text after.
+
+A paragraph with code in it.
+:codeblock: {
+  :label: code-par
+}
+y = 2
+:caption: Code in a paragraph.
+::
+The paragraph goes on after the code, and it has a note.:note:n-cap::
+
+:note: {:label: n-cap} Text of the note.
+:codeblock: {
+  :label: code-note
+}
+z = 3
+:caption: Code in a note.
+::
+The note goes on after the code. ::
