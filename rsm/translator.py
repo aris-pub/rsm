@@ -3399,7 +3399,7 @@ class Translator:
         use_figcaption = isinstance(parent, (nodes.Asset, nodes.Table, nodes.CodeBlock))
         items: list[EditCommand] = []
         if isinstance(parent, nodes.Table):
-            items.append(AppendText("\n</table>\n"))
+            items.append(AppendText("\n</table>\n</div>\n"))
         if isinstance(parent, nodes.CodeBlock):
             items.append(AppendText("</pre>\n"))
         items.extend(
@@ -3426,6 +3426,8 @@ class Translator:
         return AppendBatchAndDefer(
             [
                 AppendOpenTag("div", classes=["table-wrapper"]),
+                # Only this box scrolls, so a wide table does not move its caption.
+                AppendOpenTagManualClose(tag="div", classes=["table-scroll"]),
                 manual_table,
             ]
         )
@@ -3435,7 +3437,7 @@ class Translator:
         # The visit method deferred a batch, so leave_node returns one.
         batch = cast(EditCommandBatch, self.leave_node(node))
         if not has_caption:
-            batch.items.insert(0, AppendText("\n</table>\n"))
+            batch.items.insert(0, AppendText("\n</table>\n</div>\n"))
         return batch
 
     def visit_tablehead(self, node: nodes.TableHead) -> EditCommand:
@@ -4906,7 +4908,7 @@ class HandrailsTranslator(Translator):
         use_figcaption = isinstance(parent, (nodes.Asset, nodes.Table, nodes.CodeBlock))
         items: list[EditCommand] = []
         if isinstance(parent, nodes.Table):
-            items.append(AppendText("\n</table>\n"))
+            items.append(AppendText("\n</table>\n</div>\n"))
         if isinstance(parent, nodes.CodeBlock):
             # Close the code's bare handrail, opened in visit_codeblock.
             items.append(

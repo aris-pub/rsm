@@ -49,10 +49,10 @@ def test_figure_and_table_are_not_vertical_scroll_containers(page: Page, tmp_pat
     assert _overflow(page, "figure", "Y") == "hidden"
     assert _overflow(page, "figure", "X") == "auto"
     assert _overflow(page, "figure > *:not(figcaption)", "X") == "auto"
-    # The table wrapper keeps horizontal scroll for wide tables but clips Y
+    # The box around the table keeps horizontal scroll for wide tables but clips Y
     # (clip downgrades to hidden alongside overflow-x:auto, as on the mathblock).
-    assert _overflow(page, ".table-wrapper", "X") == "auto"
-    assert _overflow(page, ".table-wrapper", "Y") == "hidden"
+    assert _overflow(page, ".table-scroll", "X") == "auto"
+    assert _overflow(page, ".table-scroll", "Y") == "hidden"
 
 
 WIDE_TABLE = """# T
@@ -71,7 +71,7 @@ WIDE_TABLE = """# T
 
 def test_wide_content_scrolls_horizontally_without_page_scroll(page: Page, tmp_path):
     """Clipping the vertical axis must not remove horizontal scroll: a table
-    wider than the column still scrolls sideways inside its wrapper, and the page
+    wider than the column still scrolls sideways inside its box, and the page
     itself never scrolls horizontally (rsm-0uy)."""
     html = rsm.build(WIDE_TABLE, handrails=True, lint=False, standalone=True)
     out = tmp_path / "wide.html"
@@ -82,11 +82,11 @@ def test_wide_content_scrolls_horizontally_without_page_scroll(page: Page, tmp_p
     page.wait_for_timeout(300)
 
     box = page.eval_on_selector(
-        ".table-wrapper", "e => ({sw: e.scrollWidth, cw: e.clientWidth})"
+        ".table-scroll", "e => ({sw: e.scrollWidth, cw: e.clientWidth})"
     )
     assert box["sw"] > box["cw"], box  # content overflows, so it is scrollable
-    page.eval_on_selector(".table-wrapper", "e => { e.scrollLeft = 9999; }")
-    assert page.eval_on_selector(".table-wrapper", "e => e.scrollLeft") > 0
+    page.eval_on_selector(".table-scroll", "e => { e.scrollLeft = 9999; }")
+    assert page.eval_on_selector(".table-scroll", "e => e.scrollLeft") > 0
 
     # The page body never scrolls horizontally.
     assert page.evaluate(

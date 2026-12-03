@@ -30,7 +30,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 # block that owns the caption, and the word its rail menu is labelled with.
 KINDS = {
     "figure": ("figure#fig-a", "Figure"),
-    "table": (".table-wrapper:has(> #tab-a)", "Table"),
+    "table": (".table-wrapper:has(#tab-a)", "Table"),
     "widget": ("figure#wid-a", "Figure"),
     "video": ("figure#vid-a", "Video"),
 }
@@ -38,10 +38,10 @@ ALL_BLOCKS = [
     "figure#fig-a",
     "figure#fig-b",
     "figure#fig-c",
-    ".table-wrapper:has(> #tab-a)",
+    ".table-wrapper:has(#tab-a)",
     "figure#wid-a",
     "figure#vid-a",
-    ".table-wrapper:has(> #tab-wide)",
+    ".table-wrapper:has(#tab-wide)",
 ]
 
 _GEOM = """(sel) => {
@@ -53,6 +53,7 @@ _GEOM = """(sel) => {
     // gutter zones of the figure's layout-only handrail.
     const parts = [...block.children].filter((c) => c.tagName !== 'FIGCAPTION')
         .map((c) => c.matches('.hr') ? c.querySelector(':scope > .hr-content-zone') : c)
+        .map((c) => c.matches('.table-scroll') ? c.querySelector(':scope > table') : c)
         .map((c) => c.getBoundingClientRect()).filter((b) => b.height);
     const body = {l: Math.min(...parts.map((b) => b.left)), t: Math.min(...parts.map((b) => b.top)),
         r: Math.max(...parts.map((b) => b.right)), b: Math.max(...parts.map((b) => b.bottom))};
@@ -165,11 +166,14 @@ def test_wide_table_caption_in_margin_and_no_page_scroll(
     still in the margin, level with the table's top, and the page does not
     scroll sideways."""
     _load(page, interactive_server, 1440)
-    sel = ".table-wrapper:has(> #tab-wide)"
+    sel = ".table-wrapper:has(#tab-wide)"
     _assert_in_margin(_geom(page, sel))
-    box = page.eval_on_selector(sel, "e => ({sw: e.scrollWidth, cw: e.clientWidth})")
+    scroller = f"{sel} > .table-scroll"
+    box = page.eval_on_selector(
+        scroller, "e => ({sw: e.scrollWidth, cw: e.clientWidth})"
+    )
     assert box["sw"] > box["cw"], box
-    page.eval_on_selector(sel, "e => { e.scrollLeft = 9999; }")
+    page.eval_on_selector(scroller, "e => { e.scrollLeft = 9999; }")
     page.wait_for_timeout(100)
     p = page.evaluate(_PAGE)
     assert p["sw"] == p["iw"], p

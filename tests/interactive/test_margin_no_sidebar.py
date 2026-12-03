@@ -34,7 +34,7 @@ _GEOM = """() => {
     const aside = document.getElementById('bip');
     const marker = document.getElementById('call-bip');
     const fig = document.querySelector('figure#fig-a');
-    const tab = document.querySelector('.table-wrapper:has(> #tab-a)');
+    const tab = document.querySelector('.table-wrapper:has(#tab-a)');
     const cap = (b) => b.querySelector(':scope > figcaption');
     const html = document.documentElement;
     return {

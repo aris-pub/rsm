@@ -1941,7 +1941,7 @@ var RSM = (() => {
     if (hr.id && PINNABLE.some((c) => hr.classList.contains(c))) return hr;
     if (hr.id && hr.matches(".figure.as-paragraph")) return hr;
     if (hr.matches("figcaption")) {
-      return hr.closest("figure[id]") || hr.parentElement.querySelector(":scope > table[id]");
+      return hr.closest("figure[id]") || hr.parentElement.querySelector(":scope > .table-scroll > table[id]");
     }
     return null;
   }
@@ -5232,13 +5232,6 @@ var RSM = (() => {
     if (listening3) return;
     listening3 = true;
     document.addEventListener("rsm:margin-layout", alignRails);
-    document.addEventListener(
-      "scroll",
-      (ev) => {
-        if (ev.target.matches && ev.target.matches(".table-wrapper")) alignRails();
-      },
-      { capture: true, passive: true }
-    );
   }
   function alignRails() {
     for (const cap of document.querySelectorAll("figcaption.rsm-cap-linked")) {

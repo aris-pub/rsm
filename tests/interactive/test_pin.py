@@ -582,7 +582,7 @@ class TestPinTargets:
     ):
         self._load(page, interactive_server)
         _pin(page, "#tab-a")
-        cap = page.locator(".manuscript #tab-a + figcaption.hr")
+        cap = page.locator(".manuscript .table-scroll:has(> #tab-a) + figcaption.hr")
         cap.scroll_into_view_if_needed()
         cap.hover()
         cap.locator(":scope > .hr-border-zone .hr-border-dots").click()

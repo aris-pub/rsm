@@ -3703,15 +3703,20 @@ html:not(.touch) {
 
 /* Tables */
 .manuscriptwrapper .table-wrapper {
+  /* Keeps the caption's margins inside the wrapper. */
+  display: flow-root;
   margin-block: 1em;
+  text-align: center; }
+/* Only the table scrolls. Its caption is outside this box, so the caption and
+   its dots stay in place and are not cut off. */
+.manuscriptwrapper .table-scroll {
   overflow-x: auto;
   /* Clip the vertical axis so overflow-x:auto does not force overflow-y to auto
      and grow a spurious vertical scrollbar; wide tables still scroll sideways.
      (As on the mathblock zone: alongside overflow-x:auto, this is the hidden the
      spec downgrades clip to.) */
-  overflow-y: hidden;
-  text-align: center; }
-.manuscriptwrapper .table-wrapper > table {
+  overflow-y: hidden; }
+.manuscriptwrapper .table-scroll > table {
   display: inline-table; }
 .manuscriptwrapper table.table {
   border-collapse: collapse; }

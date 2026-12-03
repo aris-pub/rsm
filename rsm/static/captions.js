@@ -21,14 +21,6 @@ export function setup(root = document) {
   if (listening) return;
   listening = true;
   document.addEventListener("rsm:margin-layout", alignRails);
-  // A wide table scrolls sideways inside its wrapper, and its caption with it.
-  document.addEventListener(
-    "scroll",
-    (ev) => {
-      if (ev.target.matches && ev.target.matches(".table-wrapper")) alignRails();
-    },
-    { capture: true, passive: true },
-  );
 }
 
 function alignRails() {
