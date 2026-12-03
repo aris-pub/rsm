@@ -33,6 +33,7 @@ class Linter:
 
         self.lint_manuscript_title()
         self.lint_section_label()
+        self.lint_figure_caption()
 
         return self.tree
 
@@ -53,4 +54,15 @@ class Linter:
             if not section.label:
                 logger.lint(  # type: ignore[attr-defined]  # added in __init__
                     "Section with no label", extra=self._extra(section)
+                )
+
+    def lint_figure_caption(self) -> None:
+        """Figures should have a caption. A figure with :as-paragraph: drops its
+        caption by design."""
+        for figure in self.tree.traverse(nodeclass=nodes.Figure):
+            if figure.as_paragraph:
+                continue
+            if not any(isinstance(c, nodes.Caption) for c in figure.children):
+                logger.lint(  # type: ignore[attr-defined]  # added in __init__
+                    "Figure with no caption", extra=self._extra(figure)
                 )
