@@ -24,6 +24,9 @@ A proof. A proof right after a theorem-like block proves that block. A proof
 anywhere else names the block that it proves with ``:of:``, and its heading is
 then "Proof of Theorem 1.1", with a link.
 
+A proof cannot hold a theorem-like block, such as a ``:lemma:``, at any depth.
+Neither can a sketch, a step or a ``:pf:``. See :ref:`ref-theorems`.
+
 .. rubric:: Syntax
 
 .. rsm::

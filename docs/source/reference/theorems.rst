@@ -11,6 +11,11 @@ Every tag on this page takes the same meta keys as ``:theorem:``, and the meta
 keys that all tags take, such as ``:label:``, ``:nonum:`` and ``:collapsed:``.
 See :ref:`ref-meta-keys`.
 
+None of these blocks can be inside a ``:proof:``, a ``:sketch:``, a ``:step:``
+or a ``:pf:``, at any depth. A theorem-like block there stops the build with an
+error that gives the line of the block. Write the block before the proof
+instead.
+
 
 .. _tag-theorem:
 
