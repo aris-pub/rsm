@@ -3547,7 +3547,7 @@ class HandrailsTranslator(Translator):
           <path d="M15 14l4 -4l-4 -4" />
           <path d="M19 10h-11a4 4 0 1 0 0 8h1" />
         </svg>""",
-        "focus-2":"""<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3C4952" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+        "focus-2": """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3C4952" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
           <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
           <path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
           <path d="M12 12m-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" />
@@ -4780,33 +4780,15 @@ class HandrailsTranslator(Translator):
         # that keeps its own on-hover handrail at the same depth, so the two align.
         # The body handrail is literal HTML so it closes before the caption while
         # the <figure> stays open (deferred) to receive the caption.
-        offset = " hr-offset" if node.handrail_depth > 0 else ""
+        body_classes = "hr hr-bare" + (" hr-offset" if node.handrail_depth > 0 else "")
         inner = self._detect_content_type_and_render(node)
         if with_fallback:
             inner += self._static_fallback_img(node)
-        # A figure that holds HTML and has no caption has no other place for a
-        # menu, so its body handrail carries the menu that a caption would.
-        if (
-            isinstance(node, nodes.Figure)
-            and node.holds_html
-            and not _has_caption(node)
-        ):
-            _, menu_attrs = self._hr_menu_zone(
-                label=node.kindname,
-                link="disabled",
-                static_toggle=(True if with_fallback and node.static else "disabled"),
-            )
-            attrs = "".join(f' {k}="{v}"' for k, v in menu_attrs.items())
-            open_tag = f'<div class="hr hr-hidden{offset}"{attrs} tabindex=0>'
-            border = self._hr_border_zone().make_text()
-        else:
-            open_tag = f'<div class="hr hr-bare{offset}">'
-            border = self._hr_border_zone_empty().make_text()
         body = (
-            open_tag
+            f'<div class="{body_classes}">'
             + self._hr_collapse_zone(collapsible=False).make_text()
             + self._hr_menu_zone_empty().make_text()
-            + border
+            + self._hr_border_zone_empty().make_text()
             + self._hr_spacer_zone().make_text()
             + '<div class="hr-content-zone">'
             + inner

@@ -1,10 +1,7 @@
-"""Visual regression tests for a figure that holds HTML and has no caption,
-and for the buttons of a pinned card.
+"""Visual regression tests for the buttons of a pinned card.
 
-The figure's body handrail carries the figure's menu, so hovering it shows the
-handrail line and the menu dots, as on a caption. A pinned card has an Unpin
-button and a Go to button. Behaviour is covered by
-tests/interactive/test_widget_preview.py and tests/interactive/test_pin.py.
+A pinned card has an Unpin button and, under it, a Go to button. Behaviour is
+covered by tests/interactive/test_pin.py.
 """
 
 from pathlib import Path
@@ -12,23 +9,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page
 
-FIXTURE = Path(__file__).parent / "fixtures" / "html-figure.rsm"
+FIXTURE = Path(__file__).parent / "fixtures" / "pinned-card.rsm"
 DESKTOP = {"width": 1280, "height": 800}
-
-
-@pytest.mark.visual
-class TestHtmlFigureWithoutCaption:
-    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
-    def test_hover_shows_the_menu_dots(
-        self, serve_rsm_html, page: Page, assert_snapshot, dark
-    ):
-        page.set_viewport_size(DESKTOP)
-        serve_rsm_html(FIXTURE.read_text(), dark_theme=dark, sidebar=True)
-        fig = page.locator(".manuscript figure#fig-html")
-        fig.scroll_into_view_if_needed()
-        fig.locator(":scope > .hr").hover()
-        page.wait_for_timeout(300)
-        assert_snapshot(fig.screenshot())
 
 
 @pytest.mark.visual
