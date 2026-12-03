@@ -32,7 +32,7 @@ from string import ascii_lowercase, ascii_uppercase
 from typing import TYPE_CHECKING, cast
 
 from . import nodes, proof
-from .rsmlogger import node_position, user_position
+from .rsmlogger import node_position, position_text, user_position
 
 if TYPE_CHECKING:
     import tree_sitter
@@ -198,6 +198,7 @@ class Transformer:
         self.add_handrail_depth()
         self.assign_node_ids()
         self.check_for_cst_errors()
+        self.check_for_invalid_values()
         return tree
 
     def _load_external_manuscript(
@@ -291,11 +292,7 @@ class Transformer:
         error_nodes = [n for n in error_nodes if n.start_byte not in covered]
 
         def _where(start: tuple[int, int], end: tuple[int, int]) -> str:
-            pos = user_position(start, end)
-            return (
-                f"({pos['start_row']}, {pos['start_col']}) - "
-                f"({pos['end_row']}, {pos['end_col']})"
-            )
+            return position_text(user_position(start, end))
 
         if error_nodes or after_word:
             error_messages = [
@@ -317,6 +314,23 @@ class Transformer:
             raise RSMTransformerError(
                 f"Strict mode enabled: CST errors detected in manuscript:\n{error_summary}"
             )
+
+    def check_for_invalid_values(self) -> None:
+        """Check that the parser found no invalid meta values.
+
+        Raises
+        ------
+        RSMTransformerError
+            If strict mode is enabled and the source has invalid meta values.
+        """
+        if not self.strict:
+            return
+        if not self.parser or not self.parser.invalid_values:
+            return
+        summary = "\n".join(f"  - {item}" for item in self.parser.invalid_values)
+        raise RSMTransformerError(
+            f"Strict mode enabled: invalid values in manuscript:\n{summary}"
+        )
 
     def wrap_standalone_blocks(self) -> None:
         """Put each list, math block, code block and algorithm that is not part of

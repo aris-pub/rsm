@@ -95,7 +95,7 @@ def _add_common_args(
     if strict:
         log_opts.add_argument(
             "--strict",
-            help="raise exception on CST errors (halt build on syntax errors)",
+            help="stop with an error on a syntax error or an invalid meta value",
             action="store_true",
         )
 
@@ -937,7 +937,7 @@ def main() -> int:
     )
     log_opts.add_argument(
         "--strict",
-        help="raise exception on CST errors (halt build on syntax errors)",
+        help="stop with an error on a syntax error or an invalid meta value",
         action="store_true",
     )
 

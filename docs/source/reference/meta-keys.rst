@@ -14,7 +14,9 @@ separated by commas or on lines of their own. A key with a value is written
    <statement>
    ::
 
-A key that RSM does not know is ignored, with a warning.
+A key that RSM does not know is ignored, with a warning. A value that a key
+does not accept, such as ``:accent: teal``, is logged as an error and the
+default is used. With ``--strict`` it stops the build. See :ref:`cli-build`.
 
 
 .. _keys-common:

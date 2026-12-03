@@ -56,6 +56,14 @@ def user_position(
     }
 
 
+def position_text(pos: dict[str, int]) -> str:
+    """Write the fields of user_position as text."""
+    return (
+        f"({pos['start_row']}, {pos['start_col']}) - "
+        f"({pos['end_row']}, {pos['end_col']})"
+    )
+
+
 def node_position(node: Any) -> dict[str, int]:
     """Make the position fields of a log record about an RSM node.
 

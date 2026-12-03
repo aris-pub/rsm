@@ -37,7 +37,10 @@ subcommands share these options:
    field out of the messages in the ``json`` format.
 
 ``--strict``
-   Stops with an error at the first syntax error in the source.
+   Stops with an error if the source has a syntax error, or a meta key with an
+   invalid value, such as ``:accent: teal``. The error lists each one with its
+   line and column. Without ``--strict``, an invalid value is logged as an error
+   and the default is used.
 
 
 .. _cli-build:
@@ -83,8 +86,10 @@ The page has handrails.
    Leaves out the button that switches between light and dark mode.
 
 ``--strict``
-   Stops with an error at the first syntax error, instead of building the
-   page with the error marked.
+   Stops with an error if the source has a syntax error or a meta key with an
+   invalid value, and writes no page. Without ``--strict``, the page is built
+   with each syntax error marked and with the default in place of each invalid
+   value.
 
 It also takes ``-c``, ``-v``, ``--log-format``, ``--log-no-timestamps`` and
 ``--log-no-lineno``, described at the top of this page.

@@ -112,8 +112,8 @@ add a handler to that logger:
    rsm.render(source="# T\n\nSee :ref:nope::.\n")
    print(collect.messages)  # ['Reference to nonexistent label "nope"']
 
-To stop at the first syntax error instead of building around it, pass
-``strict=True``. A source with an error then raises
+To stop on a syntax error or an invalid meta value instead of building around
+it, pass ``strict=True``. A source with one then raises
 ``rsm.transformer.RSMTransformerError``, whose message lists each error with
 its line and column:
 
