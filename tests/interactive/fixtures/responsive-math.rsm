@@ -58,7 +58,8 @@ $$
 
 :proof: {:of: thm-eq}
 
-  :step: We have
+  :step:
+
   $$ {:label: eq-step}
   z = c_1 + c_2 + c_3 + c_4 + c_5 + c_6 + c_7 + c_8 + c_9 + c_{10} + c_{11} + c_{12} + c_{13} + c_{14}.
   $$

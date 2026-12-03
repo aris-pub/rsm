@@ -1097,9 +1097,7 @@ class AppendNodeTag(AppendOpenTag):
             # Without a still image the alt text appears nowhere else in the
             # page, and a reference preview of the figure shows it instead.
             # A figure with no :alt: of its own takes the alt of its HTML blocks.
-            alt = node.alt or " ".join(
-                b.alt for b in _figure_htmlblocks(node) if b.alt
-            )
+            alt = node.alt or " ".join(b.alt for b in _figure_htmlblocks(node) if b.alt)
             if alt:
                 kwargs["data-alt"] = html_escape(alt, quote=True)
         # Figures and videos carry their number, so the minimap can
@@ -1757,7 +1755,7 @@ class Translator:
                 name_html += (
                     f'<a class="author-contact" href="mailto:{email}" '
                     f'aria-label="Email {name_attr}" data-tip="Email {name_attr}">'
-                    f'{self._inline_icon("mail")}</a>'
+                    f"{self._inline_icon('mail')}</a>"
                 )
             if author.orcid:
                 orcid = html_escape(author.orcid, quote=True)
@@ -1809,12 +1807,10 @@ class Translator:
         sep = [", " if i else "" for i in range(len(name_parts))]
         head = "".join(s + n for s, n in zip(sep[:first], name_parts[:first]))
         middle = "".join(
-            s + n
-            for s, n in zip(sep[first : first + hidden], name_parts[first:])
+            s + n for s, n in zip(sep[first : first + hidden], name_parts[first:])
         )
         tail = "".join(
-            s + n
-            for s, n in zip(sep[first + hidden :], name_parts[first + hidden :])
+            s + n for s, n in zip(sep[first + hidden :], name_parts[first + hidden :])
         )
         noun = "author" if hidden == 1 else "authors"
         more = (
@@ -3901,6 +3897,9 @@ class HandrailsTranslator(Translator):
         if not isinstance(statement, nodes.Statement) or not statement.children:
             return None
         first = statement.children[0]
+        # The parser puts an equation that starts the statement in a paragraph.
+        if type(first) is nodes.Paragraph and first.children:
+            first = first.children[0]
         if (
             isinstance(first, nodes.MathBlock)
             and not first.preamble

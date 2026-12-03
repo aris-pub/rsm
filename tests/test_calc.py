@@ -421,7 +421,6 @@ STEP_STARTS_WITH_EQN = """\
 :proof: {:of: thm-s}
 
   :step: A step with text before its equation:
-
   $$ {:label: eq-after-text}
   a = b
   $$

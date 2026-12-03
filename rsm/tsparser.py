@@ -312,6 +312,7 @@ class TSParser:
 
         if self.ast is None:
             raise RSMParserError(msg="The CST contains errors.")
+        _wrap_display_math(self.ast, bytes(str(src), encoding))
         _check_theorems_outside_proofs(self.ast)
         _check_step_contents(self.ast)
 
@@ -859,6 +860,120 @@ def _normalize_text(root: nodes.Node | None) -> str:
             ).escape()
 
     return ""  # This function modifies nodes in place
+
+
+# The blocks that a paragraph can hold, as $._terminalblock in the grammar.
+_TERMINAL_BLOCKS = (
+    nodes.MathBlock,
+    nodes.ClaimBlock,
+    nodes.CodeBlock,
+    nodes.Itemize,
+    nodes.Enumerate,
+    nodes.Algorithm,
+)
+
+
+def _is_display_math(node: "nodes.Node") -> bool:
+    if isinstance(node, nodes.ClaimBlock):
+        return True
+    return isinstance(node, nodes.MathBlock) and not node.preamble
+
+
+def _byte_offset(lines: list[bytes], point: tuple[int, int]) -> int:
+    row, col = point
+    return sum(len(line) + 1 for line in lines[:row]) + col
+
+
+def _blank_line_between(
+    lines: list[bytes], before: "nodes.Node", after: "nodes.Node"
+) -> bool:
+    if before.end_point[0] < 0 or after.start_point[0] < 0:
+        return True
+    src = b"\n".join(lines)
+    start = _byte_offset(lines, before.end_point)
+    gap = src[start : _byte_offset(lines, after.start_point)]
+    # A node that ends at the start of a line has eaten the newline before it,
+    # and that newline is put back so that an empty first line is seen.
+    if before.end_point[1] == 0:
+        gap = b"\n" + gap
+    return re.search(rb"\n[ \t\r]*\n", gap) is not None
+
+
+def _wrap_display_math(root: "nodes.Node", src: bytes) -> None:
+    """Put each display math block that starts a paragraph in a paragraph.
+
+    The grammar makes a paragraph only when it starts with text, so a display
+    math block after a blank line, or at the start of a block, stands alone.
+    Its paragraph runs to the next blank line, as one that starts with text
+    does, and so holds the blocks and the text that follow with no blank line
+    between them. A step is a paragraph in the node classes but holds its
+    statement paragraph, so its children are wrapped too.
+    """
+    lines = src.split(b"\n")
+    containers = [
+        n
+        for n in root.traverse()
+        if isinstance(n, nodes.NodeWithChildren)
+        and not (isinstance(n, nodes.BaseParagraph) and not isinstance(n, nodes.Step))
+        and not isinstance(n, nodes.ClaimBlock)
+        and not isinstance(n, nodes.Contents)
+        and n.first_ancestor_of_type(nodes.Contents) is None
+    ]
+    for container in containers:
+        kids = list(container.children)
+        if not any(_is_display_math(k) for k in kids):
+            continue
+        runs: list[list[nodes.Node]] = []
+        i = 0
+        while i < len(kids):
+            if not _is_display_math(kids[i]):
+                runs.append([kids[i]])
+                i += 1
+                continue
+            run = [kids[i]]
+            i += 1
+            while i < len(kids) and not _blank_line_between(lines, run[-1], kids[i]):
+                nxt = kids[i]
+                if type(nxt) is nodes.Paragraph:
+                    if nxt.label or nxt.title or nxt.classes:
+                        break
+                    run.append(nxt)
+                    i += 1
+                    break
+                if not isinstance(nxt, _TERMINAL_BLOCKS) or (
+                    isinstance(nxt, nodes.MathBlock) and nxt.preamble
+                ):
+                    break
+                run.append(nxt)
+                i += 1
+            runs.append(run)
+
+        container.clear()
+        for run in runs:
+            if not _is_display_math(run[0]):
+                container.append(run)
+                continue
+            par = nodes.Paragraph(
+                start_point=run[0].start_point, end_point=run[-1].end_point
+            )
+            par.wraps_block = len(run) == 1
+            for item in run:
+                if type(item) is not nodes.Paragraph:
+                    par.append(item)
+                    continue
+                children = list(item.children)
+                item.clear()
+                # The newline after the block reads as a space, as it does
+                # between a block and the text after it inside a paragraph.
+                if children and isinstance(children[0], nodes.Text):
+                    children[0].text = " " + children[0].text
+                else:
+                    point = item.start_point
+                    children.insert(
+                        0, nodes.Text(" ", start_point=point, end_point=point)
+                    )
+                par.append(children)
+            container.append(par)
 
 
 _THEOREM_RULE = (

@@ -115,8 +115,8 @@ def test_calc_row_follows_the_same_rule():
     "extra,what",
     [
         ("Another paragraph.", "a second paragraph"),
-        ("$$\na = b\n$$", "a display equation"),
-        ("$$ {:isclaim:}\na = b\n$$", "a display equation"),
+        ("$$\na = b\n$$", "a second paragraph"),
+        ("$$ {:isclaim:}\na = b\n$$", "a second paragraph"),
         (":calc:\n\n  :step: $a = b$ ::\n\n::", "a :calc:"),
         (":itemize:\n:-: one\n:-: two\n::", "an :itemize:"),
         (":enumerate:\n:-: one\n::", "an :enumerate:"),
@@ -146,8 +146,6 @@ def test_second_pf_fails():
 @pytest.mark.parametrize(
     "body,what",
     [
-        ("$$\na = b\n$$", "a display equation"),
-        ("\n$$\na = b\n$$", "a display equation"),
         (":itemize:\n:-: one\n::", "an :itemize:"),
         ("\n  :pf: Reason. ::\n\nThe statement.", "a :pf:"),
     ],

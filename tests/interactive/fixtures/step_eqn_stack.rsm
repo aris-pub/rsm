@@ -13,7 +13,8 @@
 
   ::
 
-  :step: Then
+  :step:
+
   $$ {:label: eq-first-line}
   c = d
   $$
