@@ -1,7 +1,8 @@
 """Visual regression for captioned blocks inside a theorem and a sub-proof (rsm-n8f1).
 
 Below 1280px the caption is under its block, and its dots are in the gutter to
-the left of the block. A phone has no hover, so there the dots show at rest.
+the left of the block. At rest on a phone the dots of a caption in a theorem or
+a proof are hidden, as paragraphs' dots are. In a sub-proof they show.
 
 Baselines are generated on Linux CI (run with --update-snapshots there). The
 fixture is shared with tests/interactive/test_nested_caption_menu.py.
@@ -19,10 +20,12 @@ SIZES = [("desktop", 1280, 720), ("narrow", 700, 900), ("phone", 375, 667)]
 FIGURES = {"theorem": "fig-thm", "subproof": "fig-pf"}
 
 
-def _load(serve_rsm_html, page: Page, width: int, height: int, dark: bool):
+def _load(serve_rsm_html, page: Page, size: str, width: int, height: int, dark: bool):
     page.set_viewport_size({"width": width, "height": height})
     serve_rsm_html(SRC, image_dir=FIXTURES, dark_theme=dark)
-    page.mouse.move(1, 1)
+    # On a phone a mouse move would keep a later tap from showing the dots.
+    if size != "phone":
+        page.mouse.move(1, 1)
     page.wait_for_timeout(300)
 
 
@@ -42,7 +45,7 @@ class TestNestedCaptions:
         height,
         dark,
     ):
-        _load(serve_rsm_html, page, width, height, dark)
+        _load(serve_rsm_html, page, viewport_name, width, height, dark)
         assert_snapshot(page.screenshot(full_page=True, animations="disabled"))
 
     @pytest.mark.parametrize("label", FIGURES.values(), ids=FIGURES.keys())
@@ -60,7 +63,7 @@ class TestNestedCaptions:
         label,
         dark,
     ):
-        _load(serve_rsm_html, page, width, height, dark)
+        _load(serve_rsm_html, page, viewport_name, width, height, dark)
         figure = page.locator(f"#{label}")
         figure.scroll_into_view_if_needed()
         figure.locator("img").hover()
@@ -82,7 +85,7 @@ class TestNestedCaptions:
         label,
         dark,
     ):
-        _load(serve_rsm_html, page, width, height, dark)
+        _load(serve_rsm_html, page, viewport_name, width, height, dark)
         dots = page.locator(f"#{label} > figcaption > .hr-border-zone .hr-border-dots")
         dots.scroll_into_view_if_needed()
         dots.tap()
