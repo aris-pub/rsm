@@ -25,6 +25,10 @@
 - A theorem-like block (theorem, lemma, proposition, corollary, porism, definition, remark, example, exercise or problem) cannot be inside a `:proof:`, a `:sketch:`, a `:step:` or a `:pf:`, at any depth. The build stops with an error that gives the line of the block and names it and the block around it.
 - A standalone build stops with an error when the document has content that needs other files or the network: a video file, a YouTube video, an image from a URL, raw HTML or a figure's HTML file that loads a script, image, frame, stylesheet or other file from a URL, or a URL in the `--css` file. The error names each item and its line. The build also stops with an error when one of RSM's own files is missing, in place of loading it from a CDN.
 
+### Fixed
+
+- On some screen widths, an equation or calculation that is shrunk to fit no longer switches between two sizes on every frame. Such a page could also stay hidden for 3 seconds before it was shown.
+
 ## [2.0.0] - 2026-11-22
 
 ### Added
