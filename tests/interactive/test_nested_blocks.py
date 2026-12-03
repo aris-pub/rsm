@@ -1,5 +1,8 @@
 """Captions and code boxes inside a theorem, proof, sub-proof or step start where
 the text starts, at every width (rsm-7ynx). Blocks outside them do not move.
+
+The box of a nested block does not scroll sideways when its content fits
+(rsm-1yvj).
 """
 
 import pytest
@@ -21,6 +24,15 @@ TOP = {"top": "Top text"}
 # The blocks with a caption. "par" is a code block inside a paragraph.
 CAPTIONED = ["fig", "tab", "code", "vid", "html", "par"]
 CODE = ["code", "par"]
+
+# The elements that scroll sideways, in a block, its caption and its own children.
+SCROLL = """(id) => {
+  const el = document.getElementById(id);
+  const block = el.closest('figure, .table-wrapper');
+  return [block, ...block.children].filter((e) => e.clientWidth && getComputedStyle(e).overflowX !== 'visible')
+    .map((e) => [e.className || e.tagName, e.scrollWidth - e.clientWidth])
+    .filter(([, extra]) => extra > 0);
+}"""
 
 # The left edges of the text of a place, and of the captions and code boxes in it.
 EDGES = """([place, start, kinds]) => {
@@ -103,3 +115,33 @@ def test_touch(browser, interactive_server: str, place: str, start: str):
     pg.wait_for_timeout(300)
     _check_edges(pg.evaluate(EDGES, [place, start, CAPTIONED]))
     ctx.close()
+
+
+@pytest.mark.parametrize("place", [*TOP, *PLACES])
+@pytest.mark.parametrize("width", [1400, 1024, 700, 375])
+def test_block_that_fits_does_not_scroll(
+    page: Page, interactive_server: str, width: int, place: str
+):
+    _load(page, interactive_server, width)
+    scrolls = {kind: page.evaluate(SCROLL, f"{place}-{kind}") for kind in CAPTIONED}
+    assert not {k: v for k, v in scrolls.items() if v}
+
+
+@pytest.mark.parametrize("width", [1400, 1024, 700, 375])
+def test_too_wide_html_figure_still_scrolls(
+    page: Page, interactive_server: str, width: int
+):
+    _load(page, interactive_server, width)
+    reach = page.evaluate(
+        """() => {
+          const fig = document.getElementById('thm-wide');
+          const box = [fig, ...fig.querySelectorAll('*')].find((el) => {
+            el.scrollLeft = 1e6;
+            return el.scrollLeft > 0;
+          });
+          const wide = fig.querySelector('div[style*="2500px"]');
+          return box && box.getBoundingClientRect().right - wide.getBoundingClientRect().right;
+        }"""
+    )
+    assert reach is not None
+    assert reach >= -1

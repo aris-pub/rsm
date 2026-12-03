@@ -3294,6 +3294,11 @@ html:not(.touch) {
      a child a few pixels taller than its box (the touch areas of a widget's
      buttons) shows a vertical scrollbar (rsm-ie0). */
   overflow-y: hidden; }
+/* Inside a theorem, proof, step or paragraph, hr-offset places the empty info
+   zone of a figure's body and caption outside the right edge of the figure, so
+   the figure would scroll sideways with nothing to show. A pinned copy is not
+   in the manuscript, and has its Unpin button in this zone. */
+.manuscriptwrapper .manuscript figure > .hr.hr-offset > .hr-info-zone { display: none; }
 /* An :as-paragraph: asset is laid out as a paragraph: the <figure> is itself the
    handrail, so it keeps the paragraph's spacing, and it must not clip the rail
    zones that hr-offset places outside its box. Its picture, video or widget is
