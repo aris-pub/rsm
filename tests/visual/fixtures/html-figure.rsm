@@ -1,0 +1,19 @@
+# HTML figures
+
+## Figures
+  {:label: sec-figs}
+
+A paragraph before the figure.
+
+:figure: {
+  :label: fig-html
+  :alt: A live plot of a sine wave.
+}
+
+:htmlblock:
+<div style="width:280px;height:100px;background:#88a;color:#fff;padding:8px">live HTML</div>
+::
+
+::
+
+See :ref:fig-html::.
