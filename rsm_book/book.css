@@ -1,9 +1,18 @@
-/* Declare layer order first. vendor is lowest, so BRAIID's base layer overrides
-   third-party CSS (e.g. tooltipster) loaded into the vendor layer, regardless of
-   the vendor selector's specificity. Unlayered styles still win over both. */
+/* Book: the second design system for RSM pages, next to BRAIID.
+
+   Book is a complete stylesheet of its own. It started as a copy of
+   braiid.css and was changed into Book, so a page loads either braiid.css or
+   book.css, never both. Book sets a paper with classic book typography: one
+   serif face, small capital labels, hairline threads with nodes for the
+   handrails, and an oxblood accent. Its unit is one line of text (--line):
+   every vertical space in the text column is a multiple of it.
+
+   Declare layer order first. vendor is lowest, so the base layer overrides
+   third-party CSS (e.g. tooltipster) loaded into the vendor layer, regardless
+   of the vendor selector's specificity. Unlayered styles still win over both. */
 @layer vendor, base;
 
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Source+Sans+3:ital,wght@0,200..900;1,200..900&family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Source+Sans+3:ital,wght@0,200..900;1,200..900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Source+Code+Pro:ital,wght@0,200..900;1,200..900&display=swap');
 @import url('pygments.css') layer(base);
 
@@ -20,8 +29,6 @@ body {
 :root {
   /* Follow the OS by default; .dark-theme / .light-theme force a choice. */
   color-scheme: light dark;
-  /* Dark-only palette value (no light counterpart); used by --text-subtle. */
-  --gray-550: #788188;
   /* Base font size: 14px below 1024px, 16px from 1024px */
   /* A page that shows this one in a frame can set --embedded-font-size on
      this page's root, because inside a frame the window width is the
@@ -65,21 +72,22 @@ body {
   --halmos--ellipsis-width: 1em;
 
   /* Colors -- Primitive */
-  --gray-1000: light-dark(#000000, #E8EDF0);
-  --gray-950: light-dark(#13181B, #CED6DC);
-  --gray-900: light-dark(#3C4952, #B5BFC8);
-  --gray-800: light-dark(#51636F, #A0ACB7);
-  --gray-700: light-dark(#5F7186, #8C9BA8);
-  --gray-750: #6E787F;
-  --gray-600: light-dark(#8B9FAD, #7A8A99);
-  --gray-500: light-dark(#A9B7C1, #67798A);
-  --gray-400: light-dark(#B3BFC7, #566877);
-  --gray-300: light-dark(#C2CCD3, #475662);
-  --gray-200: light-dark(#DAE1E5, #38454F);
-  --gray-100: light-dark(#EDF0F2, #2A3740);
-  --gray-75: light-dark(#F5F7F8, #232D35);
-  --gray-50: light-dark(#FCFEFE, #1C242A);
-  --gray-0: light-dark(#FFFFFF, #13181B);
+  --gray-1000: light-dark(#0A0703, #F3EDE7);
+  --gray-950: light-dark(#201C17, #DCD6D1);
+  --gray-900: light-dark(#413C36, #C2BDB7);
+  --gray-800: light-dark(#59554E, #AAA5A0);
+  --gray-700: light-dark(#6D6861, #938E89);
+  --gray-750: light-dark(#746F68, #908B86);
+  --gray-550: light-dark(#96918A, #908B86);
+  --gray-600: light-dark(#8A857E, #7B7671);
+  --gray-500: light-dark(#A9A49C, #64605A);
+  --gray-400: light-dark(#BCB7AF, #524E49);
+  --gray-300: light-dark(#CDC8C0, #423E39);
+  --gray-200: light-dark(#E1DCD4, #322E2A);
+  --gray-100: light-dark(#F0EAE2, #27231E);
+  --gray-75: light-dark(#F6F0E8, #201D18);
+  --gray-50: light-dark(#FAF5ED, #1B1813);
+  --gray-0: light-dark(#FBF8F1, #1B1814);
 
   --blue-950: light-dark(#082C49, #C2E3FD);
   --blue-900: light-dark(#0C456E, #84CAF7);
@@ -165,18 +173,117 @@ body {
   --pink-100: light-dark(#fce7f3, #630E2F);
   --pink-50: light-dark(#fdf2f8, #500724);
 
-  /* Primary color defaults — mirrors [data-accent="blue"] so :root is always resolved */
-  --primary-950: var(--blue-950);
-  --primary-900: var(--blue-900);
-  --primary-800: var(--blue-800);
-  --primary-700: var(--blue-700);
-  --primary-600: var(--blue-600);
-  --primary-500: var(--blue-500);
-  --primary-400: var(--blue-400);
-  --primary-300: var(--blue-300);
-  --primary-200: var(--blue-200);
-  --primary-100: var(--blue-100);
-  --primary-50: var(--blue-50);
+
+  /* Book's accent ramps. Oxblood is Book's default accent and its red. */
+  --oxblood-950: light-dark(#4A140E, #FFDBCE);
+  --oxblood-900: light-dark(#711E17, #F9C2B1);
+  --oxblood-800: light-dark(#8A2920, #EEAB97);
+  --oxblood-700: light-dark(#A2372C, #E0957E);
+  --oxblood-600: light-dark(#BC4A3E, #C4745B);
+  --oxblood-500: light-dark(#D76456, #A0533B);
+  --oxblood-400: light-dark(#F08576, #833E29);
+  --oxblood-300: light-dark(#FFA99C, #692F1D);
+  --oxblood-200: light-dark(#FFCAC0, #512315);
+  --oxblood-100: light-dark(#FFE1D9, #3E1B10);
+  --oxblood-50: light-dark(#FFEFEA, #2E150D);
+
+  --book-blue-950: light-dark(#0C294B, #D0E8FF);
+  --book-blue-900: light-dark(#134074, #B3D5F8);
+  --book-blue-800: light-dark(#1C508D, #99C2ED);
+  --book-blue-700: light-dark(#2861A5, #80AFE0);
+  --book-blue-600: light-dark(#3A75BF, #5C90C6);
+  --book-blue-500: light-dark(#538ED8, #3B6FA3);
+  --book-blue-400: light-dark(#75AAEF, #295886);
+  --book-blue-300: light-dark(#9BC7FF, #1C456B);
+  --book-blue-200: light-dark(#BFDFFF, #153553);
+  --book-blue-100: light-dark(#D9EFFF, #10283F);
+  --book-blue-50: light-dark(#EAF8FF, #0D1E2F);
+
+  --book-green-950: light-dark(#0E3118, #D3ECD7);
+  --book-green-900: light-dark(#154C26, #B8DCBE);
+  --book-green-800: light-dark(#1E5E31, #9FCBA7);
+  --book-green-700: light-dark(#2B713F, #87B991);
+  --book-green-600: light-dark(#3E8651, #649B6F);
+  --book-green-500: light-dark(#589F68, #437A50);
+  --book-green-400: light-dark(#7AB987, #30623C);
+  --book-green-300: light-dark(#A0D3A9, #224D2D);
+  --book-green-200: light-dark(#C3E7C9, #1A3B22);
+  --book-green-100: light-dark(#DCF4E0, #142D1A);
+  --book-green-50: light-dark(#EBFCEE, #102214);
+
+  --book-orange-950: light-dark(#491700, #FFDDC4);
+  --book-orange-900: light-dark(#6F2400, #F7C6A2);
+  --book-orange-800: light-dark(#883000, #EBAF83);
+  --book-orange-700: light-dark(#A03E00, #DD9A66);
+  --book-orange-600: light-dark(#BA5100, #C1783C);
+  --book-orange-500: light-dark(#D46B16, #9D5714);
+  --book-orange-400: light-dark(#ED8B4B, #814200);
+  --book-orange-300: light-dark(#FFAF7D, #673200);
+  --book-orange-200: light-dark(#FFCEAB, #502600);
+  --book-orange-100: light-dark(#FFE3CC, #3D1D01);
+  --book-orange-50: light-dark(#FFF1E1, #2D1604);
+
+  --book-yellow-950: light-dark(#392500, #F2E3C2);
+  --book-yellow-900: light-dark(#583900, #E3CF9F);
+  --book-yellow-800: light-dark(#6C4800, #D4BB7E);
+  --book-yellow-700: light-dark(#805800, #C4A761);
+  --book-yellow-600: light-dark(#976C00, #A78834);
+  --book-yellow-500: light-dark(#AF850F, #866700);
+  --book-yellow-400: light-dark(#C9A24A, #6C5100);
+  --book-yellow-300: light-dark(#E0C07D, #563E00);
+  --book-yellow-200: light-dark(#F1DAAB, #423000);
+  --book-yellow-100: light-dark(#FBEBCC, #322400);
+  --book-yellow-50: light-dark(#FFF6E1, #251B02);
+
+  --book-purple-950: light-dark(#311E45, #EBDEFC);
+  --book-purple-900: light-dark(#4C2F6A, #DAC7F2);
+  --book-purple-800: light-dark(#5F3C82, #C9B2E6);
+  --book-purple-700: light-dark(#714B98, #B79DD8);
+  --book-purple-600: light-dark(#865EB1, #9A7DBC);
+  --book-purple-500: light-dark(#9E77CA, #795C9A);
+  --book-purple-400: light-dark(#B995E2, #61477E);
+  --book-purple-300: light-dark(#D2B5F5, #4C3664);
+  --book-purple-200: light-dark(#E6D2FF, #3B294E);
+  --book-purple-100: light-dark(#F4E6FF, #2C1F3B);
+  --book-purple-50: light-dark(#FBF2FF, #21182C);
+
+  --book-pink-950: light-dark(#46132B, #FFD8E6);
+  --book-pink-900: light-dark(#6C1D43, #F6BFD3);
+  --book-pink-800: light-dark(#842753, #EAA8C0);
+  --book-pink-700: light-dark(#9B3564, #DB91AE);
+  --book-pink-600: light-dark(#B54879, #BF6F8F);
+  --book-pink-500: light-dark(#CF6191, #9C4F6F);
+  --book-pink-400: light-dark(#E882AC, #7F3B58);
+  --book-pink-300: light-dark(#FCA7C8, #652C45);
+  --book-pink-200: light-dark(#FFC8DF, #4F2135);
+  --book-pink-100: light-dark(#FFDFEE, #3C1928);
+  --book-pink-50: light-dark(#FFEEF8, #2D141E);
+
+  --book-gray-950: light-dark(#25292E, #E0E5EA);
+  --book-gray-900: light-dark(#3A4148, #CBD2D9);
+  --book-gray-800: light-dark(#495159, #B7BFC7);
+  --book-gray-700: light-dark(#58616B, #A3ACB6);
+  --book-gray-600: light-dark(#6C7680, #838D98);
+  --book-gray-500: light-dark(#838D98, #636D77);
+  --book-gray-400: light-dark(#A0A9B3, #4E565F);
+  --book-gray-300: light-dark(#BDC5CD, #3C434B);
+  --book-gray-200: light-dark(#D7DDE3, #2E333A);
+  --book-gray-100: light-dark(#E9EDF1, #23272B);
+  --book-gray-50: light-dark(#F4F7FA, #1A1D21);
+
+  /* Primary color defaults: oxblood, Book's default accent, so :root is
+     always resolved */
+  --primary-950: var(--oxblood-950);
+  --primary-900: var(--oxblood-900);
+  --primary-800: var(--oxblood-800);
+  --primary-700: var(--oxblood-700);
+  --primary-600: var(--oxblood-600);
+  --primary-500: var(--oxblood-500);
+  --primary-400: var(--oxblood-400);
+  --primary-300: var(--oxblood-300);
+  --primary-200: var(--oxblood-200);
+  --primary-100: var(--oxblood-100);
+  --primary-50: var(--oxblood-50);
 
   /* Colors -- Alias */
   --black: var(--gray-1000);
@@ -304,14 +411,20 @@ body {
   --size-largest: 1.7281rem;
   --size-huge: 2.0741rem;
   --size-huger: 2.488rem;
-  --font-size: 100%;
+  /* Book's text is 17px on a 16px root, because its face has a small
+     x-height. The Reading sizes scale this base. */
+  --font-size-base: 106.25%;
+  --font-size: var(--font-size-base);
   --weight-bold: 700;
   --weight-semi: 600;
   --weight-medium: 500;
   --weight-regular: 400;
   --weight-light: 300;
-  --font-heading: 'Montserrat', sans-serif;
-  --font-body: 'Source Sans 3', sans-serif;
+  --font-face-book: 'Newsreader', 'Source Serif 4', serif;
+  --font-face-sans: 'Source Sans 3', sans-serif;
+  --font-face-legible: 'Atkinson Hyperlegible', 'Source Sans 3', sans-serif;
+  --font-heading: var(--font-face-book);
+  --font-body: var(--font-face-book);
   --font-mono: 'Source Code Pro', monospace;
   --letter-spacing-wide: 0.04em;
   --letter-spacing-wider: 0.08em;
@@ -341,115 +454,115 @@ body {
 }
 
 [data-accent="blue"] {
-  --primary-950: var(--blue-950);
-  --primary-900: var(--blue-900);
-  --primary-800: var(--blue-800);
-  --primary-700: var(--blue-700);
-  --primary-600: var(--blue-600);
-  --primary-500: var(--blue-500);
-  --primary-400: var(--blue-400);
-  --primary-300: var(--blue-300);
-  --primary-200: var(--blue-200);
-  --primary-100: var(--blue-100);
-  --primary-50: var(--blue-50);
+  --primary-950: var(--book-blue-950);
+  --primary-900: var(--book-blue-900);
+  --primary-800: var(--book-blue-800);
+  --primary-700: var(--book-blue-700);
+  --primary-600: var(--book-blue-600);
+  --primary-500: var(--book-blue-500);
+  --primary-400: var(--book-blue-400);
+  --primary-300: var(--book-blue-300);
+  --primary-200: var(--book-blue-200);
+  --primary-100: var(--book-blue-100);
+  --primary-50: var(--book-blue-50);
 }
 
 [data-accent="purple"] {
-  --primary-950: var(--purple-950);
-  --primary-900: var(--purple-900);
-  --primary-800: var(--purple-800);
-  --primary-700: var(--purple-700);
-  --primary-600: var(--purple-600);
-  --primary-500: var(--purple-500);
-  --primary-400: var(--purple-400);
-  --primary-300: var(--purple-300);
-  --primary-200: var(--purple-200);
-  --primary-100: var(--purple-100);
-  --primary-50: var(--purple-50);
+  --primary-950: var(--book-purple-950);
+  --primary-900: var(--book-purple-900);
+  --primary-800: var(--book-purple-800);
+  --primary-700: var(--book-purple-700);
+  --primary-600: var(--book-purple-600);
+  --primary-500: var(--book-purple-500);
+  --primary-400: var(--book-purple-400);
+  --primary-300: var(--book-purple-300);
+  --primary-200: var(--book-purple-200);
+  --primary-100: var(--book-purple-100);
+  --primary-50: var(--book-purple-50);
 }
 
 [data-accent="red"] {
-  --primary-950: var(--red-950);
-  --primary-900: var(--red-900);
-  --primary-800: var(--red-800);
-  --primary-700: var(--red-700);
-  --primary-600: var(--red-600);
-  --primary-500: var(--red-500);
-  --primary-400: var(--red-400);
-  --primary-300: var(--red-300);
-  --primary-200: var(--red-200);
-  --primary-100: var(--red-100);
-  --primary-50: var(--red-50);
+  --primary-950: var(--oxblood-950);
+  --primary-900: var(--oxblood-900);
+  --primary-800: var(--oxblood-800);
+  --primary-700: var(--oxblood-700);
+  --primary-600: var(--oxblood-600);
+  --primary-500: var(--oxblood-500);
+  --primary-400: var(--oxblood-400);
+  --primary-300: var(--oxblood-300);
+  --primary-200: var(--oxblood-200);
+  --primary-100: var(--oxblood-100);
+  --primary-50: var(--oxblood-50);
 }
 
 [data-accent="green"] {
-  --primary-950: var(--green-950);
-  --primary-900: var(--green-900);
-  --primary-800: var(--green-800);
-  --primary-700: var(--green-700);
-  --primary-600: var(--green-600);
-  --primary-500: var(--green-500);
-  --primary-400: var(--green-400);
-  --primary-300: var(--green-300);
-  --primary-200: var(--green-200);
-  --primary-100: var(--green-100);
-  --primary-50: var(--green-50);
+  --primary-950: var(--book-green-950);
+  --primary-900: var(--book-green-900);
+  --primary-800: var(--book-green-800);
+  --primary-700: var(--book-green-700);
+  --primary-600: var(--book-green-600);
+  --primary-500: var(--book-green-500);
+  --primary-400: var(--book-green-400);
+  --primary-300: var(--book-green-300);
+  --primary-200: var(--book-green-200);
+  --primary-100: var(--book-green-100);
+  --primary-50: var(--book-green-50);
 }
 
 [data-accent="yellow"] {
-  --primary-950: var(--yellow-950);
-  --primary-900: var(--yellow-900);
-  --primary-800: var(--yellow-800);
-  --primary-700: var(--yellow-700);
-  --primary-600: var(--yellow-600);
-  --primary-500: var(--yellow-500);
-  --primary-400: var(--yellow-400);
-  --primary-300: var(--yellow-300);
-  --primary-200: var(--yellow-200);
-  --primary-100: var(--yellow-100);
-  --primary-50: var(--yellow-50);
+  --primary-950: var(--book-yellow-950);
+  --primary-900: var(--book-yellow-900);
+  --primary-800: var(--book-yellow-800);
+  --primary-700: var(--book-yellow-700);
+  --primary-600: var(--book-yellow-600);
+  --primary-500: var(--book-yellow-500);
+  --primary-400: var(--book-yellow-400);
+  --primary-300: var(--book-yellow-300);
+  --primary-200: var(--book-yellow-200);
+  --primary-100: var(--book-yellow-100);
+  --primary-50: var(--book-yellow-50);
 }
 
 [data-accent="orange"] {
-  --primary-950: var(--orange-950);
-  --primary-900: var(--orange-900);
-  --primary-800: var(--orange-800);
-  --primary-700: var(--orange-700);
-  --primary-600: var(--orange-600);
-  --primary-500: var(--orange-500);
-  --primary-400: var(--orange-400);
-  --primary-300: var(--orange-300);
-  --primary-200: var(--orange-200);
-  --primary-100: var(--orange-100);
-  --primary-50: var(--orange-50);
+  --primary-950: var(--book-orange-950);
+  --primary-900: var(--book-orange-900);
+  --primary-800: var(--book-orange-800);
+  --primary-700: var(--book-orange-700);
+  --primary-600: var(--book-orange-600);
+  --primary-500: var(--book-orange-500);
+  --primary-400: var(--book-orange-400);
+  --primary-300: var(--book-orange-300);
+  --primary-200: var(--book-orange-200);
+  --primary-100: var(--book-orange-100);
+  --primary-50: var(--book-orange-50);
 }
 
 [data-accent="pink"] {
-  --primary-950: var(--pink-950);
-  --primary-900: var(--pink-900);
-  --primary-800: var(--pink-800);
-  --primary-700: var(--pink-700);
-  --primary-600: var(--pink-600);
-  --primary-500: var(--pink-500);
-  --primary-400: var(--pink-400);
-  --primary-300: var(--pink-300);
-  --primary-200: var(--pink-200);
-  --primary-100: var(--pink-100);
-  --primary-50: var(--pink-50);
+  --primary-950: var(--book-pink-950);
+  --primary-900: var(--book-pink-900);
+  --primary-800: var(--book-pink-800);
+  --primary-700: var(--book-pink-700);
+  --primary-600: var(--book-pink-600);
+  --primary-500: var(--book-pink-500);
+  --primary-400: var(--book-pink-400);
+  --primary-300: var(--book-pink-300);
+  --primary-200: var(--book-pink-200);
+  --primary-100: var(--book-pink-100);
+  --primary-50: var(--book-pink-50);
 }
 
 [data-accent="gray"] {
-  --primary-950: var(--gray-950);
-  --primary-900: var(--gray-900);
-  --primary-800: var(--gray-800);
-  --primary-700: var(--gray-700);
-  --primary-600: var(--gray-600);
-  --primary-500: var(--gray-500);
-  --primary-400: var(--gray-400);
-  --primary-300: var(--gray-300);
-  --primary-200: var(--gray-200);
-  --primary-100: var(--gray-100);
-  --primary-50: var(--gray-50);
+  --primary-950: var(--book-gray-950);
+  --primary-900: var(--book-gray-900);
+  --primary-800: var(--book-gray-800);
+  --primary-700: var(--book-gray-700);
+  --primary-600: var(--book-gray-600);
+  --primary-500: var(--book-gray-500);
+  --primary-400: var(--book-gray-400);
+  --primary-300: var(--book-gray-300);
+  --primary-200: var(--book-gray-200);
+  --primary-100: var(--book-gray-100);
+  --primary-50: var(--book-gray-50);
 }
 
 /* Semantic tokens built from the accent palette. They live on the data-accent
@@ -458,7 +571,7 @@ body {
    Declared here, they recompute against the carrier's own accent so links,
    the end-of-proof mark and action colors follow :accent: in both themes
    (rsm-mwf). */
-[data-accent] {
+:root, [data-accent] {
   --surface-action: light-dark(var(--primary-500), var(--primary-600));
   --surface-action-hover: light-dark(var(--primary-600), var(--primary-500));
   --surface-hint: light-dark(var(--primary-200), var(--primary-100));
@@ -476,33 +589,40 @@ body {
 
 /* Typography */
 [data-typography="serif"] {
-  --font-heading: 'Source Serif 4', serif;
-  --font-body: 'Source Serif 4', serif;
+  --font-heading: var(--font-face-book);
+  --font-body: var(--font-face-book);
 }
 
 /* Reader type controls: the rail's Reading scope sets these data-* attributes
    on :root, overriding the variables the content already consumes. Default
    values (size 2, normal leading, normal width) carry no attribute. Widths are
    capped so the widest never collides with the rail in the gutter. */
+/* Book's text face is the serif. The Typeface row of the Reading panel
+   switches it to the sans or the legible face. */
 :root[data-reading-typeface="serif"] {
-  --font-heading: 'Source Serif 4', serif;
-  --font-body: 'Source Serif 4', serif;
+  --font-heading: var(--font-face-book);
+  --font-body: var(--font-face-book);
+}
+:root[data-reading-typeface="sans"] {
+  --font-heading: var(--font-face-sans);
+  --font-body: var(--font-face-sans);
 }
 :root[data-reading-typeface="legible"] {
-  --font-heading: 'Atkinson Hyperlegible', 'Source Sans 3', sans-serif;
-  --font-body: 'Atkinson Hyperlegible', 'Source Sans 3', sans-serif;
+  --font-heading: var(--font-face-legible);
+  --font-body: var(--font-face-legible);
 }
 /* The text size setting scales the text and the manuscript headings alike. */
 :root { --reading-scale: 1; }
-:root[data-reading-size="1"] { --font-size: 90%; --reading-scale: 0.9; }
-:root[data-reading-size="3"] { --font-size: 112%; --reading-scale: 1.12; }
-:root[data-reading-size="4"] { --font-size: 125%; --reading-scale: 1.25; }
+:root[data-reading-size="1"] { --reading-scale: 0.9; }
+:root[data-reading-size="3"] { --reading-scale: 1.12; }
+:root[data-reading-size="4"] { --reading-scale: 1.25; }
+:root[data-reading-size] { --font-size: calc(var(--font-size-base) * var(--reading-scale)); }
 :root[data-reading-leading="tight"] { --body-line-height: 1.3; }
 :root[data-reading-leading="loose"] { --body-line-height: 1.85; }
-/* The Reading widths are 12, 14 and 16 chunks: about 60, 74 and 89 characters
-   on a full line of body text at the 16px root. The text column is 4rem
-   narrower (the wrapper's padding): 32, 38 or 44rem. */
-:root { --content-max-width: calc(14 * var(--chunk)); }  /* default body measure; presets below override */
+/* The Reading widths are 12, 15 and 16 chunks. The Normal width holds about
+   75 characters of Book's text. The text column is 4rem narrower (the
+   wrapper's padding). */
+:root { --content-max-width: calc(15 * var(--chunk)); }  /* default body measure; presets below override */
 :root[data-reading-measure="narrow"] { --content-max-width: calc(12 * var(--chunk)); }
 :root[data-reading-measure="wide"] { --content-max-width: calc(16 * var(--chunk)); }
 
@@ -2423,9 +2543,9 @@ html.touch {
   }
   .reading-opt:focus-visible { outline-offset: 1px; }
   .reading-ag { font-size: var(--text-base); }
-  .reading-ag[data-face="sans"] { font-family: 'Source Sans 3', sans-serif; }
-  .reading-ag[data-face="serif"] { font-family: 'Source Serif 4', serif; }
-  .reading-ag[data-face="legible"] { font-family: 'Atkinson Hyperlegible', 'Source Sans 3', sans-serif; }
+  .reading-ag[data-face="sans"] { font-family: var(--font-face-sans); }
+  .reading-ag[data-face="serif"] { font-family: var(--font-face-book); }
+  .reading-ag[data-face="legible"] { font-family: var(--font-face-legible); }
   .reading-a[data-size="1"] { font-size: var(--reading-preview-1); }
   .reading-a[data-size="2"] { font-size: var(--reading-preview-2); }
   .reading-a[data-size="3"] { font-size: var(--reading-preview-3); }
@@ -3394,17 +3514,18 @@ html:not(.touch) {
    28rem (2 times 4 chunks and two gaps). With the panel open the panel keeps
    at least 6 chunks and the column takes what is left: it is on from the text
    column plus 34rem (6 and 4 chunks and four gaps). The text column is the
-   Reading width less 4rem: 32rem, 38rem or 44rem. The body is the query
+   Reading width less 4rem: 32rem, 41rem or 44rem in Book. The body is the query
    container (see the page layout rules at the end of this file). A container
    query cannot read a custom property, so each Reading width and panel state
    gets its own query. The rules are the same in all six, and the asides
    section below has the matching rules for the column being off.
    Scripts place the items, so the column needs html.has-margin, which the
    builder's pre-paint script and margin.js set. A page without the sidebar
-   gets the column only when it has an aside or a caption to put in it. */
+   gets the column only when it has an aside, a caption or author details
+   to put in it. */
 @media screen {
   @container rsm-page (min-width: 60rem) {
-    html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))):where(:not(.rail-open)[data-reading-measure="narrow"]) {
+    html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr, .author-details))):where(:not(.rail-open)[data-reading-measure="narrow"]) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
         position: absolute;
@@ -3423,8 +3544,8 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 66rem) {
-    html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))):where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
+  @container rsm-page (min-width: 69rem) {
+    html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr, .author-details))):where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
         position: absolute;
@@ -3438,7 +3559,7 @@ html:not(.touch) {
     }
   }
   @container rsm-page (min-width: 72rem) {
-    html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr))):where(:not(.rail-open)[data-reading-measure="wide"]) {
+    html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr, .author-details))):where(:not(.rail-open)[data-reading-measure="wide"]) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
         position: absolute;
@@ -3465,7 +3586,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 72rem) {
+  @container rsm-page (min-width: 75rem) {
     html.has-margin.has-rail:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -4043,7 +4164,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 66rem) {
+  @container rsm-page not (min-width: 69rem) {
     html.has-asides:where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -4067,7 +4188,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 72rem) {
+  @container rsm-page not (min-width: 75rem) {
     html.has-asides:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -5244,3 +5365,945 @@ html.rsm-revealing .manuscript .rsm-loading-spinner ~ * {
   html.rsm-loading .manuscript .rsm-loading-spinner::before { animation: none; }
   html.rsm-revealing .manuscript .rsm-loading-spinner ~ * { animation: none; }
 }
+
+
+/* ======================================================================
+   Book components
+
+   These rules come after everything above and outside any cascade layer,
+   so they win over the rules that Book keeps from its BRAIID start. Each
+   part below is one decision of rsm-orhf. Every value is a token, set in
+   the token block at the start of this section. Tokens that the Reading
+   panel changes (the text size, the leading, the text width and the
+   typeface) are set in the token block at the top of the file instead, in
+   the base layer, so the panel's choices still win over them.
+
+   Book's unit is one line of body text, --line. Every vertical space in the
+   text column is a multiple of it.
+   ====================================================================== */
+
+:root, [data-accent] {
+  /* Semantic colours */
+  --surface-page: var(--gray-0);
+  --surface-primary: var(--gray-50);
+  --surface-hover: var(--gray-75);
+  --surface-caption: var(--gray-75);
+  --surface-hint: var(--primary-100);
+  --border-primary: var(--gray-200);
+  --border-action: var(--primary-500);
+  --handrail-default: var(--gray-300);
+  --handrail-active: var(--primary-500);
+  --text-body: light-dark(var(--gray-950), var(--gray-900));
+  --text-subtle: var(--gray-750);
+  --text-keyword: var(--primary-700);
+  --text-hilite-bg: var(--primary-100);
+  --text-action: var(--primary-700);
+  --link-default: var(--primary-700);
+  --link-hover: var(--primary-800);
+  --shadow-soft: 0 0.125rem 0.75rem color-mix(in srgb, var(--gray-1000) 10%, transparent);
+  --tint-weak: 8%;
+  --tint-plate: 12%;
+  /* A citation group has no text of its own size: the spaces between its
+     plates take no room. */
+  --font-size-none: 0;
+  --radius-pill: 999rem;
+
+  /* One line of body text, Book's unit */
+  --text-size: calc(1.0625rem * var(--reading-scale));
+  --line: calc(var(--text-size) * var(--body-line-height));
+  --space-block: calc(0.5 * var(--line));
+  --space-proof: calc(0.25 * var(--line));
+  --space-result: calc(1 * var(--line));
+  --space-section: calc(2 * var(--line));
+  --space-subsection: calc(1.5 * var(--line));
+  --space-after-heading: calc(0.5 * var(--line));
+  --heading-inner: calc(0.25 * var(--line));
+  --title-inner: calc(0.5 * var(--line));
+  --paragraph-indent: 1.5em;
+  --header-line-height: 1.25;
+  --title-leading: 1.15;
+  --h1-size: 2.5rem;
+  --h2-size: 1.375rem;
+  --h3-size: 1.1875rem;
+  --h4-size: 1.0625rem;
+  --h5-size: 1.0625rem;
+  --h6-size: 1rem;
+
+  /* Type */
+  --body-numerals: oldstyle-nums proportional-nums;
+  --lining: lining-nums;
+  --lining-tabular: lining-nums tabular-nums;
+  --letter-spacing-none: normal;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-label: 0.03em;
+  --letter-spacing-caps: 0.05em;
+  --letter-spacing-caps-wide: 0.08em;
+  --letter-spacing-panel: 0.12em;
+  --letter-spacing-eyebrow: 0.14em;
+  --text-caps-md: 0.9375rem;
+
+  /* Front matter (parts 7 and 8) */
+  --title-weight: var(--weight-regular);
+  --author-size: 1.1875rem;
+  --author-weight: var(--weight-regular);
+  --eyebrow-size: 0.875rem;
+  --eyebrow-weight: var(--weight-medium);
+  --abstract-size: 0.94em;
+  --abstract-inset: 2.5rem;
+  --margin-note-size: 0.875rem;
+  --margin-note-leading: 1.4;
+  --margin-note-gap: var(--chunk-twelfth);
+  --affil-mark-size: 0.65em;
+  --affil-mark-space: 0.1em 0.2em;
+
+  /* Part 1: thread and node */
+  --thread-weight: 1px;
+  --thread-color: var(--gray-500);
+  --thread-theorem: color-mix(in oklch, var(--primary-600) 70%, var(--gray-400));
+  --node-size: 0.5rem;
+  --node-size-small: 0.3125rem;
+  --node-size-result: 0.5625rem;
+  --node-ring: 1.5px;
+  --node-top: calc(var(--chunk-sixth) + 0.75em);
+  --node-title: 0.75rem;
+  --node-h2: 0.625rem;
+  --node-h3: 0.5rem;
+  --node-front: 0.5rem;
+  --node-front-fill: var(--gray-700);
+  --node-definition-fill: var(--gray-800);
+  --end-tick: 0.375rem;
+  --end-tick-folded: 1.5rem;
+  --end-tick-labeled: calc(1.5 * var(--hr-zone-width));
+
+  /* Part 3: section numbers */
+  --secnum-indent: 2.75rem;
+  --secnum-color: var(--primary-700);
+  --h2-weight: var(--weight-medium);
+  --h3-weight: var(--weight-regular);
+
+  /* Part 4: labels on a hairline */
+  --rule-weight: var(--thread-weight);
+  --rule-theorem: var(--thread-theorem);
+  --rule-other: var(--thread-color);
+  --rule-gap: 0.6em;
+  --close-short: 2.5rem;
+  --qed-size: 0.6em;
+  --qed-ring: 1.5px;
+  --label-color: var(--primary-800);
+  --label-weight: var(--weight-semi);
+  --proof-label-color: var(--text-subtle);
+  --desc-gap: "\2002";
+
+  /* Part 5: step numbers lead */
+  --stepnum-runin-color: var(--primary-700);
+  --stepnum-runin-gap: 0.5em;
+  --eqnum-size: 1rem;
+
+  /* Part 9: contents */
+  --toc-num-width: 2.25rem;
+  --toc-sub-num-width: 2.75rem;
+  --toc-leader: var(--border-extrathin) dotted var(--gray-400);
+  --toc-leader-gap: 0.5em;
+  --toc-leader-drop: 0.25em;
+  --toc-row-gap: 0.35rem;
+  --toc-sub-row-gap: 0.15rem;
+  --toc-split-gap: 2rem;
+  --toggle-gap: 0.5rem;
+  --toggle-pad: 0.15rem 0.25rem;
+  --toggle-track-width: 1.75rem;
+  --toggle-track-height: 1rem;
+  --toggle-knob-inset: 0.15rem;
+  --toggle-knob-size: calc(var(--toggle-track-height) - 0.4rem);
+  --toggle-knob-on: calc(100% - var(--toggle-track-height) + 0.25rem);
+  --toggle-off-border: var(--border-extrathin) solid var(--gray-500);
+  --toggle-off-knob: var(--gray-600);
+  --toggle-on-surface: var(--primary-700);
+  --toggle-on-knob: var(--surface-page);
+  --toggle-time: 0.15s;
+  --focus-offset: 1px;
+
+  /* Part 10: sidebar, as Book was in round 1 */
+  --panel-border: var(--border-extrathin) solid var(--gray-300);
+  --panel-radius: var(--radius-md);
+  --panel-title-size: 0.95rem;
+  --strip-on-surface: var(--primary-100);
+  --strip-on-color: var(--primary-800);
+
+  /* Part 11: tooltips, a paper slip */
+  --tooltip-border: var(--border-extrathin) solid var(--gray-400);
+  --tooltip-radius: var(--radius-sm);
+  --tooltip-top-rule: var(--border-thin) solid var(--primary-700);
+  --pin-bar-top: 0.35rem;
+  --pin-bar-right: 0.5rem;
+  --pin-bar-room: 3.5rem;
+  --pin-pad: 0.1rem 0.25rem;
+  --pin-gap: 0.25rem;
+  --pin-icon: 0.8rem;
+
+  /* Part 12: references and citation plates */
+  --ref-weight: var(--weight-medium);
+  --link-underline-color: var(--primary-300);
+  --link-underline-weight: 1px;
+  --link-underline-offset: 0.18em;
+  --ref-underline-offset: 0.2em;
+  --cite-plate-num: 0.75rem;
+  --cite-plate-pad: 0.32em;
+  --cite-plate-gap: 0.18rem;
+  --cite-plate-leading: 1.35;
+  --cite-plate-min: 1.45em;
+  --cite-plate-raise: 0.08rem;
+  --cite-plate-fill: color-mix(in srgb, var(--primary-700) var(--tint-plate), var(--surface-page));
+  --cite-plate-ink: var(--primary-800);
+  --cite-plate-radius: var(--radius-sm);
+
+  /* Part 13: asides on a thread */
+  --aside-thread: var(--gray-400);
+  --aside-lit: var(--primary-600);
+  --aside-lit-tint: color-mix(in srgb, var(--primary-700) var(--tint-weak), var(--surface-page));
+  --aside-pad: 0.1rem 0 0.1rem 1rem;
+  --aside-node-left: calc(-0.28rem - 0.5px);
+  --aside-node-top: 0.45rem;
+  --aside-underline: 1.5px;
+
+  /* Part 14: figure captions */
+  --caption-size: 0.875em;
+  --caption-label-color: var(--primary-700);
+  --caption-label-gap: 0.3em;
+  --letter-spacing-caption: 0.04em;
+
+  /* Part 15: bibliography numerals */
+  --bib-numeral-size: 1.6em;
+  --bib-numeral-column: 2.6em;
+  --bib-numeral-drop: 0.05em;
+  --bib-numeral-color: var(--primary-700);
+
+  /* Part 16: footnote circles */
+  --note-circle: 0.875rem;
+  --note-circle-num: 0.625rem;
+  --note-circle-num-2: 0.53rem;
+  --note-circle-raise: 0.42em;
+  --note-circle-gap: 0.12em;
+  --note-circle-optical: 0.18em;
+  --letter-spacing-circle: -0.03em;
+  --note-list-circle: 1.0625rem;
+  --note-list-circle-num: 0.6875rem;
+  --note-list-circle-num-2: 0.6rem;
+  --note-list-drop: -0.12em;
+  --note-list-gap: 0.5rem;
+  --note-circle-fill: var(--primary-700);
+  --note-circle-ink: var(--surface-page);
+
+  /* Part 17: minimap */
+  --mm-thread: var(--gray-400);
+  --mm-node: var(--text-body);
+  --mm-figure: var(--primary-600);
+  --mm-view: var(--gray-700);
+  --mm-thread-inset: 0.75rem;
+  --mm-view-inset: 6px;
+  --mm-node-size: 5px;
+  --mm-node-top: 8px;
+  --mm-hover: scale(1.3);
+  --mm-hovered: scale(1.6);
+}
+
+@media (max-width: 767px) {
+  :root, [data-accent] {
+    --secnum-indent: 2.25rem;
+    --abstract-inset: 0;
+  }
+}
+
+
+/* ===== Body text and headings ===== */
+
+.manuscriptwrapper {
+  color: var(--text-body);
+  font-variant-numeric: var(--body-numerals);
+}
+.manuscriptwrapper :is(h1, h2, h3, h4, h5) {
+  color: var(--text-body);
+  font-variant-numeric: var(--body-numerals);
+}
+.manuscriptwrapper section > .heading h2 { font-weight: var(--h2-weight); }
+.manuscriptwrapper section > .heading :is(h3, h4) { font-weight: var(--h3-weight); }
+
+
+/* ===== Part 1: thread and node =====
+
+   A hairline runs the length of each block. A node on its first line marks
+   where the block starts, and its shape tells the kind of block. A short
+   tick marks where the block ends. */
+
+.manuscriptwrapper .hr { --mark-c: var(--thread-color); }
+.manuscriptwrapper .hr:is(.theorem, .lemma, .corollary, .proposition) { --mark-c: var(--thread-theorem); }
+.manuscriptwrapper .hr.active, .manuscriptwrapper .hr.active .hr { --mark-c: var(--handrail-active); }
+
+html .manuscriptwrapper .hr.hr.hr.hr > .hr-border-zone > .hr-border-rect {
+  width: 0;
+  border: 0;
+  border-left: var(--thread-weight) solid var(--mark-c);
+  border-radius: 0;
+  left: calc(var(--chunk-sixth) - var(--thread-weight) / 2);
+  background: none;
+}
+html .manuscriptwrapper .hr.hr.hr.hr > .hr-border-zone > .hr-border-rect::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: calc(-1 * var(--thread-weight));
+  width: var(--end-tick);
+  height: var(--thread-weight);
+  background: var(--mark-c);
+}
+html .manuscriptwrapper .hr.hr.hr.hr > .hr-border-zone > .hr-border-rect::before {
+  content: "";
+  position: absolute;
+  box-sizing: border-box;
+  width: var(--node-w, var(--node-size));
+  height: var(--node-w, var(--node-size));
+  left: calc(-1 * var(--node-w, var(--node-size)) / 2 - var(--thread-weight) / 2);
+  top: calc(var(--node-top) - var(--node-w, var(--node-size)) / 2);
+  border-radius: var(--node-radius, var(--radius-full));
+  background: var(--node-fill, var(--mark-c));
+  border: var(--node-border, 0) solid var(--mark-c);
+}
+.manuscriptwrapper .hr:is(.theorem, .lemma, .corollary, .proposition) { --node-w: var(--node-size-result); }
+.manuscriptwrapper .hr:is(.definition, .remark) { --node-fill: var(--node-definition-fill); }
+.manuscriptwrapper .hr:is(.proof, .sketch) { --node-fill: var(--surface-page); --node-border: var(--node-ring); --node-w: var(--node-size-result); }
+.manuscriptwrapper .hr:is(.step, .paragraph, .mathblock) { --node-w: var(--node-size-small); --node-fill: var(--mark-c); --node-border: 0; }
+.manuscriptwrapper .hr.heading { --node-fill: var(--text-body); --node-top: 50%; --node-w: var(--node-h2); }
+.manuscriptwrapper section.level-1 > .heading.hr { --node-w: var(--node-title); }
+.manuscriptwrapper section.level-3 > .heading.hr { --node-w: var(--node-h3); }
+.manuscriptwrapper :is(.author-block, .abstract, .toc) > .heading.hr { --node-w: var(--node-front); --node-fill: var(--node-front-fill); }
+.manuscriptwrapper .author-block > .heading.hr { --node-top: calc(var(--chunk-sixth) + 0.75em); }
+.manuscriptwrapper .hr.mathblock > .hr-border-zone > .hr-border-rect::before,
+.manuscriptwrapper .hr.subproof > .hr-border-zone > .hr-border-rect::before { display: none; }
+
+/* A step's thread lies on top of its proof's thread, so a step shows only its
+   start node. An end tick there would sit partway down the proof's thread. */
+.manuscriptwrapper .hr.step > .hr-border-zone > .hr-border-rect::after { display: none; }
+
+/* A folded block ends in a longer tick that reaches toward the fold label, in
+   place of the curved foot. */
+html .manuscriptwrapper .hr.hr.hr.hr.hr-collapsed > .hr-border-zone > .hr-border-rect {
+  border-bottom: 0;
+  border-radius: 0;
+}
+html .manuscriptwrapper .hr.hr.hr.hr.hr-collapsed > .hr-spacer-zone { border-bottom: 0; }
+.manuscriptwrapper .hr.hr-collapsed { --end-tick: var(--end-tick-folded); }
+
+/* A labelled block's end tick reaches the text edge, so the thread turns into
+   the closing rule (part 4) as one corner. A sketch has no closing rule, as
+   it has no end mark in BRAIID, so its thread ends in the plain tick. */
+.manuscriptwrapper .hr.hr-labeled:not(.hr-collapsed, .sketch) { --end-tick: var(--end-tick-labeled); }
+
+
+/* ===== Part 3: section numbers inside the content zone =====
+
+   The section number starts at the left edge of the content zone, and every
+   title starts at the same indent after it, so titles of all levels align. */
+
+.manuscriptwrapper section > .heading :is(h2, h3, h4):has(> .secnum) {
+  display: grid;
+  grid-template-columns: var(--secnum-indent) minmax(0, 1fr);
+  align-items: baseline;
+}
+.manuscriptwrapper section > .heading .secnum {
+  color: var(--secnum-color);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: var(--lining-tabular);
+}
+
+
+/* ===== Part 4: labels on a hairline =====
+
+   A hairline runs from the label to the right edge of the column, on the
+   label's own line. The line is a flex item after the label, so nothing is
+   painted behind the label. A result closes with a short rule, a proof with
+   a full rule that ends in an open square. Statements are upright. */
+
+.manuscriptwrapper .hr { --rule-c: var(--rule-other); }
+.manuscriptwrapper .hr:is(.theorem, .lemma, .corollary, .proposition) { --rule-c: var(--rule-theorem); }
+.manuscriptwrapper .hr.hr-labeled .hr-content-zone .hr-label {
+  border-bottom: none;
+  padding-block-end: 0;
+}
+.manuscriptwrapper .hr-labeled > .hr-content-zone { position: relative; }
+.manuscriptwrapper .hr-labeled > .hr-content-zone > .hr-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--rule-gap);
+}
+.manuscriptwrapper .hr-labeled > .hr-content-zone > .hr-label > p { flex: 0 1 auto; }
+.manuscriptwrapper .hr-labeled > .hr-content-zone > .hr-label::before {
+  content: "";
+  order: 1;
+  flex: 1 1 0;
+  border-top: var(--rule-weight) solid var(--rule-c);
+}
+/* The fold label of a folded block keeps its own line, under the label. */
+.manuscriptwrapper .hr-labeled > .hr-content-zone > .hr-label::after {
+  order: 2;
+  flex-basis: 100%;
+}
+.manuscriptwrapper .hr-label span.label {
+  color: var(--label-color);
+  font-weight: var(--label-weight);
+  font-variant-caps: small-caps;
+  letter-spacing: var(--letter-spacing-label);
+}
+.manuscriptwrapper .hr-label span.desc {
+  font-weight: var(--weight-regular);
+  color: var(--text-body);
+}
+.manuscriptwrapper .hr-labeled > .hr-content-zone > .hr-label span.desc::before { content: var(--desc-gap); }
+.manuscriptwrapper :is(.proof, .sketch) > .hr-content-zone > .hr-label span.label {
+  font-weight: var(--weight-regular);
+  font-style: italic;
+  font-variant-caps: normal;
+  letter-spacing: var(--letter-spacing-none);
+  color: var(--proof-label-color);
+}
+.manuscriptwrapper :is(.theorem, .lemma, .corollary, .proposition) > .hr-content-zone > :not(.hr-label) {
+  font-style: normal;
+}
+.manuscriptwrapper .hr-info-zone { font-style: normal; }
+.manuscriptwrapper .hr-labeled:not(.proof, .sketch, .hr-collapsed) > .hr-content-zone { padding-bottom: var(--chunk-sixth); }
+.manuscriptwrapper .hr-labeled:not(.proof, .sketch, .hr-collapsed) > .hr-content-zone::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--close-short);
+  border-bottom: var(--rule-weight) solid var(--rule-c);
+}
+.manuscriptwrapper .hr.proof:not(.hr-collapsed) > .hr-content-zone {
+  border-bottom: var(--rule-weight) solid var(--rule-c);
+  padding-bottom: var(--chunk-sixth);
+}
+.manuscriptwrapper .hr.proof:not(.hr-collapsed) > .hr-content-zone::after,
+.manuscriptwrapper .hr.proof .step:is(:hover, :focus)::after {
+  box-sizing: border-box;
+  width: var(--qed-size);
+  height: var(--qed-size);
+  border: var(--qed-ring) solid var(--text-subtle);
+  border-radius: 0;
+  background: var(--surface-page);
+}
+.manuscriptwrapper .hr.proof:not(.hr-collapsed) > .hr-content-zone::after {
+  content: "";
+  position: absolute;
+  left: calc(100% + var(--chunk-sixth));
+  top: auto;
+  bottom: calc(-1 * var(--qed-size) / 2);
+}
+
+
+/* ===== Part 5: step numbers lead the step =====
+
+   The number opens the step's first line in bold accent figures. Equation
+   numbers stay in the right column, centred on their equation. */
+
+.manuscriptwrapper .stepnum-runin {
+  font-weight: var(--weight-bold);
+  color: var(--stepnum-runin-color);
+  margin-inline-end: var(--stepnum-runin-gap);
+  font-variant-numeric: var(--lining);
+  font-style: normal;
+}
+.manuscriptwrapper .hr .hr-info-zone .hr-info .eqn-number p {
+  font-size: var(--eqnum-size);
+  color: var(--text-body);
+  font-variant-numeric: var(--lining);
+}
+
+
+/* ===== Part 6: book scale =====
+
+   Headings stay close to the text size. Paragraphs follow each other with
+   no gap and a first line indent. Every other space is a multiple of a
+   line. */
+
+.manuscriptwrapper .hr { margin-block-end: var(--space-block); }
+.manuscriptwrapper .hr.mathblock, .manuscriptwrapper .hr.codeblock { margin-block-end: 0; }
+.manuscriptwrapper .proof .hr.statement, .manuscriptwrapper .proof .hr.paragraph { margin-block-end: var(--space-proof); }
+.manuscriptwrapper .hr:is(.theorem, .lemma, .corollary, .proposition, .definition) {
+  margin-block: var(--space-result) var(--space-result);
+}
+.manuscriptwrapper section.level-2 { margin-block: var(--space-section) 0; }
+.manuscriptwrapper section.level-3 { margin-block: var(--space-subsection) 0; }
+.manuscriptwrapper .hr.heading { margin-bottom: var(--space-after-heading); }
+.manuscriptwrapper section > .heading :is(h2, h3, h4) { margin-block: var(--heading-inner); }
+.manuscriptwrapper section.level-1 > .heading h1 { margin-block: var(--title-inner); }
+.manuscriptwrapper .hr.paragraph:not(.hr-offset):has(+ .hr.paragraph:not(.hr-offset)) { margin-block-end: 0; }
+.manuscriptwrapper .hr.paragraph:not(.hr-offset) + .hr.paragraph:not(.hr-offset) > .hr-content-zone > p:first-child {
+  text-indent: var(--paragraph-indent);
+}
+
+
+/* ===== Part 7: centred title page ===== */
+
+.manuscriptwrapper h1 {
+  font-weight: var(--title-weight);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: var(--title-leading);
+}
+.manuscriptwrapper section.level-1 > .heading h1 { text-align: center; text-wrap: balance; }
+.manuscriptwrapper .author-block .hr-content-zone { text-align: center; }
+.manuscriptwrapper .author-names {
+  justify-content: center;
+  font-family: var(--font-body);
+  font-size: var(--author-size);
+  font-weight: var(--author-weight);
+  font-variant-caps: small-caps;
+  letter-spacing: var(--letter-spacing-caps);
+}
+.manuscriptwrapper .abstract > .heading.hr > .hr-content-zone { justify-content: center; }
+.manuscriptwrapper .abstract > .heading.hr > .hr-content-zone > h2,
+.manuscriptwrapper .toc > .heading.hr > .hr-content-zone > .toc-head > h2 {
+  font-family: var(--font-body);
+  font-size: var(--eyebrow-size);
+  font-weight: var(--eyebrow-weight);
+  color: var(--text-body);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-eyebrow);
+}
+.manuscriptwrapper .abstract > .paragraph > .hr-content-zone {
+  font-size: var(--abstract-size);
+  padding-inline: var(--abstract-inset);
+}
+
+
+/* ===== Part 8: author details in the margin =====
+
+   The names stay in the column. The details are a margin item, like a
+   figure caption or an aside (authors.js), so they sit in the margin column
+   where it fits and under the names where it does not. The block never
+   folds, so it has no chevron and its thread ends in a plain tick. */
+
+.manuscriptwrapper .author-block .author-details {
+  font-size: var(--margin-note-size);
+  color: var(--text-subtle);
+  line-height: var(--margin-note-leading);
+}
+.manuscriptwrapper .author-name:not(:has(sup)) .author-name-text[data-affiliation]::after,
+.manuscriptwrapper .author-affiliations li[data-affiliation]:not(:has(sup))::before {
+  content: attr(data-affiliation);
+  font-size: var(--affil-mark-size);
+  vertical-align: super;
+  margin-inline: var(--affil-mark-space);
+  font-variant-caps: normal;
+  color: var(--primary-700);
+}
+.manuscriptwrapper .author-affiliations { padding: 0; margin: 0 0 var(--margin-note-gap); list-style: none; }
+.manuscriptwrapper .author-affiliations li { font-size: var(--margin-note-size); color: inherit; font-style: italic; }
+.manuscriptwrapper .author-correspondence { font-size: var(--margin-note-size); color: inherit; margin: 0; }
+html .manuscriptwrapper .author-block > .hr.hr > .hr-collapse-zone > .hr-collapse { display: none; }
+.manuscriptwrapper .author-block > .hr.hr-hidden > .hr-border-zone { opacity: 1; }
+
+
+/* ===== Part 9: contents =====
+
+   The list is always shown, with hanging accent numbers, italic subsections
+   and dotted leaders. One switch labelled Graph adds the graph beside the
+   list on a wide screen, or under it on a phone. */
+
+.manuscriptwrapper .toc ul.contents,
+.manuscriptwrapper .toc ul.contents ul { list-style: none; padding: 0; margin: 0; }
+.manuscriptwrapper .toc ul.contents > li { margin-block: var(--toc-row-gap); }
+.manuscriptwrapper .toc ul.contents ul { padding-inline-start: var(--toc-num-width); }
+.manuscriptwrapper .toc ul.contents ul li { margin-block: var(--toc-sub-row-gap); }
+.manuscriptwrapper .toc ul.contents a {
+  display: flex;
+  align-items: baseline;
+  text-decoration: none;
+  font-weight: var(--weight-regular);
+}
+.manuscriptwrapper .toc ul.contents a::after {
+  content: "";
+  flex: 1;
+  margin-inline-start: var(--toc-leader-gap);
+  border-bottom: var(--toc-leader);
+  position: relative;
+  top: calc(-1 * var(--toc-leader-drop));
+}
+.manuscriptwrapper .toc ul.contents ul a { font-style: italic; }
+.manuscriptwrapper .toc .toc-num {
+  flex: 0 0 var(--toc-num-width);
+  font-variant-numeric: var(--lining);
+  font-style: normal;
+  color: var(--primary-700);
+}
+.manuscriptwrapper .toc ul.contents ul .toc-num { flex-basis: var(--toc-sub-num-width); }
+.manuscriptwrapper .toc ul.contents a:hover .toc-title { color: var(--link-hover); }
+.manuscriptwrapper .toc.tree ul.contents { display: block; }
+
+.manuscriptwrapper .toc-graph-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--toggle-gap);
+  padding: var(--toggle-pad);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  font-size: var(--text-caps-md);
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--letter-spacing-caps-wide);
+  color: var(--text-subtle);
+  cursor: pointer;
+}
+.manuscriptwrapper .toc-graph-toggle:hover { color: var(--text-body); }
+.manuscriptwrapper .toc-graph-toggle:focus-visible { outline: var(--border-thin) solid var(--border-action); outline-offset: var(--focus-offset); }
+.manuscriptwrapper .toc-graph-track {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--toggle-track-width);
+  height: var(--toggle-track-height);
+  border-radius: var(--radius-pill);
+  border: var(--toggle-off-border);
+  transition: background-color var(--toggle-time), border-color var(--toggle-time);
+}
+.manuscriptwrapper .toc-graph-knob {
+  position: absolute;
+  top: 50%;
+  left: var(--toggle-knob-inset);
+  width: var(--toggle-knob-size);
+  height: var(--toggle-knob-size);
+  border-radius: var(--radius-full);
+  background: var(--toggle-off-knob);
+  transform: translateY(-50%);
+  transition: left var(--toggle-time), background-color var(--toggle-time);
+}
+.manuscriptwrapper .toc-graph-toggle[aria-checked="true"] { color: var(--text-body); }
+.manuscriptwrapper .toc-graph-toggle[aria-checked="true"] .toc-graph-track {
+  background: var(--toggle-on-surface);
+  border-color: var(--toggle-on-surface);
+}
+.manuscriptwrapper .toc-graph-toggle[aria-checked="true"] .toc-graph-knob {
+  left: var(--toggle-knob-on);
+  background: var(--toggle-on-knob);
+}
+@media (min-width: 768px) {
+  .manuscriptwrapper .toc.tree .toc-wrapper {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--toc-split-gap);
+    align-items: start;
+  }
+  .manuscriptwrapper .toc.tree .toc-wrapper > ul.contents { grid-column: 1; grid-row: 1; }
+  .manuscriptwrapper .toc.tree .toc-wrapper > svg { grid-column: 2; grid-row: 1; }
+}
+@media (max-width: 767px) {
+  .manuscriptwrapper .toc.tree .toc-wrapper { display: flex; flex-direction: column; }
+  .manuscriptwrapper .toc.tree .toc-wrapper > ul.contents { order: 1; }
+  .manuscriptwrapper .toc.tree .toc-wrapper > svg { order: 2; margin-top: var(--chunk-third); }
+}
+
+
+/* ===== Part 10: sidebar, controls and menus ===== */
+
+.manuscriptwrapper .hr .hr-border-dots { background: var(--surface-page); color: var(--text-subtle); border-radius: var(--radius-md); }
+.manuscriptwrapper .hr .hr-collapse-zone .hr-collapse { border-radius: var(--radius-md); }
+.manuscriptwrapper .hr .hr-menu-zone .hr-menu,
+#hr-menu-singleton.hr-menu-portaled .hr-menu,
+.manuscriptwrapper .rail-strip,
+.manuscriptwrapper .proof-rail.active.open {
+  background: var(--surface-page);
+  border: var(--panel-border);
+  border-radius: var(--panel-radius);
+  box-shadow: none;
+}
+.manuscriptwrapper .rail-strip-btn { border-radius: var(--radius-md); }
+.manuscriptwrapper .rail-strip-btn[aria-pressed="true"] {
+  background: var(--strip-on-surface);
+  color: var(--strip-on-color);
+}
+.manuscriptwrapper .rail-title {
+  font-family: var(--font-body);
+  font-size: var(--panel-title-size);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-panel);
+}
+@media (max-width: 767px) {
+  .manuscriptwrapper .rail-strip { border-radius: 0; box-shadow: none; border-width: var(--border-extrathin) 0 0; }
+}
+
+
+/* ===== Part 11: tooltips, a paper slip =====
+
+   A flat slip with a hairline border, square corners and a rule in the
+   accent along its top. The pin control reads Pin in small capitals. */
+
+.tooltipster-sidetip.tooltipster-shadow.tooltipster-shadow-rsm .tooltipster-box {
+  background: var(--surface-page);
+  border: var(--tooltip-border);
+  border-top: var(--tooltip-top-rule);
+  border-radius: var(--tooltip-radius);
+  box-shadow: none;
+}
+.tooltipster-sidetip.tooltipster-shadow.tooltipster-shadow-rsm .tooltipster-content {
+  background: var(--surface-page);
+  border-radius: var(--tooltip-radius);
+}
+.tooltipster-shadow-rsm .tooltipster-content .ref-pin-bar { top: var(--pin-bar-top); right: var(--pin-bar-right); }
+.tooltipster-shadow-rsm .tooltipster-content > .manuscriptwrapper:has(> .ref-pin-bar) { padding-right: var(--pin-bar-room); }
+.tooltipster-shadow-rsm .tooltipster-content .ref-pin {
+  display: inline-flex;
+  width: auto;
+  height: auto;
+  gap: var(--pin-gap);
+  border: 0;
+  padding: var(--pin-pad);
+  background: none;
+  color: var(--text-subtle);
+  font-family: var(--font-body);
+  font-size: var(--text-caps-md);
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--letter-spacing-caps-wide);
+}
+.tooltipster-shadow-rsm .tooltipster-content .ref-pin svg { width: var(--pin-icon); height: var(--pin-icon); }
+.tooltipster-shadow-rsm .tooltipster-content .ref-pin::after { content: "Pin"; }
+.tooltipster-shadow-rsm .tooltipster-content .ref-pin[data-pinned]::after { content: "Pinned"; }
+.tooltipster-shadow-rsm .tooltipster-content .ref-pin:hover { color: var(--primary-700); }
+
+
+/* ===== Part 12: references and citation plates =====
+
+   Links to blocks, equations and sections are in the accent with no
+   underline. Each numeric citation sits on a pale plate on the baseline,
+   sized to fit inside the line. Author-year citations stay text in
+   parentheses, in the link colour. */
+
+/* Other links, such as an email address or a web address, have a thin pale
+   underline. */
+.manuscriptwrapper :is(a:link, a:visited, a:active) {
+  font-weight: var(--weight-regular);
+  text-decoration: underline;
+  text-decoration-color: var(--link-underline-color);
+  text-decoration-thickness: var(--link-underline-weight);
+  text-underline-offset: var(--link-underline-offset);
+}
+.manuscriptwrapper :is(.toc, .toc-tree, .proof-rail) a { text-decoration: none; }
+.manuscriptwrapper .manuscript a.reference:not(.backlink):is(:link, :visited) {
+  color: var(--link-default);
+  text-decoration: none;
+  font-weight: var(--ref-weight);
+}
+.manuscriptwrapper .manuscript a.reference:not(.backlink):hover { text-decoration: underline; text-underline-offset: var(--ref-underline-offset); }
+
+html .manuscriptwrapper .manuscript .cite-group { font-size: var(--font-size-none); }
+html .manuscriptwrapper .manuscript .cite-group a.reference.cite:is(:link, :visited) {
+  display: inline-block;
+  min-width: var(--cite-plate-min);
+  box-sizing: border-box;
+  padding: 0 var(--cite-plate-pad);
+  margin: 0;
+  font-size: var(--cite-plate-num);
+  font-weight: var(--weight-semi);
+  font-variant-numeric: var(--lining-tabular);
+  line-height: var(--cite-plate-leading);
+  text-align: center;
+  vertical-align: var(--cite-plate-raise);
+  text-decoration: none;
+  background: var(--cite-plate-fill);
+  color: var(--cite-plate-ink);
+  border: 0;
+  border-radius: var(--cite-plate-radius);
+  /* A plate in a note of the notes list would take the note's hanging
+     indent as its own and push its numeral out. */
+  text-indent: 0;
+}
+html .manuscriptwrapper .manuscript .cite-group > .nowrap + .nowrap > a.reference.cite { margin-inline-start: var(--cite-plate-gap); }
+html .manuscriptwrapper .manuscript .cite-group a.reference.cite:hover {
+  background: var(--primary-700);
+  color: var(--surface-page);
+  text-decoration: none;
+}
+
+
+/* ===== Part 13: asides on a thread =====
+
+   No tinted card: the aside hangs from a hairline thread with a hollow node,
+   in italic. When lit, the thread, the node and the phrase's underline turn
+   to the accent. */
+
+html .manuscriptwrapper .aside {
+  background: transparent;
+  border-radius: 0;
+  font-style: italic;
+  padding: var(--aside-pad);
+  border-left: var(--thread-weight) solid var(--aside-thread);
+}
+html .manuscriptwrapper .manuscript .aside.rsm-margin-item { padding: var(--aside-pad); }
+html .manuscriptwrapper .aside:not(.rsm-margin-item) { position: relative; }
+html .manuscriptwrapper .aside::before {
+  content: "";
+  position: absolute;
+  left: var(--aside-node-left);
+  top: var(--aside-node-top);
+  width: var(--node-size-result);
+  height: var(--node-size-result);
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  border: var(--node-ring) solid var(--aside-thread);
+  background: var(--surface-page);
+}
+html .manuscriptwrapper .aside.rsm-aside-lit { background: var(--aside-lit-tint); border-left-color: var(--aside-lit); }
+html .manuscriptwrapper .aside.rsm-aside-lit::before { border-color: var(--aside-lit); background: var(--aside-lit); }
+html .manuscriptwrapper a.aside-phrase.rsm-aside-lit:is(:link, :visited, :active, :hover, :focus) {
+  background-color: var(--aside-lit-tint);
+  background-image: linear-gradient(var(--aside-lit), var(--aside-lit));
+  background-size: 100% var(--aside-underline);
+}
+
+
+/* ===== Part 14: run-in caption labels ===== */
+
+.manuscriptwrapper :is(figure, .table-wrapper) > figcaption > .hr-content-zone {
+  font-family: var(--font-body);
+  font-size: var(--caption-size);
+}
+.manuscriptwrapper :is(figure, .table-wrapper) > figcaption .label {
+  display: inline;
+  text-transform: none;
+  font-variant-caps: small-caps;
+  font-weight: var(--weight-semi);
+  letter-spacing: var(--letter-spacing-caption);
+  color: var(--caption-label-color);
+  margin-inline-end: var(--caption-label-gap);
+}
+.manuscriptwrapper :is(figure, .table-wrapper) > figcaption:not(.rsm-margin-item) > .hr-content-zone { text-align: center; }
+
+
+/* ===== Part 15: bibliography numerals ===== */
+
+.manuscriptwrapper .bib-card:has(> .bib-num) { grid-template-columns: var(--bib-numeral-column) 1fr; }
+.manuscriptwrapper .bib-num {
+  background: none;
+  padding: 0;
+  margin-top: var(--bib-numeral-drop);
+  border-radius: 0;
+  font-family: var(--font-body);
+  font-size: var(--bib-numeral-size);
+  font-weight: var(--weight-light);
+  color: var(--bib-numeral-color);
+  font-variant-numeric: var(--lining);
+}
+
+
+/* ===== Part 16: footnote circles =====
+
+   A footnote mark is a numeral in a solid circle, raised like a footnote
+   mark. A number of two or more digits takes a smaller numeral, and the
+   circle grows only when the numeral does not fit, so it stays a circle for
+   any number of digits. The notes list uses the same circles. */
+
+html .manuscriptwrapper :is(a.note-marker:link, a.note-marker:visited, a.note-marker:active) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--note-circle);
+  height: auto;
+  aspect-ratio: 1;
+  padding: var(--note-circle-optical) 0 0;
+  margin: 0 0 0 var(--note-circle-gap);
+  border: 0;
+  border-radius: var(--radius-full);
+  font-size: var(--note-circle-num);
+  font-weight: var(--weight-semi);
+  font-variant-numeric: var(--lining-tabular);
+  line-height: 1;
+  vertical-align: var(--note-circle-raise);
+  text-decoration: none;
+  background: var(--note-circle-fill);
+  color: var(--note-circle-ink);
+}
+html .manuscriptwrapper a.note-marker:is(:hover, :focus) {
+  background: var(--primary-700);
+  color: var(--surface-page);
+  text-decoration: none;
+}
+html .manuscriptwrapper ol.noteslist .note__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--note-list-circle);
+  height: auto;
+  aspect-ratio: 1;
+  padding: var(--note-circle-optical) 0 0;
+  margin: 0 var(--note-list-gap) 0 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  font-size: var(--note-list-circle-num);
+  font-weight: var(--weight-semi);
+  font-variant-numeric: var(--lining-tabular);
+  line-height: 1;
+  vertical-align: var(--note-list-drop);
+  text-indent: 0;
+  background: var(--note-circle-fill);
+  color: var(--note-circle-ink);
+}
+html .manuscriptwrapper ol.noteslist li.note p {
+  padding-inline-start: calc(var(--note-list-circle) + var(--note-list-gap));
+  text-indent: calc(-1 * (var(--note-list-circle) + var(--note-list-gap)));
+}
+/* Note numbers do not start with 0, so every number but 1 to 9 has two or
+   more digits. */
+html .manuscriptwrapper a.note-marker[data-note-number]:not([data-note-number="1"], [data-note-number="2"], [data-note-number="3"], [data-note-number="4"], [data-note-number="5"], [data-note-number="6"], [data-note-number="7"], [data-note-number="8"], [data-note-number="9"]) {
+  font-size: var(--note-circle-num-2);
+  letter-spacing: var(--letter-spacing-circle);
+}
+html .manuscriptwrapper ol.noteslist li.note[data-note-number]:not([data-note-number="1"], [data-note-number="2"], [data-note-number="3"], [data-note-number="4"], [data-note-number="5"], [data-note-number="6"], [data-note-number="7"], [data-note-number="8"], [data-note-number="9"]) .note__number {
+  font-size: var(--note-list-circle-num-2);
+  letter-spacing: var(--letter-spacing-circle);
+}
+.manuscriptwrapper ol.noteslist .note-backlink { color: var(--text-subtle); font-weight: var(--weight-regular); }
+
+
+/* ===== Part 17: minimap, a thread =====
+
+   A hairline thread with a round node for each section (larger for top
+   sections) and a small accent square for each figure. The part of the paper
+   on screen is a hairline outline around the thread. */
+
+.rsm-minimap-track::before {
+  content: "";
+  position: absolute;
+  top: var(--mm-thread-inset);
+  bottom: var(--mm-thread-inset);
+  left: 50%;
+  border-left: var(--thread-weight) solid var(--mm-thread);
+}
+.rsm-minimap-box {
+  background: none;
+  opacity: 1;
+  border: var(--thread-weight) solid var(--mm-view);
+  border-radius: var(--radius-pill);
+  left: var(--mm-view-inset);
+  right: var(--mm-view-inset);
+}
+.rsm-minimap-mark::after { transform: none; opacity: 1; margin-inline: auto !important; }
+.rsm-minimap-mark.mm-section::after { flex: none; width: var(--mm-node-size); height: var(--mm-node-size); border-radius: var(--radius-full); background: var(--mm-node); }
+.rsm-minimap-mark.mm-section.mm-top::after { width: var(--mm-node-top); height: var(--mm-node-top); }
+.rsm-minimap-mark.mm-figure::after { width: var(--mm-node-size); height: var(--mm-node-size); border-radius: 0; background: var(--mm-figure); }
+.rsm-minimap:hover .rsm-minimap-mark::after { transform: var(--mm-hover); }
+.rsm-minimap.has-hovered .rsm-minimap-mark.is-hovered::after { transform: var(--mm-hovered); }
+
+
+/* ===== The shared markup in Book =====
+
+   The punctuation stays in the page as text, so copy and paste keeps it,
+   and Book hides it: the label colon or period, the period after a section
+   or contents number, and the brackets and commas of numeric citations. */
+.manuscriptwrapper :is(.label-punct, .secnum-punct, .toc-punct, .cite-punct) { display: none; }
+
+/* The step number opens the step's first line. A step that starts with
+   display math has no such line, so it keeps the number in the column. */
+.manuscriptwrapper .step:has(> .hr-content-zone > .statement > .paragraph:first-child .stepnum-runin) > .hr-info-zone .step-number { display: none; }
+
+/* One Graph switch takes the place of the two view buttons. */
+.manuscriptwrapper .toc .toc-switch-btn { display: none; }

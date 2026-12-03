@@ -153,6 +153,19 @@ def test_strict_lists_bad_key_and_bad_build_option_together():
     assert "Invalid value for the build option --theme" in str(info.value)
 
 
+def test_standalone_book_inlines_book_and_its_system_fonts():
+    html = rsm.build(source=_config("  :theme: book\n"), standalone=True, lint=False)
+    book = (ROOT / "rsm_book" / "book.css").read_text()
+    fonts = (ROOT / "rsm_book" / "system-fonts.css").read_text()
+    braiid = (ROOT / "braiid" / "braiid.css").read_text()
+    assert fonts in html
+    # A rule that only Book has, and a rule that only BRAIID has.
+    assert "--line:" in book and "--line:" in html
+    assert "fonts.googleapis.com" not in html
+    braiid_only = "mirrors [data-accent=\"blue\"]"
+    assert braiid_only in braiid and braiid_only not in html
+
+
 def test_book_system_fonts_name_a_serif_stack():
     fonts = (ROOT / "rsm_book" / "system-fonts.css").read_text()
     assert "serif" in fonts

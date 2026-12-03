@@ -1,0 +1,124 @@
+# Graphs without triangles
+
+:config: {
+  :theme: book
+}
+::
+
+:author: {
+  :name: Ada Lovelace
+  :affiliation: University of London
+  :email: ada@example.org
+} ::
+
+:author: {
+  :name: Bo Chen
+  :affiliation: ETH Zurich
+} ::
+
+:abstract:
+
+  We give a short proof of Mantel's theorem and follow it into spectral graph
+  theory, where the same bound returns as a statement about eigenvalues.
+
+::
+
+:toc: ::
+
+## Introduction
+  {:label: sec-intro}
+
+How many edges can a graph on $n$ vertices have before a triangle becomes
+unavoidable? Mantel answered this in 1907 :cite:mantel::, and Turán later asked
+the same question for larger cliques :cite:turan,mantel::. The answer has many
+proofs.:note:first:: This paragraph carries an aside on :aside:asd,a phrase in
+the middle:: and keeps going for a while so that the line wraps.
+
+A second paragraph follows the first with no gap and an indent on its first
+line, as in a printed book. It refers to :ref:thm-mantel:: and to
+:ref:eq-bound::.
+
+:note: {:label: first} The first note, which cites :cite:mantel:: and goes on
+long enough to wrap onto a second line. ::
+
+:aside: {:label: asd} An aside with inline math $x^2 + 1$. ::
+
+### A subsection
+  {:label: sec-sub}
+
+:theorem: {
+  :label: thm-mantel
+  :title: Mantel
+}
+
+  If $G$ has no triangle, then $G$ has at most $n^2/4$ edges.
+
+::
+
+:lemma: {
+  :label: lem-bound
+  :title: Edge bound
+}
+
+  :claim: The edge count satisfies ::
+  $$ {
+    :label: eq-bound
+  }
+  e(T) \le \left(1 - \frac{1}{r}\right)\frac{n^2}{2},
+  $$
+  with equality if and only if $r$ divides $n$.
+
+::
+
+:proof: {:of: lem-bound}
+
+  :step: {:label: st-one}
+
+    :write: $n_1, \ldots, n_r$ for the part sizes, so that $n_1 + \cdots + n_r
+    = n$ ::. :claim: Then ::
+    $$
+    e(T) = \frac{1}{2}\left(n^2 - \sum_i n_i^2\right).
+    $$
+
+    :pf: By :ref:thm-mantel::, and since every pair in a common part is missing.
+    ::
+
+  ::
+
+  :step: The bound follows from :ref:st-one::. ::
+
+::
+
+:sketch:
+
+  Count the edges between the two parts.
+
+::
+
+## Figures
+  {:label: sec-fig}
+
+:figure: {
+  :label: fig-one
+  :path: figure-light.png
+  :alt: A blue rectangle
+}
+:caption: A figure with a caption that runs to a second line in the margin.
+::
+
+:definition: {:label: def-g} A graph is a set of vertices with edges. ::
+
+:references:
+  @article{mantel,
+    title={Problem 28},
+    author={Mantel, W.},
+    journal={Wiskundige Opgaven},
+    year={1907}
+  }
+  @article{turan,
+    title={On an extremal problem in graph theory},
+    author={Tur\'an, P.},
+    journal={Matematikai es Fizikai Lapok},
+    year={1941}
+  }
+::
