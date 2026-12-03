@@ -273,6 +273,52 @@ const UNPIN_BUTTON =
   '<svg aria-hidden="true"><use href="#hr-icon-unpin" width="100%" height="100%"/></svg>' +
   "</button>";
 
+function goToButton(label) {
+  const text = `Go to ${label}`.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+  return (
+    `<button type="button" class="pin-goto" aria-label="${text}" data-tip="${text}">` +
+    '<svg aria-hidden="true"><use href="#hr-icon-goto" width="100%" height="100%"/></svg>' +
+    "</button>"
+  );
+}
+
+// The name of a pinned block for its Go to button: its menu label ("Theorem
+// 1.1", "Step ⟨2⟩"), the label of its caption, or the kind and number of a
+// figure or table, whose menu names only the kind. Footnotes and bibliography
+// entries have no label and go by their kind.
+function goToLabel(block) {
+  if (block.matches(".note")) return "Footnote";
+  if (block.matches(".bibitem")) return "Reference";
+  const hr = handrailOf(block);
+  const menuLabel = (hr && hr.dataset.menuLabel) || "";
+  if (block.matches("figure, .table-wrapper")) {
+    const capLabel = block.querySelector(":scope > figcaption .label");
+    const text = capLabel && capLabel.textContent.replace(/\s+/g, " ").trim().replace(/\.$/, "");
+    if (text) return text;
+    const kind = menuLabel || (block.matches(".video") ? "Video" : "Figure");
+    const number = block.getAttribute("data-number");
+    return number ? `${kind} ${number}` : kind;
+  }
+  if (menuLabel) return menuLabel;
+  const kind = block.classList[0] || "block";
+  return kind.charAt(0).toUpperCase() + kind.slice(1);
+}
+
+// Go to the block that an href names, the way following a reference does: the
+// hashchange handler in onload.js opens any fold around it, focuses it and
+// offers the back pill. When the hash names the block already, setting it
+// again fires no hashchange, so scroll to it and fire one here.
+function goTo(href) {
+  const target = targetOf(href);
+  if (!target) return;
+  if (decodeURIComponent(location.hash) === decodeURIComponent(href)) {
+    target.scrollIntoView({ block: "start" });
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  } else {
+    location.hash = href;
+  }
+}
+
 function targetOf(href) {
   const id = decodeURIComponent((href || "").replace(/^#/, ""));
   return id ? document.getElementById(id) : null;
@@ -318,7 +364,7 @@ function pinCopy(href) {
   // panel it stands alone, so it lays out its handrail like a top-level block.
   copy.classList.remove("hr-offset");
   hr.classList.add("pin-hr");
-  info.insertAdjacentHTML("afterbegin", UNPIN_BUTTON);
+  info.insertAdjacentHTML("afterbegin", UNPIN_BUTTON + goToButton(goToLabel(block)));
   // A live copy of HTML attaches to the original's scripts and state, so a
   // figure that holds HTML shows its still instead. A pinned one keeps its
   // handrails, with the still in place of the HTML.
@@ -365,13 +411,19 @@ export function unpinTarget(href) {
 }
 
 // One delegated handler for every preview's pin control and every pinned
-// block's unpin icon.
+// block's unpin and Go to buttons.
 let pinDelegated = false;
 function setupPinDelegation() {
   if (pinDelegated) return;
   pinDelegated = true;
   document.addEventListener("click", (ev) => {
     if (!ev.target.closest) return;
+    const go = ev.target.closest(".pin-goto");
+    if (go) {
+      const copy = go.closest("[data-pin-target]");
+      if (copy) goTo(copy.dataset.pinTarget);
+      return;
+    }
     const unpin = ev.target.closest(".pin-unpin");
     if (unpin) {
       const copy = unpin.closest("[data-pin-target]");

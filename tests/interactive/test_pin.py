@@ -717,7 +717,7 @@ class TestFocusAfterUnpin:
             ctx.close()
 
 
-# The icon of the Go to button. Set when the icon is chosen.
+# The icon of the Go to button: Tabler arrow-forward-up.
 GOTO_ICON = "#hr-icon-goto"
 
 
@@ -785,7 +785,7 @@ class TestGoToButton:
         "page_name, href, label",
         [
             ("sidebar", "#thm-x", "Theorem 2.1"),
-            ("sidebar", "#st-1", "Step ⟨1⟩"),
+            ("sidebar", "#st-1", "Step ⟨2⟩"),
             ("pin_targets", "#fig-a", "Figure 1.1"),
             ("pin_targets", "#tab-a", "Table 1.1"),
             ("pin_targets", "#eq-a", "Equation (1.1)"),
