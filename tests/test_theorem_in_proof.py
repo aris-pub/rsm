@@ -7,7 +7,7 @@ and the block around it.
 
 import pytest
 
-import rsm
+from rsm.app import ProcessorApp
 from rsm.tsparser import RSMParserError, TSParser
 
 RULE = (
@@ -26,6 +26,14 @@ KINDS = [
     "exercise",
     "problem",
 ]
+
+
+def _build(src: str) -> str:
+    # rsm.render returns an empty string on a parser error, and a build that is
+    # not strict keeps going after a syntax error.
+    html = ProcessorApp(plain=src, handrails=True, strict=True).run()
+    assert html
+    return html
 
 
 def _error(src: str) -> RSMParserError:
@@ -105,4 +113,4 @@ def test_error_gives_the_position_of_the_block():
 def test_theorem_like_blocks_outside_a_proof_build():
     src = "# T\n\n" + "\n".join(f":{k}: A statement. ::\n" for k in KINDS)
     src += "\n:proof:\n\n  :step: A step. ::\n\n::\n"
-    rsm.render(src)
+    _build(src)

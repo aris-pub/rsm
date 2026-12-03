@@ -8,13 +8,21 @@ with an equation then has one statement paragraph.
 
 import pytest
 
-import rsm
 from rsm import nodes
+from rsm.app import ProcessorApp
 from rsm.tsparser import RSMParserError, TSParser
 
 
 def _parse(src: str) -> nodes.Manuscript:
     return TSParser().parse(src)
+
+
+def _build(src: str) -> str:
+    # rsm.render returns an empty string on a parser error, and a build that is
+    # not strict keeps going after a syntax error.
+    html = ProcessorApp(plain=src, handrails=True, strict=True).run()
+    assert html
+    return html
 
 
 def _math_parent(src: str) -> nodes.Node:
@@ -53,6 +61,27 @@ def test_text_right_after_the_equation_joins_its_paragraph():
     assert kinds == [nodes.MathBlock, nodes.Text]
     assert par.children[1].text == " so the claim holds."
     assert len(par.parent.children) == 1
+
+
+@pytest.mark.parametrize(
+    "block,kind",
+    [
+        ("$$\nb\n$$", nodes.MathBlock),
+        (":itemize:\n  :-: one\n\n  :-: two\n\n::", nodes.Itemize),
+        (":enumerate:\n  :-: one\n\n  :-: two\n\n::", nodes.Enumerate),
+        (":codeblock:\nx = 1\n::", nodes.CodeBlock),
+        (":algorithm:\nx\n::", nodes.Algorithm),
+    ],
+    ids=["equation", "itemize", "enumerate", "codeblock", "algorithm"],
+)
+@pytest.mark.parametrize("blank", [False, True], ids=["no-blank-line", "blank-line"])
+def test_block_right_after_the_equation_joins_its_paragraph(block, kind, blank):
+    gap = "\n\n" if blank else "\n"
+    tree = _parse(f"# T\n\n$$\na\n$$ {gap}{block}\n\nAfter.\n")
+    first = next(iter(tree.traverse(nodeclass=nodes.MathBlock))).parent
+    kinds = [type(c) for c in first.children]
+    assert kinds == ([nodes.MathBlock] if blank else [nodes.MathBlock, kind])
+    _build(f"# T\n\n$$\na\n$$ {gap}{block}\n\nAfter.\n")
 
 
 def test_text_after_a_comment_line_joins_the_paragraph():
@@ -115,7 +144,7 @@ def test_step_whose_statement_starts_with_an_equation_builds():
     tree = _parse(src)
     (step,) = tree.traverse(nodeclass=nodes.Step)
     assert [type(c) for c in step.children] == [nodes.Paragraph, nodes.Subproof]
-    rsm.render(src, handrails=True)
+    _build(src)
 
 
 def test_step_with_an_equation_then_a_blank_line_then_text_fails():

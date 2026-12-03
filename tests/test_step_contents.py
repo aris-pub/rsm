@@ -8,8 +8,8 @@ from textwrap import dedent
 
 import pytest
 
-import rsm
 from rsm import nodes
+from rsm.app import ProcessorApp
 from rsm.tsparser import RSMParserError, TSParser
 
 RULE = "A :step: holds one statement paragraph and an optional :pf: with its proof."
@@ -19,6 +19,14 @@ def _proof(body: str) -> str:
     return "# T\n\n:proof:\n\n" + dedent(body) + "\n::\n"
 
 
+def _build(src: str) -> str:
+    # rsm.render returns an empty string on a parser error, and a build that is
+    # not strict keeps going after a syntax error.
+    html = ProcessorApp(plain=src, handrails=True, strict=True).run()
+    assert html
+    return html
+
+
 def _error(src: str) -> RSMParserError:
     with pytest.raises(RSMParserError) as info:
         TSParser().parse(src)
@@ -26,7 +34,7 @@ def _error(src: str) -> RSMParserError:
 
 
 def test_step_with_statement_only_builds():
-    html = rsm.render(_proof(":step: {:label: s} :let: $x = 1$ ::. ::\n"))
+    html = _build(_proof(":step: {:label: s} :let: $x = 1$ ::. ::\n"))
     assert 'id="s"' in html
 
 
@@ -43,7 +51,7 @@ def test_step_with_statement_and_pf_builds():
     tree = TSParser().parse(src)
     step = next(tree.traverse(nodeclass=nodes.Step))
     assert [type(c) for c in step.children] == [nodes.Paragraph, nodes.Subproof]
-    rsm.render(src)
+    _build(src)
 
 
 def test_statement_may_hold_inline_constructs_and_display_math():
@@ -57,7 +65,7 @@ def test_statement_may_hold_inline_constructs_and_display_math():
         ::
         """
     )
-    rsm.render(src)
+    _build(src)
 
 
 def test_pf_may_hold_steps_calc_and_display_math():
@@ -102,7 +110,7 @@ def test_pf_may_hold_steps_calc_and_display_math():
         ::
         """
     )
-    rsm.render(src)
+    _build(src)
 
 
 def test_calc_row_follows_the_same_rule():
