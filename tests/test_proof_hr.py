@@ -18,7 +18,7 @@ def test_two_steps():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -286,7 +286,7 @@ def test_sub_step():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -632,7 +632,7 @@ def test_theorem():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -741,7 +741,7 @@ def test_proof():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -928,7 +928,7 @@ def test_proof_with_sketch():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

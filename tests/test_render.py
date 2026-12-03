@@ -14,7 +14,7 @@ def cmd(src):
 def test_render(tmp_path):
     want = dedent(
         """
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -63,7 +63,7 @@ def test_render(tmp_path):
     )
 
     # get rid of any logs appearing before the html body, and decode
-    output = result.stdout[result.stdout.find(b"<body data-accent=") :].decode("utf-8")
+    output = result.stdout[result.stdout.find(b"<body data-") :].decode("utf-8")
     if sys.platform == "win32":
         output = output.replace("\r", "")
     assert output.strip() == want.strip()

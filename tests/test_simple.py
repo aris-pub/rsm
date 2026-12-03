@@ -7,7 +7,7 @@ def test_no_manuscript_title():
         Lorem ipsum.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -40,7 +40,7 @@ def test_manuscript_title():
         Lorem ipsum.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -73,7 +73,7 @@ def test_manuscript_with_shortcut_title():
         # Title
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -108,7 +108,7 @@ def test_manuscript_meta():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -142,7 +142,7 @@ def test_manuscript_eyebrow():
         Hello.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -181,7 +181,7 @@ def test_section_header():
         Lorem ipsum.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

@@ -21,7 +21,7 @@ def test_works_with_no_reftext_and_label():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -92,7 +92,7 @@ def test_works_with_no_reftext_and_no_label():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -165,7 +165,7 @@ def test_works_with_reftext_and_label():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -236,7 +236,7 @@ def test_works_with_reftext_and_no_label():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

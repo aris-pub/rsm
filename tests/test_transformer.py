@@ -13,7 +13,7 @@ def test_duplicate_label_warning(caplog):
         same :: label in this paragraph.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -61,7 +61,7 @@ def test_duplicate_bibtex_item_warning(caplog):
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -109,7 +109,7 @@ def test_theorem_within_section():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -158,7 +158,7 @@ def test_two_theorems_same_section():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -219,7 +219,7 @@ def test_two_theorems_different_sections():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -285,7 +285,7 @@ def test_two_theorems_same_section_nonum():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -341,7 +341,7 @@ def test_theorem_inside_section_with_nonum():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -388,7 +388,7 @@ def test_theorem_inside_subsection():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -715,7 +715,7 @@ def test_slash_in_text_is_not_delimiter():
         Text with doi:10.1093/comnet/cnaa007 in it.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -754,7 +754,7 @@ def test_bibtex_keys_do_not_leak_into_body_text():
         number of paths.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

@@ -190,6 +190,10 @@ describe('completion of tag names with hyphens and digits', () => {
     expect(complete('text :toc-')).toEqual([':toc-depth:']);
   });
 
+  it('offers :theme: after :them', () => {
+    expect(complete(':them')).toEqual([':theme:']);
+  });
+
   it('offers :prev2: after :prev2', () => {
     expect(getPartialTag(':prev2', 6)).toBe(':prev2');
     expect(complete(':prev2')).toEqual([':prev2:']);

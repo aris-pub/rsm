@@ -9,7 +9,7 @@ def test_codeblock_handrails():
         ```
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -75,7 +75,7 @@ def test_codeblock_with_lang_handrails():
         ```
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -142,7 +142,7 @@ def test_manuscript():
 
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -246,7 +246,7 @@ def test_manuscript_eyebrow():
 
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -351,7 +351,7 @@ def test_section():
 
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -497,7 +497,7 @@ def test_abstract():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -643,7 +643,7 @@ def test_theorem():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -757,7 +757,7 @@ def test_author():
         ::
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -880,7 +880,7 @@ def test_bibliography():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -1036,7 +1036,7 @@ def test_inline_math_followed_by_punctuation():
         six $y$) end.
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -1319,7 +1319,7 @@ def test_mathblock_nonum():
         $$
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -1499,7 +1499,7 @@ def test_reference_followed_by_punctuation():
         five (:ref:thm-one::).
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

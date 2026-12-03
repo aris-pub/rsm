@@ -143,6 +143,7 @@ class Transformer:
         src_file: Path | None = None,
         strict: bool = False,
         parser: "TSParser | None" = None,
+        theme: str | None = None,
     ) -> None:
         # Set by transform() (or by hand, as in the doctests); each transform
         # below asserts that it is set.
@@ -153,6 +154,9 @@ class Transformer:
         self.external_manuscripts: dict[str, tuple[nodes.Manuscript, dict]] = {}
         self.strict = strict
         self.parser = parser
+        # The build option --theme, which wins over the :theme: key.
+        self.theme = theme
+        self.invalid_values: list[str] = []
 
     def transform(self, tree: nodes.Manuscript) -> nodes.Manuscript:
         """Transform a manuscript tree.
@@ -197,9 +201,27 @@ class Transformer:
         self.add_keywords_to_constructs()
         self.add_handrail_depth()
         self.assign_node_ids()
+        self.apply_theme_option()
         self.check_for_cst_errors()
         self.check_for_invalid_values()
         return tree
+
+    def apply_theme_option(self) -> None:
+        """Let the build option --theme win over the :theme: key. An unknown
+        value is logged, and the key (or the default) is used."""
+        if self.theme is None:
+            return
+        assert self.tree is not None
+        if self.theme in nodes.Manuscript.themes:
+            self.tree.theme = self.theme
+            return
+        allowed = ", ".join(nodes.Manuscript.themes)
+        message = (
+            f"Invalid value for the build option --theme: {self.theme!r}. "
+            f"Allowed values: {allowed}."
+        )
+        logger.error(f"{message} The value is ignored.")
+        self.invalid_values.append(message)
 
     def _load_external_manuscript(
         self, filepath: str
@@ -316,18 +338,23 @@ class Transformer:
             )
 
     def check_for_invalid_values(self) -> None:
-        """Check that the parser found no invalid meta values.
+        """Check that the parser found no invalid meta values and that the build
+        options have valid values.
 
         Raises
         ------
         RSMTransformerError
-            If strict mode is enabled and the source has invalid meta values.
+            If strict mode is enabled and the source or the build options have
+            invalid values.
         """
         if not self.strict:
             return
-        if not self.parser or not self.parser.invalid_values:
+        invalid = (self.parser.invalid_values if self.parser else []) + list(
+            self.invalid_values
+        )
+        if not invalid:
             return
-        summary = "\n".join(f"  - {item}" for item in self.parser.invalid_values)
+        summary = "\n".join(f"  - {item}" for item in invalid)
         raise RSMTransformerError(
             f"Strict mode enabled: invalid values in manuscript:\n{summary}"
         )

@@ -17,6 +17,26 @@ logger = logging.getLogger("RSM").getChild("build")
 
 STATIC = Path(__file__).parent / "static"
 BRAIID = Path(__file__).parent.parent / "braiid"
+BOOK = Path(__file__).parent.parent / "rsm_book"
+
+_THEME_RE = re.compile(r'<body[^>]*data-theme="([^"]*)"')
+
+
+def _theme_of(body: str) -> str:
+    """The design system that the translator wrote on the body: "braiid" or
+    "book". A page without data-theme uses BRAIID."""
+    match = _THEME_RE.search(body)
+    return match.group(1) if match and match.group(1) == "book" else "braiid"
+
+
+def _stylesheet(theme: str) -> Path:
+    """The stylesheet of a design system. Each one is complete, so a page loads
+    exactly one of them."""
+    return BOOK / "book.css" if theme == "book" else BRAIID / "braiid.css"
+
+
+def _system_fonts(theme: str) -> Path:
+    return BOOK / "system-fonts.css" if theme == "book" else BRAIID / "system-fonts.css"
 
 # Vendored, pinned libraries in rsm/static/. libraries.js names the same files.
 PSEUDOCODE_CSS = "pseudocode-2.4.1.min.css"
@@ -280,9 +300,13 @@ class HTMLBuilder(BaseBuilder):
         if self.theme_toggle:
             body = self._inject_dark_mode_button(body)
 
-        # Extract data-accent and data-lang from body tag and move to html tag
+        # Extract data-accent, data-theme and data-lang from body tag and move
+        # them to the html tag
         accent_match = re.search(r'<body[^>]*data-accent="([^"]*)"', body)
         accent_attr = f' data-accent="{accent_match.group(1)}"' if accent_match else ""
+        theme_match = _THEME_RE.search(body)
+        if theme_match:
+            accent_attr += f' data-theme="{theme_match.group(1)}"'
 
         lang_match = re.search(r'<body[^>]*data-lang="([^"]*)"', body)
         lang_value = lang_match.group(1) if lang_match else "en"
@@ -402,7 +426,8 @@ class HTMLBuilder(BaseBuilder):
         )
 
     def _google_fonts_links(self) -> str:
-        """Links that load the Google Fonts named by braiid.css's @imports.
+        """Links that load the Google Fonts named by the @imports of the page's
+        stylesheet (braiid.css or book.css).
 
         With an @import, the browser waits for the fonts' stylesheet before it
         draws the page, so the page stays blank when Google does not answer
@@ -412,10 +437,10 @@ class HTMLBuilder(BaseBuilder):
         fallback fonts to the real ones. libraries.js finds the links by
         data-rsm-fonts, and onerror marks a link whose fonts will not come.
         Without JavaScript the onload never runs and the page keeps the
-        fallback fonts. FolderBuilder writes
-        static/braiid.css without these @imports. Other projects load
-        braiid.css on its own, so braiid.css keeps them."""
-        path = BRAIID / "braiid.css"
+        fallback fonts. FolderBuilder writes the stylesheet into static/
+        without these @imports. Other projects load braiid.css on its own, so
+        the stylesheets keep them."""
+        path = _stylesheet(_theme_of(self.body))
         css = path.read_text() if path.exists() else ""
         return "".join(
             f'          <link rel="preload" as="style" href="{escape(url)}" data-rsm-fonts'
@@ -486,7 +511,7 @@ class HTMLBuilder(BaseBuilder):
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <meta name="generator" content="RSM 0.0.1 https://github.com/leotrs/rsm" />
 
-{google_fonts_links}          <link rel="stylesheet" type="text/css" href="static/braiid.css" />
+{google_fonts_links}          <link rel="stylesheet" type="text/css" href="static/{_stylesheet(_theme_of(self.body)).name}" />
           <style>@import url("static/tooltipster.bundle.css") layer(vendor);</style>
           <link rel="stylesheet" href="static/{PSEUDOCODE_CSS}">
 {custom_css_link}{menu_position_style}
@@ -564,14 +589,15 @@ class StandaloneBuilder(HTMLBuilder):
         """The system font stacks. They come after pygments.css, which names
         its font directly, and before the author's CSS, which can still set
         its own fonts."""
-        css = _required(BRAIID / "system-fonts.css").read_text()
+        css = _required(_system_fonts(_theme_of(self.body))).read_text()
         return f"<style>\n{css}\n  </style>\n  "
 
     def _get_braiid_css_inline(self) -> str:
-        """Inline braiid.css without its @imports. pygments.css is inlined
-        separately, and its unlayered copy already wins the cascade. The Google
-        Fonts imports would fetch fonts, and system-fonts.css replaces them."""
-        css = _required(BRAIID / "braiid.css").read_text()
+        """Inline the page's stylesheet (braiid.css or book.css) without its
+        @imports. pygments.css is inlined separately, and its unlayered copy
+        already wins the cascade. The Google Fonts imports would fetch fonts,
+        and system-fonts.css replaces them."""
+        css = _required(_stylesheet(_theme_of(self.body))).read_text()
         css = css.replace("@import url('pygments.css') layer(base);", "")
         css = _GOOGLE_FONTS_IMPORT_RE.sub("", css)
         return f"<style>\n{css}\n  </style>"
@@ -729,15 +755,15 @@ class FolderBuilder(HTMLBuilder):
             elif fn.suffix == ".woff":
                 self.web.copy_asset(fn, dest)
 
-        # Copy BRAIID CSS from braiid/ directory
-        braiid_css_path = working_path.parent / "braiid" / "braiid.css"
-        if braiid_css_path.exists():
-            # The page head loads these fonts without blocking the first
-            # paint (see HTMLBuilder._google_fonts_links).
-            css = _GOOGLE_FONTS_IMPORT_RE.sub("", braiid_css_path.read_text())
-            self.web.writetext("static/braiid.css", css)
+        # Copy the stylesheet of the page's design system, BRAIID or Book. The
+        # page head loads its fonts without blocking the first paint (see
+        # HTMLBuilder._google_fonts_links).
+        css_path = _stylesheet(_theme_of(self.body))
+        if css_path.exists():
+            css = _GOOGLE_FONTS_IMPORT_RE.sub("", css_path.read_text())
+            self.web.writetext(f"static/{css_path.name}", css)
         else:
-            logger.warning(f"BRAIID CSS not found at: {braiid_css_path}")
+            logger.warning(f"Stylesheet not found at: {css_path}")
 
         if self.custom_css:
             custom_css_path = Path(self.custom_css)

@@ -32,6 +32,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock README.md LICENSE.md ./
 COPY rsm/ ./rsm/
 COPY braiid/ ./braiid/
+COPY rsm_book/ ./rsm_book/
 COPY tree-sitter-rsm/ ./tree-sitter-rsm/
 COPY packages/rsmify/ ./packages/rsmify/
 

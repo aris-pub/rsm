@@ -150,6 +150,7 @@ const RSM_TAGS = [
   { tag: ':path:', description: 'Figure path' },
   { tag: ':scale:', description: 'Figure scale' },
   { tag: ':static:', description: 'Static/PDF export figure path' },
+  { tag: ':theme:', description: 'Design system of the HTML page (braiid, book)' },
   { tag: ':toc-depth:', description: 'Table of contents depth' },
   { tag: ':typography:', description: 'Typography style (sans-serif, serif)' },
   { tag: ':view:', description: 'Default view of the table of contents (e.g. tree)' },

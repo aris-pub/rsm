@@ -1685,14 +1685,21 @@ class Translator:
         return AppendBatch([*items, AppendText("<p>")])
 
     def visit_manuscript(self, node: nodes.Manuscript) -> AppendBatchAndDefer:
-        accent = getattr(node, "accent", "blue")
+        accent = getattr(node, "accent", None)
+        theme = getattr(node, "theme", None)
         lang = getattr(node, "lang", "en")
         typography = getattr(node, "typography", "sans-serif")
-        body_attrs: dict[str, Any] = {
-            "data-accent": accent,
-            "data-lang": lang,
-            "data-typography": typography,
-        }
+        body_attrs: dict[str, Any] = {}
+        # Each design system has its own default accent in its stylesheet, so an
+        # accent is written only when the document sets one.
+        if accent:
+            body_attrs["data-accent"] = accent
+        body_attrs["data-lang"] = lang
+        # Scripts read the design system from data-theme. Without it the page
+        # uses BRAIID.
+        if theme:
+            body_attrs["data-theme"] = theme
+        body_attrs["data-typography"] = typography
         if not minimap_enabled(node):
             body_attrs["data-minimap"] = "false"
         batch = AppendBatchAndDefer(

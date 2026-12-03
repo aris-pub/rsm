@@ -26,7 +26,7 @@ def test_escape_comment_delimiter():
         \% This is not a comment.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -58,7 +58,7 @@ def test_end_of_line_comment():
 
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -88,7 +88,7 @@ def test_percent_within_math_is_not_a_comment():
         have=r"""
         $10\%$ this is not a comment
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -121,7 +121,7 @@ def test_broken_paragraph():
         in the middle
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

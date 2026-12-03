@@ -31,7 +31,7 @@ def test_real_life_example():
         \end{algorithm}
         ::
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -94,7 +94,7 @@ def test_label():
         \end{algorithm}
         ::
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -137,7 +137,7 @@ def test_handrails():
         \end{algorithm}
         ::
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -208,7 +208,7 @@ def test_handrails_with_label():
         \end{algorithm}
         ::
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

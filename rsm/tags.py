@@ -140,6 +140,9 @@ MetaTagInfo = namedtuple("MetaTagInfo", ["parent", "type"])
 
 accent = MetaTagInfo(None, str)
 """Accent color for the manuscript (blue, red, green, orange, yellow, purple, pink, gray)."""
+theme = MetaTagInfo(None, str)
+"""Design system of the HTML page (braiid, book). The build option --theme wins
+over it."""
 lang = MetaTagInfo(None, str)
 """Language code for the manuscript (e.g., en, es, fr, de, en-US)."""
 typography = MetaTagInfo(None, str)

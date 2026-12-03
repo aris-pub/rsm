@@ -115,7 +115,7 @@ def test_real_life_example():
         ::
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -437,7 +437,7 @@ def test_construct_at_line_start():
         More text here.
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

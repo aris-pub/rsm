@@ -307,7 +307,7 @@ class Node:
         Output meta for even more debugging information.
 
         >>> print(msc.sexp(meta=True))
-        (Manuscript { :accent: blue, :citation_style: numeric, :lang: en, :numbering: section, :reftext: Manuscript, :typography: sans-serif }
+        (Manuscript { :citation_style: numeric, :lang: en, :numbering: section, :reftext: Manuscript, :typography: sans-serif }
           (Section { :reftext: Section }
             (Paragraph { :reftext: Paragraph }
               (Text { :reftext: Text })))
@@ -325,7 +325,7 @@ class Node:
         Use `ignore_meta_keys` for a less verbose output.
 
         >>> print(msc.sexp(meta=True, ignore_meta_keys={"reftext"}))
-        (Manuscript { :accent: blue, :citation_style: numeric, :lang: en, :numbering: section, :typography: sans-serif }
+        (Manuscript { :citation_style: numeric, :lang: en, :numbering: section, :typography: sans-serif }
           (Section {  }
             (Paragraph {  }
               (Text {  })))
@@ -1258,9 +1258,12 @@ class Manuscript(Heading):
         "lang",
         "numbering",
         "plain_title",
+        "theme",
         "typography",
     }
     nonum = True
+    # The design systems of the HTML page. The first is the default.
+    themes: ClassVar[tuple[str, ...]] = ("braiid", "book")
 
     @property
     def reftext(self) -> str:
@@ -1273,7 +1276,8 @@ class Manuscript(Heading):
         src: str = "",
         date: datetime | None = None,
         numbering: str = "section",
-        accent: str = "blue",
+        accent: str | None = None,
+        theme: str | None = None,
         lang: str = "en",
         typography: str = "sans-serif",
         citation_style: str = "numeric",
@@ -1288,7 +1292,10 @@ class Manuscript(Heading):
         self.eyebrow_nodes: list[Node] = []
         self.plain_title = plain_title
         self.numbering = numbering
+        # None leaves the choice to the design system, whose stylesheet has its
+        # own default accent.
         self.accent = accent
+        self.theme = theme
         self.lang = lang
         self.typography = typography
         self.citation_style = citation_style

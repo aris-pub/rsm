@@ -14,7 +14,7 @@ from pathlib import Path
 
 import livereload
 
-from rsm import app, rsmlogger
+from rsm import app, nodes, rsmlogger
 from rsm.builder import RSMStandaloneError
 from rsm.tsparser import RSMParserError
 
@@ -344,6 +344,7 @@ def _cmd_build(args: Namespace) -> int:
         "menu_position": "right" if args.menu_right else "left",
         "strict": args.strict,
         "sidebar": args.sidebar,
+        "theme": args.theme,
     }
     if args.string:
         kwargs["source"] = args.src
@@ -593,6 +594,8 @@ def _cmd_serve(args: Namespace) -> int:
         cmd_parts.append("--sidebar")
     if args.no_theme_toggle:
         cmd_parts.append("--no-theme-toggle")
+    if args.theme:
+        cmd_parts.extend(["--theme", args.theme])
     if args.strict:
         cmd_parts.append("--strict")
     if args.verbose:
@@ -619,6 +622,7 @@ def _cmd_serve(args: Namespace) -> int:
         "menu_position": "right" if args.menu_right else "left",
         "sidebar": args.sidebar,
         "strict": args.strict,
+        "theme": args.theme,
     }
     if args.string:
         kwargs["source"] = args.src
@@ -728,6 +732,12 @@ def main() -> int:
         "--sidebar",
         help="add the reader sidebar (contents, notation, proofs, pinned, reading)",
         action="store_true",
+    )
+    build_parser.add_argument(
+        "--theme",
+        help="design system of the page: braiid or book (wins over the :theme: key; default: the key, or braiid)",
+        choices=nodes.Manuscript.themes,
+        default=None,
     )
     build_parser.set_defaults(log_format="lint", func=_cmd_build)
 
@@ -906,6 +916,12 @@ def main() -> int:
         "--no-theme-toggle",
         help="do not apply the reader's saved reading settings (theme, typeface, size) before the page is drawn",
         action="store_true",
+    )
+    output_opts.add_argument(
+        "--theme",
+        help="design system of the page: braiid or book (wins over the :theme: key; default: the key, or braiid)",
+        choices=nodes.Manuscript.themes,
+        default=None,
     )
 
     # Logging control

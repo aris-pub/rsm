@@ -211,8 +211,8 @@ def _accent_palette(accent):
 
 
 def _bare_data_accent_block():
-    """Vars from the bare `[data-accent] {` rule (not `[data-accent="x"]`)."""
-    return _named_block(r"\[data-accent\]\s*\{")
+    """Vars from the bare `:root, [data-accent] {` rule (not `[data-accent="x"]`)."""
+    return _named_block(r"(:root,\s*)?\[data-accent\]\s*\{")
 
 
 def _carrier_scope(accent):

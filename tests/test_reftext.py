@@ -63,7 +63,7 @@ def test_simple():
         Here we refer to the :ref:eqn::.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
