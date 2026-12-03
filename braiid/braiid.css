@@ -3364,6 +3364,14 @@ html:not(.touch) {
   .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset .hr-menu-zone .hr-menu {
     left: calc(-2.5 * var(--chunk) + var(--hr-zone-width));
   }
+  /* A block inside a theorem, proof or step starts at the text, and its gutter
+     is to the left of it. The block cuts off what is outside its box (see the
+     figure and table-wrapper rules), so its box takes in the gutter. */
+  .manuscriptwrapper .manuscript :is(figure, .table-wrapper):has(> .hr.rsm-cap-linked.hr-offset) {
+    max-width: none;
+    margin-inline-start: calc(-3 * var(--hr-zone-width));
+    padding-inline-start: calc(3 * var(--hr-zone-width));
+  }
   /* Hovering or focusing the block shows the caption's rail too, so the rail
      reads as the block's. */
   .manuscriptwrapper .manuscript :is(figure, .table-wrapper):is(:hover, :focus-within) > .hr.rsm-cap-linked {
@@ -3376,6 +3384,11 @@ html:not(.touch) {
 @media screen {
   html.touch .manuscriptwrapper .manuscript .hr.rsm-cap-linked { padding-left: calc(2 * var(--hr-zone-width)); }
   html.touch .manuscriptwrapper .manuscript .hr.rsm-cap-linked > .hr-border-zone { left: var(--cap-rail-x, 0px); }
+  /* The box of a nested block takes in three zones of gutter (see above), and
+     the rails beside it are two zones left of the text. */
+  html.touch .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset > :is(.hr-border-zone, .hr-menu-zone) {
+    left: calc(var(--cap-rail-x, 0px) + var(--hr-zone-width));
+  }
 }
 
 /* The margin column. margin.js places each item in it level with its anchor.

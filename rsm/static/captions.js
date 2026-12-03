@@ -32,16 +32,12 @@ export function setup(root = document) {
 }
 
 function alignRails() {
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   for (const cap of document.querySelectorAll("figcaption.rsm-cap-linked")) {
     const block = cap.parentElement.getBoundingClientRect();
     const box = cap.getBoundingClientRect();
     if (!box.height && !box.width) continue;
-    const zone = cap.querySelector(":scope > .hr-border-zone")?.offsetWidth || rem;
-    // A nested caption's gutter sits three zones left of its block, like every
-    // other offset handrail.
-    const x = block.left - (cap.classList.contains("hr-offset") ? 3 * zone : 0);
-    cap.style.setProperty("--cap-rail-x", x - box.left + "px");
+    // The gutter is the left part of the block's own box (see braiid.css).
+    cap.style.setProperty("--cap-rail-x", block.left - box.left + "px");
     cap.style.setProperty("--cap-rail-y", block.top - box.top + "px");
     cap.style.setProperty("--cap-rail-h", block.height + "px");
   }
