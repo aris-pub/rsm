@@ -1,0 +1,16 @@
+# Equations that start a paragraph
+
+A paragraph before.
+
+$$ {:label: eq-text}
+c = d
+$$
+so the claim holds, with no blank line before this text.
+
+A paragraph after, then an equation on its own.
+
+$$ {:label: eq-alone}
+e = f
+$$
+
+The last paragraph.
