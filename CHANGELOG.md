@@ -7,10 +7,16 @@
 - Every pinned card has a Go to button under its Unpin button. It scrolls to the block in the text and focuses it, as following a reference does.
 - The linter warns "Figure with no caption" for a `:figure:` that has no caption, unless it has `:as-paragraph:`.
 - The heading of a block's menu has a chevron when the block is inside other blocks or shares its dots with other blocks, such as a step, its paragraph and the equation that starts it. A click, Enter, a tap, or resting the pointer on the heading opens a box beside the menu with the blocks around the block, and, below a line, the blocks that share the dots. Picking one of those turns the menu into that block's menu. A click on shared dots opens the menu of the outermost block.
+- Book, a second design system next to BRAIID. It sets the page like a printed book or journal: a serif face (Newsreader), small capital labels, hairline threads with nodes for the handrails, section numbers in the accent, step numbers at the start of each step, citations on small plates, footnote numbers in circles, and author details in the margin. It behaves like BRAIID. Book is a stylesheet of its own, `rsm_book/book.css`, shipped in the rsm-lang package, and a page loads either it or `braiid.css`. Book is for HTML only: export keeps BRAIID's LaTeX style. A standalone Book page uses a system serif face.
+- New `:theme:` config key (`braiid`, the default, or `book`) and the matching build option `--theme`, which wins over the key. `rsm serve` passes it on to each rebuild. LSP completion offers the key.
+- Each `:accent:` has a Book version. Book's default accent and its red are an oxblood.
 
 ### Changed
 
 - A figure with `:as-paragraph:` has the handrail menu of a paragraph, with Pin, and the label "Paragraph". It shows Static only when it has a still image.
+- A page has `data-accent` only when the document sets `:accent:`, so each design system keeps its own default accent. BRAIID pages without an accent stay blue.
+- Punctuation is in elements of its own in the HTML: the colon or period of a block label, the period after a section or contents number, and the brackets and commas of numeric citations. Section numbers and titles, and contents numbers and titles, are in spans of their own. A step number is also written at the start of the step's first line, and the table of contents has a Graph switch for Book. BRAIID pages look as before.
+- `--strict` also stops the build on a meta value that is not allowed, such as an unknown `:theme:` or `:accent:`.
 - The text column is narrower. The narrow, normal and wide Reading widths are 12, 14 and 16 chunks, about 60, 74 and 89 characters per line. Screens below 768px use the Reading width too.
 - Phones use a 14px root font size, the size that tablets use, in place of 12px.
 - Proof keywords (LET, ASSUME, WRITE and the turnstile) are bold and slightly spaced, in the text colour instead of the link colour.
@@ -88,6 +94,7 @@
 
 ### Changed
 
+
 - RSM now requires tree-sitter 0.26 (below 0.27) and uses an ABI 15 grammar.
 - Python 3.10 is no longer supported.
 - MathJax is once again RSM's math renderer. Math is set in Latin Modern, and the font is served from `static/`.
@@ -153,6 +160,7 @@
 
 ### Changed
 
+
 - `rsm.render` and the build apps no longer take `add_source`. That one flag bundled two unrelated behaviors, so it is now two independent flags. `source_offsets` stamps `data-source-start` and `data-source-end` on blocks and inline spans. `copy_source` emits the hidden full-source div that the copy-source modal reads. `render()` defaults both to False. The interactive build apps default both to True. Callers that passed `add_source=True` should pass `source_offsets=True, copy_source=True`, or just the one they need.
 
 ## [1.5.1] - 2026-07-13
@@ -194,6 +202,7 @@
 - Renamed the proof-structure sub-tab to "Steps".
 
 ### Changed
+
 - Responsive proof rail that shrinks, then pushes content aside, then collapses to a drawer; the collapsed rail now shrinks to just the toggle handle, with handrail controls and touch-device collapse.
 - Accessibility pass: front-matter headings, a TOC navigation landmark with named links, focus-visible styles, a 54rem default measure, and WCAG-AA contrast on quiet text, keyword tags, and step chips.
 - Sidebar TOC-DAG readability, with a selection-driven (rather than scroll-driven) proof rail.
@@ -282,6 +291,7 @@
 
 ### Changed
 
+
 - Replaced pyfilesystem2 dependency with pathlib and shutil
 - Unified inline-math-wrapper and inline-ref-wrapper into a single inline-wrapper
 
@@ -314,6 +324,7 @@
 - Duplicate `<script>` tags increasing page load time
 
 ### Changed
+
 
 - Selected handrail background now uses `--blue-100`
 - Pseudocode.js fonts now inherit from document body font and design tokens
