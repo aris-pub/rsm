@@ -1725,8 +1725,21 @@ var RSM = (() => {
       touched = false;
       if ($(el).tooltipster("status").open) return;
       $(el).tooltipster("open");
-      if ($(el).tooltipster("status").open) ev.preventDefault();
+      if (!$(el).tooltipster("status").open) return;
+      ev.preventDefault();
+      closeOnEarlyTap(el);
     });
+  }
+  function closeOnEarlyTap(el) {
+    let tapped = false;
+    const onPointerUp = (ev) => {
+      if (!el.contains(ev.target) && !ev.target.closest?.(".tooltipster-base")) tapped = true;
+    };
+    document.addEventListener("pointerup", onPointerUp, true);
+    setTimeout(() => {
+      document.removeEventListener("pointerup", onPointerUp, true);
+      if (tapped) $(el).tooltipster("close");
+    }, 0);
   }
   var pointingStopped = false;
   function stopPointingOnTouchPages() {
