@@ -1,9 +1,8 @@
 """Characterization tests that pin the proof-model passes before they move.
 
 These lock in current behavior of the transformer's proof passes (step
-numbering at depth, hypothesis propagation into nested substeps, subproof
-synthesis, the intra-proof dependency DAG, and the emitted ``rail-state-data``
-contract) so the upcoming extraction into ``rsm/proof.py`` and the later
+numbering at depth, hypothesis propagation into nested substeps, subproofs,
+the intra-proof dependency DAG, and the emitted ``rail-state-data`` contract) so the upcoming extraction into ``rsm/proof.py`` and the later
 collapse into a single ``analyze_proofs`` call stay behavior-preserving.
 
 They deliberately avoid the assume-paired-with-a-claim case, whose scope the
@@ -19,10 +18,10 @@ import rsm.nodes as nodes
 from rsm import app
 from rsm.proof import serialize_state
 
-# A bare :assume: step, then a step carrying its own claim plus two substeps,
-# then a final qed step. Enough structure to exercise depth-2 numbering,
-# forward + downward scope propagation, subproof synthesis, and one intra-proof
-# reference. The tree-view :toc: makes the floating rail (and its state JSON)
+# A bare :assume: step, then a step carrying its own claim plus two substeps in
+# its :pf:, then a final qed step. Enough structure to exercise depth-2
+# numbering, forward + downward scope propagation, substeps in a subproof, and
+# one intra-proof reference. The tree-view :toc: makes the floating rail (and its state JSON)
 # render.
 SRC = """\
 :toc: {
@@ -46,9 +45,13 @@ SRC = """\
 
     :claim: Middle. ::
 
+    :pf:
+
     :step: {:label: st-2a} Inner A. ::
 
     :step: {:label: st-2b} Inner B by :ref:st-2a::. ::
+
+    ::
 
   ::
 
@@ -122,7 +125,7 @@ def test_goal_resolves_to_own_claim_then_parent_then_theorem():
     assert by_label["st-3"]["goal"].get("thm")
 
 
-def test_nested_steps_synthesize_a_subproof():
+def test_nested_steps_sit_in_the_subproof_of_their_step():
     _, p = _proof()
     inner = next(s for s in p.traverse(nodeclass=nodes.Step) if s.label == "st-2a")
     sub = inner.parent

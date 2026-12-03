@@ -207,12 +207,14 @@ IN_STEP = (
 
 :proof: {:of: thm-c}
 
-  :step: A step that holds a chain.
+  :step: A step whose proof holds a chain after some text.
+
+    :pf: The chain gives it.
 
 """
-    + _chain("eq-c", "    ")
+    + _chain("eq-c", "      ")
     + """
-  ::
+    :: ::
 
 ::
 """
