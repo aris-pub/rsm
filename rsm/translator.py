@@ -1048,6 +1048,11 @@ def _asset_classes(node: nodes.Asset) -> list[str]:
     return classes
 
 
+# The children of a paragraph that stand outside its <p>. A claim block is not a
+# terminal block, but its tag is a <div> all the same.
+_BLOCKS_IN_P = (nodes.TerminalBlock, nodes.ClaimBlock)
+
+
 def _wraps_block(node: nodes.Node | None) -> bool:
     """Whether node is a paragraph that the transformer made to hold a math block,
     code block or algorithm that stands on its own. The page has no tag for it."""
@@ -1592,71 +1597,90 @@ class Translator:
             ) from ex
 
     @staticmethod
-    def _terminal_block_in_p(node: nodes.TerminalBlock) -> bool:
-        """Whether a terminal block sits in a <p> opened by its parent.
+    def _writes_p(node: nodes.Node | None) -> bool:
+        """Whether a node writes a <p> around each run of its text.
 
-        Paragraphs and note and aside definitions open a <p>. Captions and list
-        items are paragraphs in the tree but open no <p> of their own.
+        Paragraphs and note and aside definitions do. Captions and steps are
+        paragraphs in the tree but open no <p> of their own.
         """
         return (
-            isinstance(node.parent, (nodes.Paragraph, nodes.Note))
-            and not isinstance(node.parent, nodes.Caption)
-            and not _wraps_block(node.parent)
+            isinstance(node, (nodes.Paragraph, nodes.Note))
+            and not isinstance(node, (nodes.Caption, nodes.Step))
+            and not _wraps_block(node)
         )
 
-    def _close_p_before(self, node: nodes.TerminalBlock) -> list[EditCommand]:
-        """Commands that close the parent's <p> before a terminal block.
+    @staticmethod
+    def _starts_with_block(node: nodes.Paragraph | nodes.Note) -> bool:
+        """Whether a paragraph or note has no text before its first block. A
+        paragraph's title and a footnote's number count as text."""
+        if isinstance(node, nodes.Paragraph):
+            has_label = bool(node.title)
+        else:
+            has_label = not isinstance(node, nodes.Aside)
+        return (
+            not has_label
+            and bool(node.children)
+            and isinstance(node.children[0], _BLOCKS_IN_P)
+        )
 
-        The <p> is open unless the block is the first thing in its paragraph.
-        See visit_paragraph().
+    def _open_first_p(self, node: nodes.Paragraph | nodes.Note) -> list[EditCommand]:
+        """Open the <p> of a paragraph or note, unless it starts with a block.
+
+        When the paragraph or note holds blocks or asides, the first of them closes
+        this <p>.
         """
-        if not self._terminal_block_in_p(node) or self._starts_paragraph(node):
+        if self._starts_with_block(node):
+            return []
+        if node.first_of_type((*_BLOCKS_IN_P, nodes.Aside)):
+            return [AppendOpenTagManualClose(tag="p", newline_inner=False)]
+        return [AppendOpenTag(tag="p", newline_inner=False)]
+
+    def _close_last_p(self, node: nodes.Paragraph | nodes.Note) -> list[EditCommand]:
+        """Close the <p> opened by _reopen_p_after() for a paragraph's or note's
+        last text."""
+        if not self._writes_p(node) or not node.first_of_type(_BLOCKS_IN_P):
+            return []
+        if isinstance(node.children[-1], (*_BLOCKS_IN_P, nodes.Aside)):
             return []
         return [AppendText("</p>")]
 
-    @staticmethod
-    def _starts_paragraph(node: nodes.Node) -> bool:
-        """Whether a list or an equation is the first thing in its paragraph, which
-        then opens no <p> before it, because that <p> would be empty."""
-        parent = node.parent
-        return (
-            isinstance(
-                node,
-                (nodes.Itemize, nodes.Enumerate, nodes.MathBlock, nodes.ClaimBlock),
-            )
-            and isinstance(parent, nodes.Paragraph)
-            and not parent.title
-            and bool(parent.children)
-            and parent.children[0] is node
-        )
+    def _close_p_before(self, node: nodes.Node) -> list[EditCommand]:
+        """Commands that close the parent's <p> before a block.
+
+        No <p> is open when another block comes right before, or when the block is
+        the first thing in its parent.
+        """
+        if not self._writes_p(node.parent):
+            return []
+        parent = cast("nodes.Paragraph | nodes.Note", node.parent)
+        prev = node.prev_sibling()
+        if prev is None and self._starts_with_block(parent):
+            return []
+        if isinstance(prev, _BLOCKS_IN_P):
+            return []
+        return [AppendText("</p>")]
 
     @overload
     def _reopen_p_after(
-        self, node: nodes.TerminalBlock, closing: EditCommandBatch
+        self, node: nodes.Node, closing: EditCommandBatch
     ) -> EditCommandBatch: ...
 
     @overload
     def _reopen_p_after(
-        self, node: nodes.TerminalBlock, closing: EditCommand
+        self, node: nodes.Node, closing: EditCommand
     ) -> EditCommand: ...
 
-    def _reopen_p_after(
-        self, node: nodes.TerminalBlock, closing: EditCommand
-    ) -> EditCommand:
-        """Open a new <p> after a terminal block when more of the paragraph follows.
+    def _reopen_p_after(self, node: nodes.Node, closing: EditCommand) -> EditCommand:
+        """Open a new <p> after a block when text of the same paragraph follows.
 
-        ``closing`` holds the block's own closing commands. Asides moved to the end
-        of the paragraph do not count as more content: they go after it. The new
-        <p> is closed when the parent is left (leave_paragraph, leave_note).
+        ``closing`` holds the block's own closing commands. The new <p> is closed
+        by the next block or aside, or when the parent is left (_close_last_p).
         """
-        if not self._terminal_block_in_p(node):
+        if not self._writes_p(node.parent):
             return closing
         nxt = node.next_sibling()
-        if not nxt or isinstance(nxt, nodes.Aside):
+        if nxt is None or isinstance(nxt, (*_BLOCKS_IN_P, nodes.Aside)):
             return closing
-        # _terminal_block_in_p checked that the parent is a Paragraph or Note.
-        assert node.parent is not None
-        node.parent._must_close_p_tag = True
         items = closing.items if isinstance(closing, EditCommandBatch) else [closing]
         return AppendBatch([*items, AppendText("<p>")])
 
@@ -1986,7 +2010,8 @@ class Translator:
         # third case finishes in a similar way but the closing </p> tag in that case
         # does not correspond to the tag opened at the start of the paragraph.
         #
-        # A paragraph that starts with a list or an equation opens no <p> first.
+        # There is no <p> before a block that starts the paragraph, and none between
+        # two blocks.
         if node.wraps_block:
             return AppendBatchAndDefer([])
         # A labelled block's title paragraph carries the block's fold label, set
@@ -1999,14 +2024,7 @@ class Translator:
                 extra_attrs={"data-fold-label": fold_label} if fold_label else None,
             )
         ]
-        # An aside at the end of the paragraph closes the <p> itself, see
-        # visit_aside().
-        if node.children and self._starts_paragraph(node.children[0]):
-            pass
-        elif node.first_of_type(nodes.TerminalBlock) or node.first_of_type(nodes.Aside):
-            items.append(AppendOpenTagManualClose(tag="p", newline_inner=False))
-        else:
-            items.append(AppendOpenTag(tag="p", newline_inner=False))
+        items += self._open_first_p(node)
 
         # Now we're inside the <p> tag in the appropriate way, make sure to add the
         # title, if it exists.
@@ -2327,10 +2345,7 @@ class Translator:
                 extra_attrs=attrs,
             )
         ]
-        if node.first_of_type(nodes.TerminalBlock):
-            items.append(AppendOpenTagManualClose(tag="p", newline_inner=False))
-        else:
-            items.append(AppendOpenTag(tag="p", newline_inner=False))
+        items += self._open_first_p(node)
         if not is_aside:
             items.append(
                 AppendText(f'<span class="note__number">{node.number}</span> ')
@@ -2340,22 +2355,20 @@ class Translator:
     def visit_aside(self, node: nodes.Aside) -> EditCommand:
         # The transformer moves an aside to the end of the paragraph or list item
         # that calls it. In a paragraph, the first aside closes the paragraph's
-        # open <p>, unless a terminal block just before it already did.
+        # open <p>, unless a block just before it already did.
         cmd = Translator.visit_note(self, node)
         parent = node.parent
         if not isinstance(parent, nodes.Paragraph):
             return cmd
         prev = node.prev_sibling()
-        if isinstance(prev, (nodes.Aside, nodes.TerminalBlock)):
+        if isinstance(prev, (*_BLOCKS_IN_P, nodes.Aside)):
             return cmd
-        parent._must_close_p_tag = False
         return AppendBatchAndDefer([AppendText("</p>"), *cmd.items])
 
     def leave_note(self, node: nodes.Note) -> EditCommand:
         # The visit method deferred a batch, so leave_node returns one.
         batch = cast(EditCommandBatch, self.leave_node(node))
-        if getattr(node, "_must_close_p_tag", False):
-            batch.items.insert(0, AppendText("</p>"))
+        batch.items[:0] = self._close_last_p(node)
         if isinstance(node.parent, nodes.NotesList) and node.call is not None:
             # The bibliography's backlink classes give it the same look and the
             # same preview of the text it points back to.
@@ -2426,8 +2439,10 @@ class Translator:
     def leave_paragraph(self, node: nodes.Paragraph) -> EditCommandBatch:
         # The visit method deferred a batch, so leave_node returns one.
         batch = cast(EditCommandBatch, self.leave_node(node))
-        if getattr(node, "_must_close_p_tag", False):
-            batch.items.insert(0, AppendText("</p>"))
+        # The visit of a step or a caption may defer a single command. They have
+        # no <p> to close.
+        if closing := self._close_last_p(node):
+            batch.items[:0] = closing
         return batch
 
     def visit_sourcecode(self, node: nodes.SourceCode) -> EditCommand:
@@ -2731,15 +2746,10 @@ class Translator:
         )
 
     def visit_claimblock(self, node: nodes.ClaimBlock) -> EditCommand:
-        return AppendNodeTag(node)
+        return AppendBatchAndDefer([*self._close_p_before(node), AppendNodeTag(node)])
 
     def leave_claimblock(self, node: nodes.ClaimBlock) -> EditCommand:
-        closing = self.leave_node(node)
-        # A claim block is not a terminal block, so the paragraph that it starts
-        # has no <p> for the text after it.
-        if self._starts_paragraph(node):
-            return self._reopen_p_after(node, closing)
-        return closing
+        return self._reopen_p_after(node, self.leave_node(node))
 
     def _make_title_node(
         self,
@@ -4906,7 +4916,7 @@ class HandrailsTranslator(Translator):
                     + "</div>\n"
                 )
             )
-            if self._terminal_block_in_p(parent):
+            if self._writes_p(parent.parent):
                 figcaption_classes.append("hr-offset")
         has_static = isinstance(parent, nodes.Asset) and parent.static
         # The rail names the captioned block ("Figure", "Video", "Table"), the
@@ -4979,7 +4989,7 @@ class HandrailsTranslator(Translator):
         # Laid out as a figure (see _asset_handrails): a plain <figure> holds the
         # code in a bare handrail, and the caption after it carries the menu.
         # visit_caption closes the bare handrail.
-        offset = self._terminal_block_in_p(node)
+        offset = self._writes_p(node.parent)
         body_classes = "hr hr-bare" + (" hr-offset" if offset else "")
         body = (
             f'<div class="{body_classes}">'
@@ -5017,7 +5027,7 @@ class HandrailsTranslator(Translator):
             batch.items[0].classes.append("hr-hidden")
         # Inside a paragraph, an algorithm gets the same offset as display math.
         if (
-            self._terminal_block_in_p(node)
+            self._writes_p(node.parent)
             and "hr-offset" not in batch.items[0].classes
         ):
             batch.items[0].classes.append("hr-offset")

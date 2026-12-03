@@ -1041,9 +1041,6 @@ class Node:
 class NodeWithChildren(Node):
     """A :class:`Node` that may have children Nodes."""
 
-    # Set by the translator on some nodes only.
-    _must_close_p_tag: bool
-
     possible_children: ClassVar[set[type[Node]]] = set()
     """Allowed types of children Nodes, or empty to allow any.
 
