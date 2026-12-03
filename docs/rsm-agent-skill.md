@@ -517,8 +517,9 @@ is to place a `:sketch:` before the `:proof:` to give the reader a high-level ov
 ### Calculations
 
 A `:calc:` is a chain of relations. Each row is a `:step:` that holds one relation in
-`$...$`, followed by a `:pf:` with the reason it holds. It can go anywhere a display
-equation (`$$...$$`) can go, inside or outside a proof.
+`$...$`, followed by a `:pf:` with the reason it holds. It can go between
+paragraphs, inside or outside a proof, with a blank line before it. It cannot go inside a
+paragraph, a list item or a note, or in a step outside its `:pf:`.
 
 Outside a proof:
 
