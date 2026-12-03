@@ -104,9 +104,12 @@ display math. The ``:pf:`` can hold paragraphs, display math, a ``:calc:`` and
 more ``:step:`` blocks, which are the sub-steps of the step. The step ends
 with ``::``.
 
-Anything else inside a step, such as a second paragraph, a display equation
-before the statement, a list or a ``:calc:`` outside the ``:pf:``, or a second
-``:pf:``, stops the build with an error that gives the line of the step.
+Anything else inside a step stops the build with an error that gives the line
+of the step. Examples are a second paragraph, a ``:calc:`` or a ``:step:``
+outside the ``:pf:``, and a second ``:pf:``. The statement ends at the first
+blank line after it starts, so an equation or a list after that blank line
+stops the build too. A statement can start with an equation, but not with a
+list.
 
 .. rubric:: Syntax
 
@@ -299,7 +302,10 @@ Calculation ``:calc:``
 ----------------------
 
 A chain of equalities or inequalities, one per line, each with its reason. It
-goes wherever displayed math can go. Each line is a ``:step:`` whose
+can go between paragraphs: in a section, an abstract, a theorem-like block, a
+proof, a sketch, a tab or the ``:pf:`` of a step. It cannot go inside a
+paragraph, a list item or a note, or in a step outside its ``:pf:``, and it
+needs a blank line before it. Each line is a ``:step:`` whose
 statement is math, with its reason in a ``:pf:``. A calculation with a
 ``:label:`` is numbered as an equation.
 

@@ -484,8 +484,8 @@ Proofs follow a rigid nesting: **proof → steps → substeps/subproofs**.
 **Key rules:**
 - `:step:` can only appear directly inside `:proof:`, `:sketch:`, `:calc:`, or inside a `:pf:` (subproof)
 - A `:step:` holds one statement paragraph and at most one `:pf:` after it. Anything else
-  inside a step, such as a second paragraph, a display equation before the statement, a
-  list or a `:calc:`, stops the build. Put it in the statement or in the `:pf:`
+  inside a step, such as a second paragraph or a `:calc:`, stops the build. The statement can
+  start with a display equation. An equation or a list after a blank line is not part of it
 - No theorem-like block (`:theorem:`, `:lemma:`, `:remark:` and the others) can be inside a
   `:proof:`, `:sketch:`, `:step:` or `:pf:`, at any depth. The build stops. Put it before the proof
 - `:pf:` provides the justification for its parent step — it can contain nested steps

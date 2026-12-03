@@ -48,8 +48,11 @@ Displayed math ``$$`` ``:mathblock:``
 -------------------------------------
 
 An equation on its own lines, numbered. ``$$`` on a line of its own starts it
-and another ``$$`` ends it. With no blank line before or after it, the
-equation belongs to the paragraph around it. Meta keys go in braces after the
+and another ``$$`` ends it. An equation belongs to the paragraph around it, which
+runs from one blank line to the next. Text right before or right after the
+equation is in the same paragraph, and so is a list, a code block, an algorithm
+or a second equation right after it. An equation after a blank line starts a
+new paragraph. Meta keys go in braces after the
 opening ``$$``. ``:mathblock:`` does the same, and ends at a ``::`` on a line
 of its own, with only spaces around it. A ``::`` inside a line of math, as in
 ``a::b``, is part of the math.

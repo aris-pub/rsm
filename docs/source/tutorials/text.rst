@@ -87,7 +87,9 @@ Math
 Math is written in LaTeX. ``$...$`` puts math inside a line of text. ``$$`` on
 a line of its own starts a displayed equation, and another ``$$`` ends it.
 RSM numbers displayed equations. With no blank line before or after it, as in
-the example, the equation belongs to the paragraph around it.
+the example, the equation belongs to the paragraph around it. An equation after
+a blank line starts a new paragraph, and text right after it belongs to that
+paragraph.
 
 To refer to an equation later, give it a label in braces after the opening
 ``$$``, as with ``{:label: eq-euclid}`` above. ``:ref:eq-euclid::`` then turns
