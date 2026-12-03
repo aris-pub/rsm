@@ -77,6 +77,10 @@ def serve_rsm_a11y(page: Any, tmp_path: Path) -> Callable[[str, bool], Any]:
         # Start HTTP server in background thread
         class ThreadedHTTPServer(socketserver.TCPServer):
             allow_reuse_address = True
+            # The default of 5 is too small: Chromium opens many connections at
+            # once for a page's scripts and styles, and the ones that overflow
+            # are dropped, so the page runs with scripts missing.
+            request_queue_size = 128
 
         # Find available port
         with socketserver.TCPServer(("127.0.0.1", 0), handler) as s:
