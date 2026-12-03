@@ -370,8 +370,10 @@ _V4 = _V3.replace(":theorem:", "A new first paragraph.\n\n:theorem:", 1)
 
 
 def _step_texts(page: Page):
+    # The drawn text: a step also holds its number at the start of its first
+    # line, which BRAIID hides.
     return page.locator(".proof.hr .step").evaluate_all(
-        "els => els.map(e => e.textContent.trim().split(' ')[0])"
+        "els => els.map(e => e.innerText.trim().split(/\\s/)[0])"
     )
 
 
