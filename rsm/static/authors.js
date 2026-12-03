@@ -9,8 +9,16 @@
 // every name and all the details show and the controls stay hidden.
 
 import { openHandrail, closeHandrail, setFoldIcon } from "./handrails.js";
+import { addMarginItem } from "./margin.js";
 
 const BLOCK = ".author-block";
+
+// Book never folds the author block: every name shows, and the details are a
+// margin item, like a figure caption or an aside. Where the margin column does
+// not fit they stay under the names.
+function isBook() {
+  return document.documentElement.getAttribute("data-theme") === "book";
+}
 
 // A block with no hidden names and no details has nothing to open, so it gets
 // no state.
@@ -19,7 +27,14 @@ function hasTwoStates(block) {
 }
 
 export function setup(root) {
+  const book = isBook();
   for (const block of (root || document).querySelectorAll(BLOCK)) {
+    if (book) {
+      const details = block.querySelector(".author-details");
+      const names = block.querySelector(".author-names");
+      if (details && names) addMarginItem(names, details);
+      continue;
+    }
     if (block.hasAttribute("data-authors") || !hasTwoStates(block)) continue;
     setOpen(block, false);
   }

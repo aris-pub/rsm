@@ -142,8 +142,10 @@ export function drawAll(root = document) {
 }
 
 // Show a table of contents as a graph (tree) or as a list, and keep its
-// list/graph buttons in step. The handrail menu item and the buttons both
-// switch views through here.
+// list/graph buttons and its Graph switch in step. The handrail menu item,
+// the buttons and the switch all switch views through here. BRAIID shows the
+// buttons and Book shows the switch; with the switch on, Book keeps the list
+// and adds the graph beside it.
 export function setTocView(toc, tree) {
   toc.classList.toggle("tree", tree);
   // A TOC that started as a list was skipped when trees were wired for hover
@@ -152,15 +154,22 @@ export function setTocView(toc, tree) {
   for (const btn of toc.querySelectorAll(".toc-switch-btn")) {
     btn.setAttribute("aria-pressed", String((btn.dataset.tocView === "tree") === tree));
   }
+  for (const sw of toc.querySelectorAll(".toc-graph-toggle")) {
+    sw.setAttribute("aria-checked", String(tree));
+  }
 }
 
 function setupSwitch(root) {
-  const buttons = root.querySelectorAll(".toc .toc-switch-btn");
+  const buttons = root.querySelectorAll(".toc .toc-switch-btn, .toc .toc-graph-toggle");
   if (!buttons.length) return;
   for (const btn of buttons) {
     btn.addEventListener("click", () => {
       const toc = btn.closest(".toc");
-      if (toc) setTocView(toc, btn.dataset.tocView === "tree");
+      if (!toc) return;
+      const tree = btn.classList.contains("toc-graph-toggle")
+        ? !toc.classList.contains("tree")
+        : btn.dataset.tocView === "tree";
+      setTocView(toc, tree);
     });
   }
   document.documentElement.classList.add("has-toc-switch");

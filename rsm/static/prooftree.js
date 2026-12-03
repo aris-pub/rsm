@@ -245,9 +245,12 @@ export function setup(root = document) {
     // With no stored typeface choice, rest on the manuscript's built-in default
     // (the body carries it as data-typography) so the pressed tile matches what
     // the document actually renders, with no flash of the wrong tile.
+    // Book's text face is a serif whatever :typography: says.
     if (!prefs.typeface) {
+      const book = document.documentElement.getAttribute("data-theme") === "book";
       prefs.typeface =
-        document.body && document.body.getAttribute("data-typography") === "serif"
+        book ||
+        (document.body && document.body.getAttribute("data-typography") === "serif")
           ? "serif"
           : "sans";
     }
