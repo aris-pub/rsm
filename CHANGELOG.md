@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A figure that holds HTML and has no caption has a handrail menu with Pin, like the menu on a figure caption. Before, it had no menu.
+
 ### Changed
 
 - The text column is narrower. The narrow, normal and wide Reading widths are 12, 14 and 16 chunks, about 60, 74 and 89 characters per line. Screens below 768px use the Reading width too.
