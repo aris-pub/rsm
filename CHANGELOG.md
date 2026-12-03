@@ -33,6 +33,9 @@
 - Opening a block's menu closes the menu that is already open, and the new menu opens next to its own dots.
 - The menu of a caption inside a theorem, proof, sub-proof or step can be opened at every width. On touch its dots line up with the dots of the paragraphs around it.
 - A wide table in a theorem is cut off at the text edge when it is scrolled sideways. The caption of a wide table stays in place while the table scrolls.
+- An equation or calculation that is a fraction of a pixel too wide shrinks to fit. Before, it scrolled by 1 pixel and was an extra Tab stop.
+- With reduced motion turned on, wide math gets its size at once. Before, it could go through several sizes first.
+- A wide table without a caption, and a wide equation or calculation row without a number of its own, has the role `group` in place of `region`. Two regions with the same name are an accessibility error.
 
 ## [2.0.0] - 2026-11-22
 

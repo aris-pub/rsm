@@ -28,13 +28,14 @@
 // with the current scale divided out) and the room that it has with its number
 // beside it, which the move does not change. The width is not exactly
 // proportional to the scale, so the next measurement can give a slightly
-// different scale. A scale that is nearly right is therefore kept, or the page
-// could change size on every frame (rsm-ziuc).
+// different scale. A scale that is nearly right is therefore kept, and any other
+// scale is computed from the width at scale 1, or the page could change size on
+// every frame (rsm-ziuc).
 //
-// While a zone overflows, it gets tabindex=0, role=region and a label, so
-// keyboard users can Tab to it and scroll it with the arrow keys. Zones that fit
-// get none of these, so equations that fit add no Tab stop. The box around a
-// table (table-scroll) is treated the same way, without the shadow.
+// While a zone overflows, it gets tabindex=0, a role and a label, so keyboard
+// users can Tab to it and scroll it with the arrow keys. Zones that fit get none
+// of these, so equations that fit add no Tab stop. The box around a table
+// (table-scroll) is treated the same way, without the shadow.
 
 import { mathIdle } from './libraries.js';
 
@@ -51,6 +52,9 @@ const SLACK = 0.5;
 // In Chromium, a width with its scale divided out differs by up to 0.0023 of
 // itself between scales 0.8 and 1, and rounding the scale down adds 0.001.
 const TOLERANCE = 0.004;
+// How many times a scale may go down by 0.001 to fit. The limit matters only if
+// something other than the scale keeps a zone from fitting.
+const MAX_ROUNDS = 10;
 
 let observer = null;
 const observed = new Set();
@@ -76,6 +80,17 @@ function label(zone) {
   return text ? `Equation ${text}, scrolls horizontally` : 'Equation, scrolls horizontally';
 }
 
+// A region is a landmark, and landmarks need different names (rsm-zyse). A box
+// without a number or caption of its own has the same label as others, so it is
+// a group.
+function role(zone) {
+  if (zone.matches(TABLES)) {
+    return zone.parentElement.querySelector(':scope > figcaption') ? 'region' : 'group';
+  }
+  const el = zone.parentElement?.matches('.mathblock') ? zone.parentElement : zone.closest('.step');
+  return el?.querySelector(':scope > .hr-info-zone .eqn-number') ? 'region' : 'group';
+}
+
 function shadow(zone) {
   const end = zone.scrollWidth - zone.clientWidth;
   zone.classList.toggle('math-more-start', end > 0 && zone.scrollLeft > SLACK);
@@ -85,7 +100,7 @@ function shadow(zone) {
 function update(zone) {
   if (zoneOverflows(zone)) {
     zone.setAttribute('tabindex', '0');
-    zone.setAttribute('role', 'region');
+    zone.setAttribute('role', role(zone));
     zone.setAttribute('aria-label', label(zone));
   } else {
     zone.removeAttribute('tabindex');
@@ -185,27 +200,35 @@ function nearFullSize(rows) {
   return Math.abs(ratio - 1) < TOLERANCE;
 }
 
-function fitsNow({ el, zone, width, under, room }) {
-  return width <= room
-    && el.classList.contains('math-number-under') === under
-    && !zoneOverflows(zone);
+// A formula that is within SLACK of its room can fit or not, depending on how
+// the browser rounds, so the browser decides (rsm-t8ak). While the number is
+// moving, the zone does not have its new width yet, and the browser cannot tell.
+function overflows({ el, zone, width, under, room }, moving = false) {
+  if (width > room + SLACK) return true;
+  const inPlace = !moving && el.classList.contains('math-number-under') === under;
+  return inPlace && width > room - SLACK && zoneOverflows(zone);
 }
 
-function measure(block, least) {
-  const fit = fitOf(block);
-  const now = measureRows(block, fit);
-  if (!now.length) return null;
-  let rows = now;
-  if (fit < 1 && nearFullSize(now)) {
-    setStyle(block, '--math-fit', null);
-    rows = measureRows(block, 1);
-    setStyle(block, '--math-fit', String(fit));
-  }
-  const scale = Math.min(...rows.map(({ need, room }) => scaleFor(need, room, least)));
-  // Only a formula that shrinks is kept as it is: one that fits at scale 1 gets
-  // scale 1.
-  const keep = fit < 1 && scale < 1 && Math.abs(scale - fit) < TOLERANCE && now.every(fitsNow);
-  return { scale: keep ? fit : scale, rows };
+function scaleOf(rows, least) {
+  return Math.min(...rows.map(({ need, room }) => scaleFor(need, room, least)));
+}
+
+// The scale for a block whose rows were measured at scale 1.
+function scaleFromFullSize(rows, least) {
+  const scale = scaleOf(rows, least);
+  if (scale < 1 || !rows.some((row) => overflows(row))) return scale;
+  const fits = Math.min(...rows.map(({ need, room }) => room / need));
+  return Math.max(least, Math.min(0.999, Math.floor(fits * 1000) / 1000));
+}
+
+// Whether a shrunk block stays as it is.
+function keeps({ fit, rows }, least) {
+  if (fit >= 1 || nearFullSize(rows)) return false;
+  const scale = scaleOf(rows, least);
+  if (fit === least && scale === least) return true;
+  return scale < 1 && Math.abs(scale - fit) < TOLERANCE && rows.every((row) => {
+    return row.el.classList.contains('math-number-under') === row.under && !overflows(row);
+  });
 }
 
 function setStyle(el, name, value) {
@@ -216,15 +239,52 @@ function setStyle(el, name, value) {
   }
 }
 
-function moveNumber({ el, under }) {
-  if (el.classList.contains('math-number-under') !== under) {
-    el.classList.toggle('math-number-under', under);
-  }
+// Returns whether the number of some row moves.
+function moveNumbers(rows) {
+  const moving = rows.filter(({ el, under }) => el.classList.contains('math-number-under') !== under);
+  for (const { el, under } of moving) el.classList.toggle('math-number-under', under);
+  return moving.length > 0;
 }
 
-function apply(block, { scale, rows }) {
-  for (const row of rows) moveNumber(row);
+function setScale(block, scale) {
   setStyle(block, '--math-fit', scale < 1 ? String(scale) : null);
+}
+
+// A scale is either kept or computed again from the widths at scale 1, so the
+// same room gives the same scale, whatever the scale was before. Each loop reads
+// every block or writes every block, so the page is laid out a few times, not
+// once for each block.
+function refreshMath(root) {
+  const least = floor();
+  const all = within(root, BLOCKS)
+    .map((block) => ({ block, fit: fitOf(block) }))
+    .map((state) => ({ ...state, rows: measureRows(state.block, state.fit) }))
+    .filter(({ rows }) => rows.length);
+  const changing = [];
+  for (const state of all) {
+    state.scale = state.fit;
+    if (!keeps(state, least)) changing.push(state);
+  }
+  const shrunk = changing.filter(({ fit }) => fit < 1);
+  for (const { block } of shrunk) setScale(block, 1);
+  for (const state of shrunk) state.rows = measureRows(state.block, 1);
+  for (const state of changing) state.scale = scaleFromFullSize(state.rows, least);
+  for (const state of all) {
+    state.moving = moveNumbers(state.rows);
+    setScale(state.block, state.scale);
+  }
+  // The width is not exactly proportional to the scale, so the scale can be a
+  // little too large.
+  let check = changing;
+  for (let round = 0; check.length && round < MAX_ROUNDS; round += 1) {
+    check = check.filter(({ scale }) => scale < 1 && scale > least);
+    check = check.filter(({ block, scale, moving }) =>
+      measureRows(block, scale).some((row) => overflows(row, moving)));
+    for (const state of check) {
+      state.scale = Math.max(least, Math.round(state.scale * 1000 - 1) / 1000);
+      setScale(state.block, state.scale);
+    }
+  }
 }
 
 function within(root, selector) {
@@ -234,10 +294,7 @@ function within(root, selector) {
 }
 
 export function refresh(root = document) {
-  // Read every block before writing any, so the page is laid out once.
-  const least = floor();
-  const states = within(root, BLOCKS).map((block) => [block, measure(block, least)]);
-  for (const [block, state] of states) if (state) apply(block, state);
+  refreshMath(root);
   within(root, SCROLLERS).forEach(update);
 }
 

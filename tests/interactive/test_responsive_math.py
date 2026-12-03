@@ -86,6 +86,54 @@ REFRESH_AND_CHECK = """async () => {
   });
 }"""
 
+# Narrows the page in steps of 1/16 px, from 1 px of spare room to 1 px too
+# little, and measures each time. "over" is the overflow that the browser reports
+# at scale 1, and "excess" is how much wider than its room the formula is there.
+NARROW_BY_FRACTIONS = """async (sel) => {
+  const ms = await import('/static/mathscroll.js');
+  const b = document.querySelector(sel);
+  const zone = [...b.querySelectorAll('.hr-content-zone')]
+    .find((z) => z.querySelector('mjx-container') && !z.querySelector('.hr-content-zone'));
+  const math = zone.querySelector('mjx-container > mjx-math');
+  const main = document.querySelector('.manuscript');
+  const width = (el) => el.getBoundingClientRect().width;
+  const fit = () => b.style.getPropertyValue('--math-fit');
+  const frames = async (n) => {
+    for (let i = 0; i < n; i++) await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  };
+  const resize = async (px) => {
+    main.style.setProperty('width', px + 'px', 'important');
+    await frames(6);
+  };
+  // The number moves under the formula on the way, if it has one, and then the
+  // room is as wide as it can be.
+  for (let i = 0; i < 2; i++) {
+    const w = width(main) - (width(zone) - width(math));
+    await resize(w - 8);
+    await resize(w);
+  }
+  let base = width(main) - (width(zone) - width(math) / (parseFloat(fit()) || 1));
+  const out = [];
+  for (let k = 16; k >= -16; k--) {
+    await resize(base + k / 16);
+    const scales = [];
+    for (let i = 0; i < 4; i++) {
+      ms.refresh(document);
+      scales.push(parseFloat(fit()) || 1);
+      await frames(1);
+    }
+    const overflow = zone.scrollWidth - zone.clientWidth;
+    const old = fit();
+    b.style.setProperty('--math-fit', '1');
+    const over = zone.scrollWidth - zone.clientWidth;
+    const excess = width(math) - width(zone);
+    if (old) b.style.setProperty('--math-fit', old);
+    else b.style.removeProperty('--math-fit');
+    out.push({ k, scales, overflow, over, excess });
+  }
+  return out;
+}"""
+
 UNNUMBERED = "div.mathblock:not(:has(.eqn-number)):not(#eq-step)"
 
 
@@ -645,23 +693,43 @@ class TestRemeasure:
         _open(page, interactive_server, 340)
         bad = []
         kinds = set()
-        for width in range(340, 440):
+        for width in range(340, 460):
             page.set_viewport_size({"width": width, "height": 900})
             for b in page.evaluate(REFRESH_AND_CHECK):
                 if b["scales"][-1] < 1:
                     kinds.add(b["kind"])
                 if len(set(b["scales"])) > 1:
                     bad.append((width, b["id"], "changes", b["scales"]))
-                # At scale 1 a formula may be up to half a pixel wider than its
-                # room (SLACK in mathscroll.js), which the browser can round to 1.
-                elif b["scales"][-1] > FLOOR and b["overflow"] > (
-                    1 if b["scales"][-1] == 1 else 0
-                ):
+                elif b["scales"][-1] > FLOOR and b["overflow"] > 0:
                     bad.append((width, b["id"], "overflows", b))
                 elif b["scales"][-1] < 1 and b["overflowAtFullSize"] <= 0:
                     bad.append((width, b["id"], "fits at scale 1", b))
         assert kinds == {"mathblock", "calc"}
         assert not bad, (len(bad), bad[:10])
+
+    def test_a_formula_a_fraction_too_wide_shrinks(
+        self, page: Page, interactive_server: str
+    ):
+        # A room that is a fraction of a pixel too narrow (rsm-t8ak). Whether the
+        # browser reports an overflow depends on the fraction and the fonts, so
+        # this test tries many fractions and three formulas.
+        page.emulate_media(reduced_motion="reduce")
+        seen = []
+        for sel in ("#eq-under", "#calc-fit", "#n20"):
+            _open(page, interactive_server, 460)
+            page.wait_for_selector(f"{sel} mjx-container", state="attached")
+            page.evaluate(SETTLED)
+            seen += [(sel, r) for r in page.evaluate(NARROW_BY_FRACTIONS, sel)]
+        assert any(r["over"] > 0 for _, r in seen), "no room was too narrow"
+        bad = [
+            (sel, r)
+            for sel, r in seen
+            if len(set(r["scales"])) > 1
+            or r["overflow"] > 0
+            or (r["over"] <= 0 and r["scales"][-1] != 1)
+            or (0 < r["excess"] <= 0.5 and r["scales"][-1] < 0.995)
+        ]
+        assert not bad, (len(bad), bad[:5])
 
     @pytest.mark.parametrize("sel", ["#eq-thm", "#calc-fit"])
     def test_a_small_change_of_scale_does_not_start_a_loop(

@@ -4175,6 +4175,12 @@ a.reference.external:hover::after {
      moves a margin item and measures it at once, and would read where the item
      was, so a margin item has no transition. */
   .manuscriptwrapper .manuscript .rsm-margin-item { transition-property: none; }
+  /* mathscroll.js changes the size of math and measures it at once too. MathJax
+     draws each character in a ::before. */
+  :is(.mathblock, .calc),
+  :is(.mathblock, .calc) *,
+  :is(.mathblock, .calc) *::before,
+  :is(.mathblock, .calc) *::after { transition-property: none; }
 }
 
 /* Responsive: mobile-first scaling (Tailwind-inspired breakpoints) */

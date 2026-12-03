@@ -1,7 +1,7 @@
 """Regression tests for rsm-dvb: keyboard users can scroll wide display math.
 
 A display equation wider than its column scrolls inside its content zone. While
-the zone overflows it is a Tab stop (tabindex=0, role=region, a label), so the
+the zone overflows it is a Tab stop (tabindex=0, a role and a label), so the
 arrow keys scroll it. ArrowLeft and ArrowRight on the focused mathblock also
 scroll it. Equations that fit get none of this, so they add no Tab stop.
 """
@@ -54,7 +54,8 @@ def test_only_overflowing_zones_are_tab_stops_at_320(
         "fixture: the third equation must overflow at 320px"
     )
     assert unnumbered["tabindex"] == "0"
-    assert unnumbered["role"] == "region"
+    # Two regions with one name are one landmark name twice (rsm-zyse).
+    assert unnumbered["role"] == "group"
     assert unnumbered["label"] == "Equation, scrolls horizontally"
 
 

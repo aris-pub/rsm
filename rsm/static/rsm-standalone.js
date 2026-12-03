@@ -222,11 +222,11 @@ var RSM = (() => {
       input.setAttribute("aria-label", `LaTeX for ${e.label}`);
       const preview = document.createElement("span");
       preview.className = "rail-notation-preview";
-      const apply2 = document.createElement("button");
-      apply2.type = "button";
-      apply2.className = "rail-notation-apply";
-      apply2.textContent = "Rename";
-      apply2.setAttribute("data-tip", "Rename this symbol everywhere in the manuscript");
+      const apply = document.createElement("button");
+      apply.type = "button";
+      apply.className = "rail-notation-apply";
+      apply.textContent = "Rename";
+      apply.setAttribute("data-tip", "Rename this symbol everywhere in the manuscript");
       const locate = document.createElement("button");
       locate.type = "button";
       locate.className = "rail-notation-locate";
@@ -262,10 +262,10 @@ var RSM = (() => {
         }
       });
       input.addEventListener("blur", commit);
-      for (const btn of [apply2, locate, reset]) {
+      for (const btn of [apply, locate, reset]) {
         btn.addEventListener("mousedown", (ev) => ev.preventDefault());
       }
-      apply2.addEventListener("click", commit);
+      apply.addEventListener("click", commit);
       locate.addEventListener("click", () => {
         const el = nearestOf(usesOf(e.macro, root2));
         if (el) jumpTo(el);
@@ -279,7 +279,7 @@ var RSM = (() => {
       });
       const actions = document.createElement("div");
       actions.className = "rail-notation-actions";
-      actions.append(apply2, locate, reset);
+      actions.append(apply, locate, reset);
       edit.append(input, preview);
       row.append(label2, edit, actions);
       panel.appendChild(row);
@@ -1988,25 +1988,25 @@ var RSM = (() => {
       }
       const menuItem = ev.target.closest("[data-role]");
       if (menuItem && menuItem.closest("#hr-menu-singleton")) {
-        const role = menuItem.getAttribute("data-role");
+        const role2 = menuItem.getAttribute("data-role");
         if (menuItem.classList.contains("disabled")) return;
         if (!activeHr) return;
-        if (role === "link") copyLink(activeHr);
-        else if (role === "code") showSource(activeHr);
-        else if (role === "collapse") {
+        if (role2 === "link") copyLink(activeHr);
+        else if (role2 === "code") showSource(activeHr);
+        else if (role2 === "collapse") {
           toggleHandrail(activeHr);
           refreshCollapseLabels(activeHr);
-        } else if (role === "collapse-all") {
+        } else if (role2 === "collapse-all") {
           const withinSubproof = activeHr.classList.contains("step");
           collapseAll(activeHr, withinSubproof);
           refreshCollapseLabels(activeHr);
-        } else if (role === "static-toggle") toggleStaticView(activeHr, menuItem);
-        else if (role === "toc-view") toggleTocView(activeHr, menuItem);
-        else if (role === "reorder") toggleReorder(activeHr);
-        else if (role === "focus") triggerFocus(activeHr);
-        else if (role === "deplens-up") triggerDeplens(activeHr, "up");
-        else if (role === "deplens-down") triggerDeplens(activeHr, "down");
-        else if (role === "pin") pinBlock(activeHr);
+        } else if (role2 === "static-toggle") toggleStaticView(activeHr, menuItem);
+        else if (role2 === "toc-view") toggleTocView(activeHr, menuItem);
+        else if (role2 === "reorder") toggleReorder(activeHr);
+        else if (role2 === "focus") triggerFocus(activeHr);
+        else if (role2 === "deplens-up") triggerDeplens(activeHr, "up");
+        else if (role2 === "deplens-down") triggerDeplens(activeHr, "down");
+        else if (role2 === "pin") pinBlock(activeHr);
         return;
       }
       const collapseBtn = ev.target.closest(".hr-collapse");
@@ -2704,6 +2704,7 @@ var RSM = (() => {
   var SCROLLERS = `${ZONES}, ${TABLES}`;
   var SLACK = 0.5;
   var TOLERANCE = 4e-3;
+  var MAX_ROUNDS = 10;
   var observer = null;
   var observed = /* @__PURE__ */ new Set();
   var listening2 = false;
@@ -2722,6 +2723,13 @@ var RSM = (() => {
     const text = number ? number.textContent.trim() : "";
     return text ? `Equation ${text}, scrolls horizontally` : "Equation, scrolls horizontally";
   }
+  function role(zone) {
+    if (zone.matches(TABLES)) {
+      return zone.parentElement.querySelector(":scope > figcaption") ? "region" : "group";
+    }
+    const el = zone.parentElement?.matches(".mathblock") ? zone.parentElement : zone.closest(".step");
+    return el?.querySelector(":scope > .hr-info-zone .eqn-number") ? "region" : "group";
+  }
   function shadow(zone) {
     const end = zone.scrollWidth - zone.clientWidth;
     zone.classList.toggle("math-more-start", end > 0 && zone.scrollLeft > SLACK);
@@ -2730,7 +2738,7 @@ var RSM = (() => {
   function update(zone) {
     if (zoneOverflows(zone)) {
       zone.setAttribute("tabindex", "0");
-      zone.setAttribute("role", "region");
+      zone.setAttribute("role", role(zone));
       zone.setAttribute("aria-label", label(zone));
     } else {
       zone.removeAttribute("tabindex");
@@ -2794,22 +2802,27 @@ var RSM = (() => {
     const ratio = Math.max(...rows.map(({ need, room }) => need / (room + SLACK)));
     return Math.abs(ratio - 1) < TOLERANCE;
   }
-  function fitsNow({ el, zone, width, under, room }) {
-    return width <= room && el.classList.contains("math-number-under") === under && !zoneOverflows(zone);
+  function overflows({ el, zone, width, under, room }, moving = false) {
+    if (width > room + SLACK) return true;
+    const inPlace = !moving && el.classList.contains("math-number-under") === under;
+    return inPlace && width > room - SLACK && zoneOverflows(zone);
   }
-  function measure(block, least) {
-    const fit = fitOf(block);
-    const now = measureRows(block, fit);
-    if (!now.length) return null;
-    let rows = now;
-    if (fit < 1 && nearFullSize(now)) {
-      setStyle(block, "--math-fit", null);
-      rows = measureRows(block, 1);
-      setStyle(block, "--math-fit", String(fit));
-    }
-    const scale = Math.min(...rows.map(({ need, room }) => scaleFor(need, room, least)));
-    const keep = fit < 1 && scale < 1 && Math.abs(scale - fit) < TOLERANCE && now.every(fitsNow);
-    return { scale: keep ? fit : scale, rows };
+  function scaleOf(rows, least) {
+    return Math.min(...rows.map(({ need, room }) => scaleFor(need, room, least)));
+  }
+  function scaleFromFullSize(rows, least) {
+    const scale = scaleOf(rows, least);
+    if (scale < 1 || !rows.some((row) => overflows(row))) return scale;
+    const fits = Math.min(...rows.map(({ need, room }) => room / need));
+    return Math.max(least, Math.min(0.999, Math.floor(fits * 1e3) / 1e3));
+  }
+  function keeps({ fit, rows }, least) {
+    if (fit >= 1 || nearFullSize(rows)) return false;
+    const scale = scaleOf(rows, least);
+    if (fit === least && scale === least) return true;
+    return scale < 1 && Math.abs(scale - fit) < TOLERANCE && rows.every((row) => {
+      return row.el.classList.contains("math-number-under") === row.under && !overflows(row);
+    });
   }
   function setStyle(el, name, value) {
     if (value === null) {
@@ -2818,14 +2831,39 @@ var RSM = (() => {
       el.style.setProperty(name, value);
     }
   }
-  function moveNumber({ el, under }) {
-    if (el.classList.contains("math-number-under") !== under) {
-      el.classList.toggle("math-number-under", under);
-    }
+  function moveNumbers(rows) {
+    const moving = rows.filter(({ el, under }) => el.classList.contains("math-number-under") !== under);
+    for (const { el, under } of moving) el.classList.toggle("math-number-under", under);
+    return moving.length > 0;
   }
-  function apply(block, { scale, rows }) {
-    for (const row of rows) moveNumber(row);
+  function setScale(block, scale) {
     setStyle(block, "--math-fit", scale < 1 ? String(scale) : null);
+  }
+  function refreshMath(root2) {
+    const least = floor();
+    const all = within(root2, BLOCKS).map((block) => ({ block, fit: fitOf(block) })).map((state) => ({ ...state, rows: measureRows(state.block, state.fit) })).filter(({ rows }) => rows.length);
+    const changing = [];
+    for (const state of all) {
+      state.scale = state.fit;
+      if (!keeps(state, least)) changing.push(state);
+    }
+    const shrunk = changing.filter(({ fit }) => fit < 1);
+    for (const { block } of shrunk) setScale(block, 1);
+    for (const state of shrunk) state.rows = measureRows(state.block, 1);
+    for (const state of changing) state.scale = scaleFromFullSize(state.rows, least);
+    for (const state of all) {
+      state.moving = moveNumbers(state.rows);
+      setScale(state.block, state.scale);
+    }
+    let check = changing;
+    for (let round = 0; check.length && round < MAX_ROUNDS; round += 1) {
+      check = check.filter(({ scale }) => scale < 1 && scale > least);
+      check = check.filter(({ block, scale, moving }) => measureRows(block, scale).some((row) => overflows(row, moving)));
+      for (const state of check) {
+        state.scale = Math.max(least, Math.round(state.scale * 1e3 - 1) / 1e3);
+        setScale(state.block, state.scale);
+      }
+    }
   }
   function within(root2, selector) {
     const found = [...root2.querySelectorAll(selector)];
@@ -2833,9 +2871,7 @@ var RSM = (() => {
     return found;
   }
   function refresh(root2 = document) {
-    const least = floor();
-    const states = within(root2, BLOCKS).map((block) => [block, measure(block, least)]);
-    for (const [block, state] of states) if (state) apply(block, state);
+    refreshMath(root2);
     within(root2, SCROLLERS).forEach(update);
   }
   function refreshAll() {
@@ -3822,11 +3858,11 @@ var RSM = (() => {
       const st = data[active.idx];
       const proofKey = item.dataset.proof;
       panel.innerHTML = "";
-      function makeBlock(role, label2, defaultCollapsed) {
-        const key = proofKey + ":" + role;
+      function makeBlock(role2, label2, defaultCollapsed) {
+        const key = proofKey + ":" + role2;
         const collapsed = key in collapseState ? collapseState[key] : defaultCollapsed;
         const block = document.createElement("div");
-        block.className = "rail-state-block rail-" + role + (collapsed ? " collapsed" : "");
+        block.className = "rail-state-block rail-" + role2 + (collapsed ? " collapsed" : "");
         block.setAttribute("role", "group");
         block.setAttribute("aria-label", label2);
         const head = document.createElement("button");
