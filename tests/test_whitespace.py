@@ -389,6 +389,8 @@ def test_table_tr():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -404,6 +406,7 @@ def test_table_tr():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -442,6 +445,8 @@ def test_table_trshort():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -457,6 +462,7 @@ def test_table_trshort():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 

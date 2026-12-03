@@ -23,7 +23,7 @@ function pinnableOf(hr) {
   // An :as-paragraph: figure behaves as a paragraph.
   if (hr.id && hr.matches(".figure.as-paragraph")) return hr;
   if (hr.matches("figcaption")) {
-    return hr.closest("figure[id]") || hr.parentElement.querySelector(":scope > table[id]");
+    return hr.closest("figure[id]") || hr.parentElement.querySelector(":scope > .table-scroll > table[id]");
   }
   return null;
 }
@@ -166,6 +166,9 @@ export function setup() {
 function showMenuFor(hr) {
   if (!singletonMenu) return;
 
+  // An open menu still has its page position, which would put it off screen
+  // when it is placed in another block.
+  if (activeHr) hideMenu();
   activeHr = hr;
   hr.classList.add("hr-menu-open");
   const label = hr.getAttribute("data-menu-label") || "";

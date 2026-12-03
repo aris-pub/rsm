@@ -84,3 +84,14 @@ def test_focused_margin_caption_wcag(serve_rsm_a11y, page, tmp_path, theme):
     page.wait_for_timeout(200)
     v = _new_violations(page)
     assert not v, "\n" + _fmt(v)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [375, 1440])
+def test_wide_tables_can_be_scrolled_by_keyboard(serve_rsm_a11y, page, width, theme):
+    """Wide tables with and without a caption, in and outside a theorem."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page = serve_rsm_a11y((FIXTURES / "wide_tables.rsm").read_text(), sidebar=True)
+    _force_theme(page, theme)
+    v = [x for x in _new_violations(page) if x["id"] == "scrollable-region-focusable"]
+    assert not v, "\n" + _fmt(v)

@@ -1,0 +1,65 @@
+# Wide tables
+
+A paragraph at the top level.
+
+:table: {
+  :label: tab-top
+}
+
+:tbody:
+
+:tr: :td:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:: :td:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:: :td:cccccccccccccccccccccccccccccccccccccccc:: ::
+
+::
+
+:caption: A wide table at the top level.
+
+::
+
+:table: {
+  :label: tab-top-bare
+}
+
+:tbody:
+
+:tr: :td:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:: :td:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:: :td:cccccccccccccccccccccccccccccccccccccccc:: ::
+
+::
+
+::
+
+:theorem: {
+  :label: thm
+}
+
+A statement.
+
+:table: {
+  :label: tab-thm
+}
+
+:tbody:
+
+:tr: :td:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:: :td:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:: :td:cccccccccccccccccccccccccccccccccccccccc:: ::
+
+::
+
+:caption: A wide table in a theorem.
+
+::
+
+:table: {
+  :label: tab-thm-bare
+}
+
+:tbody:
+
+:tr: :td:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:: :td:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:: :td:cccccccccccccccccccccccccccccccccccccccc:: ::
+
+::
+
+::
+
+::
+
+Text after.

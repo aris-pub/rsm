@@ -19,9 +19,12 @@ def test_empty_table():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         </table>
+        </div>
 
         </div>
 
@@ -60,6 +63,8 @@ def test_one_row_no_header():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -75,6 +80,7 @@ def test_one_row_no_header():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -115,6 +121,8 @@ def test_two_rows_no_header():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -138,6 +146,7 @@ def test_two_rows_no_header():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -184,6 +193,8 @@ def test_with_header():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <thead class="tablehead" data-nodeid="2">
@@ -219,6 +230,7 @@ def test_with_header():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -256,6 +268,8 @@ def test_math_in_header():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <thead class="tablehead" data-nodeid="2">
@@ -273,6 +287,7 @@ def test_math_in_header():
         </thead>
 
         </table>
+        </div>
 
         </div>
 
@@ -311,6 +326,8 @@ def test_shortcuts_in_header():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -326,6 +343,7 @@ def test_shortcuts_in_header():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -367,6 +385,8 @@ def test_simple_caption():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -382,6 +402,7 @@ def test_simple_caption():
         </tbody>
 
         </table>
+        </div>
 
         <figcaption>
         <span class="label">Table 1. </span>This is a caption.
@@ -426,6 +447,8 @@ def test_simple_caption_with_shortcuts():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -441,6 +464,7 @@ def test_simple_caption_with_shortcuts():
         </tbody>
 
         </table>
+        </div>
 
         <figcaption>
         <span class="label">Table 1. </span>This is a <span class="span" data-nodeid="10"><em>caption</em></span> with shortcuts <span class="math" data-nodeid="13">\(2+2\)</span>.
@@ -485,6 +509,8 @@ def test_reference_to_table():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table id="lbl" class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -500,6 +526,7 @@ def test_reference_to_table():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -546,6 +573,8 @@ def test_reference_to_table_with_reftext():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table id="lbl" class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -561,6 +590,7 @@ def test_reference_to_table_with_reftext():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -608,6 +638,8 @@ def test_extra_space_within_tr():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -623,6 +655,7 @@ def test_extra_space_within_tr():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -666,6 +699,8 @@ def test_real_life_example():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table id="lbl" class="table" data-nodeid="1">
 
         <thead class="tablehead" data-nodeid="2">
@@ -707,6 +742,7 @@ def test_real_life_example():
         </tbody>
 
         </table>
+        </div>
 
         <figcaption>
         <span class="label">Table 1. </span>Values of <span class="math" data-nodeid="36">\(\epsilon\)</span> and <span class="math" data-nodeid="39">\(\delta\)</span> for select subgraphs of <span class="hyphenated">Gr-Qc.</span>
@@ -764,6 +800,8 @@ def test_real_life_example_different_spacing():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table id="lbl" class="table" data-nodeid="1">
 
         <thead class="tablehead" data-nodeid="2">
@@ -805,6 +843,7 @@ def test_real_life_example_different_spacing():
         </tbody>
 
         </table>
+        </div>
 
         <figcaption>
         <span class="label">Table 1. </span>Values of <span class="math" data-nodeid="36">\(\epsilon\)</span> and <span class="math" data-nodeid="39">\(\delta\)</span> for select subgraphs of <span class="hyphenated">Gr-Qc.</span>
@@ -849,6 +888,8 @@ def test_tr_shortcut():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <thead class="tablehead" data-nodeid="2">
@@ -890,6 +931,7 @@ def test_tr_shortcut():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -928,6 +970,8 @@ def test_tr_shortcut_with_math():
         <section class="level-1">
 
         <div class="table-wrapper">
+
+        <div class="table-scroll">
 
         <table class="table" data-nodeid="1">
 
@@ -970,6 +1014,7 @@ def test_tr_shortcut_with_math():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -1015,6 +1060,8 @@ def test_tr_shortcut_with_newlines():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <thead class="tablehead" data-nodeid="2">
@@ -1056,6 +1103,7 @@ def test_tr_shortcut_with_newlines():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -1095,6 +1143,8 @@ def test_tr_shortcut_with_escaped_colon():
         <section class="level-1">
 
         <div class="table-wrapper">
+
+        <div class="table-scroll">
 
         <table class="table" data-nodeid="1">
 
@@ -1137,6 +1187,7 @@ def test_tr_shortcut_with_escaped_colon():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -1175,6 +1226,8 @@ def test_empty_cell():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -1190,6 +1243,7 @@ def test_empty_cell():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -1228,6 +1282,8 @@ def test_cell_with_meta_keeps_class():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -1243,6 +1299,7 @@ def test_cell_with_meta_keeps_class():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 
@@ -1281,6 +1338,8 @@ def test_empty_cell_with_meta_keeps_class():
 
         <div class="table-wrapper">
 
+        <div class="table-scroll">
+
         <table class="table" data-nodeid="1">
 
         <tbody class="tablebody" data-nodeid="2">
@@ -1296,6 +1355,7 @@ def test_empty_cell_with_meta_keeps_class():
         </tbody>
 
         </table>
+        </div>
 
         </div>
 

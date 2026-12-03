@@ -1595,8 +1595,9 @@ html.touch {
 .manuscriptwrapper .calc > .hr-content-zone > .step > .hr-content-zone > .statement mjx-container > mjx-math {
   font-size: calc(var(--math-fit) * 100%) !important;
 }
-/* mathscroll.js makes an overflowing zone a Tab stop (rsm-dvb). */
-.manuscriptwrapper :is(.mathblock, .calc .statement > .paragraph) > .hr-content-zone:focus-visible {
+/* mathscroll.js makes an overflowing zone or table box a Tab stop (rsm-dvb). */
+.manuscriptwrapper :is(.mathblock, .calc .statement > .paragraph) > .hr-content-zone:focus-visible,
+.manuscriptwrapper .table-scroll:focus-visible {
   outline: var(--border-thin) solid var(--border-action);
   outline-offset: 2px;
 }
@@ -3364,6 +3365,14 @@ html:not(.touch) {
   .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset .hr-menu-zone .hr-menu {
     left: calc(-2.5 * var(--chunk) + var(--hr-zone-width));
   }
+  /* A block inside a theorem, proof or step starts at the text, and its gutter
+     is to the left of it. The block cuts off what is outside its box (see the
+     figure and table-wrapper rules), so its box takes in the gutter. */
+  .manuscriptwrapper .manuscript :is(figure, .table-wrapper):has(> .hr.rsm-cap-linked.hr-offset) {
+    max-width: none;
+    margin-inline-start: calc(-3 * var(--hr-zone-width));
+    padding-inline-start: calc(3 * var(--hr-zone-width));
+  }
   /* Hovering or focusing the block shows the caption's rail too, so the rail
      reads as the block's. */
   .manuscriptwrapper .manuscript :is(figure, .table-wrapper):is(:hover, :focus-within) > .hr.rsm-cap-linked {
@@ -3376,6 +3385,11 @@ html:not(.touch) {
 @media screen {
   html.touch .manuscriptwrapper .manuscript .hr.rsm-cap-linked { padding-left: calc(2 * var(--hr-zone-width)); }
   html.touch .manuscriptwrapper .manuscript .hr.rsm-cap-linked > .hr-border-zone { left: var(--cap-rail-x, 0px); }
+  /* The box of a nested block takes in three zones of gutter (see above), and
+     the rails beside it are two zones left of the text. */
+  html.touch .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset > :is(.hr-border-zone, .hr-menu-zone) {
+    left: calc(var(--cap-rail-x, 0px) + var(--hr-zone-width));
+  }
 }
 
 /* The margin column. margin.js places each item in it level with its anchor.
@@ -3690,15 +3704,20 @@ html:not(.touch) {
 
 /* Tables */
 .manuscriptwrapper .table-wrapper {
+  /* Keeps the caption's margins inside the wrapper. */
+  display: flow-root;
   margin-block: 1em;
+  text-align: center; }
+/* Only the table scrolls. Its caption is outside this box, so the caption and
+   its dots stay in place and are not cut off. */
+.manuscriptwrapper .table-scroll {
   overflow-x: auto;
   /* Clip the vertical axis so overflow-x:auto does not force overflow-y to auto
      and grow a spurious vertical scrollbar; wide tables still scroll sideways.
      (As on the mathblock zone: alongside overflow-x:auto, this is the hidden the
      spec downgrades clip to.) */
-  overflow-y: hidden;
-  text-align: center; }
-.manuscriptwrapper .table-wrapper > table {
+  overflow-y: hidden; }
+.manuscriptwrapper .table-scroll > table {
   display: inline-table; }
 .manuscriptwrapper table.table {
   border-collapse: collapse; }

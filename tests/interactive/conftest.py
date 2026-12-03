@@ -72,6 +72,7 @@ SIDEBAR_FIXTURES = {
     "reorder",
     "minimap",
     "margin_captions",
+    "wide_tables",
     "asides",
     "shareview_long",
     "widget_preview",

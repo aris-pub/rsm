@@ -1,0 +1,70 @@
+# Captions inside other blocks
+
+:theorem: {:label: thm}
+
+A statement long enough to fill the first line of the theorem and wrap on to another one, so that its place is easy to compare.
+
+:figure: {
+  :label: fig-thm
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: A figure in a theorem.
+::
+
+:table: {
+  :label: tab-thm
+}
+
+:tbody:
+
+:tr: :td:one:: :td:two:: :td:three:: ::
+
+::
+
+:caption: A table in a theorem.
+
+::
+
+:codeblock: {
+  :label: code-thm
+}
+x = 1
+:caption: Code in a theorem.
+::
+
+::
+
+:proof:
+
+A paragraph in the proof.
+
+:figure: {
+  :label: fig-proof
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: A figure in a proof.
+::
+
+:step: A statement.
+
+:pf:
+
+A paragraph in the sub-proof.
+
+:figure: {
+  :label: fig-pf
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: A figure in a sub-proof.
+::
+
+::
+
+::
+
+::
+
+Text after.
