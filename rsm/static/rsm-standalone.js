@@ -1560,7 +1560,7 @@ var RSM = (() => {
     if (block.matches(".bibitem")) return "Reference";
     const hr = handrailOf(block);
     const menuLabel = hr && hr.dataset.menuLabel || "";
-    if (block.matches("figure, .table-wrapper")) {
+    if (block.matches("figure:not(.as-paragraph), .table-wrapper")) {
       const capLabel = block.querySelector(":scope > figcaption .label");
       const text = capLabel && capLabel.textContent.replace(/\s+/g, " ").trim().replace(/\.$/, "");
       if (text) return text;
@@ -1614,7 +1614,7 @@ var RSM = (() => {
     hr.classList.add("pin-hr");
     info.insertAdjacentHTML("afterbegin", UNPIN_BUTTON + goToButton(goToLabel(block)));
     if (copy.matches("figure.html")) {
-      const zone = copy.querySelector(":scope > .hr:not(figcaption) > .hr-content-zone");
+      const zone = copy.querySelector(":scope > .hr-content-zone") || copy.querySelector(":scope > .hr:not(figcaption) > .hr-content-zone");
       if (zone) zone.replaceChildren(widgetStill(block));
     }
     for (const fig of copy.querySelectorAll("figure.html")) fig.replaceWith(widgetStill(fig));
@@ -1939,6 +1939,7 @@ var RSM = (() => {
   ];
   function pinnableOf(hr) {
     if (hr.id && PINNABLE.some((c) => hr.classList.contains(c))) return hr;
+    if (hr.id && hr.matches(".figure.as-paragraph")) return hr;
     if (hr.matches("figure.html[id] > .hr:not(.hr-bare)")) return hr.parentElement;
     if (hr.matches("figcaption")) {
       return hr.closest("figure[id]") || hr.parentElement.querySelector(":scope > table[id]");
