@@ -32,6 +32,7 @@
 - On some screen widths, an equation or calculation that is shrunk to fit no longer switches between two sizes on every frame. Such a page could also stay hidden for 3 seconds before it was shown.
 - Opening a block's menu closes the menu that is already open, and the new menu opens next to its own dots.
 - The menu of a caption inside a theorem, proof, sub-proof or step can be opened at every width. On touch its dots line up with the dots of the paragraphs around it.
+- Captions and captioned code boxes inside a theorem, proof, sub-proof or step start where the text starts, at every width. On wide screens a code box there moves 48px to the left.
 - A wide table in a theorem is cut off at the text edge when it is scrolled sideways. The caption of a wide table stays in place while the table scrolls.
 
 ## [2.0.0] - 2026-11-22

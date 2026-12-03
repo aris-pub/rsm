@@ -84,6 +84,7 @@ SIDEBAR_FIXTURES = {
     "responsive-math",
     "tabs",
     "look_and_feel",
+    "nested_blocks",
 }
 
 # Fixtures whose :figure: assets must be read at build time. Asset paths resolve

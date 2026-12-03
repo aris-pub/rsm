@@ -3373,6 +3373,10 @@ html:not(.touch) {
     margin-inline-start: calc(-3 * var(--hr-zone-width));
     padding-inline-start: calc(3 * var(--hr-zone-width));
   }
+  /* Such a block starts at the text, so its caption and its code box need no
+     room on the left for a handrail. */
+  .manuscriptwrapper .manuscript .hr-labeled figure.codeblock > .hr-bare > :is(.hr-collapse-zone, .hr-border-zone, .hr-spacer-zone) { display: none; }
+  :is(.manuscriptwrapper, html.touch .manuscriptwrapper) .manuscript .hr-labeled .hr.rsm-cap-linked.hr-offset { padding-left: 0; }
   /* Hovering or focusing the block shows the caption's rail too, so the rail
      reads as the block's. */
   .manuscriptwrapper .manuscript :is(figure, .table-wrapper):is(:hover, :focus-within) > .hr.rsm-cap-linked {

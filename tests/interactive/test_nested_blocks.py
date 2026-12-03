@@ -1,0 +1,105 @@
+"""Captions and code boxes inside a theorem, proof, sub-proof or step start where
+the text starts, at every width (rsm-7ynx). Blocks outside them do not move.
+"""
+
+import pytest
+from playwright.sync_api import Page
+
+pytestmark = pytest.mark.interactive
+
+RSM_READY = "() => window.__rsmShown === true"
+
+# Each place in the fixture, with the first words of a paragraph in it.
+PLACES = {
+    "thm": "Theorem text",
+    "prf": "Proof text",
+    "pf": "Sub-proof text",
+    "deep": "Deep text",
+}
+TOP = {"top": "Top text"}
+
+# The blocks with a caption. "par" is a code block inside a paragraph.
+CAPTIONED = ["fig", "tab", "code", "vid", "html", "par"]
+CODE = ["code", "par"]
+
+# The left edges of the text of a place, and of the captions and code boxes in it.
+EDGES = """([place, start, kinds]) => {
+  const x = (el) => el.getBoundingClientRect().left;
+  const text = [...document.querySelectorAll('.manuscript .paragraph')]
+    .find((p) => p.textContent.trim().startsWith(start));
+  const out = {text: x(text.querySelector(':scope > .hr-content-zone'))};
+  const margin = getComputedStyle(document.querySelector('main.manuscriptwrapper'))
+    .getPropertyValue('--rsm-margin-on').trim() === '1';
+  for (const kind of kinds) {
+    const el = document.getElementById(place + '-' + kind);
+    const block = el.closest('figure, .table-wrapper');
+    const cap = block.querySelector(':scope > figcaption');
+    const content = cap.querySelector(':scope > .hr-content-zone');
+    out[kind] = {
+      cap: x(content),
+      margin,
+      code: kind === 'code' || kind === 'par' ? x(el.querySelector('pre')) : null,
+    };
+  }
+  return out;
+}"""
+
+
+def _load(page: Page, server: str, width: int, name: str = "nested_blocks"):
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{server}/{name}.html")
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.evaluate("() => document.fonts.ready")
+    page.wait_for_timeout(300)
+
+
+def _check_edges(edges: dict):
+    text = edges["text"]
+    for kind in CAPTIONED:
+        if not edges[kind]["margin"]:
+            assert edges[kind]["cap"] == pytest.approx(text, abs=0.5), (kind, edges)
+    for kind in CODE:
+        assert edges[kind]["code"] == pytest.approx(text, abs=0.5), (kind, edges)
+
+
+@pytest.mark.parametrize("place,start", PLACES.items(), ids=PLACES.keys())
+@pytest.mark.parametrize("width", [1400, 1281, 1280, 1024, 700, 375])
+def test_caption_and_code_start_at_the_text(
+    page: Page, interactive_server: str, width: int, place: str, start: str
+):
+    _load(page, interactive_server, width)
+    _check_edges(page.evaluate(EDGES, [place, start, CAPTIONED]))
+
+
+@pytest.mark.parametrize("width", [1400, 700])
+def test_captions_are_in_the_margin_on_a_wide_page_only(
+    page: Page, interactive_server: str, width: int
+):
+    _load(page, interactive_server, width)
+    edges = page.evaluate(EDGES, ["thm", PLACES["thm"], CAPTIONED])
+    assert {edges[k]["margin"] for k in CAPTIONED} == {width == 1400}
+
+
+@pytest.mark.parametrize("width", [1400, 700, 375])
+def test_top_level_blocks_start_at_the_text(
+    page: Page, interactive_server: str, width: int
+):
+    _load(page, interactive_server, width)
+    edges = page.evaluate(EDGES, ["top", TOP["top"], CAPTIONED])
+    # A code block in a paragraph outside a theorem or proof has an inset
+    # caption, so only its code box is compared.
+    edges["par"]["margin"] = True
+    _check_edges(edges)
+
+
+@pytest.mark.parametrize("place,start", PLACES.items(), ids=PLACES.keys())
+def test_touch(browser, interactive_server: str, place: str, start: str):
+    ctx = browser.new_context(
+        has_touch=True, is_mobile=True, viewport={"width": 390, "height": 844}
+    )
+    pg = ctx.new_page()
+    pg.goto(f"{interactive_server}/nested_blocks.html")
+    pg.wait_for_function(RSM_READY, timeout=10_000)
+    pg.wait_for_timeout(300)
+    _check_edges(pg.evaluate(EDGES, [place, start, CAPTIONED]))
+    ctx.close()
