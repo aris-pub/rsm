@@ -92,19 +92,42 @@ def test_captions_are_in_the_margin_on_a_wide_page_only(
     assert {edges[k]["margin"] for k in CAPTIONED} == {width == 1400}
 
 
-@pytest.mark.parametrize("width", [1400, 700, 375])
+@pytest.mark.parametrize("width", [1400, 1281, 1280, 1024, 700, 375])
 def test_top_level_blocks_start_at_the_text(
     page: Page, interactive_server: str, width: int
 ):
     _load(page, interactive_server, width)
     edges = page.evaluate(EDGES, ["top", TOP["top"], CAPTIONED])
-    # A code block in a paragraph outside a theorem or proof has an inset
-    # caption, so only its code box is compared.
-    edges["par"]["margin"] = True
     _check_edges(edges)
 
 
-@pytest.mark.parametrize("place,start", PLACES.items(), ids=PLACES.keys())
+NOTE_EDGES = """() => {
+  const x = (el) => el.getBoundingClientRect().left;
+  const fig = document.getElementById('note-par');
+  return {
+    text: x(fig.closest('.note').querySelector('p')),
+    cap: x(fig.querySelector(':scope > figcaption > .hr-content-zone')),
+    code: x(fig.querySelector('pre')),
+    margin: getComputedStyle(document.querySelector('main.manuscriptwrapper'))
+      .getPropertyValue('--rsm-margin-on').trim() === '1',
+  };
+}"""
+
+
+@pytest.mark.parametrize("width", [1400, 1280, 1024, 700, 375])
+def test_code_in_a_note_starts_at_the_text(
+    page: Page, interactive_server: str, width: int
+):
+    _load(page, interactive_server, width)
+    edges = page.evaluate(NOTE_EDGES)
+    assert edges["code"] == pytest.approx(edges["text"], abs=0.5), edges
+    if not edges["margin"]:
+        assert edges["cap"] == pytest.approx(edges["text"], abs=0.5), edges
+
+
+@pytest.mark.parametrize(
+    "place,start", [*TOP.items(), *PLACES.items()], ids=[*TOP, *PLACES]
+)
 def test_touch(browser, interactive_server: str, place: str, start: str):
     ctx = browser.new_context(
         has_touch=True, is_mobile=True, viewport={"width": 390, "height": 844}

@@ -391,3 +391,14 @@ Text after the code.
 ::
 
 Text after.
+
+Text with a note.:note:n-one::
+
+:note: {:label: n-one} Note text.
+:codeblock: {
+  :label: note-par
+}
+z = 3
+:caption: Code in a note.
+::
+Text after the code. ::

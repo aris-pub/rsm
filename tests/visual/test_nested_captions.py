@@ -94,6 +94,31 @@ class TestNestedCaptions:
         page.wait_for_timeout(300)
         assert_snapshot(page.screenshot(animations="disabled"))
 
+    # Code in a paragraph and in a note, outside a theorem or proof.
+    @pytest.mark.parametrize("label", ["code-par", "code-note"])
+    @pytest.mark.parametrize(
+        "viewport_name,width,height",
+        [WIDE, SIZES[1]],
+        ids=[WIDE[0], SIZES[1][0]],
+    )
+    def test_code_outside_a_theorem_hovered(
+        self,
+        serve_rsm_html,
+        page: Page,
+        assert_snapshot,
+        viewport_name,
+        width,
+        height,
+        label,
+        dark,
+    ):
+        _load(serve_rsm_html, page, viewport_name, width, height, dark)
+        code = page.locator(f"#{label}")
+        code.scroll_into_view_if_needed()
+        code.locator("pre").hover()
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot(animations="disabled"))
+
     @pytest.mark.parametrize("label", FIGURES.values(), ids=FIGURES.keys())
     @pytest.mark.parametrize(
         "viewport_name,width,height", SIZES[2:], ids=[s[0] for s in SIZES[2:]]
