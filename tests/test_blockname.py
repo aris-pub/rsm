@@ -65,25 +65,25 @@ def test_default_is_empty():
 
 def test_header_uses_blockname():
     html = rsm.render(_src())
-    assert '<span class="span label">Hint 1.1.</span>' in html
+    assert '<span class="span label">Hint 1.1<span class="span label-punct">.</span></span>' in html
     assert "Remark" not in html
 
 
 def test_header_without_number():
     html = rsm.render(_src(":blockname: Hint\n  :nonum:"))
-    assert '<span class="span label">Hint.</span>' in html
+    assert '<span class="span label">Hint<span class="span label-punct">.</span></span>' in html
 
 
 def test_header_with_title():
     html = rsm.render(_src(":blockname: Hint\n  :title: Tangent circles"))
-    assert '<span class="span label">Hint 1.1: </span>' in html
+    assert '<span class="span label">Hint 1.1<span class="span label-punct">: </span></span>' in html
     assert '<span class="span desc">Tangent circles</span>' in html
 
 
 @pytest.mark.parametrize("name", ["hint", "hINT", "Key idea", "FAQ"])
 def test_header_keeps_capitalization(name):
     html = rsm.render(_src(f":blockname: {name}\n  :nonum:"))
-    assert f'<span class="span label">{name}.</span>' in html
+    assert f'<span class="span label">{name}<span class="span label-punct">.</span></span>' in html
 
 
 def test_reftext():
@@ -184,7 +184,7 @@ def test_proof_of_lead_and_tree_root():
 )
 def test_any_theorem_like_block(kind):
     html = rsm.render(_src(kind=kind))
-    assert '<span class="span label">Hint 1.1.</span>' in html
+    assert '<span class="span label">Hint 1.1<span class="span label-punct">.</span></span>' in html
 
 
 def _pandoc_div(src: str) -> dict:

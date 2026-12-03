@@ -119,13 +119,13 @@ def test_theorem_within_section():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.1.</span></p>
+        <p><span class="span label">Theorem 1.1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -168,13 +168,13 @@ def test_two_theorems_same_section():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.1.</span></p>
+        <p><span class="span label">Theorem 1.1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -184,7 +184,7 @@ def test_two_theorems_same_section():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.2.</span></p>
+        <p><span class="span label">Theorem 1.2<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -229,13 +229,13 @@ def test_two_theorems_different_sections():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section 1</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section 1</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.1.</span></p>
+        <p><span class="span label">Theorem 1.1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -245,13 +245,13 @@ def test_two_theorems_different_sections():
 
         <section id="sec-2" class="section level-2" data-nodeid="3">
 
-        <h2>2. Section 2</h2>
+        <h2><span class="secnum">2</span><span class="secnum-punct">. </span><span class="sectitle">Section 2</span></h2>
 
         <div class="theorem" data-nodeid="4">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 2.1.</span></p>
+        <p><span class="span label">Theorem 2.1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -295,13 +295,13 @@ def test_two_theorems_same_section_nonum():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem.</span></p>
+        <p><span class="span label">Theorem<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -311,7 +311,7 @@ def test_two_theorems_same_section_nonum():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.1.</span></p>
+        <p><span class="span label">Theorem 1.1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -351,13 +351,13 @@ def test_theorem_inside_section_with_nonum():
 
         <section id="sec-n1" class="section level-2" data-nodeid="1">
 
-        <h2>Section</h2>
+        <h2><span class="sectitle">Section</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -398,17 +398,17 @@ def test_theorem_inside_subsection():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section</span></h2>
 
         <section id="sec-1.1" class="subsection level-3" data-nodeid="2">
 
-        <h3>1.1. Subsection</h3>
+        <h3><span class="secnum">1.1</span><span class="secnum-punct">. </span><span class="sectitle">Subsection</span></h3>
 
         <div class="theorem" data-nodeid="3">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.1.</span></p>
+        <p><span class="span label">Theorem 1.1<span class="span label-punct">.</span></span></p>
 
         </div>
 

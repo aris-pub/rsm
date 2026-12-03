@@ -19,7 +19,7 @@ def test_simple():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 

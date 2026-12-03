@@ -21,13 +21,13 @@ def test_simple():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Foo</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Foo</span></h2>
 
         </section>
 
         <section id="sec-A" class="section level-2" data-nodeid="3">
 
-        <h2>A. Bar</h2>
+        <h2><span class="secnum">A</span><span class="secnum-punct">. </span><span class="sectitle">Bar</span></h2>
 
         </section>
 
@@ -64,11 +64,11 @@ def test_subsection():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Foo</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Foo</span></h2>
 
         <section id="sec-1.1" class="subsection level-3" data-nodeid="2">
 
-        <h3>1.1. Sub Foo</h3>
+        <h3><span class="secnum">1.1</span><span class="secnum-punct">. </span><span class="sectitle">Sub Foo</span></h3>
 
         </section>
 
@@ -76,11 +76,11 @@ def test_subsection():
 
         <section id="sec-A" class="section level-2" data-nodeid="4">
 
-        <h2>A. Bar</h2>
+        <h2><span class="secnum">A</span><span class="secnum-punct">. </span><span class="sectitle">Bar</span></h2>
 
         <section id="sec-A.1" class="subsection level-3" data-nodeid="5">
 
-        <h3>A.1. Sub Bar</h3>
+        <h3><span class="secnum">A.1</span><span class="secnum-punct">. </span><span class="sectitle">Sub Bar</span></h3>
 
         </section>
 
@@ -123,17 +123,17 @@ def test_theorem():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Foo</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Foo</span></h2>
 
         <section id="sec-1.1" class="subsection level-3" data-nodeid="2">
 
-        <h3>1.1. Sub Foo</h3>
+        <h3><span class="secnum">1.1</span><span class="secnum-punct">. </span><span class="sectitle">Sub Foo</span></h3>
 
         <div class="theorem" data-nodeid="3">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.1.</span></p>
+        <p><span class="span label">Theorem 1.1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -145,17 +145,17 @@ def test_theorem():
 
         <section id="sec-A" class="section level-2" data-nodeid="5">
 
-        <h2>A. Bar</h2>
+        <h2><span class="secnum">A</span><span class="secnum-punct">. </span><span class="sectitle">Bar</span></h2>
 
         <section id="sec-A.1" class="subsection level-3" data-nodeid="6">
 
-        <h3>A.1. Sub Bar</h3>
+        <h3><span class="secnum">A.1</span><span class="secnum-punct">. </span><span class="sectitle">Sub Bar</span></h3>
 
         <div class="theorem" data-nodeid="7">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem A.1.</span></p>
+        <p><span class="span label">Theorem A.1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -202,7 +202,7 @@ def test_section_reftext():
 
         <section id="app" class="section level-2" data-nodeid="4">
 
-        <h2>A. Foo bar</h2>
+        <h2><span class="secnum">A</span><span class="secnum-punct">. </span><span class="sectitle">Foo bar</span></h2>
 
         </section>
 

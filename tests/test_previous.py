@@ -33,7 +33,7 @@ def test_works_with_no_reftext_and_label():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -43,7 +43,7 @@ def test_works_with_no_reftext_and_label():
 
         <div class="paragraph" data-nodeid="4">
 
-        <p>Foo.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>Foo.</p>
 
         </div>
 
@@ -57,7 +57,7 @@ def test_works_with_no_reftext_and_label():
 
         <div class="paragraph" data-nodeid="8">
 
-        <p>Bar <span class="inline-wrapper"><a class="reference" href="#lbl">Step ⟨1⟩</a><span>.</span></span></p>
+        <p><span class="stepnum-runin">⟨2⟩</span>Bar <span class="inline-wrapper"><a class="reference" href="#lbl">Step ⟨1⟩</a><span>.</span></span></p>
 
         </div>
 
@@ -104,17 +104,17 @@ def test_works_with_no_reftext_and_no_label():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
-        <div id="n2" class="step" data-nodeid="2">
+        <div class="step" data-nodeid="2">
 
         <div class="statement" data-nodeid="3">
 
         <div class="paragraph" data-nodeid="4">
 
-        <p>Foo.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>Foo.</p>
 
         </div>
 
@@ -128,7 +128,7 @@ def test_works_with_no_reftext_and_no_label():
 
         <div class="paragraph" data-nodeid="8">
 
-        <p>Bar <span class="inline-wrapper"><a class="reference" href="#n2">Step ⟨1⟩</a><span>.</span></span></p>
+        <p><span class="stepnum-runin">⟨2⟩</span>Bar <span class="inline-wrapper"><a class="reference" href="#n2">Step ⟨1⟩</a><span>.</span></span></p>
 
         </div>
 
@@ -177,7 +177,7 @@ def test_works_with_reftext_and_label():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -187,7 +187,7 @@ def test_works_with_reftext_and_label():
 
         <div class="paragraph" data-nodeid="4">
 
-        <p>Foo.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>Foo.</p>
 
         </div>
 
@@ -201,7 +201,7 @@ def test_works_with_reftext_and_label():
 
         <div class="paragraph" data-nodeid="8">
 
-        <p>Bar <span class="inline-wrapper"><a class="reference" href="#lbl">bar</a><span>.</span></span></p>
+        <p><span class="stepnum-runin">⟨2⟩</span>Bar <span class="inline-wrapper"><a class="reference" href="#lbl">bar</a><span>.</span></span></p>
 
         </div>
 
@@ -248,17 +248,17 @@ def test_works_with_reftext_and_no_label():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
-        <div id="n2" class="step" data-nodeid="2">
+        <div class="step" data-nodeid="2">
 
         <div class="statement" data-nodeid="3">
 
         <div class="paragraph" data-nodeid="4">
 
-        <p>Foo.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>Foo.</p>
 
         </div>
 
@@ -272,7 +272,7 @@ def test_works_with_reftext_and_no_label():
 
         <div class="paragraph" data-nodeid="8">
 
-        <p>Bar <span class="inline-wrapper"><a class="reference" href="#n2">bar</a><span>.</span></span></p>
+        <p><span class="stepnum-runin">⟨2⟩</span>Bar <span class="inline-wrapper"><a class="reference" href="#n2">bar</a><span>.</span></span></p>
 
         </div>
 

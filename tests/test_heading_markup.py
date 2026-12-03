@@ -16,6 +16,16 @@ from rsm import nodes
 MATH_K = r'<span class="math">\(k=2\)</span>'
 
 
+def _heading(level: int, number: str, title: str) -> str:
+    """A numbered section heading. The number, its period and the title each
+    sit in a span, so that a design system can set them apart."""
+    return (
+        f'<h{level}><span class="secnum">{number}</span>'
+        f'<span class="secnum-punct">. </span>'
+        f'<span class="sectitle">{title}</span></h{level}>'
+    )
+
+
 def _render(src: str, **kw) -> str:
     return rsm.render(src, handrails=False, **kw)
 
@@ -38,7 +48,7 @@ def _parse(src: str) -> nodes.Manuscript:
 )
 def test_math_in_section_heading(src):
     html = _render(src)
-    assert f"<h2>1. The case {MATH_K} here</h2>" in html
+    assert _heading(2, "1", f"The case {MATH_K} here") in html
     assert "CST error" not in html
 
 
@@ -78,13 +88,13 @@ def test_heading_markup_does_not_leak_into_body():
 )
 def test_other_markup_in_section_heading(src, inner):
     html = _render(src)
-    assert f"<h2>1. {inner}</h2>" in html
+    assert _heading(2, "1", inner) in html
 
 
 def test_math_in_subsection_and_subsubsection():
     html = _render("## A\n\n### Sub $x$ here\n\n#### Subsub $y$ here\n\nBar.\n")
-    assert r'<h3>1.1. Sub <span class="math">\(x\)</span> here</h3>' in html
-    assert r'<h4>1.1.1. Subsub <span class="math">\(y\)</span> here</h4>' in html
+    assert _heading(3, "1.1", r'Sub <span class="math">\(x\)</span> here') in html
+    assert _heading(4, "1.1.1", r'Subsub <span class="math">\(y\)</span> here') in html
 
 
 def test_math_in_document_title():
@@ -94,13 +104,13 @@ def test_math_in_document_title():
 
 def test_heading_with_markup_and_meta_on_next_line():
     html = _render("## The case $k=2$\n{\n  :label: sec-k\n}\n\nSee :ref:sec-k::.\n")
-    assert f"<h2>1. The case {MATH_K}</h2>" in html
+    assert _heading(2, "1", f"The case {MATH_K}") in html
     assert 'href="#sec-k">Section 1</a>' in html
 
 
 def test_heading_with_markup_and_meta_on_same_line():
     html = _render("## The case $k=2$ {:label: sec-k}\n\nSee :ref:sec-k::.\n")
-    assert f"<h2>1. The case {MATH_K}</h2>" in html
+    assert _heading(2, "1", f"The case {MATH_K}") in html
     assert 'href="#sec-k">Section 1</a>' in html
 
 
@@ -122,9 +132,10 @@ def test_toc_entry_shows_markup():
     html = _render(":toc: ::\n\n## The case $k=2$ here\n\nBar.\n")
     toc = html[html.index('<ul class="contents"') :]
     assert re.search(
-        r'<a class="reference" href="#sec-1">1\. The case '
+        r'<a class="reference" href="#sec-1"><span class="span toc-num">1</span>'
+        r'<span class="span toc-punct">\. </span><span class="span toc-title">The case '
         + re.escape(MATH_K)
-        + r" here</a>",
+        + r" here</span></a>",
         toc,
     )
 
@@ -139,7 +150,7 @@ def test_sidebar_list_uses_plain_title():
 
 def test_markup_title_is_escaped():
     html = _render("## a<b $x$ & c\n\nBar.\n")
-    assert r'<h2>1. a&lt;b <span class="math">\(x\)</span> &amp; c</h2>' in html
+    assert _heading(2, "1", r'a&lt;b <span class="math">\(x\)</span> &amp; c') in html
 
 
 def test_unclosed_dollar_in_heading_is_still_an_error():
@@ -176,7 +187,7 @@ def test_heading_and_toc_both_render_math_before_punctuation():
 def test_links_and_raw_html_are_left_out_of_a_heading(tag, src, caplog):
     with caplog.at_level(logging.WARNING):
         html = _render(src)
-    assert "<h2>1. See here</h2>" in html
+    assert _heading(2, "1", "See here") in html
     assert "CST error" not in html
     assert "<b>s</b>" not in html
     assert "<p>Text.</p>" in html
@@ -189,7 +200,7 @@ def test_links_and_raw_html_are_left_out_of_a_heading(tag, src, caplog):
 def test_heading_with_math_and_a_ref_keeps_the_math(caplog):
     with caplog.at_level(logging.WARNING):
         html = _render("## Case $x$ :ref:lbl:: here\n\nText.\n")
-    assert r'<h2>1. Case <span class="math">\(x\)</span> here</h2>' in html
+    assert _heading(2, "1", r'Case <span class="math">\(x\)</span> here') in html
 
 
 def test_plain_heading_with_crlf_line_endings():

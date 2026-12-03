@@ -120,13 +120,13 @@ def test_config_numbering_document():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section One</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section One</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -142,13 +142,13 @@ def test_config_numbering_document():
 
         <section id="sec-2" class="section level-2" data-nodeid="5">
 
-        <h2>2. Section Two</h2>
+        <h2><span class="secnum">2</span><span class="secnum-punct">. </span><span class="sectitle">Section Two</span></h2>
 
         <div class="theorem" data-nodeid="6">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 2.</span></p>
+        <p><span class="span label">Theorem 2<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -207,13 +207,13 @@ def test_config_numbering_section():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section One</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section One</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.1.</span></p>
+        <p><span class="span label">Theorem 1.1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -229,13 +229,13 @@ def test_config_numbering_section():
 
         <section id="sec-2" class="section level-2" data-nodeid="5">
 
-        <h2>2. Section Two</h2>
+        <h2><span class="secnum">2</span><span class="secnum-punct">. </span><span class="sectitle">Section Two</span></h2>
 
         <div class="theorem" data-nodeid="6">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 2.1.</span></p>
+        <p><span class="span label">Theorem 2.1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -289,13 +289,13 @@ def test_config_numbering_none():
 
         <section id="sec-n1" class="section level-2" data-nodeid="1">
 
-        <h2>Section</h2>
+        <h2><span class="sectitle">Section</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem.</span></p>
+        <p><span class="span label">Theorem<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -519,13 +519,13 @@ def test_config_accent_with_numbering():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 

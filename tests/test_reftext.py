@@ -151,7 +151,10 @@ def test_an_unnumbered_theorem_is_named_without_a_number(case, title):
 
     # Every :ref: to it: the prose, the step that cites it, and the "Proof of" lead.
     assert html.count('<a class="reference" href="#thm-a">Theorem</a>') == 3
-    assert '<span class="span label">Proof of <span class="inline-wrapper">' in html
+    assert (
+        '<span class="span label">Proof of <a class="reference" href="#thm-a">Theorem</a>'
+        '<span class="span label-punct">.</span></span>'
+    ) in html
 
     assert re.search(
         r'<div id="thm-a" class="theorem[^"]*" data-menu-label="Theorem"', html

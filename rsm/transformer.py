@@ -1049,12 +1049,30 @@ class Transformer:
             item = nodes.Item()
             reftext = f"{sec.title}" if sec.nonum else f"{sec.full_number}. {sec.title}"
             ref = nodes.Reference(target=sec, overwrite_reftext=reftext)
-            if sec.title_nodes:
-                number = [] if sec.nonum else [nodes.Text(f"{sec.full_number}. ")]
-                # A copy, because rendering a title changes its nodes (math
-                # takes the punctuation after it), and the heading renders them
-                # too. A title holds no links, so the copy holds nothing else.
-                ref.reftext_nodes = number + copy.deepcopy(sec.title_nodes)
+            # The number, its period and the title each sit in a span, so that
+            # a design system can set them apart (Book hangs the numbers in a
+            # column and hides the period). The period stays text, so copy
+            # and paste keeps it.
+            title = nodes.Span(classes=["toc-title"])
+            # A copy, because rendering a title changes its nodes (math takes
+            # the punctuation after it), and the heading renders them too. A
+            # title holds no links, so the copy holds nothing else.
+            for child in (
+                copy.deepcopy(sec.title_nodes)
+                if sec.title_nodes
+                else [nodes.Text(text=sec.title)]
+            ):
+                # The copy keeps a copy of the title's holder as its parent.
+                child.parent = None
+                title.append(child)
+            entry: list[nodes.Node] = [title]
+            if not sec.nonum:
+                num = nodes.Span(classes=["toc-num"])
+                num.append(nodes.Text(text=str(sec.full_number)))
+                punct = nodes.Span(classes=["toc-punct"])
+                punct.append(nodes.Text(text=". "))
+                entry = [num, punct, title]
+            ref.reftext_nodes = entry
             item.append(ref)
 
             # The order of the `if isinstance(...)` statements here matters because all

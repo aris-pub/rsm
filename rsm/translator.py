@@ -165,11 +165,17 @@ _TOC_LIST_ICON = _tabler(
 )
 
 
-def _toc_switch(tree: bool, extra_class: str = "", app_tip: bool = False) -> str:
+def _toc_switch(
+    tree: bool, extra_class: str = "", app_tip: bool = False, graph_switch: bool = False
+) -> str:
     """The list/graph buttons of a table of contents. *tree* is the view shown
     first. braiid.css hides the page's buttons until html.has-toc-switch is
     set, since they only work with scripting on. With *app_tip* (the sidebar
-    panel) the label is the app's tooltip (data-tip) instead of title."""
+    panel) the label is the app's tooltip (data-tip) instead of title.
+
+    With *graph_switch* the box also holds one switch labelled Graph. BRAIID
+    shows the two buttons and hides the switch. Book shows the switch, which
+    adds the graph beside a list that is always shown."""
     buttons = []
     for view, label, icon in (
         ("list", "Show as list", _TOC_LIST_ICON),
@@ -180,6 +186,14 @@ def _toc_switch(tree: bool, extra_class: str = "", app_tip: bool = False) -> str
             f'<button type="button" class="toc-switch-btn" data-toc-view="{view}" '
             + (f'data-tip="{label}" ' if app_tip else f'title="{label}" ')
             + f'aria-label="{label}" aria-pressed="{pressed}">{icon}</button>'
+        )
+    if graph_switch:
+        buttons.append(
+            '<button type="button" class="toc-graph-toggle" role="switch" '
+            f'aria-checked="{"true" if tree else "false"}">'
+            '<span class="toc-graph-label">Graph</span>'
+            '<span class="toc-graph-track" aria-hidden="true">'
+            '<span class="toc-graph-knob"></span></span></button>'
         )
     classes = "toc-switch" + (f" {extra_class}" if extra_class else "")
     return f'<div class="{classes}">' + "".join(buttons) + "</div>"
@@ -990,6 +1004,33 @@ class AppendOpenTag(AppendTextAndDefer):
 
     def __repr__(self) -> str:
         return self._edit_command_repr(["tag", "id", "classes", "newline_inner"])
+
+
+# The brackets and commas of numeric citations sit in elements of their own, so
+# that a design system can hide them (Book sets each number on a plate). They
+# stay text, so copy and paste keeps them.
+_CITE_PUNCT = '<span class="cite-punct">{}</span>'
+_CITE_OPEN = _CITE_PUNCT.format("[")
+_CITE_CLOSE = _CITE_PUNCT.format("]")
+
+
+def _runin_step_number(node: nodes.Paragraph) -> str:
+    """The number of the step that this paragraph opens, or "".
+
+    The step number is written at the start of the step's first line as well as
+    in the number column, and each design system hides one of the two (BRAIID
+    hides this one, Book the other). A step whose statement starts with display
+    math has no first line of text, so it keeps the number column only.
+    """
+    statement = node.parent
+    if not isinstance(statement, nodes.Statement) or statement.children[0] is not node:
+        return ""
+    step = statement.parent
+    if not isinstance(step, nodes.Step) or step.children[0] is not statement:
+        return ""
+    if step.first_ancestor_of_type(nodes.Calc) is not None:
+        return ""
+    return str(step.full_number or "")
 
 
 def _caption_name(parent: nodes.Node) -> str:
@@ -2031,7 +2072,10 @@ class Translator:
                 extra_attrs={"data-fold-label": fold_label} if fold_label else None,
             )
         ]
-        items += self._open_first_p(node)
+        opened = self._open_first_p(node)
+        items += opened
+        if opened and (number := _runin_step_number(node)):
+            items.append(AppendText(f'<span class="stepnum-runin">⟨{number}⟩</span>'))
 
         # Now we're inside the <p> tag in the appropriate way, make sure to add the
         # title, if it exists.
@@ -2051,9 +2095,15 @@ class Translator:
 
     def visit_section(self, node: nodes.Section) -> AppendBatchAndDefer:
         node.classes.insert(0, f"level-{node.level}")
-        heading = self._title_html(node)
+        # The number, its period and the title each sit in a span, so that a
+        # design system can set them apart (Book hides the period and hangs the
+        # number). The period stays text, so copy and paste keeps it.
+        heading = f'<span class="sectitle">{self._title_html(node)}</span>'
         if not node.nonum:
-            heading = f"{node.full_number}. {heading}"
+            heading = (
+                f'<span class="secnum">{node.full_number}</span>'
+                f'<span class="secnum-punct">. </span>{heading}'
+            )
         return AppendBatchAndDefer(
             [
                 AppendNodeTag(node, "section"),
@@ -2101,7 +2151,7 @@ class Translator:
                 # its button names are not read as part of the heading.
                 AppendText(
                     text='<div class="toc-head"><h2>Table of Contents</h2>'
-                    + _toc_switch(node.view == "tree")
+                    + _toc_switch(node.view == "tree", graph_switch=True)
                     + "</div>"
                 ),
                 AppendOpenTag(classes=["toc-wrapper"]),
@@ -2758,6 +2808,15 @@ class Translator:
     def leave_claimblock(self, node: nodes.ClaimBlock) -> EditCommand:
         return self._reopen_p_after(node, self.leave_node(node))
 
+    @staticmethod
+    def _label_punct(text: str) -> nodes.Span:
+        """The punctuation that ends a block label, ": " or ".", in an element of
+        its own. It stays text, so copy and paste keeps it, and a design
+        system can hide it (Book does, BRAIID shows it)."""
+        span = nodes.Span(classes=["label-punct"])
+        span.append(nodes.Text(text=text))
+        return span
+
     def _make_title_node(
         self,
         label: str,
@@ -2792,16 +2851,16 @@ class Translator:
         return para
 
     def visit_theorem(self, node: nodes.Theorem) -> AppendBatchAndDefer:
-        suffix = (f" {node.full_number}" if not node.nonum and node.number else "") + (
-            ": " if node.title else "."
+        number = f" {node.full_number}" if not node.nonum and node.number else ""
+        punct = self._label_punct(": " if node.title else ".")
+        name = (
+            copy.deepcopy(node.blockname_nodes)
+            if node.blockname_nodes
+            else [nodes.Text(text=node.kindname)]
         )
         title = self._make_title_node(
-            label=node.kindname + suffix,
-            label_nodes=(
-                copy.deepcopy(node.blockname_nodes) + [nodes.Text(suffix)]
-                if node.blockname_nodes
-                else None
-            ),
+            label="",
+            label_nodes=[*name, *([nodes.Text(text=number)] if number else []), punct],
             desc=node.title or "",
             # A copy, because the title nodes stay in their holder, where the
             # plain-text uses of the title read them.
@@ -2848,7 +2907,10 @@ class Translator:
         return AppendBatchAndDefer([AppendText(radio), label, panel])
 
     def visit_sketch(self, node: nodes.Sketch) -> AppendBatchAndDefer:
-        title = self._make_title_node(label="Proof sketch.")
+        title = self._make_title_node(
+            label="",
+            label_nodes=[nodes.Text(text="Proof sketch"), self._label_punct(".")],
+        )
         return AppendBatchAndDefer(
             [
                 AppendNodeTag(node),
@@ -2868,11 +2930,17 @@ class Translator:
             span = nodes.Span(classes=["label"])
             span.append(nodes.Text(text="Proof of "))
             span.append(nodes.Reference(target=proves))
-            span.append(nodes.Text(text="."))
+            span.append(self._label_punct("."))
             title.append(span)
         else:
             classname = node.__class__.__name__.lower()
-            title = self._make_title_node(label=f"{classname.capitalize()}.")
+            title = self._make_title_node(
+                label="",
+                label_nodes=[
+                    nodes.Text(text=classname.capitalize()),
+                    self._label_punct("."),
+                ],
+            )
 
         extra_attrs = None
         if node.num_steps:
@@ -2956,17 +3024,20 @@ class Translator:
             if len(tags) == 1:
                 text = tags[0]
             else:
-                first = f'<span class="nowrap">[{tags[0]},</span>'
-                middle = ", ".join(tags[1:-1])
-                last = f'<span class="nowrap">{tags[-1]}]</span>'
+                comma = _CITE_PUNCT.format(",")
+                first = f'<span class="nowrap">{_CITE_OPEN}{tags[0]}{comma}</span>'
+                middle = f"{comma} ".join(tags[1:-1])
+                last = f'<span class="nowrap">{tags[-1]}{_CITE_CLOSE}</span>'
                 if middle:
-                    text = f"{first} {middle}, {last}"
+                    text = f"{first} {middle}{comma} {last}"
                 else:
                     text = f"{first} {last}"
-                text = f'<span id="{node.label}">{text}</span>'
+                text = f'<span id="{node.label}" class="cite-group">{text}</span>'
                 return AppendText(text)
             text = f'<span id="{node.label}">{text}</span>'
-        return AppendText(f'<span class="nowrap">[{text}]</span>')
+        return AppendText(
+            f'<span class="nowrap cite-group">{_CITE_OPEN}{text}{_CITE_CLOSE}</span>'
+        )
 
     @staticmethod
     def _author_year_parts(bibitem: nodes.Bibitem) -> tuple[str, str]:

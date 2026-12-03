@@ -197,7 +197,7 @@ def test_section_header():
 
         <section id="sec-1" class="section level-2" data-nodeid="3">
 
-        <h2>1. section title</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">section title</span></h2>
 
         <div class="paragraph" data-nodeid="4">
 

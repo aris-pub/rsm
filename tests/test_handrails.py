@@ -429,7 +429,7 @@ def test_section():
 
         <div class="hr-content-zone">
 
-        <h2>1. Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section</span></h2>
 
         </div>
 
@@ -682,7 +682,7 @@ def test_theorem():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -913,7 +913,7 @@ def test_bibliography():
 
         <div class="hr-content-zone">
 
-        <p>This is a citation <span class="nowrap">[<a id="cite-0" class="reference cite" href="#atiyah2018introduction">1</a>]</span>.</p>
+        <p>This is a citation <span class="nowrap cite-group"><span class="cite-punct">[</span><a id="cite-0" class="reference cite" href="#atiyah2018introduction">1</a><span class="cite-punct">]</span></span>.</p>
 
         </div>
 
@@ -1513,7 +1513,7 @@ def test_reference_followed_by_punctuation():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 

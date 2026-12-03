@@ -231,7 +231,7 @@ def test_section_shortcut():
 
         <section id="my-sec" class="section level-2" data-nodeid="1">
 
-        <h2>1. My Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">My Section</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -279,7 +279,7 @@ def test_subsubsection_shortcut():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. My Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">My Section</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -289,7 +289,7 @@ def test_subsubsection_shortcut():
 
         <section id="sec-1.1" class="subsection level-3" data-nodeid="4">
 
-        <h3>1.1. My Subsection</h3>
+        <h3><span class="secnum">1.1</span><span class="secnum-punct">. </span><span class="sectitle">My Subsection</span></h3>
 
         <div class="paragraph" data-nodeid="5">
 
@@ -299,7 +299,7 @@ def test_subsubsection_shortcut():
 
         <section id="sec-1.1.1" class="subsubsection level-4" data-nodeid="7">
 
-        <h4>1.1.1. My Subsubsection</h4>
+        <h4><span class="secnum">1.1.1</span><span class="secnum-punct">. </span><span class="sectitle">My Subsubsection</span></h4>
 
         <div class="paragraph" data-nodeid="8">
 
@@ -391,7 +391,7 @@ def test_prev_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -407,7 +407,7 @@ def test_prev_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -417,7 +417,7 @@ def test_prev_shortcut():
 
         <div class="paragraph" data-nodeid="13">
 
-        <p>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span> and all <span class="math" data-nodeid="21">\(Z\)</span> are <span class="math" data-nodeid="24">\(Y\)</span>.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span> and all <span class="math" data-nodeid="21">\(Z\)</span> are <span class="math" data-nodeid="24">\(Y\)</span>.</p>
 
         </div>
 
@@ -431,7 +431,7 @@ def test_prev_shortcut():
 
         <div class="paragraph" data-nodeid="29">
 
-        <p><span class="construct qed" data-nodeid="30"><span class="keyword" data-nodeid="31">QED</span></span>.</p>
+        <p><span class="stepnum-runin">⟨2⟩</span><span class="construct qed" data-nodeid="30"><span class="keyword" data-nodeid="31">QED</span></span>.</p>
 
         </div>
 
@@ -505,7 +505,7 @@ def test_prev2_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -521,7 +521,7 @@ def test_prev2_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -531,7 +531,7 @@ def test_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="13">
 
-        <p>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span> and all <span class="math" data-nodeid="21">\(Z\)</span> are <span class="math" data-nodeid="24">\(Y\)</span>.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span> and all <span class="math" data-nodeid="21">\(Z\)</span> are <span class="math" data-nodeid="24">\(Y\)</span>.</p>
 
         </div>
 
@@ -545,7 +545,7 @@ def test_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="29">
 
-        <p>Something inconsequential here.</p>
+        <p><span class="stepnum-runin">⟨2⟩</span>Something inconsequential here.</p>
 
         </div>
 
@@ -559,7 +559,7 @@ def test_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="33">
 
-        <p><span class="construct qed" data-nodeid="34"><span class="keyword" data-nodeid="35">QED</span></span>.</p>
+        <p><span class="stepnum-runin">⟨3⟩</span><span class="construct qed" data-nodeid="34"><span class="keyword" data-nodeid="35">QED</span></span>.</p>
 
         </div>
 
@@ -633,7 +633,7 @@ def test_prev_and_prev2_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -649,7 +649,7 @@ def test_prev_and_prev2_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -659,7 +659,7 @@ def test_prev_and_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="13">
 
-        <p>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span>.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span>.</p>
 
         </div>
 
@@ -673,7 +673,7 @@ def test_prev_and_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="23">
 
-        <p>All <span class="math" data-nodeid="25">\(Z\)</span> are <span class="math" data-nodeid="28">\(Y\)</span>.</p>
+        <p><span class="stepnum-runin">⟨2⟩</span>All <span class="math" data-nodeid="25">\(Z\)</span> are <span class="math" data-nodeid="28">\(Y\)</span>.</p>
 
         </div>
 
@@ -687,7 +687,7 @@ def test_prev_and_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="33">
 
-        <p><span class="construct qed" data-nodeid="34"><span class="keyword" data-nodeid="35">QED</span></span>.</p>
+        <p><span class="stepnum-runin">⟨3⟩</span><span class="construct qed" data-nodeid="34"><span class="keyword" data-nodeid="35">QED</span></span>.</p>
 
         </div>
 
@@ -804,7 +804,7 @@ def test_hashtag_not_at_the_start_of_line():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. This is a section title</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">This is a section title</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 

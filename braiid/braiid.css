@@ -1319,6 +1319,10 @@ html.touch {
 
 }
 
+/* The step number is also written at the start of the step's first line, for
+   Book. BRAIID shows it in the number column only. */
+.manuscriptwrapper .stepnum-runin { display: none; }
+
 
 /* Handrail hover */
 .manuscriptwrapper .hr {
@@ -2114,6 +2118,9 @@ html.touch {
     outline: var(--border-thin) solid var(--border-action);
     outline-offset: 1px;
   }
+  /* The page also carries one Graph switch, which Book shows in place of the
+     two buttons. */
+  .toc-graph-toggle { display: none; }
 
   .toc.tree svg.toc-tree {
     display: block;

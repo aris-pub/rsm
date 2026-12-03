@@ -65,7 +65,7 @@ def test_paragraph_ends_at_block():
 
         <section id="sec-1" class="section level-2" data-nodeid="3">
 
-        <h2>1. </h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle"></span></h2>
 
         <div class="paragraph" data-nodeid="4">
 

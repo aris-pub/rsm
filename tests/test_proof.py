@@ -31,7 +31,7 @@ def test_simple():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -47,7 +47,7 @@ def test_simple():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -57,7 +57,7 @@ def test_simple():
 
         <div class="paragraph" data-nodeid="13">
 
-        <p>Axiom.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>Axiom.</p>
 
         </div>
 
@@ -106,7 +106,7 @@ def test_empty_proof():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -122,7 +122,7 @@ def test_empty_proof():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -174,7 +174,7 @@ def test_sub_step():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -184,7 +184,7 @@ def test_sub_step():
 
         <div class="paragraph" data-nodeid="4">
 
-        <p>Top level step.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>Top level step.</p>
 
         </div>
 
@@ -198,7 +198,7 @@ def test_sub_step():
 
         <div class="paragraph" data-nodeid="9">
 
-        <p><span class="hyphenated">Sub-step.</span></p>
+        <p><span class="stepnum-runin">⟨1.1⟩</span><span class="hyphenated">Sub-step.</span></p>
 
         </div>
 
@@ -259,7 +259,7 @@ def test_two_steps():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -269,7 +269,7 @@ def test_two_steps():
 
         <div class="paragraph" data-nodeid="4">
 
-        <p>First step.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>First step.</p>
 
         </div>
 
@@ -283,7 +283,7 @@ def test_two_steps():
 
         <div class="paragraph" data-nodeid="8">
 
-        <p>Secon step.</p>
+        <p><span class="stepnum-runin">⟨2⟩</span>Secon step.</p>
 
         </div>
 

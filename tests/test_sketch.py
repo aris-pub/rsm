@@ -25,7 +25,7 @@ def test_simple_no_handrails():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof sketch.</span></p>
+        <p><span class="span label">Proof sketch<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -41,7 +41,7 @@ def test_simple_no_handrails():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -51,7 +51,7 @@ def test_simple_no_handrails():
 
         <div class="paragraph" data-nodeid="7">
 
-        <p>Bar.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>Bar.</p>
 
         </div>
 

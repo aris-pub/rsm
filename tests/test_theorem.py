@@ -26,7 +26,7 @@ def test_simple():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -83,7 +83,7 @@ def test_multiple():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -99,7 +99,7 @@ def test_multiple():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Lemma 2.</span></p>
+        <p><span class="span label">Lemma 2<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -115,7 +115,7 @@ def test_multiple():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 3.</span></p>
+        <p><span class="span label">Theorem 3<span class="span label-punct">.</span></span></p>
 
         </div>
 
