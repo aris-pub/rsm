@@ -71,10 +71,16 @@ $$
 
 :proof:
 
-:step: {:label: st-1}
-$$ {:label: eq-s}
-x \\cdot x = x^2.
-$$
+:step: {:label: st-1} :claim: $x \\cdot x = x^2$ ::.
+
+  :pf:
+
+  $$ {:label: eq-s}
+  x \\cdot x = x^2.
+  $$
+
+  ::
+
 ::
 
 :step: The rest, by :ref:eq-b:: and :ref:eq-s::.
@@ -96,9 +102,7 @@ def test_standalone_blocks_are_wrapped():
     assert {type(b) for b in blocks} == set(KINDS)
     for block in blocks:
         par = block.parent
-        # A step is a paragraph. The proof steps later move the start of a step
-        # into its Statement, which holds the text of the step.
-        assert isinstance(par, (nodes.Paragraph, nodes.Statement)), block
+        assert isinstance(par, nodes.Paragraph), block
         if type(par) is nodes.Paragraph and par.wraps_block:
             assert list(par.children) == [block]
 

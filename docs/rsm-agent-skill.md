@@ -483,6 +483,11 @@ Proofs follow a rigid nesting: **proof → steps → substeps/subproofs**.
 
 **Key rules:**
 - `:step:` can only appear directly inside `:proof:`, `:sketch:`, `:calc:`, or inside a `:pf:` (subproof)
+- A `:step:` holds one statement paragraph and at most one `:pf:` after it. Anything else
+  inside a step, such as a second paragraph or a `:calc:`, stops the build. The statement can
+  start with a display equation. An equation or a list after a blank line is not part of it
+- No theorem-like block (`:theorem:`, `:lemma:`, `:remark:` and the others) can be inside a
+  `:proof:`, `:sketch:`, `:step:` or `:pf:`, at any depth. The build stops. Put it before the proof
 - `:pf:` provides the justification for its parent step — it can contain nested steps
 - `:pf:` closes with `:: ::` (its own Halmos, then the step's Halmos)
 - Proof constructs (`:let:`, `:assume:`, `:prove:`, `:claim:`, `:pick:` / `:st:`, `:qed:`) appear inline within steps
@@ -512,8 +517,9 @@ is to place a `:sketch:` before the `:proof:` to give the reader a high-level ov
 ### Calculations
 
 A `:calc:` is a chain of relations. Each row is a `:step:` that holds one relation in
-`$...$`, followed by a `:pf:` with the reason it holds. It can go anywhere a display
-equation (`$$...$$`) can go, inside or outside a proof.
+`$...$`, followed by a `:pf:` with the reason it holds. It can go between
+paragraphs, inside or outside a proof, with a blank line before it. It cannot go inside a
+paragraph, a list item or a note, or in a step outside its `:pf:`.
 
 Outside a proof:
 

@@ -332,11 +332,11 @@ def test_video_keeps_controls(handrails):
     [
         ":theorem:\n\n{body}\n\n::\n",
         ":proof:\n\n{body}\n\n::\n",
-        ":proof:\n\n:step: Claim.\n\n{body}\n\n::\n\n::\n",
+        ":proof:\n\n:step: Claim.\n\n:pf: Reason.\n\n{body}\n\n::\n\n::\n\n::\n",
         ":section:\n  :title: S\n\n{body}\n\n::\n",
         ":remark: {{\n  :blockname: Hint\n}}\n\n  Text.\n\n{body}\n\n::\n",
     ],
-    ids=["theorem", "proof", "step", "section", "remark"],
+    ids=["theorem", "proof", "pf", "section", "remark"],
 )
 def test_allowed_where_a_paragraph_is(parent):
     body = "\n".join("  " + line for line in _block("figure").splitlines())

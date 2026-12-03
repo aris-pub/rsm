@@ -148,9 +148,13 @@ def test_sub_step():
 
           :step: Top level step.
 
+            :pf:
+
             :step: Sub-step.
 
               :pf: Sub-proof.::
+
+            ::
 
             ::
           ::

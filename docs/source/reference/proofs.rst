@@ -4,7 +4,7 @@ Proofs
 ======
 
 A proof can be plain text, or a list of numbered steps. Each step states one
-thing and can hold its own justification and its own sub-steps. RSM numbers
+thing and can hold its own justification, which can have sub-steps. RSM numbers
 the steps ⟨1⟩, ⟨2⟩ and, inside step 2, ⟨2.1⟩, ⟨2.2⟩. The reader can fold each
 step, and the sidebar shows the steps and what each step depends on. See
 :ref:`guide-structured-proofs` for a longer example.
@@ -23,6 +23,9 @@ Proof ``:proof:``
 A proof. A proof right after a theorem-like block proves that block. A proof
 anywhere else names the block that it proves with ``:of:``, and its heading is
 then "Proof of Theorem 1.1", with a link.
+
+A proof cannot hold a theorem-like block, such as a ``:lemma:``, at any depth.
+Neither can a sketch, a step or a ``:pf:``. See :ref:`ref-theorems`.
 
 .. rubric:: Syntax
 
@@ -94,10 +97,19 @@ after the block that it is about.
 Step ``:step:``
 ---------------
 
-One step of a proof. A step starts with what it states, which can use the
-keywords below, such as ``:let:`` and ``:claim:``. Its justification goes in a
-``:pf:``, and its sub-steps follow as more ``:step:`` blocks. The step ends with
-``::``.
+One step of a proof. A step holds one paragraph with what it states, and
+after it at most one ``:pf:`` with its justification. The statement can use
+the keywords below, such as ``:let:`` and ``:claim:``, and can hold inline and
+display math. The ``:pf:`` can hold paragraphs, display math, a ``:calc:`` and
+more ``:step:`` blocks, which are the sub-steps of the step. The step ends
+with ``::``.
+
+Anything else inside a step stops the build with an error that gives the line
+of the step. Examples are a second paragraph, a ``:calc:`` or a ``:step:``
+outside the ``:pf:``, and a second ``:pf:``. The statement ends at the first
+blank line after it starts, so an equation or a list after that blank line
+stops the build too. A statement can start with an equation, but not with a
+list.
 
 .. rubric:: Syntax
 
@@ -145,8 +157,8 @@ keywords below, such as ``:let:`` and ``:claim:``. Its justification goes in a
 Justification ``:pf:``
 ----------------------
 
-The reason for a step, inside the step and after its statement. It ends with
-``::``.
+The reason for a step, inside the step and after its statement. A step has
+at most one. It ends with ``::``.
 
 .. rubric:: Syntax
 
@@ -290,7 +302,10 @@ Calculation ``:calc:``
 ----------------------
 
 A chain of equalities or inequalities, one per line, each with its reason. It
-goes wherever displayed math can go. Each line is a ``:step:`` whose
+can go between paragraphs: in a section, an abstract, a theorem-like block, a
+proof, a sketch, a tab or the ``:pf:`` of a step. It cannot go inside a
+paragraph, a list item or a note, or in a step outside its ``:pf:``, and it
+needs a blank line before it. Each line is a ``:step:`` whose
 statement is math, with its reason in a ``:pf:``. A calculation with a
 ``:label:`` is numbered as an equation.
 

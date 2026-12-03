@@ -200,9 +200,9 @@ def test_aside_in_a_proof_step_moves_into_the_step_paragraph():
 
         :proof:
 
-          :step: A step :aside:a1,the phrase a1:: here.
+          :step: A step :aside:a1,the phrase a1:: here. ::
 
-          :step: Another step.
+          :step: Another step. ::
 
         ::
 
@@ -419,9 +419,9 @@ def test_aside_in_a_proof_step_sits_below_the_step_text():
 
             :proof:
 
-              :step: A step :aside:a1,the phrase a1:: here.
+              :step: A step :aside:a1,the phrase a1:: here. ::
 
-              :step: Another step.
+              :step: Another step. ::
 
             ::
 

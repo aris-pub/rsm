@@ -18,25 +18,33 @@ This document tests the 96px width reduction per nesting level in proof steps.
 
     This is a step at depth 1.
 
-    First paragraph in the depth-1 step.
+    :pf:
 
-    :step:
-
-      This is a nested step at depth 2.
-
-      Content at depth 2 should be narrower.
+      First paragraph in the depth-1 step.
 
       :step:
 
-        And this is depth 3.
+        This is a nested step at depth 2.
 
-        Content at depth 3 should be even narrower still.
+        :pf:
+
+          Content at depth 2 should be narrower.
+
+          :step:
+
+            And this is depth 3.
+
+            :pf: Content at depth 3 should be even narrower still. ::
+
+          ::
+
+        ::
 
       ::
 
-    ::
+      Second paragraph at depth 1.
 
-    Second paragraph at depth 1.
+    ::
 
   ::
 
@@ -58,19 +66,27 @@ This document tests the 96px width reduction per nesting level in proof steps.
 
     Step 1 at depth 1.
 
-    Some reasoning here.
+    :pf:
 
-    :step:
-
-      Substep 1.1 at depth 2.
-
-      More detailed reasoning.
+      Some reasoning here.
 
       :step:
 
-        Substep 1.1.1 at depth 3.
+        Substep 1.1 at depth 2.
 
-        Very detailed reasoning at maximum depth.
+        :pf:
+
+          More detailed reasoning.
+
+          :step:
+
+            Substep 1.1.1 at depth 3.
+
+            :pf: Very detailed reasoning at maximum depth. ::
+
+          ::
+
+        ::
 
       ::
 
@@ -82,7 +98,7 @@ This document tests the 96px width reduction per nesting level in proof steps.
 
     Step 2 at depth 1.
 
-    Back to depth 1.
+    :pf: Back to depth 1. ::
 
   ::
 

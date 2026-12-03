@@ -207,12 +207,14 @@ IN_STEP = (
 
 :proof: {:of: thm-c}
 
-  :step: A step that holds a chain.
+  :step: A step whose proof holds a chain after some text.
+
+    :pf: The chain gives it.
 
 """
-    + _chain("eq-c", "    ")
+    + _chain("eq-c", "      ")
     + """
-  ::
+    :: ::
 
 ::
 """
@@ -419,7 +421,6 @@ STEP_STARTS_WITH_EQN = """\
 :proof: {:of: thm-s}
 
   :step: A step with text before its equation:
-
   $$ {:label: eq-after-text}
   a = b
   $$

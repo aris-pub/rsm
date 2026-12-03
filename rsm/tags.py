@@ -53,8 +53,9 @@ proof = BlockTagInfo(None)
 calc = BlockTagInfo(None)
 """Calculation: a chain of relations, each a ``:step:`` with its reason in a ``:pf:``.
 
-Allowed anywhere display math is. Holds only ``:step:`` rows. A labelled calc takes
-an equation number from the display math counter."""
+Allowed between paragraphs, inside or outside a proof, but not inside a paragraph, a
+list item or a note, or in a step outside its ``:pf:``. Holds only ``:step:`` rows. A
+labelled calc takes an equation number from the display math counter."""
 proposition = BlockTagInfo(None)
 """Proposition."""
 remark = BlockTagInfo(None)

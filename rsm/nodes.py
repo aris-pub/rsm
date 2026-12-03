@@ -1041,9 +1041,6 @@ class Node:
 class NodeWithChildren(Node):
     """A :class:`Node` that may have children Nodes."""
 
-    # Set by the translator on some nodes only.
-    _must_close_p_tag: bool
-
     possible_children: ClassVar[set[type[Node]]] = set()
     """Allowed types of children Nodes, or empty to allow any.
 
@@ -2022,8 +2019,9 @@ Tabs.possible_children = {Tab}
 class Calc(NodeWithChildren):
     """A calculation: a chain of relations, each with its justification.
 
-    A ``:calc:`` can go anywhere a display equation can go, inside or outside a
-    proof. Each row is a ``:step:`` that holds one relation, followed by a
+    A ``:calc:`` can go between paragraphs, inside or outside a proof. It cannot
+    go inside a paragraph, a list item or a note, or in a step outside its
+    ``:pf:``. Each row is a ``:step:`` that holds one relation, followed by a
     ``:pf:`` with the reason for it. A ``:calc:`` holds only ``:step:`` children.
 
     .. code-block:: text

@@ -29,6 +29,8 @@ def test_real_life_example():
 
           :step: :case: $n = 1$.::
 
+            :pf:
+
             :step: :claim: $L(G) = 0$ ::.
 
               :pf: $G$ has no self-loops by assumption.::
@@ -42,6 +44,8 @@ def test_real_life_example():
             ::
 
             :step: :qed:
+            ::
+
             ::
 
           ::
@@ -68,6 +72,8 @@ def test_real_life_example():
           :step:{:label: stp-sum}
             :claim: $\sum_{u \in V(H)} \deg_H(u) = 2\deg_H(v) + \sum_{u \in V(G)} \deg_G(u)$::.
 
+            :pf:
+
             :step: :write: $W \subset V(G)$ for the set of neighbors of $v$.::::
 
             :step: We have
@@ -80,9 +86,10 @@ def test_real_life_example():
                 \sum_{u \in V(H)} \deg_H(u) &= 2\deg_H(v) + \sum_{u \in V(G)} \deg_G(u),
                 \end{align}
               $$
-
               where in the right-most term in third equation we have used the fact that for
               every node $u$ in $V(G) \setminus W \setminus v$ we have $\deg_H(u) = \deg_G(u)$.
+
+            ::
 
             ::
 
@@ -355,13 +362,7 @@ def test_real_life_example():
                         \end{align}
         $$
         </div>
-
-        </div>
-
-        <div class="paragraph" data-nodeid="216">
-
-        <p>where in the <span class="hyphenated">right-most</span> term in third equation we have used the fact that for every node <span class="math" data-nodeid="218">\(u\)</span> in <span class="math" data-nodeid="221">\(V(G) \setminus W \setminus v\)</span> we have <span class="math" data-nodeid="224">\(\deg_H(u) = \deg_G(u)\)</span>.</p>
-
+        <p> where in the <span class="hyphenated">right-most</span> term in third equation we have used the fact that for every node <span class="math" data-nodeid="217">\(u\)</span> in <span class="math" data-nodeid="220">\(V(G) \setminus W \setminus v\)</span> we have <span class="math" data-nodeid="223">\(\deg_H(u) = \deg_G(u)\)</span>.</p>
         </div>
 
         </div>
@@ -372,24 +373,24 @@ def test_real_life_example():
 
         </div>
 
-        <div class="step last" data-nodeid="227">
+        <div class="step last" data-nodeid="226">
 
-        <div class="statement" data-nodeid="228">
+        <div class="statement" data-nodeid="227">
 
-        <div class="paragraph" data-nodeid="229">
+        <div class="paragraph" data-nodeid="228">
 
-        <p><span class="construct qed" data-nodeid="230"><span class="keyword" data-nodeid="231">QED</span></span></p>
-
-        </div>
+        <p><span class="construct qed" data-nodeid="229"><span class="keyword" data-nodeid="230">QED</span></span></p>
 
         </div>
 
-        <div class="subproof" data-nodeid="233">
+        </div>
 
-        <div class="paragraph" data-nodeid="234">
+        <div class="subproof" data-nodeid="232">
+
+        <div class="paragraph" data-nodeid="233">
 
         <p>We have </p>
-        <div class="mathblock" data-nodeid="236">
+        <div class="mathblock" data-nodeid="235">
         $$
         \begin{align}
                         2 L(G) &amp;= \sum_{u \in V(G)} \deg_G(u) \\
@@ -401,7 +402,7 @@ def test_real_life_example():
 
         </div>
 
-        <div class="paragraph" data-nodeid="238">
+        <div class="paragraph" data-nodeid="237">
 
         <p>where the first equation is true by <span class="inline-wrapper"><a class="reference" href="#asm">induction hypothesis</a><span>,</span></span> and the last equation is due to <a class="reference" href="#stp-edges">Step ⟨5⟩</a> and <span class="inline-wrapper"><a class="reference" href="#stp-sum">Step ⟨6⟩</a><span>.</span></span></p>
 

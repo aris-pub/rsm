@@ -3,9 +3,10 @@
 Paragraphs and lists
 ====================
 
-A paragraph is text between blank lines, and needs no tag. A list belongs to
-the paragraph that it is in, and a list on its own forms a paragraph of its
-own.
+A paragraph is text between blank lines, and needs no tag. It can start with a
+displayed equation, and text right after the equation is in the same paragraph.
+A list belongs to the paragraph that it is in, and a list on its own forms a
+paragraph of its own.
 
 Every tag on this page takes the meta keys that all tags take, such as
 ``:label:``. See :ref:`ref-meta-keys`.

@@ -1,0 +1,66 @@
+# Space above an equation
+
+## Alone
+
+A paragraph before.
+
+$$ {:label: eq-alone}
+a = b
+$$
+
+A paragraph after.
+
+## With text right after it
+
+A paragraph before.
+
+$$ {:label: eq-joined}
+a = b
+$$
+so the claim holds.
+
+A paragraph after.
+
+## A claim alone
+
+A paragraph before.
+
+$$ {:label: eq-claim-alone, :isclaim:}
+a = b
+$$
+
+A paragraph after.
+
+## A claim with text right after it
+
+A paragraph before.
+
+$$ {:label: eq-claim-joined, :isclaim:}
+a = b
+$$
+so the claim holds.
+
+A paragraph after.
+
+## In a theorem
+
+:theorem: {:label: thm-alone}
+
+A paragraph before.
+
+$$ {:label: eq-thm-alone}
+a = b
+$$
+
+::
+
+:theorem: {:label: thm-joined}
+
+A paragraph before.
+
+$$ {:label: eq-thm-joined}
+a = b
+$$
+so the claim holds.
+
+::

@@ -46,21 +46,25 @@ This is a regular paragraph. Its handrail should be hidden by default.
 
     Step 1
 
-    This step contains substeps.
+    :pf:
 
-    :step:
+      This step contains substeps.
 
-      Substep 1.1
+      :step:
 
-      This can be collapsed independently.
+        Substep 1.1
 
-    ::
+        :pf: This can be collapsed independently. ::
 
-    :step:
+      ::
 
-      Substep 1.2
+      :step:
 
-      This can also be collapsed.
+        Substep 1.2
+
+        :pf: This can also be collapsed. ::
+
+      ::
 
     ::
 
@@ -70,7 +74,7 @@ This is a regular paragraph. Its handrail should be hidden by default.
 
     Step 2
 
-    Final step.
+    :pf: Final step. ::
 
   ::
 

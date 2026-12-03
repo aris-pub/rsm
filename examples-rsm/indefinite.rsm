@@ -824,7 +824,6 @@ $\mb{v}^\top \mb{P} \mb{v} = 1$ purely in terms of $\mb{v}$.
         \star \star.
         \end{align}
         $$
-
 	Now take the conjugate and observe $\mb{v}^* \mb{v} \in \mathbb{R}$.
   	$$
   	\begin{align}
@@ -854,7 +853,7 @@ $\mb{v}^\top \mb{P} \mb{v} = 1$ purely in terms of $\mb{v}$.
 
   :step: :qed:
 
-    Multiplying :prev2: by $\lambda$ and subtracting :prev:.
+    :pf: Multiplying :prev2: by $\lambda$ and subtracting :prev:. ::
 
   ::
 

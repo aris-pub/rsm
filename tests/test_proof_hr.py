@@ -272,9 +272,13 @@ def test_sub_step():
 
           :step: Top level step.
 
+            :pf:
+
             :step: Sub-step.
 
               :pf: Sub-Proof.::
+
+            ::
 
             ::
           ::
@@ -1226,8 +1230,11 @@ def test_fold_label_counts_only_direct_steps():
     body = """
         :proof:
           :step: Outer.
+
+            :pf:
             :step: Inner a.::
             :step: Inner b.::
+            ::
           ::
         ::
         """
@@ -1241,7 +1248,10 @@ def test_fold_label_step_with_one_substep():
     body = """
         :proof:
           :step: Outer.
+
+            :pf:
             :step: Inner.::
+            ::
           ::
         ::
         """
