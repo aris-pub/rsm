@@ -634,7 +634,8 @@ def build(
     menu_position : str
         Position of handrail context menus: "left" or "right" (default: "left")
     strict : bool
-        Raise exception if CST errors are detected after transformation (default: False)
+        Raise an exception if the source has syntax errors or invalid meta values
+        (default: False)
     sidebar : bool
         Add the reader sidebar: contents, notation, proofs, pinned excerpts and
         reading settings (default: False). Independent of ``:toc:``.

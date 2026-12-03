@@ -42,7 +42,7 @@ from tree_sitter import Tree as TSTree
 
 from rsm import nodes
 
-from .rsmlogger import user_position
+from .rsmlogger import position_text, user_position
 from .util import EscapedString
 
 logger = logging.getLogger("RSM").getChild("parse")
@@ -259,6 +259,9 @@ class TSParser:
         """The concrete syntax tree generated from the source."""
         self.ast: nodes.Manuscript | None = None
         """The abstract manuscript tree generated from the concrete syntax tree."""
+        self.invalid_values: list[str] = []
+        """The invalid meta values in the source, each with its position. A strict
+        build stops when there are any."""
 
     def parse(self, src: str, abstractify: bool = True) -> TSTree | nodes.Manuscript:
         """Parse RSM source into a syntax tree.
@@ -299,10 +302,11 @@ class TSParser:
             return self.cst
 
         logger.info("Abstractifying...")
+        self.invalid_values = []
         try:
             if self.cst is None:
                 raise RSMParserError("No CST to abstractify")
-            self.ast = _abstractify(self.cst)
+            self.ast = _abstractify(self.cst, self.invalid_values)
             if self.ast is not None:
                 _group_nested_lists(self.ast)
         # The asserts in _abstractify fail on a broken CST, as attribute
@@ -514,17 +518,22 @@ def _allowed_values(key: str, keykind: str) -> str:
     return _SHAPE_ALLOWED[keykind]
 
 
-def _log_bad_value(key: str, value: str, allowed: str, node: TSNode) -> None:
+def _log_bad_value(
+    key: str, value: str, allowed: str, node: TSNode, invalid_values: list[str]
+) -> None:
+    """Log an invalid meta value and add it to *invalid_values*."""
     pos = user_position(node.start_point, node.end_point)
-    logger.error(
+    message = (
         f"Invalid value for :{key.replace('_', '-')}: on line {pos['start_row']}: "
-        f"{value!r}. Allowed values: {allowed}. The value is ignored and the "
-        "default is used.",
-        extra=pos,
+        f"{value!r}. Allowed values: {allowed}."
     )
+    logger.error(f"{message} The value is ignored and the default is used.", extra=pos)
+    invalid_values.append(f"{position_text(pos)}: {message}")
 
 
-def _value_is_valid(key: str, value: Any, keykind: str, pair: TSNode) -> bool:
+def _value_is_valid(
+    key: str, value: Any, keykind: str, pair: TSNode, invalid_values: list[str]
+) -> bool:
     if key in _WORD_VALUES:
         ok = value in _WORD_VALUES[key]
     elif key in _WHOLE_NUMBER_KEYS:
@@ -545,11 +554,11 @@ def _value_is_valid(key: str, value: Any, keykind: str, pair: TSNode) -> bool:
     else:
         return True
     if not ok:
-        _log_bad_value(key, value, _allowed_values(key, keykind), pair)
+        _log_bad_value(key, value, _allowed_values(key, keykind), pair, invalid_values)
     return ok
 
 
-def _log_meta_error(err: TSNode) -> list[str]:
+def _log_meta_error(err: TSNode, invalid_values: list[str]) -> list[str]:
     """Log an ERROR node found where meta is, and return the keys it holds.
 
     When the ERROR holds a path, number, word or date key, the message names
@@ -570,7 +579,9 @@ def _log_meta_error(err: TSNode) -> list[str]:
         raw = text[cst_key.end_byte - err.start_byte : end - err.start_byte]
         value = raw.decode("utf-8").strip().rstrip("}").strip()
         key = cst_key.named_children[0].type
-        _log_bad_value(key, value, _allowed_values(key, cst_key.type), cst_key)
+        _log_bad_value(
+            key, value, _allowed_values(key, cst_key.type), cst_key, invalid_values
+        )
     return [k.named_children[0].type for k in keys]
 
 
@@ -582,7 +593,9 @@ def _descendants(node: TSNode) -> list[TSNode]:
     return out
 
 
-def _log_meta_errors_outside_meta(cst_node: TSNode) -> set[int]:
+def _log_meta_errors_outside_meta(
+    cst_node: TSNode, invalid_values: list[str]
+) -> set[int]:
     """Log the ERROR children of *cst_node* that hold a meta key and return their ids.
 
     When the only pair of a meta has a value of the wrong shape, the parser
@@ -619,7 +632,7 @@ def _log_meta_errors_outside_meta(cst_node: TSNode) -> set[int]:
             and c.children[-1].type == "}"
         )
         if only_braces or any(n.type in _SHAPE_ALLOWED for n in _descendants(c)):
-            _log_meta_error(c)
+            _log_meta_error(c, invalid_values)
             ids.add(c.id)
     return ids
 
@@ -644,12 +657,12 @@ def _check_plain_title(val: str, pair: TSNode, meta: TSNode) -> None:
         raise RSMParserError(msg=f"plain-title takes plain text only (line {row + 1})")
 
 
-def _parse_meta_into_dict(node: TSNode) -> dict[str, Any]:
+def _parse_meta_into_dict(node: TSNode, invalid_values: list[str]) -> dict[str, Any]:
     # Only the pair children are read below, so an ERROR child would otherwise
     # be dropped with no message.
     rejected = []
     for err in [c for c in node.named_children if c.type == "ERROR"]:
-        rejected += _log_meta_error(err)
+        rejected += _log_meta_error(err, invalid_values)
     pairs = {}
     for pair in [c for c in node.named_children if c.type.endswith("pair")]:
         if pair.named_children[0].type == "metakey_unknown":
@@ -667,7 +680,7 @@ def _parse_meta_into_dict(node: TSNode) -> dict[str, Any]:
         key, val = globals()[f"_parse_{cst_key.type}"](cst_key, val)
         if key == "plain_title":
             _check_plain_title(val, pair, node)
-        if not _value_is_valid(key, val, cst_key.type, pair):
+        if not _value_is_valid(key, val, cst_key.type, pair, invalid_values):
             rejected.append(key)
             continue
         pairs[key] = val
@@ -1539,7 +1552,7 @@ def _report_missing(cst: TSTree, root: nodes.Manuscript) -> None:
             holder.replace_self([holder, error])
 
 
-def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
+def _abstractify(cst: TSTree, invalid_values: list[str]) -> nodes.Manuscript | None:
     ast_root_node: nodes.Manuscript | None = None
     bibliography_node = None
     seen_config = False  # Track if we've seen a config block
@@ -1568,7 +1581,7 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
     # source bytes that it was parsed from.
 
     def ingest_meta(ast_node: nodes.Node, meta: TSNode) -> None:
-        ast_node.ingest_dict_as_meta(_parse_meta_into_dict(meta))
+        ast_node.ingest_dict_as_meta(_parse_meta_into_dict(meta, invalid_values))
         for key, pieces in _markup_meta_children(meta):
             if key == "title" and not isinstance(ast_node, nodes.Heading):
                 continue
@@ -1696,7 +1709,9 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
             if meta:
                 ingest_meta(ast_node, meta)
             else:
-                skip_these_ids |= _log_meta_errors_outside_meta(cst_node)
+                skip_these_ids |= _log_meta_errors_outside_meta(
+                    cst_node, invalid_values
+                )
 
             if parent and isinstance(parent, nodes.NodeWithChildren):
                 parent.append(ast_node)
@@ -1767,7 +1782,7 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
 
                 meta = cst_node.child_by_field_name("meta")
                 if meta:
-                    config_dict = _parse_meta_into_dict(meta)
+                    config_dict = _parse_meta_into_dict(meta, invalid_values)
 
                     # :lang: also names the language of code blocks, so it
                     # is checked as a language code only here.
@@ -1781,7 +1796,11 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
                             and p.named_children[0].named_children[0].type == "lang"
                         )
                         _log_bad_value(
-                            "lang", config_dict.pop("lang"), _LANG_CODE_ALLOWED, pair
+                            "lang",
+                            config_dict.pop("lang"),
+                            _LANG_CODE_ALLOWED,
+                            pair,
+                            invalid_values,
                         )
 
                     # Handle override_date -> date mapping
@@ -1791,7 +1810,9 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
                     if ast_root_node:
                         ast_root_node.ingest_dict_as_meta(config_dict)
                 else:
-                    skip_these_ids |= _log_meta_errors_outside_meta(cst_node)
+                    skip_these_ids |= _log_meta_errors_outside_meta(
+                        cst_node, invalid_values
+                    )
                 # Don't create a node, skip this block entirely
                 continue
 
@@ -1839,7 +1860,7 @@ def _abstractify(cst: TSTree) -> nodes.Manuscript | None:
         if meta:
             ingest_meta(ast_node, meta)
         else:
-            skip_these_ids |= _log_meta_errors_outside_meta(cst_node)
+            skip_these_ids |= _log_meta_errors_outside_meta(cst_node, invalid_values)
 
         # process some special tags
         if ast_node_type in [
