@@ -17,9 +17,13 @@
 
     A step with sub-steps.
 
-    :step: {:label: stp-sub-a} First sub-step. ::
+    :pf:
 
-    :step: {:label: stp-sub-b} Second sub-step. ::
+      :step: {:label: stp-sub-a} First sub-step. ::
+
+      :step: {:label: stp-sub-b} Second sub-step. ::
+
+    ::
 
   ::
 

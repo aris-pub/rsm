@@ -75,6 +75,8 @@ Text after the chain. By :ref:eq-top::, the bound holds.
 
   :step: An unnumbered chain finishes the proof.
 
+    :pf:
+
     :calc:
 
       :step: $g(x) = \frac{1}{2}$
@@ -88,6 +90,8 @@ Text after the chain. By :ref:eq-top::, the bound holds.
         :pf: Because the fourth reason holds. ::
 
       ::
+
+    ::
 
     ::
 

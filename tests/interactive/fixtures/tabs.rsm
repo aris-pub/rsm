@@ -49,7 +49,7 @@ A paragraph before the tabs, see :ref:fig-b:: and :ref:tab-proof::.
 
       :step: {:label: stp-one} A claim.
 
-        A reason for it.
+        :pf: A reason for it. ::
 
       ::
 
