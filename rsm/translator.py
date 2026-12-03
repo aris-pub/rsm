@@ -3542,6 +3542,11 @@ class HandrailsTranslator(Translator):
           </g>
           <path d="M3 3l18 18" />
         </svg>""",
+        # Tabler arrow-forward-up, for the Go to button of a pinned card.
+        "goto": """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 14l4 -4l-4 -4" />
+          <path d="M19 10h-11a4 4 0 1 0 0 8h1" />
+        </svg>""",
         "focus-2": """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3C4952" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
           <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
           <path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
@@ -4804,14 +4809,23 @@ class HandrailsTranslator(Translator):
         self, node: nodes.Asset, with_fallback: bool
     ) -> AppendBatchAndDefer:
         # The <figure> is itself the handrail, with the classes a paragraph at the
-        # same depth gets, because it has no caption to carry the menu. Its
-        # rendered content and any body (such as an :htmlblock:) share the one
-        # content zone, which is where the static toggle swaps them for the
-        # fallback.
+        # same depth gets, because it has no caption to carry the menu. A figure
+        # behaves as a paragraph, so its menu is a paragraph's, plus Static when
+        # it has a still image to switch to. Its rendered content and any body
+        # (such as an :htmlblock:) share the one content zone, which is where
+        # the static toggle swaps them for the fallback.
+        if isinstance(node, nodes.Figure):
+            label = "Paragraph"
+            static_toggle: bool | Literal["disabled"] = bool(
+                with_fallback and node.static
+            )
+        else:
+            label = node.kindname
+            static_toggle = True if with_fallback and node.static else "disabled"
         menu_zone, menu_attrs = self._hr_menu_zone(
-            label=node.kindname,
+            label=label,
             link=(True if node.label else "disabled"),
-            static_toggle=(True if with_fallback and node.static else "disabled"),
+            static_toggle=static_toggle,
         )
         inner = self._detect_content_type_and_render(node)
         if with_fallback:

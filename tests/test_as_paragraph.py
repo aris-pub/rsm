@@ -181,13 +181,15 @@ def test_width_cap_class(kind, handrails):
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_paragraph_handrail(kind):
-    """The <figure> itself carries a handrail like a paragraph's, with its kind
-    name as menu label, and no chromeless body handrail inside it."""
+    """The <figure> itself carries a handrail like a paragraph's, and no
+    chromeless body handrail inside it. A figure behaves as a paragraph, so its
+    menu label is "Paragraph". A video's is its kind name."""
     html = rsm.render(_src(kind), handrails=True)
     tag = _open_tag(html, kind)
     classes = tag.split('class="')[1].split('"')[0].split()
     assert {"hr", "hr-hidden", "as-paragraph"} <= set(classes)
-    assert f'data-menu-label="{KIND[kind]}"' in tag
+    label = "Video" if kind == "video" else "Paragraph"
+    assert f'data-menu-label="{label}"' in tag
     assert 'data-menu-link="true"' in tag
     assert "tabindex=0" in tag
     figure = html[html.index(tag) : html.index("</figure>", html.index(tag))]
@@ -198,8 +200,10 @@ def test_paragraph_handrail(kind):
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_menu_label_is_blockname(kind):
+    # A figure's menu is a paragraph's, whatever its :blockname:.
     html = rsm.render(_src(kind, meta=ASP + "\n  :blockname: Demo"), handrails=True)
-    assert 'data-menu-label="Demo"' in _open_tag(html, kind)
+    label = "Demo" if kind == "video" else "Paragraph"
+    assert f'data-menu-label="{label}"' in _open_tag(html, kind)
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -313,7 +317,7 @@ def test_html_body_has_no_handrail_of_its_own():
     tag = _open_tag(html, "html")
     figure = html[html.index(tag) : html.index("</figure>", html.index(tag))]
     assert figure.count('class="hr-content-zone"') == 1
-    assert 'data-menu-label="Paragraph"' not in figure
+    assert figure.count("data-menu-label=") == 1
     assert "<div>live</div>" in figure
 
 

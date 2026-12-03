@@ -173,3 +173,25 @@ def test_pinned_block_shows_its_widget_still(page: Page, tmp_path, monkeypatch):
     expect(body).to_contain_text("Text before the widget.")
     expect(body.locator(".live-widget")).to_have_count(0)
     expect(body.locator(".widget-preview-still img").first).to_be_attached()
+
+
+BLOCK_ALT = "Alt text written on the HTML block only."
+
+
+def test_preview_shows_the_alt_text_of_the_html_block(
+    page: Page, interactive_server: str
+):
+    # The figure has no :alt: of its own, only its :htmlblock: does.
+    _load(page, interactive_server)
+    tip = _preview(page, "#wid-blockalt")
+    expect(tip.locator(".widget-preview-alt")).to_have_text(BLOCK_ALT)
+
+
+def test_pinned_figure_shows_the_alt_text_of_the_html_block(
+    page: Page, interactive_server: str
+):
+    _load(page, interactive_server)
+    _preview(page, "#wid-blockalt").locator(".ref-pin").click()
+    body = page.locator('.rail-pinned-body > figure[data-pin-target="#wid-blockalt"]')
+    expect(body.locator(".widget-preview-alt")).to_have_text(BLOCK_ALT)
+    expect(body.locator(".live-widget")).to_have_count(0)

@@ -20,6 +20,8 @@ const PINNABLE = [
 // the menu does not offer Pin.
 function pinnableOf(hr) {
   if (hr.id && PINNABLE.some((c) => hr.classList.contains(c))) return hr;
+  // An :as-paragraph: figure behaves as a paragraph.
+  if (hr.id && hr.matches(".figure.as-paragraph")) return hr;
   if (hr.matches("figcaption")) {
     return hr.closest("figure[id]") || hr.parentElement.querySelector(":scope > table[id]");
   }

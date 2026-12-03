@@ -27,4 +27,16 @@
 
 ::
 
-See :ref:wid-still:: and :ref:wid-bare:: for the two widgets.
+:figure: {
+  :label: wid-blockalt
+}
+
+:htmlblock: {
+  :alt: Alt text written on the HTML block only.
+}
+<div class="live-widget" style="width:300px;height:120px;background:#064">a third widget</div>
+::
+
+::
+
+See :ref:wid-still::, :ref:wid-bare:: and :ref:wid-blockalt:: for the widgets.

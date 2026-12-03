@@ -2,8 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- Every pinned card has a Go to button under its Unpin button. It scrolls to the block in the text and focuses it, as following a reference does.
+- The linter warns "Figure with no caption" for a `:figure:` that has no caption, unless it has `:as-paragraph:`.
+
 ### Changed
 
+- A figure with `:as-paragraph:` has the handrail menu of a paragraph, with Pin, and the label "Paragraph". It shows Static only when it has a still image.
 - The text column is narrower. The narrow, normal and wide Reading widths are 12, 14 and 16 chunks, about 60, 74 and 89 characters per line. Screens below 768px use the Reading width too.
 - Phones use a 14px root font size, the size that tablets use, in place of 12px.
 - Proof keywords (LET, ASSUME, WRITE and the turnstile) are bold and slightly spaced, in the text colour instead of the link colour.

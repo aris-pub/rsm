@@ -1354,7 +1354,7 @@ html.touch {
   }
   /* Touch has no hover, so a pinned block's unpin icon shows at rest, like
      the dots. */
-  .manuscriptwrapper .rail-pinned-body .pin-unpin { opacity: 1; }
+  .manuscriptwrapper .rail-pinned-body :is(.pin-unpin, .pin-goto) { opacity: 1; }
   .manuscriptwrapper .hr.hr-menu-open > .hr-border-zone .hr-border-dots {
     background: var(--surface-hover);
   }
@@ -2518,14 +2518,15 @@ html.touch {
     .proof-rail .hr-border-dots { visibility: hidden; }
   }
 
-  /* The unpin icon sits in the info zone of the pinned block's handrail. The
-     content zone and the info zone align on their first baselines, so the
-     bottom of the icon sits on the baseline of the block's first line (its
-     label, or a paragraph's first line). */
+  /* The unpin icon sits in the info zone of the pinned block's handrail, and
+     the Go to icon sits under it. The content zone and the info zone align on
+     their first baselines, so the bottom of the unpin icon sits on the
+     baseline of the block's first line (its label, or a paragraph's first
+     line). */
   .rail-pinned .pin-hr > .hr-content-zone,
   .rail-pinned .pin-hr > .hr-info-zone { align-self: baseline; }
   .rail-pinned .pin-hr > .hr-info-zone { padding-top: 0; flex-direction: column; }
-  .pin-unpin {
+  .pin-unpin, .pin-goto {
     display: block;
     margin: 0 auto;
     padding: 0;
@@ -2540,8 +2541,8 @@ html.touch {
      box hangs that far below the baseline. The button's padding holds that
      part, so a number in the info zone starts on the next line, below the
      icon. */
-  .pin-unpin { padding-bottom: calc(2rem / 24); }
-  .pin-unpin svg {
+  :is(.pin-unpin, .pin-goto) { padding-bottom: calc(2rem / 24); }
+  :is(.pin-unpin, .pin-goto) svg {
     width: 1rem;
     height: 1rem;
     margin-bottom: calc(-2rem / 24);
@@ -2551,8 +2552,10 @@ html.touch {
   /* A calc's number and its first row's reason mark sit in the first row's
      info zone, which covers the calc's own info zone, where the icon is. In a
      pinned calc that zone takes no width, as before, but stays in the row's
-     flow and aligns on the row's first baseline. A space as tall as the icon
-     takes its first line, so the number and the mark move one line down. */
+     flow and aligns on the row's first baseline. A space as tall as the two
+     icons takes its first line, so the number and the mark move below them.
+     The space is lowered by the height of the Go to icon, so its top is level
+     with the top of the unpin icon. */
   .rail-pinned .calc.pin-hr > .hr-content-zone > .step:first-child > .hr-content-zone {
     align-self: baseline;
   }
@@ -2569,14 +2572,13 @@ html.touch {
     content: "";
     display: inline-block;
     width: 1px;
-    height: 1rem;
-    margin-bottom: calc(-2rem / 24);
-    padding-bottom: calc(2rem / 24);
+    height: calc(2rem + 2rem / 24);
+    vertical-align: calc(-1rem - 2rem / 24);
   }
-  .pin-unpin:hover { color: var(--extra-dark); }
+  :is(.pin-unpin, .pin-goto):hover { color: var(--extra-dark); }
   /* Like the handrail dots: shown while the mouse is on the pinned block. */
-  .rail-pinned-body > [data-pin-target]:hover .pin-unpin,
-  .pin-unpin:focus-visible { opacity: 1; }
+  .rail-pinned-body > [data-pin-target]:hover :is(.pin-unpin, .pin-goto),
+  :is(.pin-unpin, .pin-goto):focus-visible { opacity: 1; }
 
   .rail-section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   /* A section that shows a graph is a one-row grid. The row takes the room

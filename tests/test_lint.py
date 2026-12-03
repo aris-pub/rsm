@@ -124,3 +124,62 @@ def test_linter_app_rejects_loglevel():
 
     with pytest.raises(TypeError):
         LinterApp(plain="# Title\n", loglevel=10)
+
+
+@pytest.fixture
+def figure_lints(capsys):
+    """The "Figure with no caption" records that linting src logs, as JSON."""
+    import rsm
+    from rsm.rsmlogger import logger
+
+    def run(src: str) -> list[dict]:
+        try:
+            capsys.readouterr()
+            rsm.lint(src, log_format="json", log_time=False, log_lineno=False)
+            err = capsys.readouterr().err
+        finally:
+            logger.handlers.clear()
+        recs = [json.loads(line) for line in err.strip().split("\n") if line]
+        return [r for r in recs if r["msg"] == "Figure with no caption"]
+
+    return run
+
+
+def _point(rec: dict) -> tuple:
+    return tuple(rec[k] for k in ("start_row", "start_col", "end_row", "end_col"))
+
+
+IMAGE_FIGURE = "# T\n\n:figure: {:label: f, :path: x.png}\n\n::\n"
+HTML_FIGURE = "# T\n\n:figure: {:label: f}\n\n:htmlblock:\n<div>x</div>\n::\n\n::\n"
+
+
+def test_lint_image_figure_with_no_caption(figure_lints):
+    (rec,) = figure_lints(IMAGE_FIGURE)
+    assert rec["level"] == "LINT"
+    assert _point(rec) == (3, 1, 5, 3)
+
+
+def test_lint_html_figure_with_no_caption(figure_lints):
+    (rec,) = figure_lints(HTML_FIGURE)
+    assert _point(rec) == (3, 1, 9, 3)
+
+
+def test_lint_each_figure_with_no_caption(figure_lints):
+    src = IMAGE_FIGURE + "\n" + IMAGE_FIGURE.replace("# T\n\n", "").replace("f,", "g,")
+    assert len(figure_lints(src)) == 2
+
+
+def test_no_lint_for_a_figure_with_a_caption(figure_lints):
+    src = "# T\n\n:figure: {:label: f, :path: x.png}\n\n:caption: A caption.\n\n::\n"
+    assert figure_lints(src) == []
+
+
+def test_no_lint_for_a_figure_as_a_paragraph(figure_lints):
+    # An :as-paragraph: figure drops its caption by design.
+    src = "# T\n\n:figure: {:as-paragraph:, :path: x.png, :alt: A picture.}\n\n::\n"
+    assert figure_lints(src) == []
+
+
+def test_no_figure_lint_for_a_video(figure_lints):
+    src = "# T\n\n:video: {:label: v, :path: v.mp4}\n\n::\n"
+    assert figure_lints(src) == []

@@ -1551,6 +1551,37 @@ var RSM = (() => {
     }
   }
   var UNPIN_BUTTON = '<button type="button" class="pin-unpin" aria-label="Unpin" data-tip="Unpin"><svg aria-hidden="true"><use href="#hr-icon-unpin" width="100%" height="100%"/></svg></button>';
+  function goToButton(label2) {
+    const text = `Go to ${label2}`.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+    return `<button type="button" class="pin-goto" aria-label="${text}" data-tip="${text}"><svg aria-hidden="true"><use href="#hr-icon-goto" width="100%" height="100%"/></svg></button>`;
+  }
+  function goToLabel(block) {
+    if (block.matches(".note")) return "Footnote";
+    if (block.matches(".bibitem")) return "Reference";
+    const hr = handrailOf(block);
+    const menuLabel = hr && hr.dataset.menuLabel || "";
+    if (block.matches("figure:not(.as-paragraph), .table-wrapper")) {
+      const capLabel = block.querySelector(":scope > figcaption .label");
+      const text = capLabel && capLabel.textContent.replace(/\s+/g, " ").trim().replace(/\.$/, "");
+      if (text) return text;
+      const kind2 = menuLabel || (block.matches(".video") ? "Video" : "Figure");
+      const number = block.getAttribute("data-number");
+      return number ? `${kind2} ${number}` : kind2;
+    }
+    if (menuLabel) return menuLabel;
+    const kind = block.classList[0] || "block";
+    return kind.charAt(0).toUpperCase() + kind.slice(1);
+  }
+  function goTo(href) {
+    const target = targetOf(href);
+    if (!target) return;
+    if (decodeURIComponent(location.hash) === decodeURIComponent(href)) {
+      target.scrollIntoView({ block: "start" });
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    } else {
+      location.hash = href;
+    }
+  }
   function targetOf(href) {
     const id = decodeURIComponent((href || "").replace(/^#/, ""));
     return id ? document.getElementById(id) : null;
@@ -1581,9 +1612,9 @@ var RSM = (() => {
     }
     copy.classList.remove("hr-offset");
     hr.classList.add("pin-hr");
-    info.insertAdjacentHTML("afterbegin", UNPIN_BUTTON);
+    info.insertAdjacentHTML("afterbegin", UNPIN_BUTTON + goToButton(goToLabel(block)));
     if (copy.matches("figure.html")) {
-      const zone = copy.querySelector(":scope > .hr:not(figcaption) > .hr-content-zone");
+      const zone = copy.querySelector(":scope > .hr-content-zone") || copy.querySelector(":scope > .hr:not(figcaption) > .hr-content-zone");
       if (zone) zone.replaceChildren(widgetStill(block));
     }
     for (const fig of copy.querySelectorAll("figure.html")) fig.replaceWith(widgetStill(fig));
@@ -1621,6 +1652,12 @@ var RSM = (() => {
     pinDelegated = true;
     document.addEventListener("click", (ev) => {
       if (!ev.target.closest) return;
+      const go = ev.target.closest(".pin-goto");
+      if (go) {
+        const copy = go.closest("[data-pin-target]");
+        if (copy) goTo(copy.dataset.pinTarget);
+        return;
+      }
       const unpin = ev.target.closest(".pin-unpin");
       if (unpin) {
         const copy = unpin.closest("[data-pin-target]");
@@ -1902,6 +1939,7 @@ var RSM = (() => {
   ];
   function pinnableOf(hr) {
     if (hr.id && PINNABLE.some((c) => hr.classList.contains(c))) return hr;
+    if (hr.id && hr.matches(".figure.as-paragraph")) return hr;
     if (hr.matches("figcaption")) {
       return hr.closest("figure[id]") || hr.parentElement.querySelector(":scope > table[id]");
     }
