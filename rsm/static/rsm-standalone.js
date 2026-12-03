@@ -2687,6 +2687,8 @@ var RSM = (() => {
   var ROW_ZONE = ".hr-content-zone > .statement > .paragraph > .hr-content-zone";
   var ROW = `.step > ${ROW_ZONE}`;
   var ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
+  var TABLES = ".table-scroll";
+  var SCROLLERS = `${ZONES}, ${TABLES}`;
   var SLACK = 0.5;
   var TOLERANCE = 4e-3;
   var observer = null;
@@ -2698,6 +2700,11 @@ var RSM = (() => {
     return zone.scrollWidth > zone.clientWidth;
   }
   function label(zone) {
+    if (zone.matches(TABLES)) {
+      const caption = zone.parentElement.querySelector(":scope > figcaption .label");
+      const name = caption ? caption.textContent.replace(/\s+/g, " ").trim().replace(/\.$/, "") : "";
+      return `${name || "Table"}, scrolls horizontally`;
+    }
     const number = zone.parentElement?.matches(".mathblock") ? zone.parentElement.querySelector(":scope > .hr-info-zone .eqn-number") : zone.closest(".calc")?.querySelector(":scope > .hr-content-zone > .step > .hr-info-zone .eqn-number");
     const text = number ? number.textContent.trim() : "";
     return text ? `Equation ${text}, scrolls horizontally` : "Equation, scrolls horizontally";
@@ -2717,7 +2724,7 @@ var RSM = (() => {
       zone.removeAttribute("role");
       zone.removeAttribute("aria-label");
     }
-    shadow(zone);
+    if (zone.matches(ZONES)) shadow(zone);
   }
   function zoomOf(el) {
     const width = el.offsetWidth;
@@ -2816,7 +2823,7 @@ var RSM = (() => {
     const least = floor();
     const states = within(root2, BLOCKS).map((block) => [block, measure(block, least)]);
     for (const [block, state] of states) if (state) apply(block, state);
-    within(root2, ZONES).forEach(update);
+    within(root2, SCROLLERS).forEach(update);
   }
   function refreshAll() {
     scheduled = false;
@@ -2838,7 +2845,7 @@ var RSM = (() => {
         observed.delete(zone);
       }
     });
-    within(root2, ZONES).forEach((zone) => {
+    within(root2, SCROLLERS).forEach((zone) => {
       if (!observed.has(zone)) {
         observer.observe(zone);
         observed.add(zone);

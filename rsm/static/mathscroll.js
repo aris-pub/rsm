@@ -33,7 +33,8 @@
 //
 // While a zone overflows, it gets tabindex=0, role=region and a label, so
 // keyboard users can Tab to it and scroll it with the arrow keys. Zones that fit
-// get none of these, so equations that fit add no Tab stop.
+// get none of these, so equations that fit add no Tab stop. The box around a
+// table (table-scroll) is treated the same way, without the shadow.
 
 import { mathIdle } from './libraries.js';
 
@@ -42,6 +43,8 @@ const BLOCKS = '.mathblock, .calc';
 const ROW_ZONE = '.hr-content-zone > .statement > .paragraph > .hr-content-zone';
 const ROW = `.step > ${ROW_ZONE}`;
 const ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
+const TABLES = '.table-scroll';
+const SCROLLERS = `${ZONES}, ${TABLES}`;
 // Below this many CSS pixels, a difference in width is rounding.
 const SLACK = 0.5;
 // A scale is kept if the new one is closer to it than this and the formula fits.
@@ -60,6 +63,11 @@ export function zoneOverflows(zone) {
 }
 
 function label(zone) {
+  if (zone.matches(TABLES)) {
+    const caption = zone.parentElement.querySelector(':scope > figcaption .label');
+    const name = caption ? caption.textContent.replace(/\s+/g, ' ').trim().replace(/\.$/, '') : '';
+    return `${name || 'Table'}, scrolls horizontally`;
+  }
   // A calc's number sits in the info zone of its first row.
   const number = zone.parentElement?.matches('.mathblock')
     ? zone.parentElement.querySelector(':scope > .hr-info-zone .eqn-number')
@@ -84,7 +92,7 @@ function update(zone) {
     zone.removeAttribute('role');
     zone.removeAttribute('aria-label');
   }
-  shadow(zone);
+  if (zone.matches(ZONES)) shadow(zone);
 }
 
 // A pin is drawn with CSS zoom. Rectangles are zoomed and offsetWidth is not,
@@ -230,7 +238,7 @@ export function refresh(root = document) {
   const least = floor();
   const states = within(root, BLOCKS).map((block) => [block, measure(block, least)]);
   for (const [block, state] of states) if (state) apply(block, state);
-  within(root, ZONES).forEach(update);
+  within(root, SCROLLERS).forEach(update);
 }
 
 function refreshAll() {
@@ -260,7 +268,7 @@ function watch(root) {
       observed.delete(zone);
     }
   });
-  within(root, ZONES).forEach((zone) => {
+  within(root, SCROLLERS).forEach((zone) => {
     if (!observed.has(zone)) {
       observer.observe(zone);
       observed.add(zone);

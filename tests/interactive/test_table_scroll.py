@@ -159,3 +159,43 @@ def test_scrolling_box_is_a_tab_stop_without_focusable_content(
     page.keyboard.press("ArrowRight")
     page.wait_for_timeout(400)
     assert page.evaluate(f"(id) => ({SCROLLER})(id).scrollLeft", label) > 0
+
+
+ATTRS = """(id) => {
+  const box = document.querySelector(`.table-scroll:has(#${id})`);
+  return ['tabindex', 'role', 'aria-label'].map((a) => box.getAttribute(a));
+}"""
+
+
+@pytest.mark.parametrize("label", CAPTIONED + BARE)
+def test_wide_table_is_a_labelled_region(
+    page: Page, interactive_server: str, label: str
+):
+    """As for a wide equation (test_wide_math_scroll.py)."""
+    _load(page, interactive_server, 1024)
+    tabindex, role, name = page.evaluate(ATTRS, label)
+    assert (tabindex, role) == ("0", "region")
+    assert name.startswith("Table")
+    assert name.endswith(", scrolls horizontally")
+    assert (name != "Table, scrolls horizontally") == (label in CAPTIONED)
+
+
+def test_table_that_fits_is_not_a_tab_stop(page: Page, interactive_server: str):
+    _load(page, interactive_server, 1280)
+    page.goto(f"{interactive_server}/nested_captions.html")
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_timeout(300)
+    assert page.evaluate(ATTRS, "tab-thm") == [None, None, None]
+
+
+def test_tab_stop_follows_the_width(page: Page, interactive_server: str):
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.goto(f"{interactive_server}/nested_captions.html")
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.evaluate(
+        "() => { document.querySelector('#tab-thm td').style.minWidth = '300px'; }"
+    )
+    for width, expected in ((375, "0"), (1280, None)):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.wait_for_timeout(500)
+        assert page.evaluate(ATTRS, "tab-thm")[0] == expected

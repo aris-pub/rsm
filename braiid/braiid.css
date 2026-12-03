@@ -1595,8 +1595,9 @@ html.touch {
 .manuscriptwrapper .calc > .hr-content-zone > .step > .hr-content-zone > .statement mjx-container > mjx-math {
   font-size: calc(var(--math-fit) * 100%) !important;
 }
-/* mathscroll.js makes an overflowing zone a Tab stop (rsm-dvb). */
-.manuscriptwrapper :is(.mathblock, .calc .statement > .paragraph) > .hr-content-zone:focus-visible {
+/* mathscroll.js makes an overflowing zone or table box a Tab stop (rsm-dvb). */
+.manuscriptwrapper :is(.mathblock, .calc .statement > .paragraph) > .hr-content-zone:focus-visible,
+.manuscriptwrapper .table-scroll:focus-visible {
   outline: var(--border-thin) solid var(--border-action);
   outline-offset: 2px;
 }
