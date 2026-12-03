@@ -652,7 +652,11 @@ class TestRemeasure:
                     kinds.add(b["kind"])
                 if len(set(b["scales"])) > 1:
                     bad.append((width, b["id"], "changes", b["scales"]))
-                elif b["scales"][-1] > FLOOR and b["overflow"] > 0:
+                # At scale 1 a formula may be up to half a pixel wider than its
+                # room (SLACK in mathscroll.js), which the browser can round to 1.
+                elif b["scales"][-1] > FLOOR and b["overflow"] > (
+                    1 if b["scales"][-1] == 1 else 0
+                ):
                     bad.append((width, b["id"], "overflows", b))
                 elif b["scales"][-1] < 1 and b["overflowAtFullSize"] <= 0:
                     bad.append((width, b["id"], "fits at scale 1", b))
