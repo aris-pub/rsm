@@ -39,15 +39,19 @@ The whole proof
 
      :step: {:label: st-a} :claim: $a$ is even ::.
 
-       :step: {:label: st-sq} :claim: $a^2 = 2b^2$ ::.
+       :pf:
 
-         :pf: Square both sides of :ref:st-ab:: and multiply by $b^2$. ::
+         :step: {:label: st-sq} :claim: $a^2 = 2b^2$ ::.
 
-       ::
+           :pf: Square both sides of :ref:st-ab:: and multiply by $b^2$. ::
 
-       :step: :claim: $a^2$ is even, and so is $a$ ::.
+         ::
 
-         :pf: By :prev:, and because the square of an odd number is odd. ::
+         :step: :claim: $a^2$ is even, and so is $a$ ::.
+
+           :pf: By :prev:, and because the square of an odd number is odd. ::
+
+         ::
 
        ::
 
@@ -55,15 +59,19 @@ The whole proof
 
      :step: :claim: $b$ is even ::.
 
-       :step: :let: $a = 2c$ ::.
+       :pf:
 
-         :pf: $a$ is even by :ref:st-a::. ::
+         :step: :let: $a = 2c$ ::.
 
-       ::
+           :pf: $a$ is even by :ref:st-a::. ::
 
-       :step: :claim: $b^2 = 2c^2$, so $b$ is even ::.
+         ::
 
-         :pf: Put $a = 2c$ into :ref:st-sq::, which gives $4c^2 = 2b^2$. ::
+         :step: :claim: $b^2 = 2c^2$, so $b$ is even ::.
+
+           :pf: Put $a = 2c$ into :ref:st-sq::, which gives $4c^2 = 2b^2$. ::
+
+         ::
 
        ::
 
@@ -106,12 +114,15 @@ Put the reason for a step in a ``:pf:`` inside it, after its statement.
 the claim and its reason apart: the claim says what holds, and the ``:pf:``
 says why. A reader who accepts the claim can skip the reason.
 
+A step holds one paragraph with its statement and at most one ``:pf:``. Any
+other paragraph, equation or block goes in the statement or in the ``:pf:``.
+
 
 Break a step into smaller steps
 -------------------------------
 
-A step can hold steps of its own, written inside it before its closing
-``::``. Step ⟨2⟩ above has two, numbered ⟨2.1⟩ and ⟨2.2⟩. Use sub-steps when
+A step can be proved by steps of its own, written inside its ``:pf:``.
+Step ⟨2⟩ above has two, numbered ⟨2.1⟩ and ⟨2.2⟩. Use sub-steps when
 the reason for a claim takes more than one sentence: each sub-step is a
 smaller claim that the reader can check, open or fold on its own.
 

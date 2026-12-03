@@ -27,15 +27,19 @@ with the sidebar, so all of these can be tried there.
 
      :step: {:label: st-a} :claim: $a$ is even ::.
 
-       :step: {:label: st-sq} :claim: $a^2 = 2b^2$ ::.
+       :pf:
 
-         :pf: Square both sides of :ref:st-ab:: and multiply by $b^2$. ::
+         :step: {:label: st-sq} :claim: $a^2 = 2b^2$ ::.
 
-       ::
+           :pf: Square both sides of :ref:st-ab:: and multiply by $b^2$. ::
 
-       :step: :claim: $a^2$ is even, and so is $a$ ::.
+         ::
 
-         :pf: By :prev:, and because the square of an odd number is odd. ::
+         :step: :claim: $a^2$ is even, and so is $a$ ::.
+
+           :pf: By :prev:, and because the square of an odd number is odd. ::
+
+         ::
 
        ::
 
@@ -43,15 +47,19 @@ with the sidebar, so all of these can be tried there.
 
      :step: :claim: $b$ is even ::.
 
-       :step: :let: $a = 2c$ ::.
+       :pf:
 
-         :pf: $a$ is even by :ref:st-a::. ::
+         :step: :let: $a = 2c$ ::.
 
-       ::
+           :pf: $a$ is even by :ref:st-a::. ::
 
-       :step: :claim: $b^2 = 2c^2$, so $b$ is even ::.
+         ::
 
-         :pf: Put $a = 2c$ into :ref:st-sq::, which gives $4c^2 = 2b^2$. ::
+         :step: :claim: $b^2 = 2c^2$, so $b$ is even ::.
+
+           :pf: Put $a = 2c$ into :ref:st-sq::, which gives $4c^2 = 2b^2$. ::
+
+         ::
 
        ::
 

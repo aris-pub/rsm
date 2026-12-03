@@ -20,6 +20,7 @@
 - Letter spacing comes from two tokens, `--letter-spacing-wide` (0.04em) and `--letter-spacing-wider` (0.08em). Small uppercase labels in the sidebar are spaced a little wider.
 - A fold chevron shows the block's state: it points down on an open block and right on a folded one, the author block included.
 - `rsm build --standalone` makes one HTML file that fetches nothing, so the page works offline. Standalone pages use fonts that are installed on the reader's system (San Francisco on macOS, Segoe UI on Windows, and Roboto, Ubuntu, Noto Sans or Liberation Sans on Linux) in place of the Google Fonts that the folder build loads, and their Reading panel has no Legible typeface.
+- A `:step:` holds one statement paragraph and at most one `:pf:` after it. Anything else inside a step, such as a second paragraph, a display equation before the statement, a list, a `:calc:`, a `:step:` outside the `:pf:` or a second `:pf:`, stops the build with an error that gives the line of the step and names the block. Sub-steps go inside the `:pf:` of their step.
 - A standalone build stops with an error when the document has content that needs other files or the network: a video file, a YouTube video, an image from a URL, raw HTML or a figure's HTML file that loads a script, image, frame, stylesheet or other file from a URL, or a URL in the `--css` file. The error names each item and its line. The build also stops with an error when one of RSM's own files is missing, in place of loading it from a CDN.
 
 ## [2.0.0] - 2026-11-22

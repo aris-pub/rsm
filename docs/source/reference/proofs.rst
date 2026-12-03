@@ -4,7 +4,7 @@ Proofs
 ======
 
 A proof can be plain text, or a list of numbered steps. Each step states one
-thing and can hold its own justification and its own sub-steps. RSM numbers
+thing and can hold its own justification, which can have sub-steps. RSM numbers
 the steps ⟨1⟩, ⟨2⟩ and, inside step 2, ⟨2.1⟩, ⟨2.2⟩. The reader can fold each
 step, and the sidebar shows the steps and what each step depends on. See
 :ref:`guide-structured-proofs` for a longer example.
@@ -94,10 +94,16 @@ after the block that it is about.
 Step ``:step:``
 ---------------
 
-One step of a proof. A step starts with what it states, which can use the
-keywords below, such as ``:let:`` and ``:claim:``. Its justification goes in a
-``:pf:``, and its sub-steps follow as more ``:step:`` blocks. The step ends with
-``::``.
+One step of a proof. A step holds one paragraph with what it states, and
+after it at most one ``:pf:`` with its justification. The statement can use
+the keywords below, such as ``:let:`` and ``:claim:``, and can hold inline and
+display math. The ``:pf:`` can hold paragraphs, display math, a ``:calc:`` and
+more ``:step:`` blocks, which are the sub-steps of the step. The step ends
+with ``::``.
+
+Anything else inside a step, such as a second paragraph, a display equation
+before the statement, a list or a ``:calc:`` outside the ``:pf:``, or a second
+``:pf:``, stops the build with an error that gives the line of the step.
 
 .. rubric:: Syntax
 
@@ -145,8 +151,8 @@ keywords below, such as ``:let:`` and ``:claim:``. Its justification goes in a
 Justification ``:pf:``
 ----------------------
 
-The reason for a step, inside the step and after its statement. It ends with
-``::``.
+The reason for a step, inside the step and after its statement. A step has
+at most one. It ends with ``::``.
 
 .. rubric:: Syntax
 
