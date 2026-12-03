@@ -312,6 +312,7 @@ class TSParser:
 
         if self.ast is None:
             raise RSMParserError(msg="The CST contains errors.")
+        _check_step_contents(self.ast)
 
         if logger.getEffectiveLevel() <= logging.DEBUG:
             logger.debug("abstract syntax tree:")
@@ -857,6 +858,60 @@ def _normalize_text(root: nodes.Node | None) -> str:
             ).escape()
 
     return ""  # This function modifies nodes in place
+
+
+_STEP_RULE = (
+    "A :step: holds one statement paragraph and an optional :pf: with its proof."
+)
+
+
+def _block_name(node: "nodes.Node") -> str:
+    if type(node) is nodes.Paragraph:
+        return "a second paragraph"
+    if isinstance(node, nodes.Subproof):
+        return "a :pf:"
+    if isinstance(node, (nodes.MathBlock, nodes.ClaimBlock)):
+        return "a display equation"
+    if isinstance(node, nodes.Contents):
+        return "a :toc:"
+    tag = type(node).__name__.lower()
+    article = "an" if tag[0] in "aeiou" else "a"
+    return f"{article} :{tag}:"
+
+
+def _check_step_contents(root: "nodes.Node") -> None:
+    """Stop the build at the first step that holds anything other than one
+    statement paragraph followed by an optional :pf:.
+
+    It runs on the tree as parsed, before the proof model wraps the statement
+    and adds subproofs. Error nodes are skipped so that the CST error report,
+    which gives the cause, is not replaced by this one.
+    """
+    for step in root.traverse(nodeclass=nodes.Step):
+        row = step.start_point[0] + 1
+        children = [c for c in step.children if not isinstance(c, nodes.Error)]
+        if not children:
+            raise RSMParserError(
+                msg=f"The :step: on line {row} has no statement paragraph. {_STEP_RULE}",
+                position=user_position(step.start_point, step.end_point),
+            )
+        first = children[0]
+        if type(first) is not nodes.Paragraph:
+            raise RSMParserError(
+                msg=f"The :step: on line {row} starts with {_block_name(first)} "
+                f"instead of its statement paragraph. {_STEP_RULE}",
+                position=user_position(first.start_point, first.end_point),
+            )
+        for idx, child in enumerate(children[1:], start=1):
+            if idx == 1 and isinstance(child, nodes.Subproof):
+                continue
+            what = _block_name(child)
+            if isinstance(child, nodes.Subproof):
+                what = "a second :pf:"
+            raise RSMParserError(
+                msg=f"The :step: on line {row} contains {what}. {_STEP_RULE}",
+                position=user_position(child.start_point, child.end_point),
+            )
 
 
 def _group_nested_lists(root: "nodes.Node") -> None:
