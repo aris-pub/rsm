@@ -11,8 +11,8 @@ order:
 
 - ``resolve_of``            resolve ``:proof: {:of: <label>}`` to the result it
                             proves (sets ``proof.proves``).
-- ``add_necessary_subproofs``  wrap a step's sub-steps in a synthesized
-                            ``Subproof`` so the hierarchy is well formed.
+- ``add_necessary_subproofs``  put the statement of each step in a
+                            ``Statement`` node.
 - ``_number_all_steps``     assign the per-proof ``1.1`` step numbering.
 - ``make_trees``            derive each proof's step-dependency DAG
                             (``tree_nodes`` / ``tree_edges`` / ``tree_root_title``).
@@ -104,37 +104,25 @@ def resolve_of(tree: nodes.Node, labels_to_nodes: dict[str, nodes.Node]) -> None
 
 
 def add_necessary_subproofs(tree: nodes.Node) -> None:
+    """Put the statement of each step, which is everything before its ``:pf:``,
+    in a ``Statement``.
+
+    The parser stops the build when a step holds more than one statement
+    paragraph and one ``:pf:``, except for a step that holds a syntax error.
+    That step is still built when the build is not strict.
+    """
     for step in tree.traverse(nodeclass=nodes.Step):
         if not step.children:
             continue
-
-        _, split_at_idx = step.first_of_type(
-            (nodes.Step, nodes.Subproof), return_idx=True
-        )
+        _, split_at_idx = step.first_of_type(nodes.Subproof, return_idx=True)
         if split_at_idx is None:
             split_at_idx = len(step.children)
-
         children = step.children[::]
         step.clear()
-
         statement = nodes.Statement()
         statement.append(children[:split_at_idx])
         statement.handrail_depth += 1
-
-        if split_at_idx == len(children):
-            step.append(statement)
-            continue
-
-        subproof: nodes.Node
-        if isinstance(children[split_at_idx], nodes.Step):
-            subproof = nodes.Subproof()
-            subproof.append(children[split_at_idx:])
-        elif isinstance(children[split_at_idx], nodes.Subproof):
-            assert split_at_idx == len(children) - 1
-            subproof = children[split_at_idx]
-        else:
-            raise ProofError("How did we get here?")
-        step.append([statement, subproof])
+        step.append([statement, *children[split_at_idx:]])
 
 
 def number_steps(proof: nodes.Proof | nodes.Subproof) -> None:

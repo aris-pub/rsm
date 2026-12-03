@@ -3,12 +3,9 @@
 The transform step is essential for the processing of the manuscript.  For exmaple,
 references and citations are resolved during this time.
 
-The transform step is also responsible for 'fixing up' some syntactic sugar afforded by
-RSM markup to yield a sound manuscript.  For exmaple, for mathematical proofs, it is
-possible to have a sequence of ``:step:`` tags inside a parent ``:step:``.  However, in
-the final manuscript, those sub-steps will be wrapped by a :class:`rsm.nodes.SubProof`
-node, without the user having to manually create a ``:pf:`` tag.  This wrapper node is
-created during the transform step.
+The transform step also adds the nodes that RSM markup leaves implicit.  For example,
+the statement paragraph of a ``:step:`` is put in a :class:`rsm.nodes.Statement` node,
+which the source does not write.
 
 After the transform step, static analysis tools such as the linter may run over the
 manuscript.
