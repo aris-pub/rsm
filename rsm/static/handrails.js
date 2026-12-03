@@ -16,10 +16,12 @@ const PINNABLE = [
 ];
 
 // The block a handrail's Pin acts on: the block itself, or, for a figure or a
-// table (whose handrail sits on its caption), the figure or table. Null when
-// the menu does not offer Pin.
+// table (whose handrail sits on its caption, or on its body for a figure that
+// holds HTML and has no caption), the figure or table. Null when the menu does
+// not offer Pin.
 function pinnableOf(hr) {
   if (hr.id && PINNABLE.some((c) => hr.classList.contains(c))) return hr;
+  if (hr.matches("figure.html[id] > .hr:not(.hr-bare)")) return hr.parentElement;
   if (hr.matches("figcaption")) {
     return hr.closest("figure[id]") || hr.parentElement.querySelector(":scope > table[id]");
   }

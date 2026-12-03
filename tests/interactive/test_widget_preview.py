@@ -173,3 +173,54 @@ def test_pinned_block_shows_its_widget_still(page: Page, tmp_path, monkeypatch):
     expect(body).to_contain_text("Text before the widget.")
     expect(body.locator(".live-widget")).to_have_count(0)
     expect(body.locator(".widget-preview-still img").first).to_be_attached()
+
+
+BLOCK_ALT = "Alt text written on the HTML block only."
+
+
+def test_preview_shows_the_alt_text_of_the_html_block(
+    page: Page, interactive_server: str
+):
+    # The figure has no :alt: of its own, only its :htmlblock: does.
+    _load(page, interactive_server)
+    tip = _preview(page, "#wid-blockalt")
+    expect(tip.locator(".widget-preview-alt")).to_have_text(BLOCK_ALT)
+
+
+def test_pinned_figure_shows_the_alt_text_of_the_html_block(
+    page: Page, interactive_server: str
+):
+    _load(page, interactive_server)
+    _preview(page, "#wid-blockalt").locator(".ref-pin").click()
+    body = page.locator('.rail-pinned-body > figure[data-pin-target="#wid-blockalt"]')
+    expect(body.locator(".widget-preview-alt")).to_have_text(BLOCK_ALT)
+    expect(body.locator(".live-widget")).to_have_count(0)
+
+
+def _open_figure_menu(page: Page, href: str) -> None:
+    fig = page.locator(f".manuscript figure{href}")
+    fig.scroll_into_view_if_needed()
+    fig.hover()
+    fig.locator(":scope > .hr > .hr-border-zone .hr-border-dots").click()
+
+
+def test_figure_without_a_caption_pins_from_its_handrail_menu(
+    page: Page, interactive_server: str
+):
+    _load(page, interactive_server)
+    _open_figure_menu(page, "#wid-bare")
+    item = page.locator('#hr-menu-singleton [data-role="pin"]')
+    expect(item).to_be_visible()
+    expect(item.locator(".hr-menu-item-text")).to_have_text("Pin")
+    item.click()
+    body = page.locator('.rail-pinned-body > figure[data-pin-target="#wid-bare"]')
+    expect(body.locator(".widget-preview-alt")).to_have_text(
+        "A widget with no still picture."
+    )
+    expect(body.locator(".live-widget")).to_have_count(0)
+    expect(body.locator(":scope > .hr > .hr-info-zone .pin-unpin")).to_have_count(1)
+    # The menu in the text now offers Unpin.
+    _open_figure_menu(page, "#wid-bare")
+    expect(item.locator(".hr-menu-item-text")).to_have_text("Unpin")
+    item.click()
+    expect(page.locator(".rail-pinned-body > [data-pin-target]")).to_have_count(0)
