@@ -6,6 +6,8 @@ does, so text right after the equation joins it. A step whose statement starts
 with an equation then has one statement paragraph.
 """
 
+import re
+
 import pytest
 
 from rsm import nodes
@@ -151,3 +153,32 @@ def test_step_with_an_equation_then_a_blank_line_then_text_fails():
     src = ":proof:\n\n:step:\n\n$$\na = b\n$$\n\nMore.\n\n::\n\n::\n"
     with pytest.raises(RSMParserError, match="contains a second paragraph"):
         _parse(src)
+
+
+PLACES = {
+    "top-level": "# T\n\nBefore.\n\n{body}\n\nAfter.\n",
+    "theorem": "# T\n\n:theorem:\n\nBefore.\n\n{body}\n\n::\n",
+    "pf": (
+        "# T\n\n:proof:\n\n:step: A step.\n\n:pf: Before.\n\n{body}\n\n::\n\n::\n\n::\n"
+    ),
+    "step": "# T\n\n:proof:\n\n:step:\n\n{body}\n\n::\n\n::\n",
+}
+
+
+@pytest.mark.parametrize("handrails", [False, True], ids=["plain", "handrails"])
+@pytest.mark.parametrize(
+    "opening", ["$$", "$$ {:nonum:}", "$$ {:isclaim:}"], ids=["eq", "nonum", "claim"]
+)
+@pytest.mark.parametrize("place", PLACES)
+def test_no_empty_p_around_an_equation_that_starts_a_paragraph(
+    place, opening, handrails
+):
+    body = f"{opening}\na = b\n$$\nso the claim holds."
+    src = PLACES[place].format(body=body)
+    html = ProcessorApp(plain=src, handrails=handrails, strict=True).run()
+    assert html
+    assert not re.search(r"<p>\s*</p>", html)
+    # A browser closes a <p> at a <div>, and leaves an empty <p> for a stray </p>.
+    assert not re.search(r"<p>\s*<div", html)
+    assert len(re.findall(r"<p[ >]", html)) == html.count("</p>")
+    assert re.search(r"<p>\s*so the claim holds\.</p>", html)

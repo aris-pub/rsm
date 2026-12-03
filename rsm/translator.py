@@ -1607,8 +1607,8 @@ class Translator:
     def _close_p_before(self, node: nodes.TerminalBlock) -> list[EditCommand]:
         """Commands that close the parent's <p> before a terminal block.
 
-        A paragraph never starts with a terminal block, so text always comes
-        before it and the <p> is open. See visit_paragraph().
+        The <p> is open unless the block is the first thing in its paragraph.
+        See visit_paragraph().
         """
         if not self._terminal_block_in_p(node) or self._starts_paragraph(node):
             return []
@@ -1616,11 +1616,14 @@ class Translator:
 
     @staticmethod
     def _starts_paragraph(node: nodes.Node) -> bool:
-        """Whether a list is the first thing in its paragraph, which then opens no
-        <p> before it. A list after a blank line is a paragraph of its own."""
+        """Whether a list or an equation is the first thing in its paragraph, which
+        then opens no <p> before it, because that <p> would be empty."""
         parent = node.parent
         return (
-            isinstance(node, (nodes.Itemize, nodes.Enumerate))
+            isinstance(
+                node,
+                (nodes.Itemize, nodes.Enumerate, nodes.MathBlock, nodes.ClaimBlock),
+            )
             and isinstance(parent, nodes.Paragraph)
             and not parent.title
             and bool(parent.children)
@@ -1983,7 +1986,7 @@ class Translator:
         # third case finishes in a similar way but the closing </p> tag in that case
         # does not correspond to the tag opened at the start of the paragraph.
         #
-        # A paragraph cannot start with a mathblock.
+        # A paragraph that starts with a list or an equation opens no <p> first.
         if node.wraps_block:
             return AppendBatchAndDefer([])
         # A labelled block's title paragraph carries the block's fold label, set
@@ -2729,6 +2732,14 @@ class Translator:
 
     def visit_claimblock(self, node: nodes.ClaimBlock) -> EditCommand:
         return AppendNodeTag(node)
+
+    def leave_claimblock(self, node: nodes.ClaimBlock) -> EditCommand:
+        closing = self.leave_node(node)
+        # A claim block is not a terminal block, so the paragraph that it starts
+        # has no <p> for the text after it.
+        if self._starts_paragraph(node):
+            return self._reopen_p_after(node, closing)
+        return closing
 
     def _make_title_node(
         self,
