@@ -379,6 +379,49 @@ var RSM = (() => {
   function mathRendered(root2) {
     document.dispatchEvent(new CustomEvent("rsm:math-rendered", { detail: { root: root2 } }));
   }
+  var STANDALONE_MENU_REMOVED = [
+    [["Accessibility", "Activate"], "explorer"],
+    [["Accessibility", "Collapsible"], "collapsible"],
+    [["Accessibility", "Speech", "A11yLanguage"], "locale"],
+    [["Settings", "Renderer", "SVG"], "renderer"]
+  ];
+  var STANDALONE_MENU_GREYED = [
+    "Speech",
+    "Highlight",
+    "Magnification",
+    "Semantic Info",
+    "AutoCollapse"
+  ];
+  var MATHJAX_MENU_STORAGE = "MathJax-Menu-Settings";
+  function dropSavedStandaloneMenuSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(MATHJAX_MENU_STORAGE) || "null");
+      if (!saved) return;
+      for (const [, variable] of STANDALONE_MENU_REMOVED) delete saved[variable];
+      if (Object.keys(saved).length) {
+        localStorage.setItem(MATHJAX_MENU_STORAGE, JSON.stringify(saved));
+      } else {
+        localStorage.removeItem(MATHJAX_MENU_STORAGE);
+      }
+    } catch {
+    }
+  }
+  function trimStandaloneMenu(MJ) {
+    const menu = MJ.startup.document?.menu?.menu;
+    if (!menu) return;
+    for (const [path, variable] of STANDALONE_MENU_REMOVED) {
+      menu.findID(...path)?.hide();
+      const v = menu.pool.lookup(variable);
+      if (v) v.setter = () => {
+      };
+    }
+    const a11y = menu.findID("Accessibility");
+    if (!a11y?.submenu) return;
+    for (const id of STANDALONE_MENU_GREYED) menu.findID("Accessibility", id)?.hide();
+    const items2 = a11y.submenu.items;
+    for (const item of items2) if (item.type === "rule") item.hide();
+    if (items2.every((item) => item.isHidden())) a11y.hide();
+  }
   function mathJaxConfig(resolve, reject) {
     return {
       startup: {
@@ -388,6 +431,7 @@ var RSM = (() => {
           const html = MJ._?.input?.tex?.MapHandler?.MapHandler?.getMap("html_macros");
           for (const name of UNTRUSTED_HTML_MACROS) html?.remove(name);
           MJ.startup.defaultReady();
+          if (typeof window.__rsmMathJax === "function") trimStandaloneMenu(MJ);
           MJ.startup.promise.then(resolve, reject);
         }
       },
@@ -429,6 +473,7 @@ var RSM = (() => {
       }
       window.MathJax = mathJaxConfig(resolve, reject);
       if (typeof window.__rsmMathJax === "function") {
+        dropSavedStandaloneMenuSettings();
         window.__rsmMathJax();
         return;
       }

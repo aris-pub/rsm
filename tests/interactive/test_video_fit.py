@@ -5,13 +5,10 @@ its intrinsic 640px width inside a ~280px content box at a 375px viewport, so
 the figure scrolled sideways and axe flagged scrollable-region-focusable.
 """
 
-import shutil
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page
-
-import rsm
 
 pytestmark = pytest.mark.interactive
 
@@ -28,12 +25,9 @@ SRC = """# Video
 
 
 @pytest.fixture
-def video_page(tmp_path):
-    shutil.copy(FIXTURE, tmp_path / FIXTURE.name)
-    html = rsm.build(SRC, handrails=True, lint=False, standalone=True)
-    out = tmp_path / "video.html"
-    out.write_text(html)
-    return out.as_uri()
+def video_page(folder_build):
+    # A folder build: a standalone page cannot hold a video file.
+    return folder_build(name="video", source=SRC, files=(FIXTURE,))
 
 
 @pytest.mark.parametrize("width", [375, 1280])

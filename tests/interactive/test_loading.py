@@ -7,15 +7,14 @@ out the page and applied a shared view or a #target, the rest is shown at once
 with a fade. With JavaScript off nothing is hidden. If loading gets stuck, the
 page is shown anyway after 3 seconds.
 
-The page's load event is held back here by an image that the test serves
-slowly, so the loading state can be seen."""
+The page's load event is held back here by an image from a web address that
+the test serves slowly, so the loading state can be seen. A standalone page
+cannot load an image from a web address, so these pages are folder builds."""
 
 import time
 
 import pytest
 from playwright.sync_api import Page, expect
-
-import rsm
 
 pytestmark = pytest.mark.interactive
 
@@ -58,12 +57,8 @@ REVEALED = (
 )
 
 
-def _build(tmp_path, src: str = DOC, sidebar: bool = True):
-    out = tmp_path / "page.html"
-    out.write_text(
-        rsm.build(src, handrails=True, lint=False, standalone=True, sidebar=sidebar)
-    )
-    return out.as_uri()
+def _build(folder_build, src: str = DOC, sidebar: bool = True) -> str:
+    return folder_build(source=src, sidebar=sidebar)
 
 
 class _HeldImage:
@@ -107,9 +102,9 @@ def _visibility(page: Page, selector: str) -> str:
     return page.eval_on_selector(selector, "el => getComputedStyle(el).visibility")
 
 
-def test_title_and_abstract_show_while_the_rest_waits(page: Page, tmp_path):
+def test_title_and_abstract_show_while_the_rest_waits(page: Page, folder_build):
     page.set_viewport_size({"width": 1400, "height": 900})
-    held = _goto_held(page, _build(tmp_path))
+    held = _goto_held(page, _build(folder_build))
     assert page.evaluate(
         "() => document.documentElement.classList.contains('rsm-loading')"
     )
@@ -130,16 +125,16 @@ def test_title_and_abstract_show_while_the_rest_waits(page: Page, tmp_path):
     held.release()
 
 
-def test_the_rest_shows_once_the_page_is_ready(page: Page, tmp_path):
-    _goto_and_release(page, _build(tmp_path))
+def test_the_rest_shows_once_the_page_is_ready(page: Page, folder_build):
+    _goto_and_release(page, _build(folder_build))
     page.wait_for_function(REVEALED, timeout=10_000)
     assert _visibility(page, "#sec-1") == "visible"
     expect(page.locator(".rsm-loading-spinner")).to_be_hidden()
 
 
-def test_nothing_moves_after_the_reveal(page: Page, tmp_path):
+def test_nothing_moves_after_the_reveal(page: Page, folder_build):
     page.set_viewport_size({"width": 1400, "height": 900})
-    _goto_and_release(page, _build(tmp_path))
+    _goto_and_release(page, _build(folder_build))
     page.wait_for_function(REVEALED, timeout=10_000)
     tops = set()
     for _ in range(15):
@@ -153,9 +148,9 @@ def test_nothing_moves_after_the_reveal(page: Page, tmp_path):
     assert len(tops) == 1, tops
 
 
-def test_a_hash_link_lands_on_its_target_and_stays(page: Page, tmp_path):
+def test_a_hash_link_lands_on_its_target_and_stays(page: Page, folder_build):
     page.set_viewport_size({"width": 1400, "height": 900})
-    _goto_and_release(page, _build(tmp_path) + "#sec-4")
+    _goto_and_release(page, _build(folder_build) + "#sec-4")
     page.wait_for_function(REVEALED, timeout=10_000)
     first = page.eval_on_selector("#sec-4", "el => el.getBoundingClientRect().top")
     assert 0 <= first < 200, first
@@ -165,9 +160,9 @@ def test_a_hash_link_lands_on_its_target_and_stays(page: Page, tmp_path):
     assert page.evaluate("() => document.activeElement.id") == "sec-4"
 
 
-def test_a_stuck_load_shows_the_page_after_3_seconds(page: Page, tmp_path):
+def test_a_stuck_load_shows_the_page_after_3_seconds(page: Page, folder_build):
     held = _HeldImage(page)
-    page.goto(_build(tmp_path), wait_until="commit")
+    page.goto(_build(folder_build), wait_until="commit")
     t0 = time.time()
     page.wait_for_function(
         "() => document.documentElement.classList.contains('rsm-loading')",
@@ -183,8 +178,8 @@ def test_a_stuck_load_shows_the_page_after_3_seconds(page: Page, tmp_path):
     held.release()
 
 
-def test_without_javascript_nothing_is_hidden(browser, tmp_path):
-    url = _build(tmp_path)
+def test_without_javascript_nothing_is_hidden(browser, folder_build):
+    url = _build(folder_build)
     context = browser.new_context(java_script_enabled=False)
     page = context.new_page()
     page.route(
@@ -200,9 +195,9 @@ def test_without_javascript_nothing_is_hidden(browser, tmp_path):
     context.close()
 
 
-def test_reduced_motion_has_no_fade(page: Page, tmp_path):
+def test_reduced_motion_has_no_fade(page: Page, folder_build):
     page.emulate_media(reduced_motion="reduce")
-    _goto_and_release(page, _build(tmp_path))
+    _goto_and_release(page, _build(folder_build))
     page.wait_for_function(REVEALED, timeout=10_000)
     assert (
         page.eval_on_selector("#sec-1", "el => getComputedStyle(el).animationName")
@@ -219,28 +214,28 @@ def test_reduced_motion_has_no_fade(page: Page, tmp_path):
     ids=["no-abstract", "title-only"],
 )
 def test_the_spinner_follows_the_last_part_of_the_header(
-    page: Page, tmp_path, head, before
+    page: Page, folder_build, head, before
 ):
     src = head + f'## One\n\nText :html:{{:alt: a pixel}} <img src="{SLOW_IMG}"> ::.\n'
-    held = _goto_held(page, _build(tmp_path, src))
+    held = _goto_held(page, _build(folder_build, src))
     assert _visibility(page, before) == "visible"
     assert _visibility(page, ".manuscript section.level-2") == "hidden"
     assert _spinner_shown(page)
     held.release()
 
 
-def test_a_page_without_the_sidebar_loads_the_same_way(page: Page, tmp_path):
-    held = _goto_held(page, _build(tmp_path, sidebar=False))
+def test_a_page_without_the_sidebar_loads_the_same_way(page: Page, folder_build):
+    held = _goto_held(page, _build(folder_build, sidebar=False))
     assert _visibility(page, "#sec-1") == "hidden"
     held.release()
     page.wait_for_function(REVEALED, timeout=10_000)
     assert _visibility(page, "#sec-1") == "visible"
 
 
-def test_the_spinner_takes_no_room(page: Page, tmp_path):
+def test_the_spinner_takes_no_room(page: Page, folder_build):
     # Nothing below the header may move when the spinner goes.
     page.set_viewport_size({"width": 1400, "height": 900})
-    held = _goto_held(page, _build(tmp_path))
+    held = _goto_held(page, _build(folder_build))
     before = page.eval_on_selector(
         "#sec-1", "el => el.getBoundingClientRect().top + scrollY"
     )

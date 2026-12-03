@@ -340,13 +340,18 @@ def minimap_enabled(tree: Any) -> bool:
     return not getattr(tree, "no_minimap", False)
 
 
-def _make_reading_panel(typeface_default: str = "sans", minimap: bool = True) -> str:
+def _make_reading_panel(
+    typeface_default: str = "sans", minimap: bool = True, standalone: bool = False
+) -> str:
     from html import escape
 
     rows = []
     for control, label, options, default in _READING_CONTROLS:
         if control == "minimap" and not minimap:
             continue
+        # A standalone page uses system fonts and has no hyperlegible font.
+        if control == "typeface" and standalone:
+            options = [(v, n) for v, n in options if v != "legible"]
         # The Typeface row's resting tile is the manuscript's built-in
         # typography, not a fixed constant, so a serif document opens with Serif
         # pressed. Mirrors how the Theme row rests on System.
@@ -4498,6 +4503,7 @@ class HandrailsTranslator(Translator):
                 if getattr(self.tree, "typography", "sans-serif") == "serif"
                 else "sans",
                 minimap=minimap_enabled(self.tree),
+                standalone=self.standalone,
             )
             + "</div>"
         )

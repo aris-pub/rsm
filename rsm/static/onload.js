@@ -3,9 +3,10 @@
 // onload() - Run ONCE when page first loads. Loads libraries, sets up event listeners.
 // onrender() - Run on EVERY re-render when HTML changes. Re-typesets math, updates icons.
 //
-// Static imports resolve relative to THIS file's URL, making this work in both:
-// - Studio: onload.js at /static/ → imports from /static/
-// - Standalone: onload.js at CDN → imports from CDN (same-origin, no CORS issues)
+// The imports below resolve relative to this file's URL. A folder build and
+// Studio load this file from static/, so the imports load from static/ too.
+// A standalone page loads nothing: `just js-bundle` bundles this file and its
+// imports into rsm-standalone.js, and the standalone build inlines that file.
 
 import * as libs from './libraries.js';
 import * as handrails from './handrails.js';

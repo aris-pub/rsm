@@ -34,7 +34,16 @@ A single file
 
 This writes one HTML file, with the styles, scripts and images inside it. It
 is larger than the folder build, but you can send it as an email attachment or
-upload it anywhere as one file.
+upload it anywhere as one file. The file loads nothing from the network, so it
+also works offline. It uses the reader's system fonts in place of the fonts
+that the folder build loads from Google Fonts.
+
+Since the file must load nothing, the standalone build stops with an error if
+the document has a video file, a YouTube video, an image from a web address,
+or a web address in the ``--css`` file. It also stops if raw HTML in the
+document, or the HTML file of a figure, loads a script, image, frame,
+stylesheet or other file from a web address. A link to a web page is fine.
+The error names each item and its line.
 
 
 The reader sidebar

@@ -491,20 +491,19 @@ def test_print_keeps_captions_under_their_block(page: Page, interactive_server: 
 
 
 @pytest.fixture
-def plain_page(tmp_path: Path):
-    """The fixture built without the sidebar, as one standalone file."""
-    shutil.copy(FIXTURES / "margin_captions.rsm", tmp_path / "plain.rsm")
-    shutil.copy(FIXTURES / "figure-light.png", tmp_path / "figure-light.png")
-    rsm.build(
-        path=str(tmp_path / "plain.rsm"),
-        output_dir=str(tmp_path),
-        output_filename="plain.html",
-        write_output=True,
-        handrails=True,
-        standalone=True,
+def plain_page(folder_build):
+    """The fixture built without the sidebar. It is a folder build, since a
+    standalone page cannot hold the fixture's video file."""
+    return folder_build(
+        name="plain",
+        path="margin_captions.rsm",
+        files=(
+            FIXTURES / "margin_captions.rsm",
+            FIXTURES / "figure-light.png",
+            FIXTURES / "margin-captions-video.webm",
+        ),
         sidebar=False,
     )
-    return (tmp_path / "plain.html").as_uri()
 
 
 def test_without_sidebar_captions_stack(page: Page, plain_page: str):

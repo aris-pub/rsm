@@ -62,6 +62,62 @@ function mathRendered(root) {
   document.dispatchEvent(new CustomEvent('rsm:math-rendered', { detail: { root } }));
 }
 
+// A standalone page holds only the MathJax parts in tex-chtml-full.js and
+// loads nothing else. These menu items load other parts (the accessibility
+// explorer, collapsible math, the SVG renderer) or fetch speech rules from a
+// CDN, so a standalone page removes them. Each one sets the menu variable
+// named next to it, and that variable's setter is emptied too, so a script
+// that sets the variable cannot start the load either.
+const STANDALONE_MENU_REMOVED = [
+  [['Accessibility', 'Activate'], 'explorer'],
+  [['Accessibility', 'Collapsible'], 'collapsible'],
+  [['Accessibility', 'Speech', 'A11yLanguage'], 'locale'],
+  [['Settings', 'Renderer', 'SVG'], 'renderer'],
+];
+
+// MathJax turns these Accessibility items on only through Activate or
+// Collapsible Math, so without those two they would always be greyed out.
+const STANDALONE_MENU_GREYED = [
+  'Speech', 'Highlight', 'Magnification', 'Semantic Info', 'AutoCollapse',
+];
+
+// MathJax applies the menu settings saved in localStorage when it starts,
+// before the items above are removed. file:// pages share one localStorage,
+// so a page built before these items were removed could have saved them.
+const MATHJAX_MENU_STORAGE = 'MathJax-Menu-Settings';
+
+function dropSavedStandaloneMenuSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MATHJAX_MENU_STORAGE) || 'null');
+    if (!saved) return;
+    for (const [, variable] of STANDALONE_MENU_REMOVED) delete saved[variable];
+    if (Object.keys(saved).length) {
+      localStorage.setItem(MATHJAX_MENU_STORAGE, JSON.stringify(saved));
+    } else {
+      localStorage.removeItem(MATHJAX_MENU_STORAGE);
+    }
+  } catch {
+    // No localStorage (or a value that is not JSON): nothing saved to apply.
+  }
+}
+
+function trimStandaloneMenu(MJ) {
+  const menu = MJ.startup.document?.menu?.menu;
+  if (!menu) return;
+  for (const [path, variable] of STANDALONE_MENU_REMOVED) {
+    menu.findID(...path)?.hide();
+    const v = menu.pool.lookup(variable);
+    if (v) v.setter = () => {};
+  }
+  const a11y = menu.findID('Accessibility');
+  if (!a11y?.submenu) return;
+  for (const id of STANDALONE_MENU_GREYED) menu.findID('Accessibility', id)?.hide();
+  // The separator lines grouped the removed items, and nothing is left to group.
+  const items = a11y.submenu.items;
+  for (const item of items) if (item.type === 'rule') item.hide();
+  if (items.every((item) => item.isHidden())) a11y.hide();
+}
+
 function mathJaxConfig(resolve, reject) {
   return {
     startup: {
@@ -71,6 +127,7 @@ function mathJaxConfig(resolve, reject) {
         const html = MJ._?.input?.tex?.MapHandler?.MapHandler?.getMap('html_macros');
         for (const name of UNTRUSTED_HTML_MACROS) html?.remove(name);
         MJ.startup.defaultReady();
+        if (typeof window.__rsmMathJax === 'function') trimStandaloneMenu(MJ);
         MJ.startup.promise.then(resolve, reject);
       },
     },
@@ -113,6 +170,7 @@ export function loadMathJax() {
     }
     window.MathJax = mathJaxConfig(resolve, reject);
     if (typeof window.__rsmMathJax === 'function') {
+      dropSavedStandaloneMenuSettings();
       window.__rsmMathJax();
       return;
     }

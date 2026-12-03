@@ -1,0 +1,36 @@
+# Sorting with bounds
+
+:config: {
+  :typography: serif
+}
+::
+
+## Insertion sort
+
+The function below sorts a list in place, and :ref:thm-a:: bounds its cost
+for a list of 1024 items.
+
+:theorem: {:label: thm-a}
+
+Insertion sort makes at most
+
+$$
+  {:label: eq-a}
+  \binom{n}{2} = \frac{n(n-1)}{2}
+$$
+
+comparisons, which is 523776 for n = 1024.
+
+::
+
+:codeblock: {:lang: python, :label: code-sort}
+def sort(xs):
+    for i in range(1, len(xs)):
+        j = i
+        while j > 0 and xs[j - 1] > xs[j]:
+            xs[j - 1], xs[j] = xs[j], xs[j - 1]
+            j -= 1
+:caption: Insertion sort.
+::
+
+It takes quadratic time in the worst case, as :code: sort :: shows.

@@ -1,0 +1,25 @@
+# On the Turán number of a graph
+
+:author: {:name: A. Author} ::
+
+## Introduction
+
+Let $G$ be a graph on $n$ vertices with no clique of size $r+1$. Turán's
+theorem bounds the number of edges of such a graph, and the bound is attained
+by the complete balanced $r$-partite graph.
+
+:theorem: {:label: thm-turan}
+
+If $G$ has no $K_{r+1}$, then
+
+$$
+  {:label: eq-turan}
+  e(G) \le \left(1 - \frac{1}{r}\right) \frac{n^2}{2}.
+$$
+
+::
+
+### A computation
+
+The bound in :ref:eq-turan:: follows from a short count. Run
+:code: {:lang: python} turan(10, 3) :: to check it for small $n$.

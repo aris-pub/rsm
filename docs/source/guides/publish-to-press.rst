@@ -15,8 +15,9 @@ Build the paper for Press
 Press takes one HTML file, or a ZIP file that holds a page with its other
 files. Either build works.
 
-A standalone build makes one HTML file with the styles, scripts and fonts
-inside it:
+A standalone build makes one HTML file with the styles and scripts inside it.
+The page uses the reader's system fonts, so it loads nothing from the
+network:
 
 .. code-block:: bash
 

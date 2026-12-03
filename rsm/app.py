@@ -457,6 +457,14 @@ class FullBuildApp(ProcessorApp):
         # it, so the value is handed over from the tree.
         # The translator task runs before this one and sets the tree.
         assert self.translator.tree is not None
+        if isinstance(self.builder, builder.StandaloneBuilder):
+            items = builder.find_network_content(
+                self.translator.tree,
+                self.builder.custom_css,
+                self.builder.asset_resolver,
+            )
+            if items:
+                raise builder.network_content_error(items)
         self.builder.plain_title = self.translator.tree.plain_title
         return self.builder.build(body)
 

@@ -15,6 +15,7 @@ from pathlib import Path
 import livereload
 
 from rsm import app, rsmlogger
+from rsm.builder import RSMStandaloneError
 from rsm.tsparser import RSMParserError
 
 
@@ -291,6 +292,9 @@ def _build(kwargs: dict) -> int:
         app.build(**kwargs)
     except RSMParserError as e:
         app.log_parser_error(e)
+        return 1
+    except RSMStandaloneError as e:
+        logging.getLogger("RSM").error(str(e))
         return 1
     return 0
 
