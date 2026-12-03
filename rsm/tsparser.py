@@ -312,6 +312,7 @@ class TSParser:
 
         if self.ast is None:
             raise RSMParserError(msg="The CST contains errors.")
+        _check_theorems_outside_proofs(self.ast)
         _check_step_contents(self.ast)
 
         if logger.getEffectiveLevel() <= logging.DEBUG:
@@ -858,6 +859,34 @@ def _normalize_text(root: nodes.Node | None) -> str:
             ).escape()
 
     return ""  # This function modifies nodes in place
+
+
+_THEOREM_RULE = (
+    "A theorem-like block cannot be inside a :proof:, a :sketch:, a :step: or a :pf:."
+)
+
+_PROOF_PARTS = {
+    nodes.Proof: "proof",
+    nodes.Sketch: "sketch",
+    nodes.Step: "step",
+    nodes.Subproof: "pf",
+}
+
+
+def _check_theorems_outside_proofs(root: "nodes.Node") -> None:
+    """Stop the build at the first theorem-like block that sits inside a proof,
+    a sketch, a step or a pf, at any depth."""
+    for block in root.traverse(nodeclass=nodes.Theorem):
+        container = block.first_ancestor_of_type(tuple(_PROOF_PARTS))
+        if container is None:
+            continue
+        kind = type(block).__name__.lower()
+        where = next(n for c, n in _PROOF_PARTS.items() if isinstance(container, c))
+        row = block.start_point[0] + 1
+        raise RSMParserError(
+            msg=f"The :{kind}: on line {row} is inside a :{where}:. {_THEOREM_RULE}",
+            position=user_position(block.start_point, block.end_point),
+        )
 
 
 _STEP_RULE = (

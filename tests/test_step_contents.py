@@ -122,7 +122,7 @@ def test_calc_row_follows_the_same_rule():
         (":enumerate:\n:-: one\n::", "an :enumerate:"),
         (":step: A sub-step. ::", "a :step:"),
         (":codeblock:\nx = 1\n::", "a :codeblock:"),
-        (":remark: A remark. ::", "a :remark:"),
+        (":algorithm:\nx\n::", "an :algorithm:"),
     ],
 )
 def test_extra_block_after_statement_fails(extra, what):
