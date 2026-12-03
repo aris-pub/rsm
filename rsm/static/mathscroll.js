@@ -80,15 +80,25 @@ function label(zone) {
   return text ? `Equation ${text}, scrolls horizontally` : 'Equation, scrolls horizontally';
 }
 
-// A region is a landmark, and landmarks need different names (rsm-zyse). A box
-// without a number or caption of its own has the same label as others, so it is
-// a group.
-function role(zone) {
-  if (zone.matches(TABLES)) {
-    return zone.parentElement.querySelector(':scope > figcaption') ? 'region' : 'group';
-  }
+// Whether the label of a box contains a number of the box itself. Each caption
+// and equation number is used once. The other rows of a calc have the number of
+// its first row.
+function numbered(zone) {
+  if (zone.matches(TABLES)) return /\d/.test(label(zone));
   const el = zone.parentElement?.matches('.mathblock') ? zone.parentElement : zone.closest('.step');
-  return el?.querySelector(':scope > .hr-info-zone .eqn-number') ? 'region' : 'group';
+  return Boolean(el?.querySelector(':scope > .hr-info-zone .eqn-number'));
+}
+
+// A region is a landmark, and landmarks need different names (rsm-zyse). So only
+// a box in the text whose name is its own is a region. A tooltip or a pin has a
+// copy of it, with the same name. A :blockname: can contain a number, so two
+// tables can have the same name.
+function role(zone) {
+  if (!zone.closest('.manuscript') || !numbered(zone)) return 'group';
+  if (!zone.matches(TABLES)) return 'region';
+  const name = label(zone);
+  const same = [...document.querySelectorAll(`.manuscript ${TABLES}`)].filter((z) => label(z) === name);
+  return same.length > 1 ? 'group' : 'region';
 }
 
 function shadow(zone) {
@@ -348,6 +358,15 @@ function listen() {
     const root = event.detail?.root || document;
     watch(root);
     refresh(root);
+  });
+  // A pin is a copy of a block with its attributes, and not every pin is
+  // measured when it is made.
+  document.addEventListener('rail:pin', (event) => {
+    const node = event.detail?.node;
+    if (!node) return;
+    for (const zone of within(node, SCROLLERS)) {
+      if (zone.hasAttribute('role')) zone.setAttribute('role', 'group');
+    }
   });
   // The text size changes the math without always changing the zones.
   new MutationObserver(refreshAll).observe(document.documentElement, {

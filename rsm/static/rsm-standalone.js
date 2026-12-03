@@ -2723,12 +2723,17 @@ var RSM = (() => {
     const text = number ? number.textContent.trim() : "";
     return text ? `Equation ${text}, scrolls horizontally` : "Equation, scrolls horizontally";
   }
-  function role(zone) {
-    if (zone.matches(TABLES)) {
-      return zone.parentElement.querySelector(":scope > figcaption") ? "region" : "group";
-    }
+  function numbered(zone) {
+    if (zone.matches(TABLES)) return /\d/.test(label(zone));
     const el = zone.parentElement?.matches(".mathblock") ? zone.parentElement : zone.closest(".step");
-    return el?.querySelector(":scope > .hr-info-zone .eqn-number") ? "region" : "group";
+    return Boolean(el?.querySelector(":scope > .hr-info-zone .eqn-number"));
+  }
+  function role(zone) {
+    if (!zone.closest(".manuscript") || !numbered(zone)) return "group";
+    if (!zone.matches(TABLES)) return "region";
+    const name = label(zone);
+    const same = [...document.querySelectorAll(`.manuscript ${TABLES}`)].filter((z) => label(z) === name);
+    return same.length > 1 ? "group" : "region";
   }
   function shadow(zone) {
     const end = zone.scrollWidth - zone.clientWidth;
@@ -2912,6 +2917,13 @@ var RSM = (() => {
       const root2 = event.detail?.root || document;
       watch(root2);
       refresh(root2);
+    });
+    document.addEventListener("rail:pin", (event) => {
+      const node = event.detail?.node;
+      if (!node) return;
+      for (const zone of within(node, SCROLLERS)) {
+        if (zone.hasAttribute("role")) zone.setAttribute("role", "group");
+      }
     });
     new MutationObserver(refreshAll).observe(document.documentElement, {
       attributes: true,
