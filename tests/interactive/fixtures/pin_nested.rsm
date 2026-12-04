@@ -1,0 +1,36 @@
+# Pinned blocks with nested blocks
+
+:theorem: {:label: thm-a}
+
+  First paragraph of the theorem.
+
+  $$
+  {:label: eq-a}
+  x = 1
+  $$
+
+  Second paragraph of the theorem.
+
+::
+
+:proof: {:label: pf-a}
+
+  :step: {:label: stp-one}
+
+    :claim: First step. ::
+
+    :pf:
+
+      A paragraph in the step proof.
+
+      Another paragraph.
+
+    ::
+
+  ::
+
+  :step: {:label: stp-two} Second step. ::
+
+::
+
+See :ref:thm-a:: and :ref:pf-a::.
