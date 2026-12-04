@@ -43,7 +43,7 @@ from tree_sitter import Tree as TSTree
 from rsm import nodes
 
 from .rsmlogger import position_text, user_position
-from .util import EscapedString
+from .util import EscapedString, has_lexer
 
 logger = logging.getLogger("RSM").getChild("parse")
 
@@ -496,6 +496,7 @@ _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 _LANG_CODE = re.compile(r"^[a-z]{2,3}(-[A-Z]{2})?$")
 _LANG_CODE_ALLOWED = "a language code such as en, es, fr, en-US or zh-CN"
+_CODE_LANG_ALLOWED = "a language name known to Pygments, such as python or rust"
 
 # What each key accepts, for the message logged when its value has the wrong
 # shape.
@@ -537,7 +538,9 @@ def _value_is_valid(
     if key in _WORD_VALUES:
         ok = value in _WORD_VALUES[key]
     elif key in _WHOLE_NUMBER_KEYS:
-        ok = value.isdigit()
+        # isdigit() also accepts characters such as a superscript 2, which
+        # int() rejects.
+        ok = value.isdecimal()
         if ok and key in _WHOLE_NUMBER_RANGES:
             low, high = _WHOLE_NUMBER_RANGES[key]
             ok = low <= int(value) <= high
@@ -556,6 +559,24 @@ def _value_is_valid(
     if not ok:
         _log_bad_value(key, value, _allowed_values(key, keykind), pair, invalid_values)
     return ok
+
+
+def _log_bad_code_lang(
+    ast_node: nodes.Node, cst_node: TSNode, invalid_values: list[str]
+) -> None:
+    """Log a :lang: that Pygments does not know, and drop it, so that the code
+    is shown without highlighting."""
+    meta = cst_node.child_by_field_name("meta")
+    pair = next(
+        (
+            p
+            for p in (meta.named_children if meta else [])
+            if p.type == "pair" and p.named_children[0].named_children[0].type == "lang"
+        ),
+        meta or cst_node,
+    )
+    _log_bad_value("lang", ast_node.lang, _CODE_LANG_ALLOWED, pair, invalid_values)
+    ast_node.lang = ""
 
 
 def _log_meta_error(err: TSNode, invalid_values: list[str]) -> list[str]:
@@ -1881,6 +1902,8 @@ def _abstractify(cst: TSTree, invalid_values: list[str]) -> nodes.Manuscript | N
             if ast_node_type in ["math", "mathblock"]:
                 _check_structure_commands(text, asis.start_point)
             if ast_node_type in ["code", "codeblock"]:
+                if ast_node.lang and not has_lexer(ast_node.lang):
+                    _log_bad_code_lang(ast_node, cst_node, invalid_values)
                 child = nodes.SourceCode(text, lang=ast_node.lang)
             else:
                 child = nodes.Text(text, asis=True)

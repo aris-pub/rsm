@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 import pytest
+from bs4 import BeautifulSoup
 
 import rsm
 from rsm import cli
@@ -33,6 +34,17 @@ def _figure(line):
     return f"# T\n\n:figure: {{\n  :label: f\n  {line}\n}}\n::\n\nText.\n"
 
 
+def _authors(line):
+    # The translator reads the author keys only when there are more authors
+    # than they keep.
+    names = "".join(f":author: {{\n  :name: {n}\n}}\n::\n\n" for n in "ABCDE")
+    return _config(line).replace("Text.", names + "Text.")
+
+
+def _codeblock(line):
+    return f"# T\n\n:codeblock: {{\n  :label: c\n  {line}\n}}\nx = 1\n::\n\nText.\n"
+
+
 def _case(wrap, key, bad, allowed):
     return pytest.param(wrap(f":{key}: {bad}"), key, bad, allowed, id=f"{key}-{bad}")
 
@@ -48,6 +60,10 @@ BAD_VALUES = [
     _case(_config, "lang", "invalid123", "a language code"),
     _case(_config, "toc-depth", "two", "a whole number from 1 to 3"),
     _case(_config, "toc-depth", "4", "a whole number from 1 to 3"),
+    # A superscript two counts as a digit for str.isdigit, but int() rejects it.
+    _case(_config, "toc-depth", "\u00b2", "a whole number from 1 to 3"),
+    _case(_authors, "author-display-first", "\u00b2", "a whole number"),
+    _case(_authors, "author-display-last", "\u00b2", "a whole number"),
     _case(_config, "author-display-first", "two", "a whole number"),
     _case(_config, "author-display-last", "1.5", "a whole number"),
     _case(_config, "override-date", "2024-13-40", "YYYY-MM-DD"),
@@ -55,6 +71,7 @@ BAD_VALUES = [
     _case(_toc, "view", "graph", "list, tree"),
     _case(_toc, "orientation", "sideways", "horizontal, vertical"),
     _case(_figure, "scale", "abc", "a number"),
+    _case(_codeblock, "lang", "nosuchlang", "a language name known to Pygments"),
 ]
 
 # The commands that take --strict and only read the source.
@@ -239,3 +256,32 @@ def test_a_parser_forgets_the_invalid_values_of_an_earlier_source():
     assert len(parser.invalid_values) == 1
     parser.parse(_config(":accent: red"))
     assert parser.invalid_values == []
+
+
+@pytest.mark.parametrize(
+    "src",
+    [
+        ":codeblock: {:lang: nosuchlang}\nx < 1\n::\n",
+        "Some :code: {:lang: nosuchlang} x < 1 :: here.\n",
+    ],
+    ids=["codeblock", "inline"],
+)
+def test_code_in_an_unknown_language_is_shown_without_highlighting(caplog, src):
+    html = rsm.build(source=src, strict=False, lint=False)
+    assert "x &lt; 1" in html
+    # The page also holds the source, so only the code element is checked.
+    code = BeautifulSoup(html, "html.parser").select_one(".manuscript code")
+    assert code.get("class") is None, code
+    messages = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
+    assert any(
+        m.startswith("Invalid value for :lang: on line 1: 'nosuchlang'")
+        for m in messages
+    ), messages
+    with pytest.raises(RSMTransformerError, match="Invalid value for :lang:"):
+        rsm.build(source=src, strict=True, lint=False)
+
+
+def test_code_in_a_known_language_is_highlighted():
+    src = ":codeblock: {:lang: python}\nx = 1\n::\n"
+    html = rsm.build(source=src, strict=True, lint=False)
+    assert 'class="highlight python"' in html
