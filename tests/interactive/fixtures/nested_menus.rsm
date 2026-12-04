@@ -1,0 +1,152 @@
+# Extremal graphs
+
+:author: {
+  :name: Ada Example
+  :affiliation: Example University
+}
+::
+
+:abstract:
+
+We count the edges of a Turán graph.
+
+::
+
+:toc: {
+  :view: tree
+}
+::
+
+## Edge counts
+  {:label: sec-edges}
+
+A first paragraph in the section.
+
+### Upper bounds for the number of edges of complete multipartite graphs
+  {:label: sec-upper}
+
+An ordinary paragraph in the subsection, with a footnote.:note:fn-a:: It cites :cite:knuth::.
+
+:note: {:label: fn-a} The footnote text. ::
+
+:theorem: {
+  :label: thm-turan
+  :title: Turán graph edge bound
+}
+
+The Turán graph $T$ on $n$ vertices with $r$ parts has at most $(1 - 1/r)\, n^2/2$ edges.
+
+:figure: {
+  :label: fig-thm
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: The bound as $n$ grows.
+::
+
+::
+
+:proof: {:of: thm-turan}
+
+  :step: {:label: stp-parts}
+
+    :write: $n_1, \ldots, n_r$ for the part sizes of $T$ ::.
+
+  ::
+
+  :step: {:label: stp-sum}
+
+    :claim: The part sizes satisfy $\sum_i n_i^2 \ge n^2/r$. ::
+
+    :pf:
+
+      :step: {:label: stp-cs}
+
+        $$ {:label: eq-cs}
+        \left(\sum_i n_i\right)^2 \le r \sum_i n_i^2
+        $$
+        by the Cauchy-Schwarz inequality.
+
+        :pf:
+
+          :step: {:label: stp-ones}
+
+            $$ {:label: eq-ones}
+            \sum_i n_i = \sum_i 1 \cdot n_i
+            $$
+            so we can use the vector of ones.
+
+            :pf: Both sides are equal term by term. ::
+
+          ::
+
+          :step: {:label: stp-deep2}
+
+            $$ {:label: eq-deep2}
+            \sum_i 1^2 = r
+            $$
+            since there are $r$ parts.
+
+            :pf: The sum has $r$ terms. ::
+
+          ::
+
+        ::
+
+      ::
+
+    ::
+
+  ::
+
+  :step: {:label: stp-count}
+
+    $$ {:label: eq-count}
+    e(T) = \frac{1}{2}\left(n^2 - \sum_i n_i^2\right)
+    $$
+    since $T$ omits exactly the pairs in a common part.
+
+    :pf: Expand the binomial coefficients and use :ref:stp-parts::. ::
+
+  ::
+
+::
+
+A paragraph after the proof.
+
+$$ {:label: eq-top}
+x = 1
+$$
+is a paragraph that starts with an equation.
+
+Another paragraph, so that the page has room under the proof.
+
+Another paragraph, so that the page has room under the proof.
+
+Another paragraph, so that the page has room under the proof.
+
+Another paragraph, so that the page has room under the proof.
+
+Another paragraph, so that the page has room under the proof.
+
+Another paragraph, so that the page has room under the proof.
+
+Another paragraph, so that the page has room under the proof.
+
+Another paragraph, so that the page has room under the proof.
+
+Another paragraph, so that the page has room under the proof.
+
+Another paragraph, so that the page has room under the proof.
+
+Another paragraph, so that the page has room under the proof.
+
+:references:
+  @book{knuth,
+    title={Art of computer programming},
+    author={Knuth, Donald E},
+    year={2014},
+    publisher={Addison-Wesley Professional},
+    doi={10.5555/270146}
+  }
+::

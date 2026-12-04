@@ -6,6 +6,7 @@
 
 - Every pinned card has a Go to button under its Unpin button. It scrolls to the block in the text and focuses it, as following a reference does.
 - The linter warns "Figure with no caption" for a `:figure:` that has no caption, unless it has `:as-paragraph:`.
+- The heading of a block's menu has a chevron when the block is inside other blocks or shares its dots with other blocks, such as a step, its paragraph and the equation that starts it. A click, Enter, a tap, or resting the pointer on the heading opens a box beside the menu with the blocks around the block, and, below a line, the blocks that share the dots. Picking one of those turns the menu into that block's menu. A click on shared dots opens the menu of the outermost block.
 
 ### Changed
 

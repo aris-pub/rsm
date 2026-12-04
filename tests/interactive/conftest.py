@@ -86,6 +86,7 @@ SIDEBAR_FIXTURES = {
     "look_and_feel",
     "nested_blocks",
     "pinned_wide",
+    "nested_menus",
 }
 
 # Fixtures whose :figure: assets must be read at build time. Asset paths resolve

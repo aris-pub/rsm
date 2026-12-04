@@ -734,11 +734,11 @@ var RSM = (() => {
       wireTree(svg);
     });
   }
-  function setTocView(toc, tree) {
-    toc.classList.toggle("tree", tree);
-    if (tree) drawAll(toc);
+  function setTocView(toc, tree2) {
+    toc.classList.toggle("tree", tree2);
+    if (tree2) drawAll(toc);
     for (const btn of toc.querySelectorAll(".toc-switch-btn")) {
-      btn.setAttribute("aria-pressed", String(btn.dataset.tocView === "tree" === tree));
+      btn.setAttribute("aria-pressed", String(btn.dataset.tocView === "tree" === tree2));
     }
   }
   function setupSwitch(root2) {
@@ -1975,6 +1975,69 @@ var RSM = (() => {
   }
   var singletonMenu = null;
   var activeHr = null;
+  function hasDots(el) {
+    return el.classList.contains("hr") && !el.matches(".calc .step, .calc .step *") && !!el.querySelector(":scope > .hr-border-zone > .hr-border-dots");
+  }
+  function firstBlockIn(hr) {
+    let el = hr.querySelector(":scope > .hr-content-zone");
+    while (el) {
+      let next = null;
+      for (const node of el.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) return null;
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          next = node;
+          break;
+        }
+      }
+      if (!next) return null;
+      if (hasDots(next)) return next;
+      el = next.classList.contains("hr") ? next.querySelector(":scope > .hr-content-zone") : next;
+    }
+    return null;
+  }
+  function outerSharer(hr) {
+    for (let el = hr.parentElement; el; el = el.parentElement) {
+      if (el.classList.contains("hr") && hasDots(el)) return firstBlockIn(el) === hr ? el : null;
+    }
+    return null;
+  }
+  function dotsGroup(hr) {
+    if (hr.closest(".rail-pinned") || !hasDots(hr)) return [hr];
+    let top = hr;
+    for (let up = outerSharer(top); up; up = outerSharer(top)) top = up;
+    const group = [top];
+    for (let b = firstBlockIn(top); b; b = firstBlockIn(b)) group.push(b);
+    return group;
+  }
+  function blockAround(hr) {
+    for (let el = hr.parentElement; el; el = el.parentElement) {
+      if (el.matches(".hr[data-menu-label]")) return el;
+      if (el.matches("section, .abstract") && !el.matches("section.level-1")) {
+        const h = el.querySelector(":scope > .heading.hr[data-menu-label]");
+        if (h && h !== hr) return h;
+      }
+    }
+    return null;
+  }
+  function treeOf(hr) {
+    const group = dotsGroup(hr).filter((b) => b.getAttribute("data-menu-label"));
+    if (!group.length) return { blocks: [], first: 0 };
+    const around = [];
+    for (let b = blockAround(group[0]); b; b = blockAround(b)) around.unshift(b);
+    return { blocks: [...around, ...group], first: around.length };
+  }
+  var TREE_DELAY = 300;
+  var DOUBLE_CLICK = 400;
+  var tree = { blocks: [], first: 0 };
+  var treeOpen = false;
+  var treeOpenedAt = -Infinity;
+  var pickedAt = -Infinity;
+  var restTimer = null;
+  var treeCloseTimer = null;
+  var leaveTimer = null;
+  var noRest = false;
+  var awaitEnter = false;
+  var byKeys = false;
   var delegationAttached = false;
   function setup6() {
     if (delegationAttached) return;
@@ -1982,14 +2045,29 @@ var RSM = (() => {
     document.addEventListener("click", function(ev) {
       const dots = ev.target.closest(".hr-border-dots");
       if (dots && dots.closest(".hr")) {
-        const hr = dots.closest(".hr");
-        if (activeHr === hr) {
+        const group = dotsGroup(dots.closest(".hr"));
+        if (group.includes(activeHr)) {
           hideMenu();
         } else {
           singletonMenu = document.getElementById("hr-menu-singleton");
-          showMenuFor(hr);
+          showMenuFor(group[0]);
         }
         return;
+      }
+      if (ev.target.closest("#hr-menu-singleton")) {
+        const keys = byKeys;
+        if (ev.target.closest(".hr-menu-label.hr-menu-trigger")) {
+          clickHeading();
+          return;
+        }
+        if (ev.target.closest(".hr-menu-tree")) {
+          const row = ev.target.closest(".hr-menu-tree-row");
+          if (row && !row.classList.contains("disabled") && !soonAfterPick()) {
+            pick(tree.blocks[Number(row.dataset.index)], keys);
+          }
+          return;
+        }
+        if (soonAfterPick()) return;
       }
       const menuItem = ev.target.closest("[data-role]");
       if (menuItem && menuItem.closest("#hr-menu-singleton")) {
@@ -2047,6 +2125,45 @@ var RSM = (() => {
       const menu = ev.target.closest && ev.target.closest("#hr-menu-singleton .hr-menu");
       if (!menu) return;
       if (ev.relatedTarget && menu.contains(ev.relatedTarget)) return;
+      if (awaitEnter) return;
+      if (treeOpen) {
+        clearTimeout(leaveTimer);
+        leaveTimer = setTimeout(hideMenu, TREE_DELAY);
+        return;
+      }
+      hideMenu();
+    }, true);
+    document.addEventListener("mouseover", function(ev) {
+      if (!activeHr || !ev.target.closest) return;
+      const inMenu = ev.target.closest("#hr-menu-singleton .hr-menu");
+      if (!inMenu) return;
+      clearTimeout(leaveTimer);
+      awaitEnter = false;
+      const head = ev.target.closest(".hr-menu-label.hr-menu-trigger");
+      if (head) {
+        clearTimeout(treeCloseTimer);
+        if (!treeOpen && !noRest && !restTimer) {
+          restTimer = setTimeout(() => {
+            restTimer = null;
+            openTree();
+          }, TREE_DELAY);
+        }
+        return;
+      }
+      clearTimeout(restTimer);
+      restTimer = null;
+      noRest = false;
+      if (ev.target.closest(".hr-menu-tree")) {
+        clearTimeout(treeCloseTimer);
+      } else if (treeOpen && ev.target.closest(".hr-menu > .hr-menu-item")) {
+        clearTimeout(treeCloseTimer);
+        treeCloseTimer = setTimeout(closeTree, TREE_DELAY);
+      }
+    });
+    document.addEventListener("pointerdown", function(ev) {
+      if (!activeHr || !awaitEnter || !ev.target.closest) return;
+      if (ev.target.closest("#hr-menu-singleton, .hr-border-dots")) return;
+      if (soonAfterPick()) return;
       hideMenu();
     }, true);
   }
@@ -2055,6 +2172,15 @@ var RSM = (() => {
     if (activeHr) hideMenu();
     activeHr = hr;
     hr.classList.add("hr-menu-open");
+    configureMenu(hr);
+    const zone = hr.querySelector(":scope > .hr-menu-zone");
+    if (zone) {
+      zone.appendChild(singletonMenu);
+      singletonMenu.hidden = false;
+      portalMenuToBody();
+    }
+  }
+  function configureMenu(hr) {
     const label2 = hr.getAttribute("data-menu-label") || "";
     let collapse = hr.getAttribute("data-menu-collapse");
     const collapseAll2 = hr.getAttribute("data-menu-collapse-all");
@@ -2068,7 +2194,7 @@ var RSM = (() => {
     const labelSep = singletonMenu.querySelector('[data-role="label-sep"]');
     if (labelEl) {
       labelEl.textContent = label2;
-      labelEl.parentElement.hidden = !label2;
+      labelEl.closest(".hr-menu-label").hidden = !label2;
     }
     if (labelSep) labelSep.hidden = !label2;
     configureItem(singletonMenu.querySelector('[data-role="collapse"]'), collapse);
@@ -2178,11 +2304,129 @@ var RSM = (() => {
       isStep ? "Nothing else in the proof uses this step." : "No other result uses this one."
     );
     if (lensSep) lensSep.hidden = !(lensUp || lensDown);
-    const zone = hr.querySelector(":scope > .hr-menu-zone");
-    if (zone) {
-      zone.appendChild(singletonMenu);
-      singletonMenu.hidden = false;
-      portalMenuToBody();
+    configureHeading(hr, label2);
+  }
+  function configureHeading(hr, label2) {
+    const head = singletonMenu.querySelector(".hr-menu-label");
+    const names = singletonMenu.querySelector(".hr-menu-label-names");
+    const box = singletonMenu.querySelector('[data-role="tree"]');
+    if (!head || !names || !box) return;
+    closeTree();
+    names.querySelectorAll(".hr-menu-name").forEach((n) => n.remove());
+    tree = label2 ? treeOf(hr) : { blocks: [], first: 0 };
+    const trigger = tree.blocks.length > 1;
+    head.classList.toggle("hr-menu-trigger", trigger);
+    if (trigger) {
+      head.setAttribute("role", "button");
+      head.setAttribute("aria-haspopup", "true");
+      head.setAttribute("aria-expanded", "false");
+    } else {
+      ["role", "aria-haspopup", "aria-expanded"].forEach((a) => head.removeAttribute(a));
+      tree = { blocks: [], first: 0 };
+    }
+    for (const b of tree.blocks.slice(tree.first)) {
+      if (b === hr) continue;
+      const name = document.createElement("span");
+      name.className = "hr-menu-item-text hr-menu-name";
+      name.setAttribute("aria-hidden", "true");
+      name.textContent = b.getAttribute("data-menu-label");
+      names.append(name);
+    }
+  }
+  function treeRow(block, index) {
+    const row = document.createElement("div");
+    row.className = "hr-menu-item hr-menu-tree-row";
+    row.dataset.index = index;
+    row.dataset.level = index;
+    const text = document.createElement("span");
+    text.className = "hr-menu-item-text";
+    text.textContent = block.getAttribute("data-menu-label");
+    row.append(text);
+    if (index < tree.first) {
+      row.classList.add("disabled");
+      row.setAttribute("aria-disabled", "true");
+    } else if (block === activeHr) {
+      row.classList.add("current");
+      row.setAttribute("aria-current", "true");
+    }
+    return row;
+  }
+  function openTree() {
+    if (!singletonMenu || !activeHr || treeOpen || !tree.blocks.length) return;
+    const box = singletonMenu.querySelector('[data-role="tree"]');
+    const head = singletonMenu.querySelector(".hr-menu-label");
+    const rows = tree.blocks.map(treeRow);
+    if (tree.first > 0) {
+      const line = document.createElement("div");
+      line.className = "hr-menu-separator";
+      rows.splice(tree.first, 0, line);
+    }
+    box.replaceChildren(...rows);
+    box.classList.remove("hr-menu-tree-left", "hr-menu-tree-up", "hr-menu-tree-narrow");
+    box.hidden = false;
+    treeOpen = true;
+    treeOpenedAt = performance.now();
+    head.setAttribute("aria-expanded", "true");
+    placeTree(box);
+  }
+  function placeTree(box) {
+    const menu = menuPopup().getBoundingClientRect();
+    const width = box.getBoundingClientRect().width;
+    const right = document.documentElement.clientWidth - menu.right;
+    const left = menu.left;
+    box.classList.toggle("hr-menu-tree-left", width > right && left > right);
+    box.classList.toggle("hr-menu-tree-narrow", width > Math.max(left, right));
+    box.classList.toggle("hr-menu-tree-up", box.getBoundingClientRect().bottom > window.innerHeight);
+  }
+  function closeTree() {
+    clearTimeout(treeCloseTimer);
+    clearTimeout(restTimer);
+    restTimer = null;
+    if (!treeOpen || !singletonMenu) return;
+    treeOpen = false;
+    const box = singletonMenu.querySelector('[data-role="tree"]');
+    const head = singletonMenu.querySelector(".hr-menu-label");
+    const rowActive = box.querySelector(".active");
+    box.hidden = true;
+    box.replaceChildren();
+    head.setAttribute("aria-expanded", "false");
+    if (rowActive) head.classList.add("active");
+  }
+  function treeIsOpen() {
+    return treeOpen;
+  }
+  function clickHeading() {
+    if (!treeOpen) {
+      openTree();
+      return;
+    }
+    if (performance.now() - treeOpenedAt < DOUBLE_CLICK) return;
+    closeTree();
+    noRest = true;
+  }
+  function soonAfterPick() {
+    return performance.now() - pickedAt < DOUBLE_CLICK;
+  }
+  function pick(block, fromKeys) {
+    if (!block) return;
+    pickedAt = performance.now();
+    closeTree();
+    singletonMenu.querySelectorAll(".active").forEach((el) => el.classList.remove("active"));
+    if (block !== activeHr) {
+      activeHr.classList.remove("hr-menu-open");
+      activeHr = block;
+      block.classList.add("hr-menu-open");
+      configureMenu(block);
+    }
+    if (fromKeys) block.focus({ preventScroll: true });
+    else awaitEnter = true;
+  }
+  function activateFromKeys(el) {
+    byKeys = true;
+    try {
+      el.click();
+    } finally {
+      byKeys = false;
     }
   }
   function toggleReorder(hr) {
@@ -2307,7 +2551,11 @@ var RSM = (() => {
       popup.style.left = "";
       popup.style.top = "";
     }
-    singletonMenu.querySelectorAll(".hr-menu-item").forEach((it) => it.classList.remove("active"));
+    singletonMenu.querySelectorAll(".active").forEach((it) => it.classList.remove("active"));
+    closeTree();
+    clearTimeout(leaveTimer);
+    awaitEnter = false;
+    noRest = false;
     if (activeHr) {
       activeHr.classList.remove("hr-menu-open");
     }
@@ -2325,6 +2573,11 @@ var RSM = (() => {
     }
   }
   function closeMenu() {
+    if (treeOpen) {
+      closeTree();
+      noRest = true;
+      return;
+    }
     if (activeHr) hideMenu();
   }
   function menuOpenOn(hr) {
@@ -3079,23 +3332,27 @@ var RSM = (() => {
   function executeActiveMenuItem(el) {
     const menu = openMenuEl();
     if (!menu) return;
-    const active = menu.querySelector(":scope > .hr-menu-item.active:not(.disabled)");
-    if (active) active.click();
+    const active = menu.querySelector(".active:not(.disabled)");
+    if (active) activateFromKeys(active);
   }
   function menuUpOrDown(el, direction) {
     const menu = openMenuEl();
     if (!menu) return;
     const items2 = Array.from(menu.querySelectorAll(":scope > .hr-menu-item")).filter((it) => it.offsetParent !== null && !it.classList.contains("disabled"));
-    if (!items2.length) return;
-    const current = items2.find((it) => it.classList.contains("active"));
-    let index = current ? items2.indexOf(current) : -1;
+    const head = menu.querySelector(":scope > .hr-menu-label.hr-menu-trigger");
+    const current = menu.querySelector(".active");
+    const rows = treeIsOpen() && !items2.includes(current) ? Array.from(menu.querySelectorAll(":scope > .hr-menu-tree > .hr-menu-tree-row:not(.disabled)")) : [];
+    const stops = [...head ? [head] : [], ...rows, ...items2];
+    if (!stops.length) return;
+    let index = current ? stops.indexOf(current) : -1;
     if (index === -1) {
-      index = direction === "down" ? 0 : items2.length - 1;
+      index = direction === "down" ? 0 : stops.length - 1;
     } else {
-      index = direction === "down" ? (index + 1) % items2.length : (index - 1 + items2.length) % items2.length;
+      index = direction === "down" ? (index + 1) % stops.length : (index - 1 + stops.length) % stops.length;
     }
     if (current) current.classList.remove("active");
-    items2[index].classList.add("active");
+    stops[index].classList.add("active");
+    if (items2.includes(stops[index])) closeTree();
   }
   function focusUpOrDown(direction, root2) {
     const focusableElements = getFocusableElements(root2);
@@ -3561,11 +3818,11 @@ var RSM = (() => {
     }
     const docMap = rail.querySelector(".rail-doc-map");
     const contentsButtons = rail.querySelectorAll(".rail-toc-switch .toc-switch-btn");
-    function setContentsView(tree) {
+    function setContentsView(tree2) {
       if (!docMap) return;
-      docMap.classList.toggle("tree", tree);
+      docMap.classList.toggle("tree", tree2);
       for (const btn of contentsButtons) {
-        btn.setAttribute("aria-pressed", String(btn.dataset.tocView === "tree" === tree));
+        btn.setAttribute("aria-pressed", String(btn.dataset.tocView === "tree" === tree2));
       }
     }
     for (const btn of contentsButtons) {
@@ -3723,8 +3980,8 @@ var RSM = (() => {
         const r = p.getBoundingClientRect();
         return r.bottom > 0 && r.top < window.innerHeight && r.height > 0;
       });
-      const pick = onScreen || (shown.length === 1 ? shown[0] : null);
-      if (pick) show(pick.getAttribute("data-nodeid"));
+      const pick2 = onScreen || (shown.length === 1 ? shown[0] : null);
+      if (pick2) show(pick2.getAttribute("data-nodeid"));
     }
     function stepsOf2(proofEl) {
       return [...proofEl.querySelectorAll(".step")].filter((s) => !s.closest(".calc"));
