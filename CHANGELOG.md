@@ -16,7 +16,7 @@
 - A figure with `:as-paragraph:` has the handrail menu of a paragraph, with Pin, and the label "Paragraph". It shows Static only when it has a still image.
 - A page has `data-accent` only when the document sets `:accent:`, so each design system keeps its own default accent. BRAIID pages without an accent stay blue.
 - Punctuation is in elements of its own in the HTML: the colon or period of a block label, the period after a section or contents number, and the brackets and commas of numeric citations. Section numbers and titles, and contents numbers and titles, are in spans of their own. A step number is also written at the start of the step's first line, and the table of contents has a Graph switch for Book. BRAIID pages look as before.
-- `--strict` also stops the build on a meta value that is not allowed, such as an unknown `:theme:` or `:accent:`.
+- `--strict` also stops the build on an invalid value of the build option `--theme`, and lists it with the invalid meta values.
 - The text column is narrower. The narrow, normal and wide Reading widths are 12, 14 and 16 chunks, about 60, 74 and 89 characters per line. Screens below 768px use the Reading width too.
 - Phones use a 14px root font size, the size that tablets use, in place of 12px.
 - Proof keywords (LET, ASSUME, WRITE and the turnstile) are bold and slightly spaced, in the text colour instead of the link colour.
