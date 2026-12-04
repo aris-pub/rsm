@@ -105,3 +105,45 @@ def test_references_entry_renders_decoded(caplog):
     assert "Matematikai és Fizikai Lapok" in html
     assert 'href="https://doi.org/10.1000/a_b"' in html
     assert "\\" not in html.split('class="bibliography"')[1].split("</ol>")[0]
+
+
+def test_tilde_and_dashes():
+    assert decode_bib_latex("D.~E. Knuth") == "D. E. Knuth"
+    assert decode_bib_latex("pages 1--10") == "pages 1–10"
+    assert decode_bib_latex("A---B") == "A—B"
+    assert decode_bib_latex("Ma\\~nana") == "Mañana"
+
+
+def test_tilde_and_dashes_in_math_are_kept():
+    assert decode_bib_latex("$a~b--c$") == "$a~b--c$"
+
+
+def test_doi_and_url_keep_tilde_and_dashes():
+    src = (
+        "# T\n\nSee :cite:t::.\n\n:references:\n"
+        "@misc{t,\n"
+        "  title={T},\n"
+        "  year={2000},\n"
+        "  url={https://example.org/~me/a--b}\n"
+        "}\n::\n"
+    )
+    html = rsm.render(src, handrails=False, source_offsets=False)
+    assert 'href="https://example.org/~me/a--b"' in html
+
+
+def test_field_text_is_escaped_in_the_card():
+    src = (
+        "# T\n\nSee :cite:t::.\n\n:references:\n"
+        "@article{t,\n"
+        "  author={Smith \\& Jones},\n"
+        "  title={Why <b> \\& <i> are tags},\n"
+        "  journal={A & B},\n"
+        "  year={2000},\n"
+        "  doi={10.1000/x}\n"
+        "}\n::\n"
+    )
+    html = rsm.render(src, handrails=False, source_offsets=False)
+    assert '<div class="bib-who">Smith &amp; Jones (2000)</div>' in html
+    assert '<div class="bib-title">Why &lt;b&gt; &amp; &lt;i&gt; are tags</div>' in html
+    assert "A &amp; B" in html
+    assert "<b>" not in html

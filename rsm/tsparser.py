@@ -142,6 +142,7 @@ _LATEX_TEXT = re.compile(
     rf"|\\(?:{_LATEX_FONT_COMMANDS})(?![A-Za-z])\s*"
     r"|\\(?P<escaped>[&%$#_{}])"
     r"|[{}]"
+    r"|(?P<tie>~)|(?P<dash>-{2,3})"
 )
 _MATH = re.compile(r"(?<!\\)\$.*?(?<!\\)\$")
 
@@ -151,6 +152,10 @@ def _decode_latex_match(m: re.Match[str]) -> str:
         return _LATEX_LETTERS[m["letter"]]
     if m["escaped"]:
         return m["escaped"]
+    if m["tie"]:
+        return "\u00a0"
+    if m["dash"]:
+        return "\u2013" if m["dash"] == "--" else "\u2014"
     accent = m["sym"] or m["word"]
     if not accent:
         return ""
@@ -163,8 +168,8 @@ def _decode_latex_match(m: re.Match[str]) -> str:
 def decode_bib_latex(value: str) -> str:
     """Turn the LaTeX in a BibTeX value into the text that LaTeX would print.
 
-    Accents, letters such as \\ss, escaped characters and font commands are
-    decoded, and braces are removed. Math between dollar signs keeps its
+    Accents, letters such as \\ss, escaped characters, font commands, ties and
+    dashes are decoded, and braces are removed. Math between dollar signs keeps its
     commands, because the page typesets it as math.
     """
     out, pos = [], 0
@@ -219,14 +224,7 @@ def _ingest_bib_field(bib_node: nodes.Bibitem, pair: TSNode) -> None:
             extra=where,
         )
         return
-    if "{" in value:
-        logger.warning(
-            f"{entry} has braces inside its value. RSM ignores these braces and "
-            "keeps the text inside them. Write accented letters as they are, "
-            "such as ö, not as LaTeX commands.",
-            extra=where,
-        )
-    # A DOI or URL is a link, so a LaTeX command in it is not decoded.
+    # A DOI or URL is a link, so LaTeX in it, such as a ~ or --, is not decoded.
     if key in ("doi", "url"):
         value = value.replace("{", "").replace("}", "").replace("\\%", "%")
     else:

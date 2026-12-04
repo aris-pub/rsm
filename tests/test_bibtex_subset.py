@@ -148,10 +148,7 @@ def test_braces_inside_a_value_are_ignored(caplog, value, want):
     assert items["a"].year == "1959"
     assert items["a"].title == "T"
     _assert_cited(html, "a")
-    warning = [m for m in msgs if m.startswith("entry a: field author")]
-    assert len(warning) == 1, msgs
-    assert "braces" in warning[0]
-    assert "ö" in warning[0]
+    assert not any(m.startswith("entry a: field author") for m in msgs), msgs
 
 
 def test_value_without_inner_braces_gives_no_brace_warning(caplog):
