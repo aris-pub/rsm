@@ -41,6 +41,7 @@
 - With reduced motion turned on, wide math gets its size at once. Before, it could go through several sizes first.
 - A wide table, equation or calculation row has the role `region` only if its name is its own on the page. Without a number of its own, or in a tooltip or a pin, it has the role `group`. Two regions with the same name are an accessibility error.
 - A pinned equation or table is measured in its pin, as in the text. An equation that is too wide for the pin shrinks to fit, never below 80%, and a box that is still too wide scrolls and is a Tab stop. A pinned equation stays left of the pin's Unpin and Go to icons, and the icons and every number and reason mark in a pin are centred on one vertical line. Before, a pin kept the sizes and Tab stops of the block in the text. An equation that fit in the text kept its full size in a pin, was cut off at the edge of the pin and was not a Tab stop.
+- A pin has no menu dots and no menu on any device, and neither do the blocks inside it. Before, on touch screens narrower than 768px, a pin and the blocks inside it showed dots, and a tap on them opened a menu. On every device, the "." key opened a menu on a block inside a pin.
 
 ## [2.0.0] - 2026-11-22
 
