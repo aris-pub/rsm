@@ -39,6 +39,7 @@
 - An equation or calculation that is a fraction of a pixel too wide shrinks to fit. Before, it scrolled by 1 pixel and was an extra Tab stop.
 - With reduced motion turned on, wide math gets its size at once. Before, it could go through several sizes first.
 - A wide table, equation or calculation row has the role `region` only if its name is its own on the page. Without a number of its own, or in a tooltip or a pin, it has the role `group`. Two regions with the same name are an accessibility error.
+- A pinned equation or table is measured in its pin, as in the text. An equation that is too wide for the pin shrinks to fit, never below 80%, and a box that is still too wide scrolls and is a Tab stop. Before, a pin kept the sizes and Tab stops of the block in the text. An equation that fit in the text kept its full size in a pin, was cut off at the edge of the pin and was not a Tab stop.
 
 ## [2.0.0] - 2026-11-22
 

@@ -1,0 +1,63 @@
+# Pinned wide boxes
+
+An equation that fits in the text on a desktop but not in a pin:
+
+$$
+  {:label: eq-fit}
+  x = a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12}.
+$$
+
+An equation that is too wide everywhere:
+
+$$
+  {:label: eq-wide}
+  x = a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} + a_{17} + a_{18} + a_{19} + a_{20} + a_{21} + a_{22} + a_{23} + a_{24} + a_{25} + a_{26} + a_{27} + a_{28}.
+$$
+
+A calculation with a wide row:
+
+:calc: {:label: calc-a}
+
+  :step: $a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} = b$
+
+    :pf: by definition ::
+
+  ::
+
+  :step: $= c$
+
+    :pf: by algebra ::
+
+  ::
+
+::
+
+:table: {
+  :label: tab-wide
+}
+
+:tbody:
+
+:tr: :td:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:: :td:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:: :td:cccccccccccccccccccccccccccccc:: ::
+
+::
+
+:caption: A table that is too wide everywhere.
+
+::
+
+:table: {
+  :label: tab-fit
+}
+
+:tbody:
+
+:tr: :td:aaaaaaaaaaaa:: :td:bbbbbbbbbbbb:: :td:cccccccccccc:: :td:dddddddddddd:: ::
+
+::
+
+:caption: A table that fits in the text on a desktop but not in a pin.
+
+::
+
+See :ref:eq-fit::, :ref:eq-wide::, :ref:calc-a::, :ref:tab-wide:: and :ref:tab-fit::.

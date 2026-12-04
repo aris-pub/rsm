@@ -359,14 +359,18 @@ function listen() {
     watch(root);
     refresh(root);
   });
-  // A pin is a copy of a block with its attributes, and not every pin is
-  // measured when it is made.
+  // A pin starts as a copy of a block, with the scale and Tab stops set for
+  // the text. A pinned table has no math, so no math render measures it
+  // (rsm-gfds). Every pin is measured here once it has its size in the Pinned
+  // view, which can open a frame later, and again when its size changes.
   document.addEventListener('rail:pin', (event) => {
     const node = event.detail?.node;
     if (!node) return;
     for (const zone of within(node, SCROLLERS)) {
       if (zone.hasAttribute('role')) zone.setAttribute('role', 'group');
     }
+    watch(node);
+    schedule();
   });
   // The text size changes the math without always changing the zones.
   new MutationObserver(refreshAll).observe(document.documentElement, {
