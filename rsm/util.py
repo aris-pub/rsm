@@ -13,7 +13,8 @@ from typing import Any
 
 from pygments import highlight
 from pygments.formatters import HtmlFormatter  # pylint: disable=no-name-in-module
-from pygments.lexers import get_lexer_by_name
+from pygments.lexers import find_lexer_class_by_name, get_lexer_by_name
+from pygments.util import ClassNotFound
 
 
 # pylint: disable-next=too-few-public-methods
@@ -32,6 +33,14 @@ class RSMPygmentsFormatter(HtmlFormatter):
         self, source: Generator[tuple[int, str], None, None]
     ) -> Generator[tuple[int, str], None, None]:
         yield from source
+
+
+def has_lexer(lang: str) -> bool:
+    try:
+        find_lexer_class_by_name(lang)
+    except ClassNotFound:
+        return False
+    return True
 
 
 def highlight_code(source: str, lang: str) -> str:

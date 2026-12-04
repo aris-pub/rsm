@@ -46,6 +46,8 @@
 - A pin has no menu dots and no menu on any device, and neither do the blocks inside it. Before, on touch screens narrower than 768px, a pin and the blocks inside it showed dots, and a tap on them opened a menu. On every device, the "." key opened a menu on a block inside a pin.
 - On a phone, a tap on the pin control in a reference tooltip closes the tooltip, so that the new pin in the Pinned panel can be seen at once. If the pin control had keyboard focus, focus goes back to the reference. Before, the tooltip stayed open and covered the pin. On tablets and computers the Pinned panel opens beside the text, and the tooltip stays open as before.
 - On touch screens, the Pinned panel no longer scrolls sideways when it holds a calculation. Before, the tap area of a reason mark reached 6px past the right edge of the panel, so a swipe moved the pin 6px to the left.
+- Code with a `:lang:` that Pygments does not know, such as `:codeblock: {:lang: nosuchlang}`, is shown without highlighting, and the value is logged as an invalid value. `--strict` stops the build. Before, the build stopped with a Python traceback.
+- A `:toc-depth:`, `:author-display-first:` or `:author-display-last:` written with a character such as a superscript 2 (²) is logged as an invalid value, and `--strict` stops the build. Before, the build stopped with a Python traceback.
 
 ## [2.0.0] - 2026-11-22
 
