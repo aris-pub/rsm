@@ -1356,7 +1356,8 @@ html.touch {
     background: var(--surface-page);
     border: var(--border-extrathin) solid var(--border-primary);
     border-radius: var(--radius-lg);
-    width: calc(2.5 * var(--chunk));
+    width: max-content;
+    min-width: calc(2.5 * var(--chunk));
     box-shadow: var(--shadow-soft), var(--shadow-border);
   }
 
@@ -1490,8 +1491,8 @@ html.touch {
   /* The dots sit near the left edge, so the menu opens to the RIGHT, flush to
      the handrail, or it clips off-screen. Mirror the global --menu-right
      override (which uses !important to beat the later base positioning rules). */
-  .manuscriptwrapper .hr .hr-menu-zone .hr-menu { left: 18px !important; }
-  .manuscriptwrapper .hr.hr-offset .hr-menu-zone .hr-menu { left: 18px !important; }
+  .manuscriptwrapper .hr .hr-menu-zone .hr-menu { left: 18px !important; translate: none !important; }
+  .manuscriptwrapper .hr.hr-offset .hr-menu-zone .hr-menu { left: 18px !important; translate: none !important; }
 }
 .manuscriptwrapper .hr.hr-hidden {
   & > .hr-border-zone {opacity: 0%;}
@@ -1499,6 +1500,10 @@ html.touch {
 .manuscriptwrapper .hr.hr-hidden:hover {
   & > .hr-border-zone {opacity: 100%;}
 }
+/* The menu can stay open when its block is no longer hovered, and its dots
+   show which block it belongs to. */
+.manuscriptwrapper .hr.hr-menu-open > .hr-border-zone,
+.manuscriptwrapper .hr.hr-menu-open > .hr-border-zone .hr-border-dots { opacity: 100%; }
 /* A collapsed block shows its rail and foot at rest, hidden handrail or not:
    the foot alone would read as a stray dash. */
 .manuscriptwrapper .hr.hr-hidden.hr-collapsed > .hr-border-zone {opacity: 100%;}
@@ -1715,8 +1720,9 @@ html.touch {
 .manuscriptwrapper .calc > .hr-content-zone > .step > .hr-content-zone > .statement mjx-container > mjx-math {
   font-size: calc(var(--math-fit) * 100%) !important;
 }
-/* mathscroll.js makes an overflowing zone a Tab stop (rsm-dvb). */
-.manuscriptwrapper :is(.mathblock, .calc .statement > .paragraph) > .hr-content-zone:focus-visible {
+/* mathscroll.js makes an overflowing zone or table box a Tab stop (rsm-dvb). */
+.manuscriptwrapper :is(.mathblock, .calc .statement > .paragraph) > .hr-content-zone:focus-visible,
+.manuscriptwrapper .table-scroll:focus-visible {
   outline: var(--border-thin) solid var(--border-action);
   outline-offset: 2px;
 }
@@ -1793,12 +1799,15 @@ html.touch {
    and portals it to <body> (where the .hr-menu-portaled rules below take over). */
 .manuscriptwrapper .hr .hr-menu-zone .hr-menu {
   position: relative;
-  left: calc(-2.5 * var(--chunk) + var(--hr-zone-width));
+  /* The right edge of the menu is at the dots, whatever its width. */
+  left: var(--hr-zone-width);
+  translate: -100% 0;
   z-index: 1;
 }
 .manuscriptwrapper .hr.hr-offset .hr-menu-zone .hr-menu {
   position: relative;
-  left: calc(-2.5 * var(--chunk));
+  left: 0;
+  translate: -100% 0;
 }
 
 /* The open menu is portaled to <body> (handrails.js) to escape ancestor stacking
@@ -1823,7 +1832,8 @@ html.touch {
   background: var(--surface-page);
   border: var(--border-extrathin) solid var(--border-primary);
   border-radius: var(--radius-lg);
-  width: calc(2.5 * var(--chunk));
+  width: max-content;
+  min-width: calc(2.5 * var(--chunk));
   box-shadow: var(--shadow-soft), var(--shadow-border);
 }
 /* The global icon-size rule (.manuscriptwrapper .icon svg) does not reach the
@@ -1899,6 +1909,104 @@ html.touch {
     .hr-menu-item-text{color: var(--gray-900);}
   }
 
+}
+
+/* The menu heading and the tree of blocks (rsm-xvv0). When the block has a
+   block around it, or shares its dots with other blocks, the heading has a
+   chevron and opens a box beside the menu. The box lists the blocks around the
+   block, then, below a line, the blocks that share the dots. Rows above the
+   line look like disabled items and rows below like items. The current block
+   looks like the selected choice in the Reading panel (.reading-opt.active).
+   handrails.js sets the classes and the data-level of each row. */
+#hr-menu-singleton .hr-menu > :not(.hr-menu-label, .hr-menu-tree) {
+  /* Only the heading sets the width of the menu, so that a long name widens
+     it. Items wrap as they did in a menu of fixed width. */
+  contain: inline-size;
+}
+/* The names of the other blocks that share the dots sit under the label,
+   hidden, so that the menu has one width whichever of them it shows. */
+#hr-menu-singleton .hr-menu-label-names {
+  display: grid;
+  white-space: nowrap;
+  & > * { grid-area: 1 / 1; }
+}
+#hr-menu-singleton .hr-menu-name { visibility: hidden; }
+#hr-menu-singleton .hr-menu-chevron {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+}
+#hr-menu-singleton .hr-menu-label.hr-menu-trigger .hr-menu-chevron { display: flex; }
+#hr-menu-singleton .hr-menu-label .hr-menu-chevron .icon svg {
+  display: block;
+  width: 5.5px;
+  height: 10px;
+  stroke: var(--text-subtle);
+}
+#hr-menu-singleton .hr-menu-label.hr-menu-trigger:is(:hover, .active) {
+  background: var(--surface-hint);
+}
+#hr-menu-singleton .hr-menu-tree {
+  position: absolute;
+  /* Level with the inside of the menu's border, as in the approved mockup,
+     so that the first row is level with the heading. */
+  top: 0;
+  left: 100%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--chunk-twelfth);
+  width: max-content;
+  padding-block: var(--chunk-sixth);
+  background: var(--surface-page);
+  border: var(--border-extrathin) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft), var(--shadow-border);
+  white-space: nowrap;
+}
+#hr-menu-singleton .hr-menu-tree.hr-menu-tree-left { left: auto; right: 100%; }
+#hr-menu-singleton .hr-menu-tree.hr-menu-tree-up {
+  top: auto;
+  bottom: 0;
+}
+/* No room for the box on either side: it takes the width of a menu, and long
+   names wrap. */
+#hr-menu-singleton .hr-menu-tree.hr-menu-tree-narrow {
+  width: calc(2.5 * var(--chunk));
+  white-space: normal;
+}
+#hr-menu-singleton .hr-menu .hr-menu-tree > .hr-menu-separator {
+  margin-inline: var(--chunk-quarter);
+}
+#hr-menu-singleton .hr-menu .hr-menu-tree > .hr-menu-tree-row {
+  padding-inline-start: calc(var(--chunk-quarter) + var(--tree-level, 0) * var(--chunk-sixth));
+}
+#hr-menu-singleton .hr-menu-tree-row {
+  &[data-level="1"] { --tree-level: 1; }
+  &[data-level="2"] { --tree-level: 2; }
+  &[data-level="3"] { --tree-level: 3; }
+  &[data-level="4"] { --tree-level: 4; }
+  &[data-level="5"] { --tree-level: 5; }
+  &[data-level="6"] { --tree-level: 6; }
+  &[data-level="7"] { --tree-level: 7; }
+  &[data-level="8"] { --tree-level: 8; }
+  &[data-level="9"] { --tree-level: 9; }
+  &[data-level="10"] { --tree-level: 10; }
+  &[data-level="11"] { --tree-level: 11; }
+  &[data-level="12"] { --tree-level: 12; }
+}
+#hr-menu-singleton.hr-menu-portaled .hr-menu .hr-menu-tree > .hr-menu-tree-row.current {
+  margin-inline: var(--chunk-twelfth);
+  color: var(--primary-800);
+  background: var(--primary-50);
+  border: var(--border-extrathin) solid var(--primary-700);
+  box-shadow: inset 0 0 0 var(--border-extrathin) var(--primary-700);
+  border-radius: var(--radius-lg);
+  .hr-menu-item-text { color: inherit; }
 }
 
 
@@ -2669,6 +2777,10 @@ html.touch {
     vertical-align: baseline;
     stroke: currentColor;
   }
+  /* The number column of a pinned equation also holds the Unpin and Go to
+     icons, so the equation never reaches into it, even when its number moves
+     under it (rsm-gfds). mathscroll.js gives it no more room there either. */
+  .rail-pinned .mathblock.pin-hr { --hr-info-reach: 0px; }
   /* A calc's number and its first row's reason mark sit in the first row's
      info zone, which covers the calc's own info zone, where the icon is. In a
      pinned calc that zone takes no width, as before, but stays in the row's
@@ -2688,12 +2800,24 @@ html.touch {
     padding: 0 0 0 var(--chunk-sixth);
     margin-right: calc(-1 * var(--chunk-sixth));
   }
+  /* On touch the calc's own info zone has no side padding, so the first row's
+     zone has none either, and its number and mark stay under the icons. */
+  html.touch & .rail-pinned .calc.pin-hr > .hr-content-zone > .step:first-child > .hr-info-zone {
+    padding-inline-start: 0;
+    margin-right: 0;
+  }
   .rail-pinned .calc.pin-hr > .hr-content-zone > .step:first-child > .hr-info-zone::before {
     content: "";
     display: inline-block;
     width: 1px;
     height: calc(2rem + 2rem / 24);
     vertical-align: calc(-1rem - 2rem / 24);
+  }
+  /* Every number in a pin's info zones is centred in its cell, as the icons
+     and the reason marks are, so all of them sit on one vertical line. In the
+     text a number starts at the left edge of its cell. */
+  .rail-pinned .hr .hr-info-zone .hr-info:has(.eqn-number, .step-number) {
+    justify-content: center;
   }
   :is(.pin-unpin, .pin-goto):hover { color: var(--extra-dark); }
   /* Like the handrail dots: shown while the mouse is on the pinned block. */
@@ -3413,6 +3537,11 @@ html:not(.touch) {
      a child a few pixels taller than its box (the touch areas of a widget's
      buttons) shows a vertical scrollbar (rsm-ie0). */
   overflow-y: hidden; }
+/* Inside a theorem, proof, step or paragraph, hr-offset places the empty info
+   zone of a figure's body and caption outside the right edge of the figure, so
+   the figure would scroll sideways with nothing to show. A pinned copy is not
+   in the manuscript, and has its Unpin button in this zone. */
+.manuscriptwrapper .manuscript figure > .hr.hr-offset > .hr-info-zone { display: none; }
 /* An :as-paragraph: asset is laid out as a paragraph: the <figure> is itself the
    handrail, so it keeps the paragraph's spacing, and it must not clip the rail
    zones that hr-offset places outside its box. Its picture, video or widget is
@@ -3481,9 +3610,26 @@ html:not(.touch) {
      inside a paragraph, so its rail keeps the caption's height here too. */
   .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset > .hr-border-zone { height: 100%; }
   .manuscriptwrapper .manuscript .hr.rsm-cap-linked > .hr-menu-zone { left: var(--cap-rail-x, 0px); }
-  .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset .hr-menu-zone .hr-menu {
-    left: calc(-2.5 * var(--chunk) + var(--hr-zone-width));
+  .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset .hr-menu-zone .hr-menu,
+  .manuscriptwrapper .manuscript li.item > figure.codeblock > .hr.rsm-cap-linked .hr-menu-zone .hr-menu {
+    left: var(--hr-zone-width);
+    translate: -100% 0;
   }
+  /* A block inside a theorem, proof or step starts at the text, and its gutter
+     is to the left of it. The block cuts off what is outside its box (see the
+     figure and table-wrapper rules), so its box takes in the gutter. A code
+     block in a list item starts at the item's text in the same way. */
+  .manuscriptwrapper .manuscript :is(figure, .table-wrapper):has(> .hr.rsm-cap-linked.hr-offset),
+  .manuscriptwrapper .manuscript li.item > figure.codeblock:has(> .hr.rsm-cap-linked) {
+    max-width: none;
+    margin-inline-start: calc(-3 * var(--hr-zone-width));
+    padding-inline-start: calc(3 * var(--hr-zone-width));
+  }
+  /* Such a block starts at the text, so its caption and its code box need no
+     room on the left for a handrail. A code block inside a paragraph or a note
+     starts at the text too. */
+  .manuscriptwrapper .manuscript :is(.hr-labeled figure.codeblock, li.item > figure.codeblock) > .hr-bare > :is(.hr-collapse-zone, .hr-border-zone, .hr-spacer-zone) { display: none; }
+  :is(.manuscriptwrapper, html.touch .manuscriptwrapper) .manuscript :is(.hr.rsm-cap-linked.hr-offset, li.item > figure.codeblock > .hr.rsm-cap-linked) { padding-left: 0; }
   /* Hovering or focusing the block shows the caption's rail too, so the rail
      reads as the block's. */
   .manuscriptwrapper .manuscript :is(figure, .table-wrapper):is(:hover, :focus-within) > .hr.rsm-cap-linked {
@@ -3496,6 +3642,11 @@ html:not(.touch) {
 @media screen {
   html.touch .manuscriptwrapper .manuscript .hr.rsm-cap-linked { padding-left: calc(2 * var(--hr-zone-width)); }
   html.touch .manuscriptwrapper .manuscript .hr.rsm-cap-linked > .hr-border-zone { left: var(--cap-rail-x, 0px); }
+  /* The box of a nested block takes in three zones of gutter (see above), and
+     the rails beside it are two zones left of the text. */
+  html.touch .manuscriptwrapper .manuscript :is(.hr.rsm-cap-linked.hr-offset, li.item > figure.codeblock > .hr.rsm-cap-linked) > :is(.hr-border-zone, .hr-menu-zone) {
+    left: calc(var(--cap-rail-x, 0px) + var(--hr-zone-width));
+  }
 }
 
 /* The margin column. margin.js places each item in it level with its anchor.
@@ -3811,15 +3962,20 @@ html:not(.touch) {
 
 /* Tables */
 .manuscriptwrapper .table-wrapper {
+  /* Keeps the caption's margins inside the wrapper. */
+  display: flow-root;
   margin-block: 1em;
+  text-align: center; }
+/* Only the table scrolls. Its caption is outside this box, so the caption and
+   its dots stay in place and are not cut off. */
+.manuscriptwrapper .table-scroll {
   overflow-x: auto;
   /* Clip the vertical axis so overflow-x:auto does not force overflow-y to auto
      and grow a spurious vertical scrollbar; wide tables still scroll sideways.
      (As on the mathblock zone: alongside overflow-x:auto, this is the hidden the
      spec downgrades clip to.) */
-  overflow-y: hidden;
-  text-align: center; }
-.manuscriptwrapper .table-wrapper > table {
+  overflow-y: hidden; }
+.manuscriptwrapper .table-scroll > table {
   display: inline-table; }
 .manuscriptwrapper table.table {
   border-collapse: collapse; }
@@ -4277,6 +4433,12 @@ a.reference.external:hover::after {
      moves a margin item and measures it at once, and would read where the item
      was, so a margin item has no transition. */
   .manuscriptwrapper .manuscript .rsm-margin-item { transition-property: none; }
+  /* mathscroll.js changes the size of math and measures it at once too. MathJax
+     draws each character in a ::before. */
+  :is(.mathblock, .calc),
+  :is(.mathblock, .calc) *,
+  :is(.mathblock, .calc) *::before,
+  :is(.mathblock, .calc) *::after { transition-property: none; }
 }
 
 /* Responsive: mobile-first scaling (Tailwind-inspired breakpoints) */
@@ -6010,6 +6172,7 @@ html .manuscriptwrapper .author-block > .hr.hr > .hr-collapse-zone > .hr-collaps
 .manuscriptwrapper .hr .hr-collapse-zone .hr-collapse { border-radius: var(--radius-md); }
 .manuscriptwrapper .hr .hr-menu-zone .hr-menu,
 #hr-menu-singleton.hr-menu-portaled .hr-menu,
+#hr-menu-singleton .hr-menu-tree,
 .manuscriptwrapper .rail-strip,
 .manuscriptwrapper .proof-rail.active.open {
   background: var(--surface-page);

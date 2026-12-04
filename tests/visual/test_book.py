@@ -88,3 +88,105 @@ class TestBook:
         page.evaluate("() => scrollTo(0, document.body.scrollHeight)")
         _settle(page)
         assert_snapshot(page.screenshot(animations="disabled"))
+
+
+# The menu of blocks that share one set of dots (rsm-xvv0) in Book: the same
+# fixture and states as tests/visual/test_nested_menus.py.
+MENU_FIXTURES = Path(__file__).parents[1] / "interactive" / "fixtures"
+_TITLE, _REST = (MENU_FIXTURES / "nested_menus.rsm").read_text().split("\n", 1)
+MENU_SRC = f"{_TITLE}\n\n:config: {{\n  :theme: book\n}}\n::\n{_REST}"
+MENU = "#hr-menu-singleton .hr-menu"
+HEAD = "#hr-menu-singleton .hr-menu-label"
+TREE = "#hr-menu-singleton .hr-menu-tree"
+ROWS = TREE + " .hr-menu-tree-row"
+EQ = "#eq-ones"
+
+# The menu, the box and a margin around them.
+CLIP = """() => {
+  const rects = ['#hr-menu-singleton .hr-menu', '#hr-menu-singleton .hr-menu-tree']
+    .map(s => document.querySelector(s))
+    .filter(e => e && !e.hidden)
+    .map(e => e.getBoundingClientRect());
+  const m = 16;
+  const x = Math.max(0, Math.min(...rects.map(r => r.left)) - m);
+  const y = Math.max(0, Math.min(...rects.map(r => r.top)) - m);
+  const r = Math.min(innerWidth, Math.max(...rects.map(r => r.right)) + m);
+  const b = Math.min(innerHeight, Math.max(...rects.map(r => r.bottom)) + m);
+  return {x, y, width: r - x, height: b - y};
+}"""
+
+
+def _center(page: Page, selector: str) -> tuple[float, float]:
+    box = page.locator(selector).first.bounding_box()
+    assert box, selector
+    return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+
+def _open_menu(serve_rsm_html, page: Page, phone: bool, theme: str) -> None:
+    if phone:
+        page.set_viewport_size({"width": 375, "height": 667})
+    else:
+        page.set_viewport_size({"width": 1280, "height": 720})
+    serve_rsm_html(MENU_SRC, image_dir=MENU_FIXTURES, dark_theme=theme == "dark", sidebar=True)
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    dots = f"{EQ} > .hr-border-zone .hr-border-dots"
+    if phone:
+        page.locator(EQ).scroll_into_view_if_needed()
+        page.touchscreen.tap(*_center(page, dots))
+    else:
+        # Near the top of the window, so that the menu and the box fit under it.
+        page.locator(EQ).evaluate(
+            "e => window.scrollBy({top: e.getBoundingClientRect().top - 120, behavior: 'instant'})"
+        )
+        page.locator(EQ).hover()
+        page.mouse.click(*_center(page, dots))
+    page.locator(MENU).wait_for(state="visible")
+
+
+def _press(page: Page, selector: str, phone: bool) -> None:
+    if phone:
+        page.touchscreen.tap(*_center(page, selector))
+    else:
+        page.mouse.move(*_center(page, selector), steps=4)
+        page.locator(selector).first.click()
+
+
+def _menu_shot(page: Page, assert_snapshot) -> None:
+    page.wait_for_timeout(200)
+    assert_snapshot(page.screenshot(clip=page.evaluate(CLIP), animations="disabled"))
+
+
+@pytest.mark.visual
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("size", ["phone", "desktop"])
+class TestBookMenus:
+    """A "phone" run gets a touch page (see the page fixture in conftest.py)."""
+
+    def test_menu_heading(self, serve_rsm_html, page: Page, assert_snapshot, size, theme):
+        """The heading with its chevron, the pointer on it on a desktop."""
+        phone = size == "phone"
+        _open_menu(serve_rsm_html, page, phone, theme)
+        if not phone:
+            page.mouse.move(*_center(page, HEAD), steps=4)
+        _menu_shot(page, assert_snapshot)
+
+    def test_tree_open(self, serve_rsm_html, page: Page, assert_snapshot, size, theme):
+        """The box beside the menu: rows above the line look disabled, rows
+        below look like items, and the current block looks selected."""
+        phone = size == "phone"
+        _open_menu(serve_rsm_html, page, phone, theme)
+        _press(page, HEAD, phone)
+        page.locator(TREE).wait_for(state="visible")
+        _menu_shot(page, assert_snapshot)
+
+    def test_row_picked(self, serve_rsm_html, page: Page, assert_snapshot, size, theme):
+        """After picking Paragraph, the box opened again marks it current."""
+        phone = size == "phone"
+        _open_menu(serve_rsm_html, page, phone, theme)
+        _press(page, HEAD, phone)
+        page.locator(TREE).wait_for(state="visible")
+        _press(page, ROWS + ":has-text('Paragraph')", phone)
+        page.wait_for_timeout(450)
+        _press(page, HEAD, phone)
+        page.locator(TREE).wait_for(state="visible")
+        _menu_shot(page, assert_snapshot)
