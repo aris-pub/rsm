@@ -265,3 +265,35 @@ def test_numbers_and_marks_share_the_axis_of_the_icons(
     assert centres["icons"][1] == pytest.approx(axis, abs=0.5), centres
     for item in centres["items"]:
         assert item["x"] == pytest.approx(axis, abs=0.5), (item, centres)
+
+
+TABLET = {
+    "viewport": {"width": 768, "height": 1024},
+    "is_mobile": True,
+    "has_touch": True,
+}
+
+# How far the Pinned body can scroll sideways. It counts the parts of a pin
+# that cannot be seen, such as the 44 px tap area of a reason mark on touch.
+SIDEWAYS = """(pin) => {
+  const body = pin.closest('.rail-pinned-body');
+  return body.scrollWidth - body.clientWidth;
+}"""
+
+
+@pytest.mark.parametrize("ref", TARGETS)
+@pytest.mark.parametrize(
+    "opts", [PHONE, TABLET, DESKTOP], ids=["phone", "tablet", "desktop"]
+)
+def test_a_pin_stays_inside_the_pinned_body(browser, interactive_server, opts, ref):
+    """Nothing in a pin reaches past the right edge of the Pinned body, so the
+    body never scrolls sideways (rsm-t7l4). On touch, the tap area of a
+    calc's reason mark used to reach past it."""
+    ctx = browser.new_context(**opts)
+    page = ctx.new_page()
+    try:
+        _open(page, interactive_server)
+        pin = _pin(page, ref, "tooltip", phone=opts.get("has_touch", False))
+        assert pin.evaluate(SIDEWAYS) <= 0
+    finally:
+        ctx.close()
