@@ -1929,8 +1929,20 @@ var RSM = (() => {
         return;
       }
       const btn = ev.target.closest(".ref-pin");
-      if (btn) pinTarget(btn.dataset.pinTarget, btn);
+      if (!btn) return;
+      pinTarget(btn.dataset.pinTarget, btn);
+      if (document.documentElement.classList.contains("rail-phone")) closePreviewOf(btn);
     });
+  }
+  function closePreviewOf(btn) {
+    const tip = btn.closest(".tooltipster-base");
+    if (!tip) return;
+    for (const instance of $.tooltipster.instances()) {
+      if (instance.elementTooltip() !== tip) continue;
+      const hadFocus = tip.contains(document.activeElement);
+      instance.close();
+      if (hadFocus) instance.elementOrigin().focus({ preventScroll: true });
+    }
   }
   var PREVIEW_OPTIONS = {
     theme: ["tooltipster-shadow", "tooltipster-shadow-rsm"],

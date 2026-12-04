@@ -91,8 +91,9 @@ def _pin_from_tooltip(page: Page, href: str) -> None:
     pin = page.locator(f'.tooltipster-base .ref-pin[data-pin-target="{href}"]').last
     expect(pin).to_be_visible(timeout=3000)
     _press(page, pin)
-    # The tooltip stays open after the pin control is pressed, and it covers
-    # part of the pin. A tap or a click on the title closes it.
+    # On a tablet or a computer the tooltip stays open after the pin control
+    # is pressed, and it can cover part of the pin. A tap or a click on the
+    # title closes it. On a phone it is already closed.
     title = page.locator(".manuscript h1").first.bounding_box()
     x, y = title["x"] + 5, title["y"] + title["height"] / 2
     if _touch(page):
