@@ -368,3 +368,121 @@ def test_book_pinned_copy_has_no_dots(browser, folder_build, touch):
     )
     assert shown and set(shown) == {"hidden"}
     ctx.close()
+
+
+# Each handrail block with a handrail block around it, with the left edge of
+# its rail and of its dots, and the same for the block around it.
+_RAILS = """() => {
+  const x = (hr, part) => {
+    const e = hr.querySelector(`:scope > .hr-border-zone > .hr-border-${part}`);
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return r.height ? r.left : null;
+  };
+  const name = (h) => h.id || [...h.classList].join('.');
+  const out = [];
+  for (const hr of document.querySelectorAll('.manuscript .hr')) {
+    const parent = hr.parentElement.closest('.manuscript .hr');
+    if (!parent) continue;
+    out.push({
+      block: name(hr), parent: name(parent),
+      rail: x(hr, 'rect'), parentRail: x(parent, 'rect'),
+      dots: x(hr, 'dots'), parentDots: x(parent, 'dots'),
+    });
+  }
+  return out;
+}"""
+
+
+@pytest.mark.parametrize("touch", [False, True], ids=["computer", "phone"])
+@pytest.mark.parametrize("fixture", ["nested_menus", "nested_captions"])
+def test_book_nested_rails_are_never_left_of_the_rail_around_them(
+    browser, folder_build, fixture, touch
+):
+    """As in BRAIID, a nested block's rail and dots sit on or to the right of
+    the rail and dots of the block around it: steps in proofs, :pf: blocks,
+    paragraphs in steps and theorems, and captions in theorems."""
+    size = {"width": 390, "height": 844} if touch else {"width": 1280, "height": 900}
+    ctx = browser.new_context(viewport=size, is_mobile=touch, has_touch=touch)
+    page = ctx.new_page()
+    page.goto(
+        folder_build(
+            name=fixture,
+            source=_book_source(fixture),
+            files=(FIXTURES / "figure-light.png",),
+            sidebar=True,
+        )
+    )
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_timeout(300)
+    rows = page.evaluate(_RAILS)
+    assert any(r["rail"] is not None and r["parentRail"] is not None for r in rows)
+    wrong = [
+        r
+        for r in rows
+        if (r["rail"] is not None and r["parentRail"] is not None
+            and r["rail"] < r["parentRail"] - 0.5)
+        or (r["dots"] is not None and r["parentDots"] is not None
+            and r["dots"] < r["parentDots"] - 0.5)
+    ]
+    assert wrong == []
+    ctx.close()
+
+
+# The end ticks that can be seen on the thread of a block: the ::after of each
+# rail at the same x as the block's own rail whose border zone shows, with the
+# y of its bottom. Rails of nested :pf: blocks sit further right.
+_TICKS = """(sel) => {
+  const box = document.querySelector(sel);
+  const railX = (hr) => hr.querySelector(':scope > .hr-border-zone > .hr-border-rect')
+    .getBoundingClientRect().left;
+  const x = railX(box);
+  const out = [];
+  for (const hr of [box, ...box.querySelectorAll('.hr')]) {
+    const zone = hr.querySelector(':scope > .hr-border-zone');
+    const rect = zone && zone.querySelector(':scope > .hr-border-rect');
+    if (!rect || getComputedStyle(zone).opacity === '0') continue;
+    if (Math.abs(railX(hr) - x) > 0.5) continue;
+    const tick = getComputedStyle(rect, '::after');
+    if (tick.display === 'none' || tick.content === 'none') continue;
+    out.push(Math.round(rect.getBoundingClientRect().bottom));
+  }
+  return out;
+}"""
+
+
+@pytest.mark.parametrize("touch", [False, True], ids=["computer", "phone"])
+def test_book_pf_thread_ends_in_one_tick(browser, folder_build, touch):
+    """BRAIID always shows the rail of a paragraph in a :pf:, and in Book that
+    rail lies on the :pf:'s own thread. Like a step on its proof's thread, it
+    draws no end tick of its own, so the :pf: ends in one tick, not two."""
+    size = {"width": 390, "height": 844} if touch else {"width": 1280, "height": 900}
+    ctx = browser.new_context(viewport=size, is_mobile=touch, has_touch=touch)
+    page = ctx.new_page()
+    page.goto(folder_build(name="pf", source=_book_source("nested_menus"), sidebar=True))
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.evaluate(
+        """() => document.querySelectorAll('.manuscript .subproof.hr').forEach(
+          (e, i) => e.setAttribute('data-test-pf', i))"""
+    )
+    count = page.evaluate("() => document.querySelectorAll('[data-test-pf]').length")
+    assert count
+    for i in range(count):
+        assert len(page.evaluate(_TICKS, f"[data-test-pf='{i}']")) == 1, i
+    ctx.close()
+
+
+def test_book_menu_rows_leave_room_for_the_serif(page: Page, folder_build):
+    """Newsreader's letters reach past a line box of the font's normal height,
+    so the rows of the menu and of its box are taller than that, as BRAIID's
+    are. Otherwise the outline of the current row cuts through the letters."""
+    _open_tree(page, folder_build)
+    rows = page.evaluate(
+        """() => [...document.querySelectorAll(
+            '#hr-menu-singleton .hr-menu > .hr-menu-item, #hr-menu-singleton .hr-menu-tree-row')]
+          .filter(e => e.getClientRects().length)
+          .map(e => { const t = getComputedStyle(e.querySelector('.hr-menu-item-text'));
+            return [parseFloat(t.lineHeight) || 0, parseFloat(t.fontSize)]; })"""
+    )
+    assert rows
+    assert all(line >= 1.35 * size for line, size in rows), rows
