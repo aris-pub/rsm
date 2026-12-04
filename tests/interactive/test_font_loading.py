@@ -330,6 +330,41 @@ def test_math_drawn_before_the_fonts_arrive_is_drawn_again_at_todays_size(
     assert page.evaluate(MATH_STATE) == today
 
 
+# Counts the formulas that are put in the text, so that a formula drawn
+# twice counts twice.
+COUNT_DRAWINGS = """(() => {
+  window.__drawings = 0;
+  new MutationObserver((list) => {
+    for (const m of list) for (const node of m.addedNodes) {
+      if (!(node instanceof Element) || !node.closest('.manuscript')) continue;
+      window.__drawings += node.matches('mjx-container') ? 1 : 0;
+      window.__drawings += node.querySelectorAll('mjx-container').length;
+    }
+  }).observe(document, { subtree: true, childList: true });
+})();"""
+
+
+def test_fonts_that_answer_in_time_give_math_drawn_once_at_todays_size(
+    page: Page, folder_build
+):
+    """On a normal connection MathJax waits for the fonts, so the math is drawn
+    once, at today's size, and nothing is drawn again."""
+    page.set_viewport_size({"width": 1200, "height": 900})
+    url = folder_build(source=LATE_DOC, sidebar=True)
+    today = _todays_math(page, url)
+
+    page.add_init_script(COUNT_DRAWINGS)
+    google = _Google(page)
+    page.goto(url, wait_until="commit")
+    page.wait_for_timeout(500)
+    google.answer()
+    page.wait_for_function(SHOWN, timeout=6_000)
+    _settle_after_fonts(page)
+    assert page.evaluate(MATH_STATE) == today
+    drawn = page.evaluate("() => document.querySelectorAll('.manuscript mjx-container').length")
+    assert page.evaluate("() => window.__drawings") == drawn
+
+
 def _pin_and_open_tooltip(page: Page) -> None:
     """Pin the equation eq-main from its reference's tooltip, then open that
     tooltip again. The text moves when its fonts arrive, and a tooltip opened

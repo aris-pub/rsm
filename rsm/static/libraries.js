@@ -212,11 +212,15 @@ export async function mathIdle() {
 // A folder build loads its Google Fonts without making the page wait for them
 // (rsm-duk2), and builder.py marks their links with data-rsm-fonts. MathJax
 // makes each formula as tall as the x-height of the text font that the page
-// has when it draws the formula. Math drawn before the fonts arrive is drawn
-// to the x-height of the fallback font, and keeps that size after the real
-// font arrives. So math drawn before the fonts arrived is drawn again once they
-// have arrived. A page with no such links (a standalone page) never waits.
+// has when it draws the formula. So MathJax waits for the fonts before it
+// draws, but only until 3 seconds after the page started to load, when the
+// pre-paint script in builder.py shows the page anyway. Math drawn before the
+// fonts arrive is drawn to the x-height of the fallback font and keeps that
+// size, so it is drawn again once they have arrived. A page with no such links
+// (a standalone page) never waits.
+const FONT_WAIT_MS = 3000;
 let fontsArrived = !document.querySelector('link[data-rsm-fonts]');
+let fontsPromise = null;
 let earlyMath = false;
 
 function noteEarlyMath() {
@@ -300,20 +304,39 @@ function redrawEarlyMath() {
   }));
 }
 
-// onload.js calls this before the first render. window.__rsmFontsArrived is
-// set once the fonts have arrived and any early math is drawn again, so tests
-// can wait for it.
-export function redrawMathWhenFontsArrive() {
+// Resolves once every font stylesheet is in the page or has failed, and the
+// fonts that the page uses have loaded. Never resolves while Google does not
+// answer.
+function fontsSettle() {
+  if (fontsPromise) return fontsPromise;
   const links = [...document.querySelectorAll('link[data-rsm-fonts]')];
-  Promise.all(links.map(stylesheetSettled))
+  fontsPromise = Promise.all(links.map(stylesheetSettled))
     // The fonts start to load when a layout first needs them.
     .then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
     .then(() => document.fonts?.ready)
     .then(() => {
       fontsArrived = true;
-      // When every font stylesheet failed, the fallback fonts stay, and so
-      // does the math drawn to them.
-      const anyArrived = links.some((link) => link.dataset.rsmFonts !== 'failed');
+      // When every font stylesheet failed, the fallback fonts stay.
+      return links.some((link) => link.dataset.rsmFonts !== 'failed');
+    });
+  return fontsPromise;
+}
+
+// Resolves once the fonts have arrived, or 3 seconds after the page started
+// to load, whichever comes first.
+function fontsOrLimit() {
+  if (fontsArrived) return Promise.resolve();
+  const left = FONT_WAIT_MS - performance.now();
+  if (left <= 0) return Promise.resolve();
+  return Promise.race([fontsSettle(), new Promise((r) => setTimeout(r, left))]);
+}
+
+// onload.js calls this before the first render. window.__rsmFontsArrived is
+// set once the fonts have arrived and any early math is drawn again, so tests
+// can wait for it.
+export function redrawMathWhenFontsArrive() {
+  fontsSettle()
+    .then((anyArrived) => {
       if (earlyMath && anyArrived) {
         earlyMath = false;
         return redrawEarlyMath();
@@ -414,11 +437,15 @@ export function typesetMath(root = document) {
   // document must not load MathJax.
   if (!within(element, 'span.math, div.mathblock').length) return Promise.resolve();
 
-  return track(loadMathJax().then(() => enqueue(() => typesetRaw(element))).then(() => {
-    mathRendered(element);
-  }).catch((err) => {
-    console.error('MathJax typeset error:', err);
-  }));
+  return track(loadMathJax()
+    .then(fontsOrLimit)
+    .then(() => enqueue(() => typesetRaw(element)))
+    .then(() => {
+      mathRendered(element);
+    })
+    .catch((err) => {
+      console.error('MathJax typeset error:', err);
+    }));
 }
 
 async function typesetRaw(element) {
@@ -454,7 +481,7 @@ export function retypesetMath(root = document) {
 // Render a LaTeX string into el, with the document's notation. For widgets and
 // figures that build their own math: rsm.renderMath(latex, el, { display }).
 export function renderMath(latex, el, { display = false } = {}) {
-  return track(loadMathJax().then(() => enqueue(async () => {
+  return track(loadMathJax().then(fontsOrLimit).then(() => enqueue(async () => {
     window.MathJax.typesetClear([el]);
     el.textContent = display ? `$$${latex}$$` : `\\(${latex}\\)`;
     noteEarlyMath();

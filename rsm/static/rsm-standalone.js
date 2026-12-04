@@ -507,7 +507,9 @@ var RSM = (() => {
       if (q === mathQueue && mathPending === 0) return;
     }
   }
+  var FONT_WAIT_MS = 3e3;
   var fontsArrived = !document.querySelector("link[data-rsm-fonts]");
+  var fontsPromise = null;
   var earlyMath = false;
   function noteEarlyMath() {
     if (!fontsArrived) earlyMath = true;
@@ -572,11 +574,23 @@ var RSM = (() => {
       console.error("Redrawing math for the arrived fonts FAILED!", err);
     }));
   }
-  function redrawMathWhenFontsArrive() {
+  function fontsSettle() {
+    if (fontsPromise) return fontsPromise;
     const links = [...document.querySelectorAll("link[data-rsm-fonts]")];
-    Promise.all(links.map(stylesheetSettled)).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).then(() => document.fonts?.ready).then(() => {
+    fontsPromise = Promise.all(links.map(stylesheetSettled)).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).then(() => document.fonts?.ready).then(() => {
       fontsArrived = true;
-      const anyArrived = links.some((link) => link.dataset.rsmFonts !== "failed");
+      return links.some((link) => link.dataset.rsmFonts !== "failed");
+    });
+    return fontsPromise;
+  }
+  function fontsOrLimit() {
+    if (fontsArrived) return Promise.resolve();
+    const left = FONT_WAIT_MS - performance.now();
+    if (left <= 0) return Promise.resolve();
+    return Promise.race([fontsSettle(), new Promise((r) => setTimeout(r, left))]);
+  }
+  function redrawMathWhenFontsArrive() {
+    fontsSettle().then((anyArrived) => {
       if (earlyMath && anyArrived) {
         earlyMath = false;
         return redrawEarlyMath();
@@ -648,7 +662,7 @@ var RSM = (() => {
   function typesetMath(root2 = document) {
     const element = root2 === document ? document.body : root2;
     if (!within(element, "span.math, div.mathblock").length) return Promise.resolve();
-    return track(loadMathJax().then(() => enqueue(() => typesetRaw(element))).then(() => {
+    return track(loadMathJax().then(fontsOrLimit).then(() => enqueue(() => typesetRaw(element))).then(() => {
       mathRendered(element);
     }).catch((err) => {
       console.error("MathJax typeset error:", err);
@@ -681,7 +695,7 @@ var RSM = (() => {
     });
   }
   function renderMath(latex, el, { display = false } = {}) {
-    return track(loadMathJax().then(() => enqueue(async () => {
+    return track(loadMathJax().then(fontsOrLimit).then(() => enqueue(async () => {
       window.MathJax.typesetClear([el]);
       el.textContent = display ? `$$${latex}$$` : `\\(${latex}\\)`;
       noteEarlyMath();
