@@ -58,7 +58,7 @@ Each `:accent:` value has a Book ramp. Book's red is its oxblood, which is also 
 
 ## Fonts
 
-Book's face is Newsreader, loaded from Google Fonts. The Typeface row of the Reading panel stays and switches Book's text face: Serif is Newsreader, Sans is Source Sans 3, and Legible is Atkinson Hyperlegible. A standalone page fetches nothing, so it uses a system serif stack instead (`system-fonts.css`), as BRAIID's standalone page uses system fonts.
+Book's face is Newsreader, loaded from Google Fonts. The Typeface row of the Reading panel stays and switches Book's text face: Serif is Newsreader, Sans is Source Sans 3, and Legible is Atkinson Hyperlegible. A standalone page fetches nothing, so it uses a system serif stack instead (`system-fonts.css`), as BRAIID's standalone page uses system fonts. A folder build loads Book's fonts the way it loads BRAIID's: the page head loads them without making the page wait, its copy of book.css has no font imports, and the page shows in fallback fonts until they arrive.
 
 ---
 

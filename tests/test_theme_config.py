@@ -113,6 +113,36 @@ def test_build_without_theme_loads_braiid(tmp_path):
     assert not (tmp_path / "static" / "book.css").exists()
 
 
+def _font_links(html: str) -> list[str]:
+    return re.findall(r'<link rel="preload" as="style" href="([^"]*)" data-rsm-fonts', html)
+
+
+@pytest.mark.parametrize(
+    "theme,family,other", [("book", "Newsreader", "Montserrat"), ("braiid", "Montserrat", "Newsreader")]
+)
+def test_folder_build_loads_the_fonts_of_its_design_system_from_the_head(
+    tmp_path, theme, family, other
+):
+    """The page head loads the Google Fonts of the page's design system
+    without blocking the first paint, and the copy of its stylesheet in
+    static/ has no @import that would block it (rsm-duk2)."""
+    html = rsm.build(
+        source=_config(f"  :theme: {theme}\n"),
+        write_output=True,
+        output_dir=str(tmp_path),
+        lint=False,
+    )
+    source = (ROOT / ("rsm_book/book.css" if theme == "book" else "braiid/braiid.css")).read_text()
+    imports = re.findall(r"@import url\('(https://fonts\.googleapis\.com/[^']*)'\);", source)
+    links = _font_links(html)
+    assert len(imports) == 2
+    assert links == [u.replace("&", "&amp;") for u in imports]
+    assert any(family in u for u in links) and not any(other in u for u in links)
+    copied = (tmp_path / "static" / f"{theme}.css").read_text()
+    assert "fonts.googleapis.com" not in copied
+    assert "@import url('pygments.css') layer(base);" in copied
+
+
 def test_build_option_wins_over_the_key():
     html = rsm.build(source=_config("  :theme: book\n"), theme="braiid", lint=False)
     assert 'data-theme="braiid"' in _html_tag(html)
