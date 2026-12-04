@@ -1471,7 +1471,7 @@ var RSM = (() => {
   var ROW = `.step > ${ROW_ZONE}`;
   var ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
   var TABLES = ".table-scroll";
-  var CODE = ".codeblock pre";
+  var CODE = ".codeblock pre, .tooltipster-base pre";
   var CAPTIONED = `${TABLES}, ${CODE}`;
   var SCROLLERS = `${ZONES}, ${CAPTIONED}`;
   var SLACK = 0.5;
@@ -1488,8 +1488,8 @@ var RSM = (() => {
   function label(zone) {
     if (zone.matches(CAPTIONED)) {
       const table = zone.matches(TABLES);
-      const box = table ? zone.parentElement : zone.closest(".codeblock");
-      const caption = box.querySelector(":scope > figcaption .label");
+      const box = table ? zone.parentElement : zone.closest(".codeblock") || zone.closest(".hr")?.parentElement;
+      const caption = box?.querySelector(":scope > figcaption .label");
       const name = caption ? caption.textContent.replace(/\s+/g, " ").trim().replace(/\.$/, "") : "";
       return `${name || (table ? "Table" : "Code Block")}, scrolls horizontally`;
     }

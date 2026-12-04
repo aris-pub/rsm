@@ -59,6 +59,7 @@
 - A `:toc-depth:`, `:author-display-first:` or `:author-display-last:` written with a character such as a superscript 2 (²) is logged as an invalid value, and `--strict` stops the build. Before, the build stopped with a Python traceback.
 - When `--strict` stops `rsm build`, `render`, `parse`, `export` or `serve` because of syntax errors or invalid values, the command prints the list of problems and exits with code 1. Before, it also printed a Python traceback.
 - A code block that is wider than the text column is a Tab stop while it scrolls sideways, so keyboard users can scroll it with the arrow keys, and screen readers name it, as they do wide equations and tables.
+- A code block that is wider than the text column is a Tab stop while it scrolls sideways, so keyboard users can scroll it with the arrow keys, and screen readers name it, as they do wide equations and tables. With focus it shows the same ring as they do.
 
 ## [2.0.0] - 2026-11-22
 

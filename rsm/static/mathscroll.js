@@ -46,7 +46,8 @@ const ROW_ZONE = '.hr-content-zone > .statement > .paragraph > .hr-content-zone'
 const ROW = `.step > ${ROW_ZONE}`;
 const ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
 const TABLES = '.table-scroll';
-const CODE = '.codeblock pre';
+// A tooltip copies only the inside of a code block, without the codeblock class.
+const CODE = '.codeblock pre, .tooltipster-base pre';
 // Boxes that take their name from their caption.
 const CAPTIONED = `${TABLES}, ${CODE}`;
 const SCROLLERS = `${ZONES}, ${CAPTIONED}`;
@@ -73,8 +74,8 @@ export function zoneOverflows(zone) {
 function label(zone) {
   if (zone.matches(CAPTIONED)) {
     const table = zone.matches(TABLES);
-    const box = table ? zone.parentElement : zone.closest('.codeblock');
-    const caption = box.querySelector(':scope > figcaption .label');
+    const box = table ? zone.parentElement : zone.closest('.codeblock') || zone.closest('.hr')?.parentElement;
+    const caption = box?.querySelector(':scope > figcaption .label');
     const name = caption ? caption.textContent.replace(/\s+/g, ' ').trim().replace(/\.$/, '') : '';
     return `${name || (table ? 'Table' : 'Code Block')}, scrolls horizontally`;
   }
