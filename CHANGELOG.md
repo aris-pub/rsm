@@ -44,6 +44,7 @@
 - A pinned equation or table is measured in its pin, as in the text. An equation that is too wide for the pin shrinks to fit, never below 80%, and a box that is still too wide scrolls and is a Tab stop. A pinned equation stays left of the pin's Unpin and Go to icons, and the icons and every number and reason mark in a pin are centred on one vertical line. Before, a pin kept the sizes and Tab stops of the block in the text. An equation that fit in the text kept its full size in a pin, was cut off at the edge of the pin and was not a Tab stop.
 - A pin has no menu dots and no menu on any device, and neither do the blocks inside it. Before, on touch screens narrower than 768px, a pin and the blocks inside it showed dots, and a tap on them opened a menu. On every device, the "." key opened a menu on a block inside a pin.
 - On a phone, a tap on the pin control in a reference tooltip closes the tooltip, so that the new pin in the Pinned panel can be seen at once. If the pin control had keyboard focus, focus goes back to the reference. Before, the tooltip stayed open and covered the pin. On tablets and computers the Pinned panel opens beside the text, and the tooltip stays open as before.
+- On touch screens, the Pinned panel no longer scrolls sideways when it holds a calculation. Before, the tap area of a reason mark reached 6px past the right edge of the panel, so a swipe moved the pin 6px to the left.
 
 ## [2.0.0] - 2026-11-22
 
