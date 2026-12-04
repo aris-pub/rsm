@@ -448,8 +448,25 @@ function setupPinDelegation() {
       return;
     }
     const btn = ev.target.closest(".ref-pin");
-    if (btn) pinTarget(btn.dataset.pinTarget, btn);
+    if (!btn) return;
+    pinTarget(btn.dataset.pinTarget, btn);
+    if (document.documentElement.classList.contains("rail-phone")) closePreviewOf(btn);
   });
+}
+
+// On a phone the Pinned panel opens over the page, and a preview left open
+// would cover the new pin, so the preview closes (rsm-cjup). If the pin control
+// had the focus, focus goes back to the reference, as it stays on the block
+// after Pin is chosen in a block's menu.
+function closePreviewOf(btn) {
+  const tip = btn.closest(".tooltipster-base");
+  if (!tip) return;
+  for (const instance of $.tooltipster.instances()) {
+    if (instance.elementTooltip() !== tip) continue;
+    const hadFocus = tip.contains(document.activeElement);
+    instance.close();
+    if (hadFocus) instance.elementOrigin().focus({ preventScroll: true });
+  }
 }
 
 // The reference preview, also used by footnote markers. Touch opens it through
