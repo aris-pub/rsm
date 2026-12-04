@@ -16,6 +16,7 @@ import livereload
 
 from rsm import app, nodes, rsmlogger
 from rsm.builder import RSMStandaloneError
+from rsm.transformer import RSMStrictError
 from rsm.tsparser import RSMParserError
 
 
@@ -960,5 +961,11 @@ def main() -> int:
     serve_parser.set_defaults(log_format="lint", func=_cmd_serve)
 
     args = parser.parse_args()
-    status: int = args.func(args)
+    # The library raises so that programs that call it stop. On the command
+    # line the message already lists every problem, so a traceback adds nothing.
+    try:
+        status: int = args.func(args)
+    except RSMStrictError as e:
+        print(e, file=sys.stderr)
+        return 1
     return status

@@ -46,6 +46,11 @@ class RSMTransformerError(Exception):
     pass
 
 
+class RSMStrictError(RSMTransformerError):
+    """A strict build stopped because the source has syntax errors or invalid
+    values. The message lists them."""
+
+
 def _strip_phrase(call: "nodes.NoteCall") -> None:
     """Drop the spaces at the two ends of an aside's phrase, so the underline
     covers only the words."""
@@ -287,7 +292,7 @@ class Transformer:
 
         Raises
         ------
-        RSMTransformerError
+        RSMStrictError
             If strict mode is enabled and ERROR nodes are present in the CST.
         """
         if not self.strict:
@@ -333,7 +338,7 @@ class Transformer:
                 )
 
             error_summary = "\n".join(error_messages)
-            raise RSMTransformerError(
+            raise RSMStrictError(
                 f"Strict mode enabled: CST errors detected in manuscript:\n{error_summary}"
             )
 
@@ -343,7 +348,7 @@ class Transformer:
 
         Raises
         ------
-        RSMTransformerError
+        RSMStrictError
             If strict mode is enabled and the source or the build options have
             invalid values.
         """
@@ -355,7 +360,7 @@ class Transformer:
         if not invalid:
             return
         summary = "\n".join(f"  - {item}" for item in invalid)
-        raise RSMTransformerError(
+        raise RSMStrictError(
             f"Strict mode enabled: invalid values in manuscript:\n{summary}"
         )
 
