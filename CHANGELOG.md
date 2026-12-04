@@ -39,6 +39,7 @@
 - A wide table in a theorem is cut off at the text edge when it is scrolled sideways. The caption of a wide table stays in place while the table scrolls.
 - An equation or calculation that is a fraction of a pixel too wide shrinks to fit. Before, it scrolled by 1 pixel and was an extra Tab stop.
 - With reduced motion turned on, wide math gets its size at once. Before, it could go through several sizes first.
+- The tooltip of a wide table or code block is never wider than the screen or wider than other tooltips. The table or code scrolls sideways inside the tooltip, and a wide table there is a Tab stop, as in the text. On a phone the page no longer scrolls sideways and the pin button stays on screen.
 - A wide table, equation or calculation row has the role `region` only if its name is its own on the page. Without a number of its own, or in a tooltip or a pin, it has the role `group`. Two regions with the same name are an accessibility error.
 - A pinned equation or table is measured in its pin, as in the text. An equation that is too wide for the pin shrinks to fit, never below 80%, and a box that is still too wide scrolls and is a Tab stop. A pinned equation stays left of the pin's Unpin and Go to icons, and the icons and every number and reason mark in a pin are centred on one vertical line. Before, a pin kept the sizes and Tab stops of the block in the text. An equation that fit in the text kept its full size in a pin, was cut off at the edge of the pin and was not a Tab stop.
 

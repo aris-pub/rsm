@@ -67,4 +67,11 @@ A calculation with a wide row:
 
 ::
 
-See :ref:eq-shrink::, :ref:eq-fit::, :ref:eq-wide::, :ref:calc-a::, :ref:tab-wide:: and :ref:tab-fit::.
+A code block that is too wide everywhere:
+
+:codeblock: {:lang: python, :label: code-wide}
+total = alpha_one + alpha_two + alpha_three + alpha_four + alpha_five + alpha_six + alpha_seven + alpha_eight
+:caption: A wide code block.
+::
+
+See :ref:eq-shrink::, :ref:eq-fit::, :ref:eq-wide::, :ref:calc-a::, :ref:tab-wide::, :ref:tab-fit:: and :ref:code-wide::.
