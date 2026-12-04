@@ -113,11 +113,13 @@ the document.
 RSM reads entry kinds in capitals too, such as ``@Article``, and reads a kind
 that RSM does not know, such as ``@manual``, as ``@misc``. RSM skips a field
 that it does not use, such as ``keywords``, a value in quotes or a value that
-is a bare word, and ``@string`` definitions. RSM ignores braces inside a value
-and keeps the text inside them, and does not read LaTeX commands. Each of
-these gives a warning that names the entry key and the field, and the rest of
-the entry is kept. See :ref:`guide-citations` for the kinds and fields that
-RSM uses.
+is a bare word, and ``@string`` definitions. Each of these gives a warning
+that names the entry key and the field, and the rest of the entry is kept.
+
+RSM decodes LaTeX accents and letters in a value, so ``{Erd\H{o}s}`` reads
+Erdős, and drops the braces inside a value. Math between ``$...$`` is kept as
+written. See :ref:`guide-citations` for the kinds and fields that RSM uses,
+and for the LaTeX that RSM reads.
 
 .. rubric:: Syntax
 

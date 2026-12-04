@@ -72,15 +72,20 @@ gives a warning that names the entry key and the field:
 - Each value is written in braces. RSM skips a value in quotes, such as
   ``title = "Sorting"``, or a value that is a bare word, such as
   ``journal = jcp``, and gives a warning.
-- RSM ignores braces inside a value and keeps the text inside them, so
-  ``{A {B} C}`` reads "A B C", and gives a warning. RSM does not read LaTeX
-  commands: ``{Erd\H{o}s}`` reads ``Erd\Hos``. Write accented letters as they
-  are, such as ö.
 - RSM skips ``@string`` definitions and gives a warning that names each one.
 - A ``%`` starts a comment everywhere in RSM, also inside a value. Write a
   percent sign in a value as ``\%``, as in
   ``title = {Sales up 50\% in a year}``. When a ``%`` cuts a value, RSM skips
   that field, reads the later fields, and gives a warning.
+
+RSM reads LaTeX in a value as LaTeX prints it. Accents and letters written as
+commands become the letters, so ``{Erd\H{o}s}`` reads Erdős and ``Stra{\ss}e``
+reads Straße. ``\&``, ``\%``, ``\$``, ``\#`` and ``\_`` read as the
+character, font commands such as ``\emph{...}`` keep only their text, ``~``
+reads as a space that does not break, ``--`` as an en dash and ``---`` as an
+em dash. RSM drops the braces inside a value, so ``{A {B} C}`` reads "A B C"
+and ``{DNA}`` reads DNA. Math between ``$...$`` is kept as written, and so are
+the ``doi`` and ``url`` fields.
 
 RSM warns about an entry without a ``doi``, because the reader cannot follow
 it to the work.

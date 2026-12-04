@@ -3187,7 +3187,9 @@ class Translator:
                 f"Bibitem {node.label} is a verbatim (unparsed) reference",
                 extra=where,
             )
-            verbatim = _wrap_hyphenated_words(node.verbatim)
+            verbatim = _wrap_hyphenated_words(
+                html_escape(str(node.verbatim), quote=False)
+            )
             lines.append(
                 line(f'<div class="bib-verbatim">{verbatim}</div>', link + cited)
             )
@@ -3198,10 +3200,18 @@ class Translator:
             else:
                 logger.warning(f"Bibitem {node.label} has no year", extra=where)
             lines.append(
-                line(f'<div class="bib-who">{_wrap_hyphenated_words(who)}</div>', link)
+                line(
+                    '<div class="bib-who">'
+                    f"{_wrap_hyphenated_words(html_escape(who, quote=False))}</div>",
+                    link,
+                )
             )
-            title = _wrap_hyphenated_words(str(node.title or "").strip().rstrip("."))
-            venue = _wrap_hyphenated_words(self._bib_venue(node))
+            title = _wrap_hyphenated_words(
+                html_escape(str(node.title or "").strip().rstrip("."), quote=False)
+            )
+            venue = _wrap_hyphenated_words(
+                html_escape(self._bib_venue(node), quote=False)
+            )
             lines.append(f'<div class="bib-title">{title}</div>')
             lines.append(line(f'<div class="bib-venue">{venue}</div>', cited))
 

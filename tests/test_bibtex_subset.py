@@ -135,8 +135,8 @@ def test_value_in_quotes_is_skipped_with_a_warning(caplog, where):
     "value, want",
     [
         ("{A {B} C}", "A B C"),
-        ("{Erd\\H{o}s, Paul}", "Erd\\Hos, Paul"),
-        ('{Erd{\\"o}s, Paul}', 'Erd\\"os, Paul'),
+        ("{Erd\\H{o}s, Paul}", "Erdős, Paul"),
+        ('{Erd{\\"o}s, Paul}', "Erdös, Paul"),
         ("{{A {deep {nest}}} end}", "A deep nest end"),
     ],
 )
@@ -148,10 +148,7 @@ def test_braces_inside_a_value_are_ignored(caplog, value, want):
     assert items["a"].year == "1959"
     assert items["a"].title == "T"
     _assert_cited(html, "a")
-    warning = [m for m in msgs if m.startswith("entry a: field author")]
-    assert len(warning) == 1, msgs
-    assert "braces" in warning[0]
-    assert "ö" in warning[0]
+    assert not any(m.startswith("entry a: field author") for m in msgs), msgs
 
 
 def test_value_without_inner_braces_gives_no_brace_warning(caplog):
