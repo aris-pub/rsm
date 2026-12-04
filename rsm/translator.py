@@ -4148,7 +4148,15 @@ class HandrailsTranslator(Translator):
         """Emit the single shared menu template with all possible items."""
         html = '<div id="hr-menu-singleton" hidden>\n'
         html += '<div class="hr-menu">\n'
-        html += '  <div class="hr-menu-label"><span class="hr-menu-item-text" data-role="label"></span></div>\n'
+        # The heading opens a box with the blocks around the block (rsm-xvv0).
+        # handrails.js fills the box, and adds the names of the blocks that
+        # share the dots next to the label, hidden, so that the menu is as wide
+        # as the longest of them.
+        html += '  <div class="hr-menu-label">\n'
+        html += '    <span class="hr-menu-label-names"><span class="hr-menu-item-text" data-role="label"></span></span>\n'
+        html += f'    <div class="hr-menu-chevron" aria-hidden="true">{self._icon_ref("collapse")}</div>\n'
+        html += "  </div>\n"
+        html += '  <div class="hr-menu-tree" data-role="tree" hidden></div>\n'
         html += '  <div class="hr-menu-separator" data-role="label-sep"></div>\n'
         html += '  <div class="hr-menu-item collapse-subproof" data-role="collapse">\n'
         html += f"    {self._icon_ref('collapse')}\n"

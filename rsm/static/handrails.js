@@ -46,6 +46,97 @@ function pinHrefOf(hr) {
 let singletonMenu = null;
 let activeHr = null;
 
+
+// Blocks that share one set of dots (rsm-xvv0). A block shares its dots with
+// the block around it when nothing comes before it in that block's content: no
+// text and no other element. Only the handrail zones of the blocks in between
+// may come first. This follows from the page structure, so no dots are
+// measured. The steps of a calc show no dots (braiid.css), so they and the
+// blocks in them take no part.
+function hasDots(el) {
+  return el.classList.contains("hr") &&
+    !el.matches(".calc .step, .calc .step *") &&
+    !!el.querySelector(":scope > .hr-border-zone > .hr-border-dots");
+}
+
+// The block with dots that starts the content of hr, or null.
+function firstBlockIn(hr) {
+  let el = hr.querySelector(":scope > .hr-content-zone");
+  while (el) {
+    let next = null;
+    for (const node of el.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) return null;
+      if (node.nodeType === Node.ELEMENT_NODE) { next = node; break; }
+    }
+    if (!next) return null;
+    if (hasDots(next)) return next;
+    el = next.classList.contains("hr") ? next.querySelector(":scope > .hr-content-zone") : next;
+  }
+  return null;
+}
+
+// The block around hr that has the same dots, or null.
+function outerSharer(hr) {
+  for (let el = hr.parentElement; el; el = el.parentElement) {
+    if (el.classList.contains("hr") && hasDots(el)) return firstBlockIn(el) === hr ? el : null;
+  }
+  return null;
+}
+
+// The blocks that share hr's dots, outermost first. Blocks in a pinned copy
+// are left as they are, since pinned copies are to have no menus (rsm-fbgw).
+function dotsGroup(hr) {
+  if (hr.closest(".rail-pinned") || !hasDots(hr)) return [hr];
+  let top = hr;
+  for (let up = outerSharer(top); up; up = outerSharer(top)) top = up;
+  const group = [top];
+  for (let b = firstBlockIn(top); b; b = firstBlockIn(b)) group.push(b);
+  return group;
+}
+
+// The block around hr that the tree names: the nearest block with a menu
+// heading, or the heading of the section around hr. The title (the heading of
+// the whole document) is around everything, so the tree leaves it out.
+function blockAround(hr) {
+  for (let el = hr.parentElement; el; el = el.parentElement) {
+    if (el.matches(".hr[data-menu-label]")) return el;
+    if (el.matches("section, .abstract") && !el.matches("section.level-1")) {
+      const h = el.querySelector(":scope > .heading.hr[data-menu-label]");
+      if (h && h !== hr) return h;
+    }
+  }
+  return null;
+}
+
+// The tree of hr's menu: the blocks around the group, outermost first, then the
+// group. `first` is the index of the first block of the group.
+function treeOf(hr) {
+  const group = dotsGroup(hr).filter((b) => b.getAttribute("data-menu-label"));
+  if (!group.length) return { blocks: [], first: 0 };
+  const around = [];
+  for (let b = blockAround(group[0]); b; b = blockAround(b)) around.unshift(b);
+  return { blocks: [...around, ...group], first: around.length };
+}
+
+// State of the heading's box. Times are from performance.now().
+const TREE_DELAY = 300;
+const DOUBLE_CLICK = 400;
+let tree = { blocks: [], first: 0 };
+let treeOpen = false;
+let treeOpenedAt = -Infinity;
+let pickedAt = -Infinity;
+let restTimer = null;
+let treeCloseTimer = null;
+let leaveTimer = null;
+// After the heading is clicked or Escape closes the box, the pointer may still
+// rest on the heading, and that must not open the box again at once.
+let noRest = false;
+// After a pick with the mouse or a tap, the box under the pointer is gone, so
+// the pointer is outside the menu without having left it. The menu stays open
+// until the pointer has been in it again, or a press lands outside it.
+let awaitEnter = false;
+let byKeys = false;
+
 // braiid.css hides the collapse chevron on a touch page (isTouch), so the menu
 // carries collapse/expand instead.
 let delegationAttached = false;
@@ -60,14 +151,32 @@ export function setup() {
   document.addEventListener("click", function (ev) {
     const dots = ev.target.closest(".hr-border-dots");
     if (dots && dots.closest(".hr")) {
-      const hr = dots.closest(".hr");
-      if (activeHr === hr) {
+      // Shared dots open the menu of the outermost block, and close the menu
+      // of any block that shares them.
+      const group = dotsGroup(dots.closest(".hr"));
+      if (group.includes(activeHr)) {
         hideMenu();
       } else {
         singletonMenu = document.getElementById("hr-menu-singleton");
-        showMenuFor(hr);
+        showMenuFor(group[0]);
       }
       return;
+    }
+
+    if (ev.target.closest("#hr-menu-singleton")) {
+      const keys = byKeys;
+      if (ev.target.closest(".hr-menu-label.hr-menu-trigger")) {
+        clickHeading();
+        return;
+      }
+      if (ev.target.closest(".hr-menu-tree")) {
+        const row = ev.target.closest(".hr-menu-tree-row");
+        if (row && !row.classList.contains("disabled") && !soonAfterPick()) {
+          pick(tree.blocks[Number(row.dataset.index)], keys);
+        }
+        return;
+      }
+      if (soonAfterPick()) return;
     }
 
     // Menu item clicks (delegated on singleton)
@@ -153,10 +262,57 @@ export function setup() {
   // Mouse leave on singleton menu → hide
   // Use capture on mouseout (which bubbles, unlike mouseleave) and check
   // that relatedTarget is outside the menu before hiding.
+  // The box is inside the menu, so moving from the menu to the box does not
+  // leave the menu. With the box open, the pointer may be outside both for a
+  // moment before the menu closes.
   document.addEventListener("mouseout", function (ev) {
     const menu = ev.target.closest && ev.target.closest("#hr-menu-singleton .hr-menu");
     if (!menu) return;
     if (ev.relatedTarget && menu.contains(ev.relatedTarget)) return;
+    if (awaitEnter) return;
+    if (treeOpen) {
+      clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(hideMenu, TREE_DELAY);
+      return;
+    }
+    hideMenu();
+  }, true);
+
+  // The pointer resting on the heading opens the box, and the pointer on a
+  // menu item closes it.
+  document.addEventListener("mouseover", function (ev) {
+    if (!activeHr || !ev.target.closest) return;
+    const inMenu = ev.target.closest("#hr-menu-singleton .hr-menu");
+    if (!inMenu) return;
+    clearTimeout(leaveTimer);
+    awaitEnter = false;
+    const head = ev.target.closest(".hr-menu-label.hr-menu-trigger");
+    if (head) {
+      clearTimeout(treeCloseTimer);
+      if (!treeOpen && !noRest && !restTimer) {
+        restTimer = setTimeout(() => { restTimer = null; openTree(); }, TREE_DELAY);
+      }
+      return;
+    }
+    clearTimeout(restTimer);
+    restTimer = null;
+    noRest = false;
+    if (ev.target.closest(".hr-menu-tree")) {
+      clearTimeout(treeCloseTimer);
+    } else if (treeOpen && ev.target.closest(".hr-menu > .hr-menu-item")) {
+      clearTimeout(treeCloseTimer);
+      treeCloseTimer = setTimeout(closeTree, TREE_DELAY);
+    }
+  });
+
+  // With a mouse the menu closes when the pointer leaves it, so a press
+  // outside matters only after a pick, when the pointer has not left the menu
+  // (see awaitEnter). A press right after a pick is the second click of a
+  // double click on a row, and does nothing.
+  document.addEventListener("pointerdown", function (ev) {
+    if (!activeHr || !awaitEnter || !ev.target.closest) return;
+    if (ev.target.closest("#hr-menu-singleton, .hr-border-dots")) return;
+    if (soonAfterPick()) return;
     hideMenu();
   }, true);
 
@@ -171,6 +327,27 @@ function showMenuFor(hr) {
   if (activeHr) hideMenu();
   activeHr = hr;
   hr.classList.add("hr-menu-open");
+  configureMenu(hr);
+
+  // Position, then portal to <body>. An open menu can pop into the gutter where
+  // the floating proof-rail sits; an ancestor of the handrail (proof/section/
+  // figure) establishes a stacking context that paints below that fixed rail, so
+  // any z-index on the menu or handrail is trapped beneath it. Escape the trap by
+  // reparenting the singleton to <body>: first append it into the handrail's zone
+  // so the existing CSS (left/right, offset, touch variants) computes the correct
+  // on-screen spot, measure that, then move it to <body> and re-anchor it in page
+  // coordinates so it sits above the rail regardless of which ancestor trapped it.
+  const zone = hr.querySelector(":scope > .hr-menu-zone");
+  if (zone) {
+    zone.appendChild(singletonMenu);
+    singletonMenu.hidden = false;
+    portalMenuToBody();
+  }
+}
+
+
+// Fill the menu with the items of hr's menu.
+function configureMenu(hr) {
   const label = hr.getAttribute("data-menu-label") || "";
   let collapse = hr.getAttribute("data-menu-collapse");
   const collapseAll = hr.getAttribute("data-menu-collapse-all");
@@ -195,7 +372,7 @@ function showMenuFor(hr) {
   const labelSep = singletonMenu.querySelector('[data-role="label-sep"]');
   if (labelEl) {
     labelEl.textContent = label;
-    labelEl.parentElement.hidden = !label;
+    labelEl.closest(".hr-menu-label").hidden = !label;
   }
   if (labelSep) labelSep.hidden = !label;
 
@@ -368,20 +545,157 @@ function showMenuFor(hr) {
   );
   if (lensSep) lensSep.hidden = !(lensUp || lensDown);
 
-  // Position, then portal to <body>. An open menu can pop into the gutter where
-  // the floating proof-rail sits; an ancestor of the handrail (proof/section/
-  // figure) establishes a stacking context that paints below that fixed rail, so
-  // any z-index on the menu or handrail is trapped beneath it. Escape the trap by
-  // reparenting the singleton to <body>: first append it into the handrail's zone
-  // so the existing CSS (left/right, offset, touch variants) computes the correct
-  // on-screen spot, measure that, then move it to <body> and re-anchor it in page
-  // coordinates so it sits above the rail regardless of which ancestor trapped it.
-  const zone = hr.querySelector(":scope > .hr-menu-zone");
-  if (zone) {
-    zone.appendChild(singletonMenu);
-    singletonMenu.hidden = false;
-    portalMenuToBody();
+  configureHeading(hr, label);
+}
+
+
+// The heading opens the tree when the block has a block around it or shares
+// its dots. The names of all blocks that share the dots sit in the heading,
+// hidden, so that the menu keeps one width whichever of them it shows.
+function configureHeading(hr, label) {
+  const head = singletonMenu.querySelector(".hr-menu-label");
+  const names = singletonMenu.querySelector(".hr-menu-label-names");
+  const box = singletonMenu.querySelector('[data-role="tree"]');
+  if (!head || !names || !box) return;
+  closeTree();
+  names.querySelectorAll(".hr-menu-name").forEach((n) => n.remove());
+  tree = label ? treeOf(hr) : { blocks: [], first: 0 };
+  const trigger = tree.blocks.length > 1;
+  head.classList.toggle("hr-menu-trigger", trigger);
+  if (trigger) {
+    head.setAttribute("role", "button");
+    head.setAttribute("aria-haspopup", "true");
+    head.setAttribute("aria-expanded", "false");
+  } else {
+    ["role", "aria-haspopup", "aria-expanded"].forEach((a) => head.removeAttribute(a));
+    tree = { blocks: [], first: 0 };
   }
+  for (const b of tree.blocks.slice(tree.first)) {
+    if (b === hr) continue;
+    const name = document.createElement("span");
+    name.className = "hr-menu-item-text hr-menu-name";
+    name.setAttribute("aria-hidden", "true");
+    name.textContent = b.getAttribute("data-menu-label");
+    names.append(name);
+  }
+}
+
+
+function treeRow(block, index) {
+  const row = document.createElement("div");
+  row.className = "hr-menu-item hr-menu-tree-row";
+  row.dataset.index = index;
+  row.dataset.level = index;
+  const text = document.createElement("span");
+  text.className = "hr-menu-item-text";
+  text.textContent = block.getAttribute("data-menu-label");
+  row.append(text);
+  if (index < tree.first) {
+    row.classList.add("disabled");
+    row.setAttribute("aria-disabled", "true");
+  } else if (block === activeHr) {
+    row.classList.add("current");
+    row.setAttribute("aria-current", "true");
+  }
+  return row;
+}
+
+
+function openTree() {
+  if (!singletonMenu || !activeHr || treeOpen || !tree.blocks.length) return;
+  const box = singletonMenu.querySelector('[data-role="tree"]');
+  const head = singletonMenu.querySelector(".hr-menu-label");
+  const rows = tree.blocks.map(treeRow);
+  if (tree.first > 0) {
+    const line = document.createElement("div");
+    line.className = "hr-menu-separator";
+    rows.splice(tree.first, 0, line);
+  }
+  box.replaceChildren(...rows);
+  box.classList.remove("hr-menu-tree-left", "hr-menu-tree-up", "hr-menu-tree-narrow");
+  box.hidden = false;
+  treeOpen = true;
+  treeOpenedAt = performance.now();
+  head.setAttribute("aria-expanded", "true");
+  placeTree(box);
+}
+
+
+// The box sits right of the menu. Without room there it goes to the side with
+// more room, and names wrap if it fits on neither. It moves up when it would
+// pass the bottom of the window. Only classes are set here: braiid.css places
+// the box.
+function placeTree(box) {
+  const menu = menuPopup().getBoundingClientRect();
+  const width = box.getBoundingClientRect().width;
+  const right = document.documentElement.clientWidth - menu.right;
+  const left = menu.left;
+  box.classList.toggle("hr-menu-tree-left", width > right && left > right);
+  box.classList.toggle("hr-menu-tree-narrow", width > Math.max(left, right));
+  box.classList.toggle("hr-menu-tree-up", box.getBoundingClientRect().bottom > window.innerHeight);
+}
+
+
+export function closeTree() {
+  clearTimeout(treeCloseTimer);
+  clearTimeout(restTimer);
+  restTimer = null;
+  if (!treeOpen || !singletonMenu) return;
+  treeOpen = false;
+  const box = singletonMenu.querySelector('[data-role="tree"]');
+  const head = singletonMenu.querySelector(".hr-menu-label");
+  const rowActive = box.querySelector(".active");
+  box.hidden = true;
+  box.replaceChildren();
+  head.setAttribute("aria-expanded", "false");
+  if (rowActive) head.classList.add("active");
+}
+
+
+export function treeIsOpen() {
+  return treeOpen;
+}
+
+
+function clickHeading() {
+  if (!treeOpen) {
+    openTree();
+    return;
+  }
+  if (performance.now() - treeOpenedAt < DOUBLE_CLICK) return;
+  closeTree();
+  noRest = true;
+}
+
+
+function soonAfterPick() {
+  return performance.now() - pickedAt < DOUBLE_CLICK;
+}
+
+
+// Turn the menu into the menu of another block that shares the dots. The menu
+// stays where it is. Picked from the keys, the block takes the focus, so the
+// keys act on the block whose menu is shown.
+function pick(block, fromKeys) {
+  if (!block) return;
+  pickedAt = performance.now();
+  closeTree();
+  singletonMenu.querySelectorAll(".active").forEach((el) => el.classList.remove("active"));
+  if (block !== activeHr) {
+    activeHr.classList.remove("hr-menu-open");
+    activeHr = block;
+    block.classList.add("hr-menu-open");
+    configureMenu(block);
+  }
+  if (fromKeys) block.focus({ preventScroll: true });
+  else awaitEnter = true;
+}
+
+
+// Run a menu row from the keyboard, as a click on it would.
+export function activateFromKeys(el) {
+  byKeys = true;
+  try { el.click(); } finally { byKeys = false; }
 }
 
 
@@ -559,7 +873,11 @@ function hideMenu() {
     popup.style.left = "";
     popup.style.top = "";
   }
-  singletonMenu.querySelectorAll(".hr-menu-item").forEach(it => it.classList.remove("active"));
+  singletonMenu.querySelectorAll(".active").forEach(it => it.classList.remove("active"));
+  closeTree();
+  clearTimeout(leaveTimer);
+  awaitEnter = false;
+  noRest = false;
   if (activeHr) {
     activeHr.classList.remove("hr-menu-open");
   }
@@ -587,8 +905,14 @@ export function toggleMenuFor(hr) {
 }
 
 
-// Close the open menu, if any (used by the Escape shortcut).
+// Close the open menu, if any (used by the Escape shortcut). With the box of
+// the heading open, close only the box.
 export function closeMenu() {
+  if (treeOpen) {
+    closeTree();
+    noRest = true;
+    return;
+  }
   if (activeHr) hideMenu();
 }
 

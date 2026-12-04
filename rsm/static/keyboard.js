@@ -2,7 +2,10 @@
 //
 // Keyboard interaction
 //
-import { toggleHandrail, collapseAll, toggleMenuFor, closeMenu, menuOpenOn } from './handrails.js';
+import {
+  toggleHandrail, collapseAll, toggleMenuFor, closeMenu, menuOpenOn,
+  closeTree, treeIsOpen, activateFromKeys,
+} from './handrails.js';
 import { zoneOverflows } from './mathscroll.js';
 
 // Chromium scrolls 40px for one arrow key press on a focused scroll container.
@@ -160,30 +163,39 @@ function openMenuEl() {
 function executeActiveMenuItem(el) {
   const menu = openMenuEl();
   if (!menu) return;
-  const active = menu.querySelector(":scope > .hr-menu-item.active:not(.disabled)");
-  if (active) active.click();
+  const active = menu.querySelector(".active:not(.disabled)");
+  if (active) activateFromKeys(active);
 }
 
 
+// The arrow keys go through the heading (when it opens the tree), the rows of
+// the open tree that can be picked, then the items. Moving on to an item closes
+// the tree, so from the items the keys go back to the heading.
 function menuUpOrDown(el, direction) {
   const menu = openMenuEl();
   if (!menu) return;
   // Only visible, enabled items participate (hidden ones are display:none).
   const items = Array.from(menu.querySelectorAll(":scope > .hr-menu-item"))
     .filter(it => it.offsetParent !== null && !it.classList.contains("disabled"));
-  if (!items.length) return;
+  const head = menu.querySelector(":scope > .hr-menu-label.hr-menu-trigger");
+  const current = menu.querySelector(".active");
+  const rows = treeIsOpen() && !items.includes(current)
+    ? Array.from(menu.querySelectorAll(":scope > .hr-menu-tree > .hr-menu-tree-row:not(.disabled)"))
+    : [];
+  const stops = [...(head ? [head] : []), ...rows, ...items];
+  if (!stops.length) return;
 
-  const current = items.find(it => it.classList.contains("active"));
-  let index = current ? items.indexOf(current) : -1;
+  let index = current ? stops.indexOf(current) : -1;
   if (index === -1) {
-    index = direction === "down" ? 0 : items.length - 1;
+    index = direction === "down" ? 0 : stops.length - 1;
   } else {
     index = direction === "down"
-      ? (index + 1) % items.length
-      : (index - 1 + items.length) % items.length;
+      ? (index + 1) % stops.length
+      : (index - 1 + stops.length) % stops.length;
   }
   if (current) current.classList.remove("active");
-  items[index].classList.add("active");
+  stops[index].classList.add("active");
+  if (items.includes(stops[index])) closeTree();
 }
 
 

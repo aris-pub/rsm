@@ -113,8 +113,10 @@ def test_arrow_and_enter_activate_menu_item(page: Page, interactive_server: str)
     step.focus()
     page.keyboard.press(".")
     expect(page.locator("#hr-menu-singleton .hr-menu")).to_be_visible()
-    # First visible item on a substep-bearing step is "Collapse"; highlight and
-    # activate it, then the step must collapse.
+    # The first stop is the heading, which opens the tree (rsm-xvv0). The next
+    # is the first visible item, "Collapse" on a substep-bearing step; highlight
+    # and activate it, then the step must collapse.
+    page.keyboard.press("ArrowDown")
     page.keyboard.press("ArrowDown")
     expect(
         page.locator("#hr-menu-singleton .hr-menu-item.active").first

@@ -66,9 +66,8 @@ def test_singleton_menu_has_all_possible_items():
     src = "A paragraph.\n"
     html = rsm.render(src, handrails=True)
     # Find the singleton
-    match = re.search(
-        r'id="hr-menu-singleton"[^>]*>(.+?)</div>\s*</div>', html, re.DOTALL
-    )
+    # The menu ends with its last item, "Used by".
+    match = re.search(r'id="hr-menu-singleton"[^>]*>(.+?Used by)', html, re.DOTALL)
     assert match, "Singleton menu should exist"
     menu_html = match.group(1)
     assert "Copy link" in menu_html
