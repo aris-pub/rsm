@@ -392,6 +392,86 @@ Text after the code.
 
 Text after.
 
+:itemize:
+
+  :-: Item text ul.
+:codeblock: {
+  :label: ul-item
+}
+x = 1
+:caption: A code block in a list item.
+::
+
+
+  :-: Second item.
+
+  :--: Sub item text.
+:codeblock: {
+  :label: ul-sub
+}
+x = 1
+:caption: A code block in a sub item.
+::
+
+
+::
+
+Text between the lists.
+
+:enumerate:
+
+  :-: Item text ol.
+:codeblock: {
+  :label: ol-item
+}
+x = 1
+:caption: A code block in a list item.
+::
+
+
+  :-: Second item.
+
+  :--: Sub item text.
+:codeblock: {
+  :label: ol-sub
+}
+x = 1
+:caption: A code block in a sub item.
+::
+
+
+::
+
+:remark: {:label: rem}
+
+Remark text.
+
+:itemize:
+
+  :-: Item text tul.
+:codeblock: {
+  :label: tul-item
+}
+x = 1
+:caption: A code block in a list item.
+::
+
+
+  :-: Second item.
+
+  :--: Sub item text.
+:codeblock: {
+  :label: tul-sub
+}
+x = 1
+:caption: A code block in a sub item.
+::
+
+
+::
+
+::
+
 Text with a note.:note:n-one::
 
 :note: {:label: n-one} Note text.

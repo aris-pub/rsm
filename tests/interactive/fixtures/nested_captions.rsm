@@ -86,3 +86,17 @@ z = 3
 :caption: Code in a note.
 ::
 The note goes on after the code. ::
+
+:enumerate:
+
+  :-: A list item with code in it.
+:codeblock: {
+  :label: code-list
+}
+w = 4
+:caption: Code in a list item.
+::
+
+  :-: A second item.
+
+::
