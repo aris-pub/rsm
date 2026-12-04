@@ -32,7 +32,25 @@ html_theme = "pydata_sphinx_theme"
 html_static_path = ["_static"]
 html_logo = "_static/logo.svg"
 html_favicon = "_static/favicon.svg"
-html_css_files = ["custom.css"]
+# A stylesheet @import or link makes the browser wait for Google before it
+# draws the page, so a page stays blank while Google does not answer
+# (rsm-zqfm). The browser does not wait for a preload, and the onload turns it
+# into a stylesheet once it arrives. Until then the text is in the fallback
+# fonts, and without JavaScript it stays in them. Papers load their fonts the
+# same way (see HTMLBuilder._google_fonts_links).
+GOOGLE_FONTS = (
+    "https://fonts.googleapis.com/css2"
+    "?family=Montserrat:wght@300;400;500;600;700"
+    "&family=Source+Sans+3:wght@300;400;500;600;700"
+    "&family=Source+Code+Pro:wght@400;500&display=swap"
+)
+html_css_files = [
+    (
+        GOOGLE_FONTS,
+        {"rel": "preload", "as": "style", "onload": "this.onload=null;this.rel='stylesheet'"},
+    ),
+    "custom.css",
+]
 html_js_files = ["theme-sync.js", "example-view.js"]
 
 # templates
