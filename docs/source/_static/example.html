@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RSM example</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&family=Source+Sans+3:wght@400;600;700&display=swap">
+<!-- A preload, unlike a stylesheet, does not make the page wait for Google
+     (rsm-zqfm). The onload turns it into a stylesheet once it arrives. -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&family=Source+Sans+3:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <style>
   /* One docs example, alone at full window size (the Open button of an
      example). The bar names the docs page and leads back to the example. */

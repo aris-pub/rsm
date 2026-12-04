@@ -8,8 +8,11 @@
 # directory.
 
 import os
+import subprocess
 import sys
 from textwrap import dedent
+
+import pytest
 
 import rsm
 
@@ -112,3 +115,42 @@ def compare_have_want(have, want, handrails=False):
 def compare_have_want_handrails(have, want):
     """Same as compare_have_want but generates a manuscript with handrails."""
     return compare_have_want(have, want, True)
+
+
+DOCS_SOURCE = os.path.join(os.path.dirname(__file__), "..", "docs", "source")
+
+
+@pytest.fixture(scope="session")
+def docs_build(tmp_path_factory):
+    """Build a two-page site with the docs' own conf.py and _static, and return
+    the folder of the built HTML. The second page has an RSM example, which
+    the docs show in a frame. The full docs take minutes to build.
+    Sphinx runs in another process because these tests cap the recursion
+    limit."""
+    src = tmp_path_factory.mktemp("docs-src")
+    out = tmp_path_factory.mktemp("docs-out")
+    (src / "index.rst").write_text(
+        "Fonts\n=====\n\nA paragraph on the first page.\n\n"
+        ".. toctree::\n\n   guides/page\n"
+    )
+    (src / "guides").mkdir()
+    (src / "guides" / "page.rst").write_text(
+        "A guide\n=======\n\nA paragraph on a page one folder down.\n\n"
+        ".. rsm::\n\n   # An example\n\n   A paragraph in the example.\n"
+    )
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "sphinx",
+            "-q",
+            "-b",
+            "html",
+            "-c",
+            DOCS_SOURCE,
+            str(src),
+            str(out),
+        ],
+        check=True,
+    )
+    return out
