@@ -36,6 +36,9 @@
 - A figure, video, HTML figure or captioned code box inside a theorem, proof, sub-proof, step or paragraph no longer scrolls sideways when its content fits.
 - A block's dots show while its menu is open, also when the block is not hovered.
 - A wide table in a theorem is cut off at the text edge when it is scrolled sideways. The caption of a wide table stays in place while the table scrolls.
+- An equation or calculation that is a fraction of a pixel too wide shrinks to fit. Before, it scrolled by 1 pixel and was an extra Tab stop.
+- With reduced motion turned on, wide math gets its size at once. Before, it could go through several sizes first.
+- A wide table, equation or calculation row has the role `region` only if its name is its own on the page. Without a number of its own, or in a tooltip or a pin, it has the role `group`. Two regions with the same name are an accessibility error.
 
 ## [2.0.0] - 2026-11-22
 

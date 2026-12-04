@@ -168,13 +168,15 @@ ATTRS = """(id) => {
 
 
 @pytest.mark.parametrize("label", CAPTIONED + BARE)
-def test_wide_table_is_a_labelled_region(
+def test_wide_table_is_a_labelled_tab_stop(
     page: Page, interactive_server: str, label: str
 ):
     """As for a wide equation (test_wide_math_scroll.py)."""
     _load(page, interactive_server, 1024)
     tabindex, role, name = page.evaluate(ATTRS, label)
-    assert (tabindex, role) == ("0", "region")
+    # Without a caption the name is the same for every table, so it is no
+    # landmark (rsm-zyse).
+    assert (tabindex, role) == ("0", "region" if label in CAPTIONED else "group")
     assert name.startswith("Table")
     assert name.endswith(", scrolls horizontally")
     assert (name != "Table, scrolls horizontally") == (label in CAPTIONED)
