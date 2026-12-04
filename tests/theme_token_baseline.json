@@ -166,58 +166,58 @@
   },
   "--green-100": {
     "category": "raw-pair",
-    "dark": "#0B3937",
-    "light": "#CFF8EE"
+    "dark": "#093A38",
+    "light": "#CCFBF1"
   },
   "--green-200": {
     "category": "raw-pair",
-    "dark": "#0F4643",
-    "light": "#9FF0E0"
+    "dark": "#0F4744",
+    "light": "#99F6E4"
   },
   "--green-300": {
     "category": "raw-pair",
-    "dark": "#135452",
-    "light": "#66E2CC"
+    "dark": "#13544F",
+    "light": "#5EEAD4"
   },
   "--green-400": {
     "category": "raw-pair",
-    "dark": "#176260",
-    "light": "#37CAB6"
+    "dark": "#11625D",
+    "light": "#2DD4BF"
   },
   "--green-50": {
     "category": "raw-pair",
-    "dark": "#072C2B",
-    "light": "#F1FCFA"
+    "dark": "#042F2E",
+    "light": "#F0FDFA"
   },
   "--green-500": {
     "category": "raw-pair",
-    "dark": "#1B706E",
-    "light": "#1FB5A2"
+    "dark": "#0F746C",
+    "light": "#14B8A6"
   },
   "--green-600": {
     "category": "raw-pair",
-    "dark": "#20847F",
-    "light": "#158C7F"
+    "dark": "#0E8D82",
+    "light": "#0D9488"
   },
   "--green-700": {
     "category": "raw-pair",
-    "dark": "#279D96",
-    "light": "#157067"
+    "dark": "#12B09F",
+    "light": "#0F766E"
   },
   "--green-800": {
     "category": "raw-pair",
-    "dark": "#37B6AC",
-    "light": "#165954"
+    "dark": "#2ACFBB",
+    "light": "#115E59"
   },
   "--green-900": {
     "category": "raw-pair",
-    "dark": "#5DCFC5",
-    "light": "#174A46"
+    "dark": "#57E6D0",
+    "light": "#134E4A"
   },
   "--green-950": {
     "category": "raw-pair",
-    "dark": "#A0E8DD",
-    "light": "#072C2B"
+    "dark": "#91F4E2",
+    "light": "#042F2E"
   },
   "--handrail-active": {
     "category": "redundant",
@@ -291,58 +291,58 @@
   },
   "--orange-100": {
     "category": "raw-pair",
-    "dark": "#51200D",
-    "light": "#FEEFD6"
+    "dark": "#581D0B",
+    "light": "#FFEDD5"
   },
   "--orange-200": {
     "category": "raw-pair",
-    "dark": "#632913",
-    "light": "#FCDAAC"
+    "dark": "#6F270F",
+    "light": "#FED7AA"
   },
   "--orange-300": {
     "category": "raw-pair",
-    "dark": "#753218",
-    "light": "#FABF77"
+    "dark": "#862F12",
+    "light": "#FDBA74"
   },
   "--orange-400": {
     "category": "raw-pair",
-    "dark": "#873C1E",
-    "light": "#F79940"
+    "dark": "#A13611",
+    "light": "#FB923C"
   },
   "--orange-50": {
     "category": "raw-pair",
-    "dark": "#421708",
-    "light": "#FFF8ED"
+    "dark": "#441407",
+    "light": "#FFF7ED"
   },
   "--orange-500": {
     "category": "raw-pair",
-    "dark": "#9A4724",
-    "light": "#F5862B"
+    "dark": "#BF400D",
+    "light": "#F97316"
   },
   "--orange-600": {
     "category": "raw-pair",
-    "dark": "#B5562B",
-    "light": "#E56211"
+    "dark": "#E1530C",
+    "light": "#EA580C"
   },
   "--orange-700": {
     "category": "raw-pair",
-    "dark": "#D06A37",
-    "light": "#BE4A10"
+    "dark": "#F66D14",
+    "light": "#C2410C"
   },
   "--orange-800": {
     "category": "raw-pair",
-    "dark": "#E58753",
-    "light": "#973A15"
+    "dark": "#FB8D37",
+    "light": "#9A3412"
   },
   "--orange-900": {
     "category": "raw-pair",
-    "dark": "#F2B285",
-    "light": "#7A3214"
+    "dark": "#FDB36B",
+    "light": "#7C2D12"
   },
   "--orange-950": {
     "category": "raw-pair",
-    "dark": "#FAD7B9",
-    "light": "#421708"
+    "dark": "#FED7A9",
+    "light": "#431407"
   },
   "--pink-100": {
     "category": "raw-pair",
@@ -401,58 +401,58 @@
   },
   "--purple-100": {
     "category": "raw-pair",
-    "dark": "#341358",
-    "light": "#F2E9FE"
+    "dark": "#460F71",
+    "light": "#F3E8FF"
   },
   "--purple-200": {
     "category": "raw-pair",
-    "dark": "#411A6C",
-    "light": "#E7D7FD"
+    "dark": "#51187F",
+    "light": "#E9D5FF"
   },
   "--purple-300": {
     "category": "raw-pair",
-    "dark": "#4D2181",
-    "light": "#D5B7FB"
+    "dark": "#5F1E92",
+    "light": "#D8B4FE"
   },
   "--purple-400": {
     "category": "raw-pair",
-    "dark": "#5A2997",
-    "light": "#BB89F7"
+    "dark": "#6F21AF",
+    "light": "#C084FC"
   },
   "--purple-50": {
     "category": "raw-pair",
-    "dark": "#2A0D46",
+    "dark": "#3B0764",
     "light": "#FAF5FF"
   },
   "--purple-500": {
     "category": "raw-pair",
-    "dark": "#6831AD",
-    "light": "#AD71F2"
+    "dark": "#7C22CB",
+    "light": "#A855F7"
   },
   "--purple-600": {
     "category": "raw-pair",
-    "dark": "#7A3BC7",
-    "light": "#8B3BE2"
+    "dark": "#8E2FE4",
+    "light": "#9333EA"
   },
   "--purple-700": {
     "category": "raw-pair",
-    "dark": "#A068E0",
-    "light": "#7629C7"
+    "dark": "#A855F7",
+    "light": "#7E22CE"
   },
   "--purple-800": {
     "category": "raw-pair",
-    "dark": "#A77CE4",
-    "light": "#6427A2"
+    "dark": "#BC7DFB",
+    "light": "#6B21A8"
   },
   "--purple-900": {
     "category": "raw-pair",
-    "dark": "#C5A5EF",
-    "light": "#522182"
+    "dark": "#D4ACFE",
+    "light": "#581C87"
   },
   "--purple-950": {
     "category": "raw-pair",
-    "dark": "#E2D2F9",
-    "light": "#370B60"
+    "dark": "#E6D0FF",
+    "light": "#3B0764"
   },
   "--reading-preview-1": {
     "category": "redundant",
@@ -476,57 +476,57 @@
   },
   "--red-100": {
     "category": "raw-pair",
-    "dark": "#55110F",
+    "dark": "#5A1111",
     "light": "#FEE2E2"
   },
   "--red-200": {
     "category": "raw-pair",
-    "dark": "#671715",
+    "dark": "#721919",
     "light": "#FECACA"
   },
   "--red-300": {
     "category": "raw-pair",
-    "dark": "#7A1E1B",
-    "light": "#FCA5A6"
+    "dark": "#881D1D",
+    "light": "#FCA5A5"
   },
   "--red-400": {
     "category": "raw-pair",
-    "dark": "#8E2522",
-    "light": "#F87172"
+    "dark": "#9F1B1B",
+    "light": "#F87171"
   },
   "--red-50": {
     "category": "raw-pair",
-    "dark": "#450A0A",
+    "dark": "#460A0A",
     "light": "#FEF2F2"
   },
   "--red-500": {
     "category": "raw-pair",
-    "dark": "#A32E29",
-    "light": "#EF4B4C"
+    "dark": "#B61C1C",
+    "light": "#EF4444"
   },
   "--red-600": {
     "category": "raw-pair",
-    "dark": "#B73932",
-    "light": "#DB2728"
+    "dark": "#D42424",
+    "light": "#DC2626"
   },
   "--red-700": {
     "category": "raw-pair",
-    "dark": "#D85851",
-    "light": "#B81D1E"
+    "dark": "#ED4141",
+    "light": "#B91C1C"
   },
   "--red-800": {
     "category": "raw-pair",
-    "dark": "#DB6C64",
-    "light": "#991B1C"
+    "dark": "#F76B6A",
+    "light": "#991B1B"
   },
   "--red-900": {
     "category": "raw-pair",
-    "dark": "#EB9791",
-    "light": "#7F1D1E"
+    "dark": "#FC9D9C",
+    "light": "#7F1D1D"
   },
   "--red-950": {
     "category": "raw-pair",
-    "dark": "#F7C5C1",
+    "dark": "#FEC5C4",
     "light": "#450A0A"
   },
   "--shadow-scroll": {
@@ -726,57 +726,57 @@
   },
   "--yellow-100": {
     "category": "raw-pair",
-    "dark": "#5A2800",
-    "light": "#FFF8C5"
+    "dark": "#532B0A",
+    "light": "#FEF9C3"
   },
   "--yellow-200": {
     "category": "raw-pair",
-    "dark": "#6F3300",
-    "light": "#FFF285"
+    "dark": "#66380F",
+    "light": "#FEF08A"
   },
   "--yellow-300": {
     "category": "raw-pair",
-    "dark": "#853F00",
-    "light": "#FFE446"
+    "dark": "#784411",
+    "light": "#FDE047"
   },
   "--yellow-400": {
     "category": "raw-pair",
-    "dark": "#9C4B00",
-    "light": "#FFD31B"
+    "dark": "#8A510D",
+    "light": "#FACC15"
   },
   "--yellow-50": {
     "category": "raw-pair",
-    "dark": "#481E00",
-    "light": "#FFFDEA"
+    "dark": "#422006",
+    "light": "#FEFCE8"
   },
   "--yellow-500": {
     "category": "raw-pair",
-    "dark": "#B45700",
-    "light": "#F5AB00"
+    "dark": "#A16207",
+    "light": "#EAB308"
   },
   "--yellow-600": {
     "category": "raw-pair",
-    "dark": "#D06800",
-    "light": "#E28800"
+    "dark": "#C08105",
+    "light": "#CA8A04"
   },
   "--yellow-700": {
     "category": "raw-pair",
-    "dark": "#ED8100",
-    "light": "#B85C01"
+    "dark": "#E3AA07",
+    "light": "#A16207"
   },
   "--yellow-800": {
     "category": "raw-pair",
-    "dark": "#FFA01A",
-    "light": "#984908"
+    "dark": "#F7C813",
+    "light": "#854D0E"
   },
   "--yellow-900": {
     "category": "raw-pair",
-    "dark": "#FFC04F",
-    "light": "#7C3C0B"
+    "dark": "#FDDD41",
+    "light": "#713F12"
   },
   "--yellow-950": {
     "category": "raw-pair",
-    "dark": "#FFD98A",
-    "light": "#481E00"
+    "dark": "#FEEE82",
+    "light": "#422006"
   }
 }
