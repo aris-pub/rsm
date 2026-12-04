@@ -542,16 +542,21 @@ var RSM = (() => {
       }
     });
   }
+  function within(root2, selector) {
+    const found = [...root2.querySelectorAll(selector)];
+    if (root2 instanceof Element && root2.matches(selector)) found.unshift(root2);
+    return found;
+  }
   function rawMath(root2) {
     const targets = [];
-    root2.querySelectorAll("span.math").forEach((el) => {
+    within(root2, "span.math").forEach((el) => {
       const src = el.textContent;
       if (!src.startsWith("\\(") || !src.endsWith("\\)")) return;
       if (el.dataset.latex === void 0) el.dataset.latex = src.slice(2, -2);
       else el.textContent = `\\(${el.dataset.latex}\\)`;
       targets.push(el);
     });
-    root2.querySelectorAll("div.mathblock").forEach((el) => {
+    within(root2, "div.mathblock").forEach((el) => {
       const zone = el.querySelector(".hr-content-zone") || el;
       const src = zone.textContent.trim();
       if (!src.startsWith("$$") || !src.endsWith("$$")) return;
@@ -563,7 +568,7 @@ var RSM = (() => {
   }
   function typesetMath(root2 = document) {
     const element = root2 === document ? document.body : root2;
-    if (!element.querySelector("span.math, div.mathblock")) return Promise.resolve();
+    if (!within(element, "span.math, div.mathblock").length) return Promise.resolve();
     return track(loadMathJax().then(() => enqueue(() => typesetRaw(element))).then(() => {
       mathRendered(element);
     }).catch((err) => {
@@ -2793,7 +2798,8 @@ var RSM = (() => {
     const i = info ? info.getBoundingClientRect() : null;
     const hasInfo = i && i.width > 0;
     const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
-    const hasCell = hasInfo && (!el.matches(".mathblock") || info.querySelector(".eqn-number"));
+    const pinned2 = el.matches(".mathblock.pin-hr");
+    const hasCell = hasInfo && !pinned2 && (!el.matches(".mathblock") || info.querySelector(".eqn-number"));
     const reach = hasCell ? reachOf(info, i.width, zoom) : 0;
     const under = reach > 0 && need > beside + SLACK;
     const room = under ? beside + reach : beside;
@@ -2846,7 +2852,7 @@ var RSM = (() => {
   }
   function refreshMath(root2) {
     const least = floor();
-    const all = within(root2, BLOCKS).map((block) => ({ block, fit: fitOf(block) })).map((state) => ({ ...state, rows: measureRows(state.block, state.fit) })).filter(({ rows }) => rows.length);
+    const all = within2(root2, BLOCKS).map((block) => ({ block, fit: fitOf(block) })).map((state) => ({ ...state, rows: measureRows(state.block, state.fit) })).filter(({ rows }) => rows.length);
     const changing = [];
     for (const state of all) {
       state.scale = state.fit;
@@ -2870,14 +2876,14 @@ var RSM = (() => {
       }
     }
   }
-  function within(root2, selector) {
+  function within2(root2, selector) {
     const found = [...root2.querySelectorAll(selector)];
     if (root2 instanceof Element && root2.matches(selector)) found.unshift(root2);
     return found;
   }
   function refresh(root2 = document) {
     refreshMath(root2);
-    within(root2, SCROLLERS).forEach(update);
+    within2(root2, SCROLLERS).forEach(update);
   }
   function refreshAll() {
     scheduled = false;
@@ -2899,7 +2905,7 @@ var RSM = (() => {
         observed.delete(zone);
       }
     });
-    within(root2, SCROLLERS).forEach((zone) => {
+    within2(root2, SCROLLERS).forEach((zone) => {
       if (!observed.has(zone)) {
         observer.observe(zone);
         observed.add(zone);
@@ -2921,9 +2927,11 @@ var RSM = (() => {
     document.addEventListener("rail:pin", (event) => {
       const node = event.detail?.node;
       if (!node) return;
-      for (const zone of within(node, SCROLLERS)) {
+      for (const zone of within2(node, SCROLLERS)) {
         if (zone.hasAttribute("role")) zone.setAttribute("role", "group");
       }
+      watch(node);
+      schedule2();
     });
     new MutationObserver(refreshAll).observe(document.documentElement, {
       attributes: true,

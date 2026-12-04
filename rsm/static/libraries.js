@@ -254,6 +254,14 @@ function definePreambles() {
   });
 }
 
+// The elements in root that match selector, and root itself if it matches: a
+// pinned equation is a div.mathblock.
+function within(root, selector) {
+  const found = [...root.querySelectorAll(selector)];
+  if (root instanceof Element && root.matches(selector)) found.unshift(root);
+  return found;
+}
+
 // The elements in root that still hold raw \(...\) or $$...$$ source. Each
 // keeps its source in data-latex, which notation re-renders and locate use.
 // In handrails mode a display block's source sits in its .hr-content-zone.
@@ -262,14 +270,14 @@ function definePreambles() {
 // keeps the macro calls, which a rebind needs.
 function rawMath(root) {
   const targets = [];
-  root.querySelectorAll('span.math').forEach((el) => {
+  within(root, 'span.math').forEach((el) => {
     const src = el.textContent;
     if (!src.startsWith('\\(') || !src.endsWith('\\)')) return;
     if (el.dataset.latex === undefined) el.dataset.latex = src.slice(2, -2);
     else el.textContent = `\\(${el.dataset.latex}\\)`;
     targets.push(el);
   });
-  root.querySelectorAll('div.mathblock').forEach((el) => {
+  within(root, 'div.mathblock').forEach((el) => {
     const zone = el.querySelector('.hr-content-zone') || el;
     const src = zone.textContent.trim();
     if (!src.startsWith('$$') || !src.endsWith('$$')) return;
@@ -288,7 +296,7 @@ export function typesetMath(root = document) {
 
   // Studio's editor re-runs onrender on every keystroke, so a math-less
   // document must not load MathJax.
-  if (!element.querySelector('span.math, div.mathblock')) return Promise.resolve();
+  if (!within(element, 'span.math, div.mathblock').length) return Promise.resolve();
 
   return track(loadMathJax().then(() => enqueue(() => typesetRaw(element))).then(() => {
     mathRendered(element);

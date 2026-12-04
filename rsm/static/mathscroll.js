@@ -184,7 +184,10 @@ function measureRow(el, zone, fit) {
   // The info zone does not move, so the room beside it is the same whether the
   // number is beside the equation or under it.
   const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
-  const hasCell = hasInfo && (!el.matches('.mathblock') || info.querySelector('.eqn-number'));
+  // A pinned equation's number column also holds the pin's icons, and braiid.css
+  // does not let the equation reach into it.
+  const pinned = el.matches('.mathblock.pin-hr');
+  const hasCell = hasInfo && !pinned && (!el.matches('.mathblock') || info.querySelector('.eqn-number'));
   const reach = hasCell ? reachOf(info, i.width, zoom) : 0;
   const under = reach > 0 && need > beside + SLACK;
   const room = under ? beside + reach : beside;
@@ -359,14 +362,18 @@ function listen() {
     watch(root);
     refresh(root);
   });
-  // A pin is a copy of a block with its attributes, and not every pin is
-  // measured when it is made.
+  // A pin starts as a copy of a block, with the scale and Tab stops set for
+  // the text. A pinned table has no math, so no math render measures it
+  // (rsm-gfds). Every pin is measured here once it has its size in the Pinned
+  // view, which can open a frame later, and again when its size changes.
   document.addEventListener('rail:pin', (event) => {
     const node = event.detail?.node;
     if (!node) return;
     for (const zone of within(node, SCROLLERS)) {
       if (zone.hasAttribute('role')) zone.setAttribute('role', 'group');
     }
+    watch(node);
+    schedule();
   });
   // The text size changes the math without always changing the zones.
   new MutationObserver(refreshAll).observe(document.documentElement, {
