@@ -57,7 +57,7 @@ REFRESH = (
     " for (let i = 0; i < 3; i++) m.refresh(document); }"
 )
 
-TARGETS = ["#eq-fit", "#eq-wide", "#calc-a", "#tab-wide", "#tab-fit"]
+TARGETS = ["#eq-shrink", "#eq-fit", "#eq-wide", "#calc-a", "#tab-wide", "#tab-fit"]
 # A calc is pinned from a reference only: its menu has no Pin item.
 WAYS = [
     pytest.param(ref, how, id=f"{ref}-{how}")
@@ -141,8 +141,8 @@ def test_an_equation_that_fits_the_text_shrinks_to_fit_its_pin(
     page = ctx.new_page()
     try:
         _open(page, interactive_server)
-        assert page.locator(".manuscript #eq-fit").evaluate(STATE)["scale"] == pytest.approx(1)
-        pin = _pin(page, "#eq-fit", how, phone=False)
+        assert page.locator(".manuscript #eq-shrink").evaluate(STATE)["scale"] == pytest.approx(1)
+        pin = _pin(page, "#eq-shrink", how, phone=False)
         state = pin.evaluate(STATE)
         assert FLOOR - 0.005 <= state["scale"] < 1, state
         assert all(b["overflow"] <= 0 for b in pin.evaluate(BOXES))
@@ -161,3 +161,36 @@ def test_a_pin_keeps_its_state_when_measured_again(device, interactive_server, r
     before = pin.evaluate(STATE)
     page.evaluate(REFRESH)
     assert pin.evaluate(STATE) == before
+
+
+# The right edge of what the content zone shows, and the left edge of the Unpin
+# and Go to icons. The zone clips the formula, so its right edge is the right
+# edge of the visible formula.
+EDGES = """(pin) => {
+  const zone = pin.querySelector(':scope > .hr-content-zone').getBoundingClientRect();
+  const icons = [...pin.querySelectorAll(':scope > .hr-info-zone :is(.pin-unpin, .pin-goto)')]
+    .map((b) => b.getBoundingClientRect());
+  return {
+    zoneRight: zone.right,
+    iconsLeft: Math.min(...icons.map((r) => r.left)),
+    iconsShown: [...pin.querySelectorAll(':scope > .hr-info-zone :is(.pin-unpin, .pin-goto)')]
+      .every((b) => getComputedStyle(b).opacity === '1'),
+  };
+}"""
+
+
+@pytest.mark.parametrize("how", ["menu", "tooltip"])
+@pytest.mark.parametrize("ref", ["#eq-shrink", "#eq-fit", "#eq-wide"])
+def test_a_pinned_equation_stays_left_of_the_icons(device, interactive_server, ref, how):
+    """The first row of a pinned calc stays left of the icons (rsm-12c), and so
+    does a pinned equation: it never reaches into their column, even when its
+    number moves."""
+    phone, page = device
+    _open(page, interactive_server)
+    pin = _pin(page, ref, how, phone)
+    if not phone:
+        pin.hover()
+        page.wait_for_timeout(300)
+    edges = pin.evaluate(EDGES)
+    assert edges["iconsShown"], edges
+    assert edges["zoneRight"] <= edges["iconsLeft"] + 0.5, edges

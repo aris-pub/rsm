@@ -2564,6 +2564,10 @@ html.touch {
   .rail-pinned .calc.pin-hr > .hr-content-zone > .step:first-child > .hr-content-zone {
     align-self: baseline;
   }
+  /* The number column of a pinned equation also holds the Unpin and Go to
+     icons, so the equation never reaches into it, even when its number moves
+     under it (rsm-gfds). mathscroll.js gives it no more room there either. */
+  .rail-pinned .mathblock.pin-hr { --hr-info-reach: 0px; }
   .rail-pinned .calc.pin-hr > .hr-content-zone > .step:first-child > .hr-info-zone {
     position: relative;
     left: auto;

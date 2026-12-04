@@ -2,7 +2,8 @@
 (rsm-gfds).
 
 A pinned equation that does not fit the pin shrinks, never below 80%, and a box
-that still does not fit scrolls, as in the text. Each shot is clipped to the
+that still does not fit scrolls, as in the text. A pinned equation stays left
+of the column of the pin's Unpin and Go to icons. Each shot is clipped to the
 pin. The fixture is shared with tests/interactive/test_pin_wide.py, where the
 behaviour is tested.
 """
@@ -33,10 +34,10 @@ def _settle(page: Page) -> None:
 
 @pytest.mark.visual
 class TestPinnedWide:
-    # eq-fit fits in the text on a desktop and shrinks in a pin. eq-wide stops
-    # at 80% and scrolls. tab-fit fits in the text on a desktop and scrolls in
-    # a pin.
-    @pytest.mark.parametrize("href", ["#eq-fit", "#eq-wide", "#tab-fit"])
+    # eq-shrink fits in the text on a desktop and shrinks to fit a pin. eq-wide
+    # stops at 80% and scrolls. tab-fit fits in the text on a desktop and
+    # scrolls in a pin. No equation reaches into the column of the pin's icons.
+    @pytest.mark.parametrize("href", ["#eq-shrink", "#eq-wide", "#tab-fit"])
     @pytest.mark.parametrize("viewport_name,width,height", WIDTHS)
     def test_pinned(
         self,

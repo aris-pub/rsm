@@ -2798,7 +2798,8 @@ var RSM = (() => {
     const i = info ? info.getBoundingClientRect() : null;
     const hasInfo = i && i.width > 0;
     const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
-    const hasCell = hasInfo && (!el.matches(".mathblock") || info.querySelector(".eqn-number"));
+    const pinned2 = el.matches(".mathblock.pin-hr");
+    const hasCell = hasInfo && !pinned2 && (!el.matches(".mathblock") || info.querySelector(".eqn-number"));
     const reach = hasCell ? reachOf(info, i.width, zoom) : 0;
     const under = reach > 0 && need > beside + SLACK;
     const room = under ? beside + reach : beside;

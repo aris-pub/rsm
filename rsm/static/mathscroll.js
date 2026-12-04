@@ -184,7 +184,10 @@ function measureRow(el, zone, fit) {
   // The info zone does not move, so the room beside it is the same whether the
   // number is beside the equation or under it.
   const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
-  const hasCell = hasInfo && (!el.matches('.mathblock') || info.querySelector('.eqn-number'));
+  // A pinned equation's number column also holds the pin's icons, and braiid.css
+  // does not let the equation reach into it.
+  const pinned = el.matches('.mathblock.pin-hr');
+  const hasCell = hasInfo && !pinned && (!el.matches('.mathblock') || info.querySelector('.eqn-number'));
   const reach = hasCell ? reachOf(info, i.width, zoom) : 0;
   const under = reach > 0 && need > beside + SLACK;
   const room = under ? beside + reach : beside;
