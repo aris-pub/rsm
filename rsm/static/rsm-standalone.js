@@ -1964,9 +1964,6 @@ var RSM = (() => {
     return null;
   }
   function pinHrefOf(hr) {
-    if (hr.closest(".rail-pinned")) {
-      return hr.matches(".pin-hr") ? hr.closest("[data-pin-target]").dataset.pinTarget : null;
-    }
     const block = pinnableOf(hr);
     if (block) return "#" + block.id;
     const owner = hr.id ? hr : hr.parentElement;
@@ -2169,6 +2166,7 @@ var RSM = (() => {
   }
   function showMenuFor(hr) {
     if (!singletonMenu) return;
+    if (hr.closest(".rail-pinned")) return;
     if (activeHr) hideMenu();
     activeHr = hr;
     hr.classList.add("hr-menu-open");
@@ -2215,10 +2213,7 @@ var RSM = (() => {
       const useEl = pinEl.querySelector("svg use");
       if (useEl) useEl.setAttribute("href", on ? "#hr-icon-unpin" : "#hr-icon-pin");
     }
-    configureItem(
-      singletonMenu.querySelector('[data-role="link"]'),
-      hr.closest(".rail-pinned") ? null : link
-    );
+    configureItem(singletonMenu.querySelector('[data-role="link"]'), link);
     const codeEl = singletonMenu.querySelector('[data-role="code"]');
     if (code && code !== "disabled" && !hrHasSource(hr)) {
       configureItem(codeEl, "disabled");

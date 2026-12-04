@@ -28,14 +28,10 @@ function pinnableOf(hr) {
   return null;
 }
 
-// The href that a handrail's Pin or Unpin acts on, or null. A pinned copy has
-// no id, so the copy names its source block in data-pin-target. A block pinned
+// The href that a handrail's Pin or Unpin acts on, or null. A block pinned
 // from a reference preview (a step, a bibliography entry) offers Unpin in its
 // menu even when the menu does not offer Pin for it.
 function pinHrefOf(hr) {
-  if (hr.closest(".rail-pinned")) {
-    return hr.matches(".pin-hr") ? hr.closest("[data-pin-target]").dataset.pinTarget : null;
-  }
   const block = pinnableOf(hr);
   if (block) return "#" + block.id;
   const owner = hr.id ? hr : hr.parentElement;
@@ -321,6 +317,9 @@ export function setup() {
 
 function showMenuFor(hr) {
   if (!singletonMenu) return;
+  // Pinned copies have no menus (rsm-fbgw). braiid.css hides their dots, and
+  // this stops the "." key.
+  if (hr.closest(".rail-pinned")) return;
 
   // An open menu still has its page position, which would put it off screen
   // when it is placed in another block.
@@ -393,7 +392,7 @@ function configureMenu(hr) {
   }
 
   // Pin: only with the sidebar, on blocks a reader can pin. A pinned block
-  // offers Unpin instead, in the text and in the Pinned view.
+  // offers Unpin instead.
   const pinHref = document.querySelector(".proof-rail .rail-pinned") ? pinHrefOf(hr) : null;
   const pinEl = singletonMenu.querySelector('[data-role="pin"]');
   configureItem(pinEl, pinHref ? "true" : null);
@@ -405,11 +404,7 @@ function configureMenu(hr) {
     if (useEl) useEl.setAttribute("href", on ? "#hr-icon-unpin" : "#hr-icon-pin");
   }
 
-  // A pinned copy and the blocks in it have no ids to link to.
-  configureItem(
-    singletonMenu.querySelector('[data-role="link"]'),
-    hr.closest(".rail-pinned") ? null : link,
-  );
+  configureItem(singletonMenu.querySelector('[data-role="link"]'), link);
   // The build enables the Source item on every handrail, but the element may
   // have no captured source (missing offsets, or no .rsm-source div to slice
   // from). Disable it up front with a reason so a click cannot reach showSource
