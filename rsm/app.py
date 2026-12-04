@@ -278,6 +278,7 @@ class _SourceApp(RSMApp[T]):
         log_lineno: bool = True,
         strict: bool = False,
         root_dir: Path | None = None,
+        theme: str | None = None,
     ):
         self._validate_srcpath_and_plain(srcpath, plain)
 
@@ -292,7 +293,7 @@ class _SourceApp(RSMApp[T]):
             Task(
                 "transformer",
                 t := transformer.Transformer(
-                    root_dir=root_dir, strict=strict, parser=p
+                    root_dir=root_dir, strict=strict, parser=p, theme=theme
                 ),
                 t.transform,
             ),
@@ -350,9 +351,18 @@ class ProcessorApp(_SourceApp[str]):
         strict: bool = False,
         root_dir: Path | None = None,
         sidebar: bool = False,
+        theme: str | None = None,
     ):
         super().__init__(
-            srcpath, plain, loglevel, log_format, log_time, log_lineno, strict, root_dir
+            srcpath,
+            plain,
+            loglevel,
+            log_format,
+            log_time,
+            log_lineno,
+            strict,
+            root_dir,
+            theme,
         )
         self.asset_resolver = asset_resolver
         if run_linter:
@@ -406,6 +416,7 @@ class FullBuildApp(ProcessorApp):
         strict: bool = False,
         root_dir: Path | None = None,
         sidebar: bool = False,
+        theme: str | None = None,
     ):
         super().__init__(
             srcpath,
@@ -423,6 +434,7 @@ class FullBuildApp(ProcessorApp):
             strict,
             root_dir,
             sidebar,
+            theme,
         )
         self.write_output = write_output
         # A built page loads behind a spinner (rsm-hc8). rsm.render's output is
@@ -594,6 +606,7 @@ def build(
     strict: bool = False,
     root_dir: Path | None = None,
     sidebar: bool = False,
+    theme: str | None = None,
 ) -> str | dict:
     """Process RSM source and optionally write output files.
 
@@ -639,6 +652,10 @@ def build(
     sidebar : bool
         Add the reader sidebar: contents, notation, proofs, pinned excerpts and
         reading settings (default: False). Independent of ``:toc:``.
+    theme : str, optional
+        The design system of the page, "braiid" or "book". It wins over the
+        document's ``:theme:`` key. None (the default) keeps the key, or BRAIID
+        when the document sets none.
 
     Returns
     -------
@@ -664,6 +681,7 @@ def build(
         strict=strict,
         root_dir=root_dir,
         sidebar=sidebar,
+        theme=theme,
     ).run()
 
     if not structured:

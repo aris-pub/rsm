@@ -56,27 +56,42 @@ SHOWN = (
 )
 
 
+# The families that each design system loads from Google for its text: the
+# body font, then the heading font. Book uses one serif for both.
+FAMILIES = {"braiid": ("Source Sans 3", "Montserrat"), "book": ("Newsreader",)}
+
+
+def _themed(source: str, theme: str) -> str:
+    """The document with :theme: set after its title."""
+    if theme == "braiid":
+        return source
+    title, rest = source.split("\n", 1)
+    return f"{title}\n\n:config: {{\n  :theme: {theme}\n}}\n::\n{rest}"
+
+
 class _Google:
     """Holds every Google Fonts request until answer() or refuse() is called,
-    or answers each one at once if at_once is set. The answer gives BRAIID's
-    body font, 'Source Sans 3', the font file named by body_font, and its
-    heading font, 'Montserrat', a Montserrat file from braiid/fonts."""
-
-    CSS = (
-        "@font-face { font-family: 'Source Sans 3';"
-        " src: url('https://fonts.gstatic.com/test/body.otf') format('opentype'); }"
-        "@font-face { font-family: 'Montserrat';"
-        " src: url('https://fonts.gstatic.com/test/heading.otf') format('opentype'); }"
-    )
+    or answers each one at once if at_once is set. The answer gives the body
+    font of the design system (BRAIID's 'Source Sans 3' or Book's
+    'Newsreader') the font file named by body_font, and BRAIID's heading
+    font, 'Montserrat', a Montserrat file from braiid/fonts. Book's answer
+    serves a Source Sans 3 file under Book's family name, which is enough to
+    give the text another x-height than the fallback serif."""
 
     def __init__(
         self,
         page: Page,
         body_font: str = "SourceSans3-Regular.otf",
         at_once: bool = False,
+        theme: str = "braiid",
     ):
         self.held: list[Route] = []
         self.body_font = body_font
+        self.css = "".join(
+            f"@font-face {{ font-family: '{family}';"
+            f" src: url('https://fonts.gstatic.com/test/{kind}.otf') format('opentype'); }}"
+            for family, kind in zip(FAMILIES[theme], ("body", "heading"), strict=False)
+        )
         if at_once:
             page.route(GOOGLE_CSS, self._fulfill)
         else:
@@ -93,7 +108,7 @@ class _Google:
         )
 
     def _fulfill(self, route: Route) -> None:
-        route.fulfill(status=200, content_type="text/css", body=self.CSS)
+        route.fulfill(status=200, content_type="text/css", body=self.css)
 
     def answer(self) -> None:
         for route in self.held:
@@ -134,9 +149,10 @@ def _visibility(page: Page, selector: str) -> str:
     return page.eval_on_selector(selector, "el => getComputedStyle(el).visibility")
 
 
-def test_the_page_shows_while_google_fonts_does_not_answer(page: Page, folder_build):
-    google = _Google(page)
-    page.goto(folder_build(source=DOC, sidebar=True), wait_until="commit")
+@pytest.mark.parametrize("theme", ["braiid", "book"])
+def test_the_page_shows_while_google_fonts_does_not_answer(page: Page, folder_build, theme):
+    google = _Google(page, theme=theme)
+    page.goto(folder_build(source=_themed(DOC, theme), sidebar=True), wait_until="commit")
     page.wait_for_function(SHOWN, timeout=6_000)
     first_paint = _first_paint(page)
     assert first_paint is not None and first_paint < 1500, first_paint
@@ -286,17 +302,18 @@ def _settle_after_fonts(page: Page) -> None:
     page.wait_for_timeout(100)
 
 
-def _todays_math(page: Page, url: str, keep_routes: bool = False) -> dict:
+def _todays_math(page: Page, url: str, keep_routes: bool = False, theme: str = "braiid") -> dict:
     """The math as it is drawn when the fonts are there before MathJax runs,
     as on every page before rsm-duk2. MathJax is held until the fonts have
     loaded."""
-    _Google(page, at_once=True)
+    _Google(page, at_once=True, theme=theme)
     held: list[Route] = []
     page.route("**/tex-chtml-full.js", lambda route: held.append(route))
     page.goto(url, wait_until="commit")
     page.wait_for_function(
-        """() => ['Source Sans 3', 'Montserrat'].every(name => [...document.fonts]
+        """(names) => names.every(name => [...document.fonts]
           .some(f => f.family.replace(/"/g, '') === name && f.status === 'loaded'))""",
+        arg=list(FAMILIES[theme]),
         timeout=10_000,
     )
     while not held:
@@ -311,14 +328,15 @@ def _todays_math(page: Page, url: str, keep_routes: bool = False) -> dict:
     return state
 
 
+@pytest.mark.parametrize("theme", ["braiid", "book"])
 def test_math_drawn_before_the_fonts_arrive_is_drawn_again_at_todays_size(
-    page: Page, folder_build
+    page: Page, folder_build, theme
 ):
     page.set_viewport_size({"width": 1200, "height": 900})
-    url = folder_build(source=LATE_DOC, sidebar=True)
-    today = _todays_math(page, url)
+    url = folder_build(source=_themed(LATE_DOC, theme), sidebar=True)
+    today = _todays_math(page, url, theme=theme)
 
-    google = _Google(page)
+    google = _Google(page, theme=theme)
     page.goto(url, wait_until="commit")
     page.wait_for_function(SHOWN, timeout=6_000)
     page.evaluate(MATH_IDLE)
@@ -344,17 +362,18 @@ COUNT_DRAWINGS = """(() => {
 })();"""
 
 
+@pytest.mark.parametrize("theme", ["braiid", "book"])
 def test_fonts_that_answer_in_time_give_math_drawn_once_at_todays_size(
-    page: Page, folder_build
+    page: Page, folder_build, theme
 ):
     """On a normal connection MathJax waits for the fonts, so the math is drawn
     once, at today's size, and nothing is drawn again."""
     page.set_viewport_size({"width": 1200, "height": 900})
-    url = folder_build(source=LATE_DOC, sidebar=True)
-    today = _todays_math(page, url)
+    url = folder_build(source=_themed(LATE_DOC, theme), sidebar=True)
+    today = _todays_math(page, url, theme=theme)
 
     page.add_init_script(COUNT_DRAWINGS)
-    google = _Google(page)
+    google = _Google(page, theme=theme)
     page.goto(url, wait_until="commit")
     page.wait_for_timeout(500)
     google.answer()

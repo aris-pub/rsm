@@ -48,6 +48,9 @@ exclude = ["tests*"]
 [tool.setuptools.package-data]
 rsm = ["*.so", "*.dll", "static/**/*", "*.rb"]
 braiid = ["*.css", "*.md", "*.lua", "*.tex", "*.sty", "fonts/*.otf", "fonts/*.txt"]
+# Book, the second design system. "rsm*" above includes it. Its folder name
+# keeps it apart from any other top-level package named "book".
+rsm_book = ["*.css", "*.md"]
 
 
 # Tool configurations

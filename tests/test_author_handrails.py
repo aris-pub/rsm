@@ -14,7 +14,7 @@ def test_single_author_with_handrails():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -115,7 +115,7 @@ def test_six_authors_with_handrails():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

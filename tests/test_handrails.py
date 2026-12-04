@@ -9,7 +9,7 @@ def test_codeblock_handrails():
         ```
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -75,7 +75,7 @@ def test_codeblock_with_lang_handrails():
         ```
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -142,7 +142,7 @@ def test_manuscript():
 
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -246,7 +246,7 @@ def test_manuscript_eyebrow():
 
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -351,7 +351,7 @@ def test_section():
 
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -429,7 +429,7 @@ def test_section():
 
         <div class="hr-content-zone">
 
-        <h2>1. Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section</span></h2>
 
         </div>
 
@@ -497,7 +497,7 @@ def test_abstract():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -643,7 +643,7 @@ def test_theorem():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -682,7 +682,7 @@ def test_theorem():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -757,7 +757,7 @@ def test_author():
         ::
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -880,7 +880,7 @@ def test_bibliography():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -913,7 +913,7 @@ def test_bibliography():
 
         <div class="hr-content-zone">
 
-        <p>This is a citation <span class="nowrap">[<a id="cite-0" class="reference cite" href="#atiyah2018introduction">1</a>]</span>.</p>
+        <p>This is a citation <span class="nowrap cite-group"><span class="cite-punct">[</span><a id="cite-0" class="reference cite" href="#atiyah2018introduction">1</a><span class="cite-punct">]</span></span>.</p>
 
         </div>
 
@@ -1036,7 +1036,7 @@ def test_inline_math_followed_by_punctuation():
         six $y$) end.
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -1319,7 +1319,7 @@ def test_mathblock_nonum():
         $$
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -1499,7 +1499,7 @@ def test_reference_followed_by_punctuation():
         five (:ref:thm-one::).
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -1513,7 +1513,7 @@ def test_reference_followed_by_punctuation():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 

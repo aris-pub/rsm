@@ -20,6 +20,10 @@ EXPORT_FILES = [
     "braiid/braiid.lua",
     "braiid/theorems.tex",
     "braiid/braiid.sty",
+    # A page with :theme: book links or inlines book.css, and a standalone Book
+    # page inlines its system fonts.
+    "rsm_book/book.css",
+    "rsm_book/system-fonts.css",
 ]
 
 

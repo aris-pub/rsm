@@ -1,0 +1,33 @@
+/* System fonts for standalone Book pages.
+
+   A standalone page must fetch nothing, so the standalone build removes the
+   Google Fonts imports from book.css and adds this file after book.css and
+   pygments.css. These rules are outside any cascade layer, so they win over
+   the rules in book.css's base layer. The pre and code rule repeats the
+   selectors of pygments.css, which names its font directly.
+
+   Book's text face is a serif, so the default stack here is a system serif.
+   The sans stack names system fonts and leaves out system-ui, for the reason
+   given in braiid/system-fonts.css. */
+
+:root {
+  --font-heading: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif;
+  --font-body: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* A standalone page has no Legible tile, but the script that runs before the
+   page draws still applies a Legible choice stored by another page. */
+:root[data-reading-typeface="sans"],
+:root[data-reading-typeface="legible"] {
+  --font-heading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Noto Sans", "Liberation Sans", Helvetica, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Noto Sans", "Liberation Sans", Helvetica, Arial, sans-serif;
+}
+
+.reading-ag[data-face="sans"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Noto Sans", "Liberation Sans", Helvetica, Arial, sans-serif; }
+.reading-ag[data-face="serif"] { font-family: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif; }
+
+.manuscriptwrapper pre,
+.manuscriptwrapper code {
+  font-family: var(--font-mono);
+}

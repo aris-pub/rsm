@@ -18,7 +18,7 @@ def test_numbered_sections():
         Content of second.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -28,7 +28,7 @@ def test_numbered_sections():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. First</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">First</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -40,7 +40,7 @@ def test_numbered_sections():
 
         <section id="sec-2" class="section level-2" data-nodeid="4">
 
-        <h2>2. Second</h2>
+        <h2><span class="secnum">2</span><span class="secnum-punct">. </span><span class="sectitle">Second</span></h2>
 
         <div class="paragraph" data-nodeid="5">
 
@@ -95,7 +95,8 @@ def test_appendix_before_references():
     ::
     """
     result = rsm.render(source, handrails=False, source_offsets=False)
-    assert "A. Extra Details" in result
+    assert '<span class="secnum">A</span><span class="secnum-punct">. </span>' in result
+    assert '<span class="sectitle">Extra Details</span>' in result
     assert "foo2020" in result
 
 
@@ -117,7 +118,7 @@ def test_nonum():
         Content of third.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -127,7 +128,7 @@ def test_nonum():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. First</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">First</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -139,7 +140,7 @@ def test_nonum():
 
         <section id="sec-n4" class="section level-2" data-nodeid="4">
 
-        <h2>Second</h2>
+        <h2><span class="sectitle">Second</span></h2>
 
         <div class="paragraph" data-nodeid="5">
 
@@ -151,7 +152,7 @@ def test_nonum():
 
         <section id="sec-2" class="section level-2" data-nodeid="7">
 
-        <h2>2. Third</h2>
+        <h2><span class="secnum">2</span><span class="secnum-punct">. </span><span class="sectitle">Third</span></h2>
 
         <div class="paragraph" data-nodeid="8">
 
@@ -192,7 +193,7 @@ def test_theorem_and_figure_without_sections_log_no_warning(caplog):
     caplog.set_level(logging.WARNING, logger="RSM")
     html = rsm.render(src, handrails=True)
     assert [r.getMessage() for r in caplog.records] == []
-    assert "Theorem 1." in html
+    assert "Theorem 1." in re.sub(r"<[^>]+>", "", html)
     assert "Figure 1." in html
 
 
@@ -332,7 +333,9 @@ See :ref:sub::, :ref:subsub:: and :ref:thm::.
 
 def test_numbering_document_numbers_subsections_within_their_section():
     html = rsm.render(SECTIONS.format(config=_config("document")), handrails=True)
-    headings = re.findall(r"<h[34]>([^<]*)</h[34]>", html)
+    headings = [
+        re.sub(r"<[^>]+>", "", h) for h in re.findall(r"<h[34]>(.*?)</h[34]>", html)
+    ]
     references = re.findall(r'<a class="reference"[^>]*>([^<]*)</a>', html)
     assert headings == ["2.1. Sub", "2.1.1. Subsub"]
     assert references == ["Section 2.1", "Section 2.1.1", "Theorem 1"]

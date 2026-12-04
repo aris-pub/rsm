@@ -9,7 +9,7 @@ def test_inline_cannot_contain_block():
         This is a paragraph :span: with an inline :section: with a block. :: ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -47,7 +47,7 @@ def test_paragraph_ends_at_block():
         is inside the section. ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -65,7 +65,7 @@ def test_paragraph_ends_at_block():
 
         <section id="sec-1" class="section level-2" data-nodeid="3">
 
-        <h2>1. </h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle"></span></h2>
 
         <div class="paragraph" data-nodeid="4">
 

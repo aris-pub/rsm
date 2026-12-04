@@ -29,8 +29,8 @@ def test_title_text_is_escaped(handrails, prefix):
 
 def test_toc_entry_and_heading_are_escaped():
     html = rsm.render(SRC, handrails=True)
-    assert '<a class="reference" href="#s1">1. Sec a&lt;b &amp; c</a>' in html
-    assert "1. Sec a&lt;b &amp; c</h2>" in html
+    assert '<a class="reference" href="#s1"><span class="span toc-num">1</span><span class="span toc-punct">. </span><span class="span toc-title">Sec a&lt;b &amp; c</span></a>' in html
+    assert '<span class="sectitle">Sec a&lt;b &amp; c</span></h2>' in html
 
 
 @pytest.mark.parametrize("brace", ["{", "}"])

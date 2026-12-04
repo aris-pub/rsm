@@ -148,7 +148,7 @@ BLOCKNAME = (
 class TestBlockname:
     def test_math_in_theorem_label(self):
         html = _render(BLOCKNAME.format(name="$K$ hint"))
-        assert f'<span class="span label">{MATH_K} hint 1.1.</span>' in html
+        assert f'<span class="span label">{MATH_K} hint 1.1<span class="span label-punct">.</span></span>' in html
 
     def test_math_in_reference(self):
         html = _render(BLOCKNAME.format(name="$K$ hint"))
@@ -175,7 +175,7 @@ class TestBlockname:
 
     def test_plain_blockname_is_unchanged(self):
         html = _render(BLOCKNAME.format(name="Hint"))
-        assert '<span class="span label">Hint 1.1.</span>' in html
+        assert '<span class="span label">Hint 1.1<span class="span label-punct">.</span></span>' in html
         assert 'href="#r">Hint 1.1</a>' in html
 
 

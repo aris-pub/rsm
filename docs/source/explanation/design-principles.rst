@@ -38,11 +38,16 @@ tooltip, the place in the table of contents. Because of this:
 The look comes with RSM
 -----------------------
 
-Every RSM page is styled by BRAIID, the design system of RSM, so the author
-does not choose fonts, colors or spacing. BRAIID is made for papers: type
+Every RSM page is styled by a design system of RSM, so the author does not
+choose fonts, colors or spacing. A design system is made for papers: type
 that mixes text and math, a layout for phones and one for computers, a dark
-theme, and the handrails. The same look carries over to exported LaTeX and
-PDF. An author can still add their own CSS (see :ref:`styling`).
+theme, and the handrails. RSM has two. BRAIID, the default, is RSM's own
+look. Book sets the page like a printed book or journal, with a serif face,
+small capital labels and hairline threads for the handrails. The author picks
+one with the ``:theme:`` key (see :ref:`ref-config`). The two behave the same
+way and read the same HTML, so a page loads one of them only. Exported LaTeX
+and PDF keep BRAIID's look, whichever design system the page uses. An author
+can still add their own CSS (see :ref:`styling`).
 
 
 The reader can change it

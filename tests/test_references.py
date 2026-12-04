@@ -15,7 +15,7 @@ def test_reftext():
         This is a paragraph that refers to :ref:sec-lbl::.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -25,7 +25,7 @@ def test_reftext():
 
         <section id="sec-lbl" class="section level-2" data-nodeid="1">
 
-        <h2>1. First</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">First</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -64,7 +64,7 @@ def test_overwrite_reftext():
         This is a paragraph that refers to :ref:sec-lbl,The Section::.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -74,7 +74,7 @@ def test_overwrite_reftext():
 
         <section id="sec-lbl" class="section level-2" data-nodeid="1">
 
-        <h2>1. First</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">First</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -133,7 +133,7 @@ def test_ref_to_unknown_label(caplog):
         this doesn't exist :ref:foo::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -165,7 +165,7 @@ def test_cite_to_unknown_label(caplog):
         This is an unknown cite :cite:foobar::.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -175,7 +175,7 @@ def test_cite_to_unknown_label(caplog):
 
         <div class="paragraph" data-nodeid="1">
 
-        <p>This is an unknown cite <span class="nowrap">[<a id="cite-0" class="reference cite unknown" href="#">[unknown label "foobar"]</a>]</span>.</p>
+        <p>This is an unknown cite <span class="nowrap cite-group"><span class="cite-punct">[</span><a id="cite-0" class="reference cite unknown" href="#">[unknown label "foobar"]</a><span class="cite-punct">]</span></span>.</p>
 
         </div>
 
@@ -207,7 +207,7 @@ def test_bibitem_without_doi(caplog):
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -217,7 +217,7 @@ def test_bibitem_without_doi(caplog):
 
         <div class="paragraph" data-nodeid="1">
 
-        <p>Text citing <span class="nowrap">[<a id="cite-0" class="reference cite" href="#smith2024">1</a>]</span>.</p>
+        <p>Text citing <span class="nowrap cite-group"><span class="cite-punct">[</span><a id="cite-0" class="reference cite" href="#smith2024">1</a><span class="cite-punct">]</span></span>.</p>
 
         </div>
 
@@ -303,7 +303,7 @@ def test_bibitem_with_doi():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -313,7 +313,7 @@ def test_bibitem_with_doi():
 
         <div class="paragraph" data-nodeid="1">
 
-        <p>Text citing <span class="nowrap">[<a id="cite-0" class="reference cite" href="#smith2024">1</a>]</span>.</p>
+        <p>Text citing <span class="nowrap cite-group"><span class="cite-punct">[</span><a id="cite-0" class="reference cite" href="#smith2024">1</a><span class="cite-punct">]</span></span>.</p>
 
         </div>
 

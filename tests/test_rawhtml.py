@@ -114,7 +114,7 @@ def test_html_output_without_alt():
         A :html: <b>bold</b> :: B.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -145,7 +145,7 @@ def test_html_output_with_alt_writes_hidden_fallback_before_body():
         Consider :html:{{:alt: the circle $C_0$}} {WIDGET} ::, more.
         """,
         want=f"""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

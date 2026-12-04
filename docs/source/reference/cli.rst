@@ -82,12 +82,18 @@ The page has handrails.
 ``--menu-right``
    Opens the handrail menus on the right instead of the left.
 
+``--theme``
+   The design system of the page: ``braiid`` or ``book``. It wins over the
+   document's ``:theme:`` key, and without either the page uses BRAIID. See
+   :ref:`ref-config`.
+
 ``--no-theme-toggle``
    Leaves out the button that switches between light and dark mode.
 
 ``--strict``
-   Stops with an error if the source has a syntax error or a meta key with an
-   invalid value, and writes no page. Without ``--strict``, the page is built
+   Stops with an error if the source has a syntax error, a meta key with an
+   invalid value, or a build option with an invalid value (such as an unknown
+   ``--theme``), and writes no page. Without ``--strict``, the page is built
    with each syntax error marked and with the default in place of each invalid
    value.
 

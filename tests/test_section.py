@@ -9,7 +9,7 @@ def test_simple():
         Lorem ipsum.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -19,7 +19,7 @@ def test_simple():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -57,7 +57,7 @@ def test_subsections():
 
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -67,7 +67,7 @@ def test_subsections():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -77,7 +77,7 @@ def test_subsections():
 
         <section id="sec-1.1" class="subsection level-3" data-nodeid="4">
 
-        <h3>1.1. Sub section</h3>
+        <h3><span class="secnum">1.1</span><span class="secnum-punct">. </span><span class="sectitle">Sub section</span></h3>
 
         <div class="paragraph" data-nodeid="5">
 
@@ -87,7 +87,7 @@ def test_subsections():
 
         <section id="sec-1.1.1" class="subsubsection level-4" data-nodeid="7">
 
-        <h4>1.1.1. Sub sub section</h4>
+        <h4><span class="secnum">1.1.1</span><span class="secnum-punct">. </span><span class="sectitle">Sub sub section</span></h4>
 
         <div class="paragraph" data-nodeid="8">
 

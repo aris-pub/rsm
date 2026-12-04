@@ -12,7 +12,7 @@ def test_list_with_only_one_element():
         :paragraph: {:class: mytype} This paragraph has only one type
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -48,7 +48,7 @@ def test_list_with_one_element_before_key():
         that appears before another key.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -83,7 +83,7 @@ def test_list_no_braces():
         :paragraph: {:class: t1, t2} This paragraph has only one type
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -119,7 +119,7 @@ def test_inline_no_meta_start_with_tag():
         it starts with a ref::.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -156,7 +156,7 @@ def test_list_within_inline():
         Foo :span: {:class: t1, t2} bar :: baz.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -186,7 +186,7 @@ def test_inline_start_with_brace():
         have=r"""
         This span starts with a brace :span: \{ ::.
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -217,7 +217,7 @@ def test_inline_meta_with_no_space():
         Foo :span: {:strong:} bar ::.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -248,7 +248,7 @@ def test_inline_meta_with_space_in_between_braces():
         Foo :span: { :strong: } bar ::.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

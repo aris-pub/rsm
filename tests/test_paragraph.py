@@ -8,7 +8,7 @@ def test_succeeding_blankline():
 
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -39,7 +39,7 @@ def test_succeeding_blankline_with_tag():
         :paragraph: {:class: foo}This is a paragraph.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -70,7 +70,7 @@ def test_tag_no_meta():
         :paragraph: This is a paragraph.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -101,7 +101,7 @@ def test_start_with_tag():
         :span: {:strong:} this tag :: starts the paragraph.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -132,7 +132,7 @@ def test_start_with_shortcut():
         :|-: A claim::.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -191,7 +191,7 @@ def test_simple():
         text. It has several lines of text. It has several lines of text.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -205,7 +205,7 @@ def test_simple():
 
         <section id="sec-introduction" class="section level-2 t1 t2" data-nodeid="1">
 
-        <h2>1. Introduction</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Introduction</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -256,7 +256,7 @@ def test_mathblock_inside_paragraph():
         should be part of the same paragraph still.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -299,7 +299,7 @@ def test_mathblock_ending_paragraph():
         $$
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

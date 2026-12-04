@@ -157,7 +157,7 @@ def test_tag_after_punctuation_in_a_title():
 
 def test_math_in_section_tag_title():
     html = _render(":section:\n  {\n  :title: The case $k=2$\n  :label: s\n  }\n\nB.\n")
-    assert r'<h2>1. The case <span class="math">\(k=2\)</span></h2>' in html
+    assert r'<h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">The case <span class="math">\(k=2\)</span></span></h2>' in html
 
 
 @pytest.mark.parametrize(

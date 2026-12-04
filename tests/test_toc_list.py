@@ -15,7 +15,7 @@ def _toc_list_anchors(html):
     """Return the <a> tags inside the TOC list <ul class="contents">."""
     ul = re.search(r'<ul[^>]*class="contents".*?</ul>', html, re.DOTALL)
     assert ul, "no TOC list found"
-    return re.findall(r"<a [^>]*>[^<]*</a>", ul.group(0))
+    return re.findall(r"<a [^>]*>.*?</a>", ul.group(0))
 
 
 def _anchor_for(html, text):

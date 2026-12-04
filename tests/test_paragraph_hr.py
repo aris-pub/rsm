@@ -11,7 +11,7 @@ def test_paragraph_with_mathblock_ending_with_text():
         and it ends with text.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -108,7 +108,7 @@ def test_paragraph_ending_with_mathblock():
         $$
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -208,7 +208,7 @@ def test_paragraph_with_icon_ending_with_mathblock():
         $$
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -312,7 +312,7 @@ def test_paragraph_with_icon_with_mathblock_ending_with_text():
         Lorem ipsum.
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -421,7 +421,7 @@ def test_two_paragraphs_with_icon():
         consequat.
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -562,7 +562,7 @@ def test_two_paragraphs_with_icon_no_mathblock():
         consequat.
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

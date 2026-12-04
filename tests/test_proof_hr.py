@@ -18,10 +18,9 @@ def test_two_steps():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
-
         <div class="manuscript" data-nodeid="0">
 
         <section class="level-1">
@@ -37,7 +36,7 @@ def test_two_steps():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -76,7 +75,7 @@ def test_two_steps():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -96,7 +95,7 @@ def test_two_steps():
 
         <div class="paragraph hr-label" data-fold-label="2 steps hidden">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -107,7 +106,7 @@ def test_two_steps():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -134,7 +133,7 @@ def test_two_steps():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -152,7 +151,7 @@ def test_two_steps():
 
         <div class="hr-content-zone">
 
-        <p>Foo.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>Foo.</p>
 
         </div>
 
@@ -179,7 +178,7 @@ def test_two_steps():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -206,7 +205,7 @@ def test_two_steps():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -224,7 +223,7 @@ def test_two_steps():
 
         <div class="hr-content-zone">
 
-        <p>Bar.</p>
+        <p><span class="stepnum-runin">⟨2⟩</span>Bar.</p>
 
         </div>
 
@@ -286,10 +285,9 @@ def test_sub_step():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
-
         <div class="manuscript" data-nodeid="0">
 
         <section class="level-1">
@@ -305,7 +303,7 @@ def test_sub_step():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -344,7 +342,7 @@ def test_sub_step():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -364,7 +362,7 @@ def test_sub_step():
 
         <div class="paragraph hr-label" data-fold-label="1 step hidden">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -375,7 +373,7 @@ def test_sub_step():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -402,7 +400,7 @@ def test_sub_step():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -420,7 +418,7 @@ def test_sub_step():
 
         <div class="hr-content-zone">
 
-        <p>Top level step.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>Top level step.</p>
 
         </div>
 
@@ -439,7 +437,6 @@ def test_sub_step():
         </div>
 
         <div class="hr-menu-zone">
-
         </div>
 
         <div class="hr-border-zone">
@@ -459,7 +456,7 @@ def test_sub_step():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -486,7 +483,7 @@ def test_sub_step():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -504,7 +501,7 @@ def test_sub_step():
 
         <div class="hr-content-zone">
 
-        <p><span class="hyphenated">Sub-step.</span></p>
+        <p><span class="stepnum-runin">⟨1.1⟩</span><span class="hyphenated">Sub-step.</span></p>
 
         </div>
 
@@ -523,7 +520,6 @@ def test_sub_step():
         </div>
 
         <div class="hr-menu-zone">
-
         </div>
 
         <div class="hr-border-zone">
@@ -543,7 +539,7 @@ def test_sub_step():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -632,7 +628,7 @@ def test_theorem():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -671,7 +667,7 @@ def test_theorem():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -741,10 +737,9 @@ def test_proof():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
-
         <div class="manuscript" data-nodeid="0">
 
         <section class="level-1">
@@ -760,7 +755,7 @@ def test_proof():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -799,7 +794,7 @@ def test_proof():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -819,7 +814,7 @@ def test_proof():
 
         <div class="paragraph hr-label" data-fold-label="1 step hidden">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -830,7 +825,7 @@ def test_proof():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -857,7 +852,7 @@ def test_proof():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -875,7 +870,7 @@ def test_proof():
 
         <div class="hr-content-zone">
 
-        <p>Bar.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>Bar.</p>
 
         </div>
 
@@ -928,10 +923,9 @@ def test_proof_with_sketch():
         ::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
-
         <div class="manuscript" data-nodeid="0">
 
         <section class="level-1">
@@ -947,7 +941,7 @@ def test_proof_with_sketch():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -986,7 +980,7 @@ def test_proof_with_sketch():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -1006,7 +1000,7 @@ def test_proof_with_sketch():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof sketch.</span></p>
+        <p><span class="span label">Proof sketch<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -1017,7 +1011,7 @@ def test_proof_with_sketch():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -1064,7 +1058,7 @@ def test_proof_with_sketch():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -1084,7 +1078,7 @@ def test_proof_with_sketch():
 
         <div class="paragraph hr-label" data-fold-label="1 step hidden">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -1095,7 +1089,7 @@ def test_proof_with_sketch():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -1122,7 +1116,7 @@ def test_proof_with_sketch():
         </div>
 
         <div class="hr-menu-zone">
-</div>
+        </div>
 
         <div class="hr-border-zone">
 
@@ -1140,7 +1134,7 @@ def test_proof_with_sketch():
 
         <div class="hr-content-zone">
 
-        <p>Bar.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>Bar.</p>
 
         </div>
 

@@ -73,7 +73,8 @@ def test_code_lang_is_not_checked_as_a_language_code(caplog):
 @pytest.mark.parametrize(
     "key,bad,attr,default,allowed",
     [
-        ("accent", "teal", "accent", "blue", "blue, red, green"),
+        ("accent", "teal", "accent", None, "blue, red, green"),
+        ("theme", "paper", "theme", None, "braiid, book"),
         ("numbering", "chapter", "numbering", "section", "document, section, none"),
         ("typography", "mono", "typography", "sans-serif", "sans-serif, serif"),
         (
@@ -103,7 +104,8 @@ def test_bad_config_word_is_logged_and_default_used(
 def test_bad_config_word_does_not_stop_the_build(caplog):
     html = rsm.render(_config("  :accent: teal\n"), handrails=False)
     assert "Text." in html
-    assert 'data-accent="blue"' in html
+    # The default accent belongs to the design system, so none is written.
+    assert "data-accent" not in html
 
 
 @pytest.mark.parametrize(
@@ -125,7 +127,7 @@ def test_bad_toc_word_is_logged_and_default_used(caplog, key, bad, allowed):
 
 def test_word_with_a_space_is_logged(caplog):
     tree = _parse(_config("  :accent: dark blue\n  :numbering: none\n"))
-    assert tree.accent == "blue"
+    assert tree.accent is None
     assert tree.numbering == "none"
     records = _value_errors(caplog, "accent")
     assert len(records) == 1, caplog.text
@@ -188,7 +190,9 @@ def test_no_minimap_turns_the_minimap_off():
     assert 'data-control="minimap"' not in html
 
 
-@pytest.mark.parametrize("line", [":minimap: false", ":theme: dark"])
+# :theme: was removed and then given a new meaning (the design system), so it is
+# checked with the other word values above.
+@pytest.mark.parametrize("line", [":minimap: false"])
 def test_removed_keys_are_unknown(caplog, line):
     src = _config(f"  :accent: red\n  {line}\n")
     html = rsm.render(src, handrails=True, sidebar=True)

@@ -9,7 +9,7 @@ def test_one_strong():
         This paragraph has a **shortcut** for strong span.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -44,7 +44,7 @@ def test_two_strong():
         This paragraph has two **shortcuts** for strong **spans**.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -79,7 +79,7 @@ def test_one_emphas():
         This paragraph has a *shortcut* for emphasis span.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -113,7 +113,7 @@ def test_one_math():
 
         This paragraph has some $2+2=4$ awesome math.
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -148,7 +148,7 @@ def test_two_math():
         This paragraph has some $2+2=4$ awesome math and also some math that $2 + 2 + 2
         + 2 + 2 = 10$ is broken down.
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -183,7 +183,7 @@ def test_mathblock():
         $$2 + 2 = 4.$$
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -221,7 +221,7 @@ def test_section_shortcut():
         This section contains a shortcut
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -231,7 +231,7 @@ def test_section_shortcut():
 
         <section id="my-sec" class="section level-2" data-nodeid="1">
 
-        <h2>1. My Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">My Section</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -269,7 +269,7 @@ def test_subsubsection_shortcut():
 
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -279,7 +279,7 @@ def test_subsubsection_shortcut():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. My Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">My Section</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -289,7 +289,7 @@ def test_subsubsection_shortcut():
 
         <section id="sec-1.1" class="subsection level-3" data-nodeid="4">
 
-        <h3>1.1. My Subsection</h3>
+        <h3><span class="secnum">1.1</span><span class="secnum-punct">. </span><span class="sectitle">My Subsection</span></h3>
 
         <div class="paragraph" data-nodeid="5">
 
@@ -299,7 +299,7 @@ def test_subsubsection_shortcut():
 
         <section id="sec-1.1.1" class="subsubsection level-4" data-nodeid="7">
 
-        <h4>1.1.1. My Subsubsection</h4>
+        <h4><span class="secnum">1.1.1</span><span class="secnum-punct">. </span><span class="sectitle">My Subsubsection</span></h4>
 
         <div class="paragraph" data-nodeid="8">
 
@@ -331,7 +331,7 @@ def test_claim_shortcut():
         multiple lines::.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -379,7 +379,7 @@ def test_prev_shortcut():
 
         ::
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -391,7 +391,7 @@ def test_prev_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -407,7 +407,7 @@ def test_prev_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -417,7 +417,7 @@ def test_prev_shortcut():
 
         <div class="paragraph" data-nodeid="13">
 
-        <p>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span> and all <span class="math" data-nodeid="21">\(Z\)</span> are <span class="math" data-nodeid="24">\(Y\)</span>.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span> and all <span class="math" data-nodeid="21">\(Z\)</span> are <span class="math" data-nodeid="24">\(Y\)</span>.</p>
 
         </div>
 
@@ -431,7 +431,7 @@ def test_prev_shortcut():
 
         <div class="paragraph" data-nodeid="29">
 
-        <p><span class="construct qed" data-nodeid="30"><span class="keyword" data-nodeid="31">QED</span></span>.</p>
+        <p><span class="stepnum-runin">⟨2⟩</span><span class="construct qed" data-nodeid="30"><span class="keyword" data-nodeid="31">QED</span></span>.</p>
 
         </div>
 
@@ -493,7 +493,7 @@ def test_prev2_shortcut():
 
         ::
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -505,7 +505,7 @@ def test_prev2_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -521,7 +521,7 @@ def test_prev2_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -531,7 +531,7 @@ def test_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="13">
 
-        <p>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span> and all <span class="math" data-nodeid="21">\(Z\)</span> are <span class="math" data-nodeid="24">\(Y\)</span>.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span> and all <span class="math" data-nodeid="21">\(Z\)</span> are <span class="math" data-nodeid="24">\(Y\)</span>.</p>
 
         </div>
 
@@ -545,7 +545,7 @@ def test_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="29">
 
-        <p>Something inconsequential here.</p>
+        <p><span class="stepnum-runin">⟨2⟩</span>Something inconsequential here.</p>
 
         </div>
 
@@ -559,7 +559,7 @@ def test_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="33">
 
-        <p><span class="construct qed" data-nodeid="34"><span class="keyword" data-nodeid="35">QED</span></span>.</p>
+        <p><span class="stepnum-runin">⟨3⟩</span><span class="construct qed" data-nodeid="34"><span class="keyword" data-nodeid="35">QED</span></span>.</p>
 
         </div>
 
@@ -621,7 +621,7 @@ def test_prev_and_prev2_shortcut():
 
         ::
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -633,7 +633,7 @@ def test_prev_and_prev2_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -649,7 +649,7 @@ def test_prev_and_prev2_shortcut():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -659,7 +659,7 @@ def test_prev_and_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="13">
 
-        <p>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span>.</p>
+        <p><span class="stepnum-runin">⟨1⟩</span>All <span class="math" data-nodeid="15">\(X\)</span> are <span class="math" data-nodeid="18">\(Z\)</span>.</p>
 
         </div>
 
@@ -673,7 +673,7 @@ def test_prev_and_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="23">
 
-        <p>All <span class="math" data-nodeid="25">\(Z\)</span> are <span class="math" data-nodeid="28">\(Y\)</span>.</p>
+        <p><span class="stepnum-runin">⟨2⟩</span>All <span class="math" data-nodeid="25">\(Z\)</span> are <span class="math" data-nodeid="28">\(Y\)</span>.</p>
 
         </div>
 
@@ -687,7 +687,7 @@ def test_prev_and_prev2_shortcut():
 
         <div class="paragraph" data-nodeid="33">
 
-        <p><span class="construct qed" data-nodeid="34"><span class="keyword" data-nodeid="35">QED</span></span>.</p>
+        <p><span class="stepnum-runin">⟨3⟩</span><span class="construct qed" data-nodeid="34"><span class="keyword" data-nodeid="35">QED</span></span>.</p>
 
         </div>
 
@@ -726,7 +726,7 @@ def test_code_shortcut():
         This is inline code`comp = [abs(x) for x in range(10)]`.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -759,7 +759,7 @@ def test_codeblock_shortcut():
         ```
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -794,7 +794,7 @@ def test_hashtag_not_at_the_start_of_line():
         And \# this is not!
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -804,7 +804,7 @@ def test_hashtag_not_at_the_start_of_line():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. This is a section title</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">This is a section title</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -831,7 +831,7 @@ def test_escaped_colon_behind_halmos():
         Shortcut right beside an escaped colon :span: {:emphas:} foo\:::
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -862,7 +862,7 @@ def test_escaped_colon_behind_halmos_after_shortcut():
         Shortcut right beside an escaped colon **foo\:**
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -893,7 +893,7 @@ def test_math_after_turnstile():
         This paragraph has math inside a claim :⊢: $2+2=4$::.
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -931,7 +931,7 @@ def test_turnstile_and_math_within_list():
 
         ::
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -977,7 +977,7 @@ def test_asterisk_inside_math():
         have="""\
         $2*2 = 4*1$
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -1007,7 +1007,7 @@ def test_asterisk_inside_code():
         have="""\
         `[x**2 for x in range(10)]`
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -1040,7 +1040,7 @@ def test_asterisk_inside_mathblock():
         2*2 = 4*1
         $$
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -1077,7 +1077,7 @@ def test_asterisk_inside_codeblock():
         2*2 = 4*1
         ```
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

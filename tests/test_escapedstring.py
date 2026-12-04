@@ -13,7 +13,7 @@ def test_simple():
         Warning\: this is a warning.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -44,7 +44,7 @@ def test_colon_inside_bold():
         :span: {:strong:} Warning: :: this is a warning.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -75,7 +75,7 @@ def test_colon_inside_bold_no_space():
         :span: {:strong:} Warning: :: this is a warning.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -106,7 +106,7 @@ def test_colon_inside_bold_with_shortcut():
         **Warning: **this is a warning.
         """,
         want="""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -136,7 +136,7 @@ def test_backslash_brace_within_math():
         have=r"""
         $[k]:= \{1,\ldots,k\}$
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -166,7 +166,7 @@ def test_colon_inside_manuscript_title():
         have=r"""
         # foo: bar
         """,
-        want=r"""        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        want=r"""        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

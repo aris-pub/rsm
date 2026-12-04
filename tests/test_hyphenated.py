@@ -19,6 +19,16 @@ OPEN = '<span class="hyphenated">'
 MATH_K = r'<span class="math">\(K\)</span>'
 
 
+def _heading(level: int, number: str, title: str) -> str:
+    """A numbered section heading. The number, its period and the title each
+    sit in a span, so that a design system can set them apart."""
+    return (
+        f'<h{level}><span class="secnum">{number}</span>'
+        f'<span class="secnum-punct">. </span>'
+        f'<span class="sectitle">{title}</span></h{level}>'
+    )
+
+
 def _no_nodeids(html: str) -> str:
     return re.sub(r' data-nodeid="\d+"', "", html)
 
@@ -90,13 +100,17 @@ def test_hyphen_inside_math_does_not_count():
 
 def test_plain_heading():
     html = _render("# T\n\n## Floor, ceiling, slopes, and K-theory\n\nBar.\n")
-    assert f"<h2>1. Floor, ceiling, slopes, and {OPEN}K-theory</span></h2>" in html
+    assert (
+        _heading(2, "1", f"Floor, ceiling, slopes, and {OPEN}K-theory</span>")
+        in html
+    )
 
 
 def test_heading_with_math():
     html = _render("# T\n\n## Floor, ceiling, slopes, and $K$-theory\n\nBar.\n")
     assert (
-        f"<h2>1. Floor, ceiling, slopes, and {OPEN}{MATH_K}-theory</span></h2>" in html
+        _heading(2, "1", f"Floor, ceiling, slopes, and {OPEN}{MATH_K}-theory</span>")
+        in html
     )
 
 
@@ -235,7 +249,7 @@ def test_citation_touching_hyphen_is_one_word():
         "    publisher={AW}\n  }\n::"
     )
     html = _body(src)
-    word = _word_of(html, '<span class="nowrap">')
+    word = _word_of(html, '<span class="nowrap cite-group">')
     assert _text(word) == "[1]-style."
 
 
@@ -273,7 +287,7 @@ def test_bare_url_text_is_not_touched():
 
 def test_table_of_contents():
     html = _render("# T\n\n:toc: ::\n\n## Plain K-theory\n\nBar.\n")
-    assert f"1. Plain {OPEN}K-theory</span></a>" in html
+    assert f'<span class="span toc-title">Plain {OPEN}K-theory</span></span></a>' in html
 
 
 def test_sidebar_table_of_contents():
@@ -342,7 +356,7 @@ def test_minus_sign_is_not_a_hyphen():
 def test_en_dash_in_heading_and_strings():
     html = _render("# T {\n  :eyebrow: Cauchy–Schwarz\n}\n\n## The 3–5 case\n\nBar.\n")
     assert f"{OPEN}Cauchy–Schwarz</span>" in html
-    assert f"The {OPEN}3–5</span> case</h2>" in html
+    assert f"The {OPEN}3–5</span> case</span></h2>" in html
 
 
 def test_bold_with_space_touching_hyphen_is_one_run():

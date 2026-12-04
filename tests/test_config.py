@@ -18,7 +18,7 @@ def test_config_simple():
         This is content.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -59,7 +59,7 @@ def test_config_toc_depth_only():
         Content here.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -108,7 +108,7 @@ def test_config_numbering_document():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -120,13 +120,13 @@ def test_config_numbering_document():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section One</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section One</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -142,13 +142,13 @@ def test_config_numbering_document():
 
         <section id="sec-2" class="section level-2" data-nodeid="5">
 
-        <h2>2. Section Two</h2>
+        <h2><span class="secnum">2</span><span class="secnum-punct">. </span><span class="sectitle">Section Two</span></h2>
 
         <div class="theorem" data-nodeid="6">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 2.</span></p>
+        <p><span class="span label">Theorem 2<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -195,7 +195,7 @@ def test_config_numbering_section():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -207,13 +207,13 @@ def test_config_numbering_section():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section One</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section One</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.1.</span></p>
+        <p><span class="span label">Theorem 1.1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -229,13 +229,13 @@ def test_config_numbering_section():
 
         <section id="sec-2" class="section level-2" data-nodeid="5">
 
-        <h2>2. Section Two</h2>
+        <h2><span class="secnum">2</span><span class="secnum-punct">. </span><span class="sectitle">Section Two</span></h2>
 
         <div class="theorem" data-nodeid="6">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 2.1.</span></p>
+        <p><span class="span label">Theorem 2.1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -277,7 +277,7 @@ def test_config_numbering_none():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -289,13 +289,13 @@ def test_config_numbering_none():
 
         <section id="sec-n1" class="section level-2" data-nodeid="1">
 
-        <h2>Section</h2>
+        <h2><span class="sectitle">Section</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem.</span></p>
+        <p><span class="span label">Theorem<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -336,7 +336,7 @@ def test_config_anywhere_in_document():
         More content.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -462,7 +462,7 @@ def test_config_accent_default_blue():
         Content here.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -519,13 +519,13 @@ def test_config_accent_with_numbering():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Section</span></h2>
 
         <div class="theorem" data-nodeid="2">
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -603,7 +603,8 @@ def test_config_accent_all_colors():
 
 
 def test_config_invalid_accent_is_logged(caplog):
-    """An invalid accent value is logged as an error, and the default is used."""
+    """An invalid accent value is logged as an error, and the design system's
+    default is used."""
     from rsm.tsparser import TSParser
 
     tree = TSParser().parse("""\
@@ -614,7 +615,7 @@ def test_config_invalid_accent_is_logged(caplog):
         }
         ::
         """)
-    assert tree.accent == "blue"
+    assert tree.accent is None
     assert "Invalid value for :accent: on line 4: 'hotpink'" in caplog.text
 
 
@@ -632,7 +633,7 @@ def test_config_typography_serif():
         Content here.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="serif">
+        <body data-lang="en" data-typography="serif">
 
         <main class="manuscriptwrapper">
 
@@ -668,7 +669,7 @@ def test_config_typography_default_sans_serif():
         Content here.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -767,7 +768,7 @@ def test_config_lang_spanish():
         Content here.
         """,
         want="""\
-        <body data-accent="blue" data-lang="es" data-typography="sans-serif">
+        <body data-lang="es" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -808,7 +809,7 @@ def test_config_lang_with_region():
         Content here.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en-US" data-typography="sans-serif">
+        <body data-lang="en-US" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -844,7 +845,7 @@ def test_config_lang_default_en():
         Content here.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

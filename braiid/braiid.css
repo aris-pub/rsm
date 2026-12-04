@@ -453,12 +453,12 @@ body {
 }
 
 /* Semantic tokens built from the accent palette. They live on the data-accent
-   carrier, not on :root, because a custom property's var() resolves where the
-   property is declared and :root's --primary-* is always the blue default.
-   Declared here, they recompute against the carrier's own accent so links,
-   the end-of-proof mark and action colors follow :accent: in both themes
-   (rsm-mwf). */
-[data-accent] {
+   carrier, because a custom property's var() resolves where the property is
+   declared and :root's --primary-* is always the blue default. Declared here,
+   they recompute against the carrier's own accent so links, the end-of-proof
+   mark and action colors follow :accent: in both themes (rsm-mwf). A page
+   with no :accent: has no carrier, so :root declares them too, in blue. */
+:root, [data-accent] {
   --surface-action: light-dark(var(--primary-500), var(--primary-600));
   --surface-action-hover: light-dark(var(--primary-600), var(--primary-500));
   --surface-hint: light-dark(var(--primary-200), var(--primary-100));
@@ -1319,6 +1319,10 @@ html.touch {
 
 }
 
+/* The step number is also written at the start of the step's first line, for
+   Book. BRAIID shows it in the number column only. */
+.manuscriptwrapper .stepnum-runin { display: none; }
+
 
 /* Handrail hover */
 .manuscriptwrapper .hr {
@@ -2114,6 +2118,9 @@ html.touch {
     outline: var(--border-thin) solid var(--border-action);
     outline-offset: 1px;
   }
+  /* The page also carries one Graph switch, which Book shows in place of the
+     two buttons. */
+  .toc-graph-toggle { display: none; }
 
   .toc.tree svg.toc-tree {
     display: block;

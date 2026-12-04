@@ -2,12 +2,20 @@
 
 Leo's decision of 2026-12-02: every literal font size that equals a type token
 uses the token. A size with no matching token stays until Leo decides it.
+Book's stylesheet started as a copy of braiid.css and keeps the same rule.
 """
 
 import re
 from pathlib import Path
 
-CSS = (Path(__file__).parent.parent / "braiid" / "braiid.css").read_text()
+import pytest
+
+ROOT = Path(__file__).parent.parent
+SHEETS = {
+    "braiid": (ROOT / "braiid" / "braiid.css").read_text(),
+    "book": (ROOT / "rsm_book" / "book.css").read_text(),
+}
+CSS = SHEETS["braiid"]
 
 
 def _root_tokens() -> dict[str, str]:
@@ -18,8 +26,8 @@ def _root_tokens() -> dict[str, str]:
     return out
 
 
-def _literal_font_sizes() -> list[str]:
-    body = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+def _literal_font_sizes(css: str = CSS) -> list[str]:
+    body = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     return re.findall(r"(?<![\w-])font-size\s*:\s*([^;}]+)", body)
 
 
@@ -27,8 +35,9 @@ def test_text_small_is_a_token():
     assert _root_tokens()["--text-small"] == "0.875rem"
 
 
-def test_no_literal_text_small():
-    assert [v for v in _literal_font_sizes() if v.strip() == "0.875rem"] == []
+@pytest.mark.parametrize("sheet", SHEETS)
+def test_no_literal_text_small(sheet):
+    assert [v for v in _literal_font_sizes(SHEETS[sheet]) if v.strip() == "0.875rem"] == []
 
 
 def test_letter_spacing_is_a_token():
@@ -37,8 +46,9 @@ def test_letter_spacing_is_a_token():
     assert tokens["--letter-spacing-wider"] == "0.08em"
 
 
-def test_no_literal_letter_spacing():
-    body = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+@pytest.mark.parametrize("sheet", SHEETS)
+def test_no_literal_letter_spacing(sheet):
+    body = re.sub(r"/\*.*?\*/", "", SHEETS[sheet], flags=re.S)
     values = re.findall(r"(?<![\w-])letter-spacing\s*:\s*([^;}]+)", body)
     assert values
     assert [v for v in values if not v.strip().startswith("var(--letter-spacing-")] == []
@@ -80,9 +90,10 @@ def test_size_tokens():
     assert {k: tokens.get(k) for k in SIZE_TOKENS} == SIZE_TOKENS
 
 
-def test_no_literal_font_sizes():
-    body = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
-    literals = [v.strip() for v in _literal_font_sizes() if "var(" not in v]
+@pytest.mark.parametrize("sheet", SHEETS)
+def test_no_literal_font_sizes(sheet):
+    body = re.sub(r"/\*.*?\*/", "", SHEETS[sheet], flags=re.S)
+    literals = [v.strip() for v in _literal_font_sizes(SHEETS[sheet]) if "var(" not in v]
     # Sizes inside the font shorthand.
     literals += re.findall(
         r"(?<![\w-])font\s*:\s*[^;]*?\s(\d*\.?\d+(?:rem|em|px))\s*/", body

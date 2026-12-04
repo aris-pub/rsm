@@ -30,12 +30,26 @@ A block that holds only meta keys and shows nothing in the page. It ends with
 
 .. rubric:: Meta keys
 
+``:theme:``
+   The design system of the HTML page: ``braiid`` (the default) or ``book``.
+   BRAIID is RSM's own look. Book sets the page like a printed book or
+   journal, with a serif face, small capital labels and hairline threads for
+   the handrails. Both behave the same way, and the page loads one of the two
+   stylesheets only. The build option ``--theme`` wins over this key (see
+   :ref:`ref-cli`). Book is for HTML pages only: export to LaTeX and PDF keeps
+   BRAIID's LaTeX style whatever the key says. An unknown value is logged and
+   the default is used, and under ``--strict`` it stops the build.
+
 ``:accent:``
-   The accent color of the page: ``blue`` (the default), ``red``, ``green``,
-   ``orange``, ``yellow``, ``purple``, ``pink`` or ``gray``.
+   The accent color of the page: ``blue``, ``red``, ``green``, ``orange``,
+   ``yellow``, ``purple``, ``pink`` or ``gray``. Without it, BRAIID pages use
+   blue and Book pages use Book's oxblood. Book has its own version of each
+   color, and its ``red`` is the oxblood.
 
 ``:typography:``
-   The typeface of the text: ``sans-serif`` (the default) or ``serif``.
+   The typeface of the text in BRAIID: ``sans-serif`` (the default) or
+   ``serif``. Book always sets its text in its own serif face. In both design
+   systems, the reader can change the face in the Reading panel.
 
 ``:numbering:``
    How sections and numbered blocks (theorems and the other theorem-like

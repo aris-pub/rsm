@@ -115,7 +115,7 @@ def test_real_life_example():
         ::
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -135,7 +135,7 @@ def test_real_life_example():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Theorem 1.</span></p>
+        <p><span class="span label">Theorem 1<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -156,7 +156,7 @@ def test_real_life_example():
 
         <div class="paragraph hr-label">
 
-        <p><span class="span label">Proof.</span></p>
+        <p><span class="span label">Proof<span class="span label-punct">.</span></span></p>
 
         </div>
 
@@ -166,7 +166,7 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="41">
 
-        <p><span class="construct define assumption" data-nodeid="42"><span class="keyword" data-nodeid="43">DEFINE</span> <span class="math" data-nodeid="46">\(n = |V(G)|\)</span>.</span></p>
+        <p><span class="stepnum-runin">⟨1⟩</span><span class="construct define assumption" data-nodeid="42"><span class="keyword" data-nodeid="43">DEFINE</span> <span class="math" data-nodeid="46">\(n = |V(G)|\)</span>.</span></p>
 
         </div>
 
@@ -180,7 +180,7 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="51">
 
-        <p><span class="construct case assumption" data-nodeid="52"><span class="keyword" data-nodeid="53">CASE</span> <span class="math" data-nodeid="56">\(n = 1\)</span>.</span></p>
+        <p><span class="stepnum-runin">⟨2⟩</span><span class="construct case assumption" data-nodeid="52"><span class="keyword" data-nodeid="53">CASE</span> <span class="math" data-nodeid="56">\(n = 1\)</span>.</span></p>
 
         </div>
 
@@ -194,7 +194,7 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="62">
 
-        <p><span class="construct claim" data-nodeid="63"><span class="keyword" data-nodeid="64">⊢</span> <span class="math" data-nodeid="67">\(L(G) = 0\)</span></span>.</p>
+        <p><span class="stepnum-runin">⟨2.1⟩</span><span class="construct claim" data-nodeid="63"><span class="keyword" data-nodeid="64">⊢</span> <span class="math" data-nodeid="67">\(L(G) = 0\)</span></span>.</p>
 
         </div>
 
@@ -218,7 +218,7 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="77">
 
-        <p><span class="construct let assumption" data-nodeid="78"><span class="keyword" data-nodeid="79">LET</span> <span class="math" data-nodeid="82">\(u \in V(G)\)</span></span>, <span class="construct then" data-nodeid="85"><span class="keyword" data-nodeid="86">THEN</span> <span class="math" data-nodeid="89">\(\deg(u) = 0\)</span></span>.</p>
+        <p><span class="stepnum-runin">⟨2.2⟩</span><span class="construct let assumption" data-nodeid="78"><span class="keyword" data-nodeid="79">LET</span> <span class="math" data-nodeid="82">\(u \in V(G)\)</span></span>, <span class="construct then" data-nodeid="85"><span class="keyword" data-nodeid="86">THEN</span> <span class="math" data-nodeid="89">\(\deg(u) = 0\)</span></span>.</p>
 
         </div>
 
@@ -242,7 +242,7 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="100">
 
-        <p><span class="construct qed" data-nodeid="101"><span class="keyword" data-nodeid="102">QED</span></span></p>
+        <p><span class="stepnum-runin">⟨2.3⟩</span><span class="construct qed" data-nodeid="101"><span class="keyword" data-nodeid="102">QED</span></span></p>
 
         </div>
 
@@ -260,7 +260,7 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="106">
 
-        <p><span class="construct let assumption" data-nodeid="107"><span class="keyword" data-nodeid="108">LET</span> <span class="math" data-nodeid="111">\(v \notin V(G)\)</span></span>. <span class="construct write assumption" data-nodeid="114"><span class="keyword" data-nodeid="115">WRITE</span> <span class="math" data-nodeid="118">\(H\)</span> for the graph resulting from adding <span class="math" data-nodeid="121">\(v\)</span> to <span class="math" data-nodeid="124">\(G\)</span></span>. SUFFICES <span class="construct assume assumption" data-nodeid="127"><span class="keyword" data-nodeid="128">ASSUME</span> <span class="span" data-nodeid="131"><span id="asm" class="span" data-nodeid="132">the theorem is true for <span class="math" data-nodeid="134">\(G\)</span></span></span></span>, <span class="construct prove" data-nodeid="137"><span class="keyword" data-nodeid="138">PROVE</span> the theorem is true for <span class="math" data-nodeid="141">\(H\)</span></span>.</p>
+        <p><span class="stepnum-runin">⟨3⟩</span><span class="construct let assumption" data-nodeid="107"><span class="keyword" data-nodeid="108">LET</span> <span class="math" data-nodeid="111">\(v \notin V(G)\)</span></span>. <span class="construct write assumption" data-nodeid="114"><span class="keyword" data-nodeid="115">WRITE</span> <span class="math" data-nodeid="118">\(H\)</span> for the graph resulting from adding <span class="math" data-nodeid="121">\(v\)</span> to <span class="math" data-nodeid="124">\(G\)</span></span>. SUFFICES <span class="construct assume assumption" data-nodeid="127"><span class="keyword" data-nodeid="128">ASSUME</span> <span class="span" data-nodeid="131"><span id="asm" class="span" data-nodeid="132">the theorem is true for <span class="math" data-nodeid="134">\(G\)</span></span></span></span>, <span class="construct prove" data-nodeid="137"><span class="keyword" data-nodeid="138">PROVE</span> the theorem is true for <span class="math" data-nodeid="141">\(H\)</span></span>.</p>
 
         </div>
 
@@ -284,7 +284,7 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="149">
 
-        <p><span class="construct define assumption" data-nodeid="150"><span class="keyword" data-nodeid="151">DEFINE</span> <span class="math" data-nodeid="154">\(\deg_G(u), \deg_H(u)\)</span> as the degree of node <span class="math" data-nodeid="157">\(u\)</span> in <span class="math" data-nodeid="160">\(G\)</span> and <span class="math" data-nodeid="163">\(H\)</span> respectively.</span> Note <span class="math" data-nodeid="167">\(\deg_G(v) = 0\)</span>.</p>
+        <p><span class="stepnum-runin">⟨4⟩</span><span class="construct define assumption" data-nodeid="150"><span class="keyword" data-nodeid="151">DEFINE</span> <span class="math" data-nodeid="154">\(\deg_G(u), \deg_H(u)\)</span> as the degree of node <span class="math" data-nodeid="157">\(u\)</span> in <span class="math" data-nodeid="160">\(G\)</span> and <span class="math" data-nodeid="163">\(H\)</span> respectively.</span> Note <span class="math" data-nodeid="167">\(\deg_G(v) = 0\)</span>.</p>
 
         </div>
 
@@ -298,7 +298,7 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="172">
 
-        <p><span class="construct claim" data-nodeid="173"><span class="keyword" data-nodeid="174">⊢</span> <span class="math" data-nodeid="177">\(L(H) = L(G) + \deg_H(v)\)</span></span>.</p>
+        <p><span class="stepnum-runin">⟨5⟩</span><span class="construct claim" data-nodeid="173"><span class="keyword" data-nodeid="174">⊢</span> <span class="math" data-nodeid="177">\(L(H) = L(G) + \deg_H(v)\)</span></span>.</p>
 
         </div>
 
@@ -322,7 +322,7 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="188">
 
-        <p><span class="construct claim" data-nodeid="189"><span class="keyword" data-nodeid="190">⊢</span> <span class="math" data-nodeid="193">\(\sum_{u \in V(H)} \deg_H(u) = 2\deg_H(v) + \sum_{u \in V(G)} \deg_G(u)\)</span></span>.</p>
+        <p><span class="stepnum-runin">⟨6⟩</span><span class="construct claim" data-nodeid="189"><span class="keyword" data-nodeid="190">⊢</span> <span class="math" data-nodeid="193">\(\sum_{u \in V(H)} \deg_H(u) = 2\deg_H(v) + \sum_{u \in V(G)} \deg_G(u)\)</span></span>.</p>
 
         </div>
 
@@ -336,7 +336,7 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="199">
 
-        <p><span class="construct write assumption" data-nodeid="200"><span class="keyword" data-nodeid="201">WRITE</span> <span class="math" data-nodeid="204">\(W \subset V(G)\)</span> for the set of neighbors of <span class="math" data-nodeid="207">\(v\)</span>.</span></p>
+        <p><span class="stepnum-runin">⟨6.1⟩</span><span class="construct write assumption" data-nodeid="200"><span class="keyword" data-nodeid="201">WRITE</span> <span class="math" data-nodeid="204">\(W \subset V(G)\)</span> for the set of neighbors of <span class="math" data-nodeid="207">\(v\)</span>.</span></p>
 
         </div>
 
@@ -350,16 +350,16 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="212">
 
-        <p>We have </p>
+        <p><span class="stepnum-runin">⟨6.2⟩</span>We have </p>
         <div class="mathblock" data-nodeid="214">
         $$
         \begin{align}
-                        \sum_{u \in V(H)} \deg_H(u) &amp;= \phantom{2} \deg_H(v) + \sum_{u \in V(H)\setminus\{v\}} \deg_H(u) \\
-                        \sum_{u \in V(H)} \deg_H(u) &amp;= \phantom{2} \deg_H(v) + \sum_{u \in W} \deg_H(u) + \sum_{u \in V(H) \setminus W \setminus \{v\}} \deg_H(u) \\
-                        \sum_{u \in V(H)} \deg_H(u) &amp;= \phantom{2} \deg_H(v) + \sum_{u \in W} (\deg_G(u) + 1) + \sum_{u \in V(H) \setminus W \setminus \{v\}} \deg_G(u) \\
-                        \sum_{u \in V(H)} \deg_H(u) &amp;= 2\deg_H(v) + \sum_{u \in W} \deg_G(u) + \sum_{u \in V(H) \setminus W \setminus \{v\}} \deg_G(u) \\
-                        \sum_{u \in V(H)} \deg_H(u) &amp;= 2\deg_H(v) + \sum_{u \in V(G)} \deg_G(u),
-                        \end{align}
+                \sum_{u \in V(H)} \deg_H(u) &amp;= \phantom{2} \deg_H(v) + \sum_{u \in V(H)\setminus\{v\}} \deg_H(u) \\
+                \sum_{u \in V(H)} \deg_H(u) &amp;= \phantom{2} \deg_H(v) + \sum_{u \in W} \deg_H(u) + \sum_{u \in V(H) \setminus W \setminus \{v\}} \deg_H(u) \\
+                \sum_{u \in V(H)} \deg_H(u) &amp;= \phantom{2} \deg_H(v) + \sum_{u \in W} (\deg_G(u) + 1) + \sum_{u \in V(H) \setminus W \setminus \{v\}} \deg_G(u) \\
+                \sum_{u \in V(H)} \deg_H(u) &amp;= 2\deg_H(v) + \sum_{u \in W} \deg_G(u) + \sum_{u \in V(H) \setminus W \setminus \{v\}} \deg_G(u) \\
+                \sum_{u \in V(H)} \deg_H(u) &amp;= 2\deg_H(v) + \sum_{u \in V(G)} \deg_G(u),
+                \end{align}
         $$
         </div>
         <p> where in the <span class="hyphenated">right-most</span> term in third equation we have used the fact that for every node <span class="math" data-nodeid="217">\(u\)</span> in <span class="math" data-nodeid="220">\(V(G) \setminus W \setminus v\)</span> we have <span class="math" data-nodeid="223">\(\deg_H(u) = \deg_G(u)\)</span>.</p>
@@ -379,7 +379,7 @@ def test_real_life_example():
 
         <div class="paragraph" data-nodeid="228">
 
-        <p><span class="construct qed" data-nodeid="229"><span class="keyword" data-nodeid="230">QED</span></span></p>
+        <p><span class="stepnum-runin">⟨7⟩</span><span class="construct qed" data-nodeid="229"><span class="keyword" data-nodeid="230">QED</span></span></p>
 
         </div>
 
@@ -393,10 +393,10 @@ def test_real_life_example():
         <div class="mathblock" data-nodeid="235">
         $$
         \begin{align}
-                        2 L(G) &amp;= \sum_{u \in V(G)} \deg_G(u) \\
-                        2 L(G) + 2 \deg_H(v) &amp;=  2 \deg_H(v) + \sum_{u \in V(G)} \deg_G(u) \\
-                        2 L(H) &amp;=  \sum_{u \in V(H)} \deg_H(u),
-                        \end{align}
+                2 L(G) &amp;= \sum_{u \in V(G)} \deg_G(u) \\
+                2 L(G) + 2 \deg_H(v) &amp;=  2 \deg_H(v) + \sum_{u \in V(G)} \deg_G(u) \\
+                2 L(H) &amp;=  \sum_{u \in V(H)} \deg_H(u),
+                \end{align}
         $$
         </div>
 
@@ -437,7 +437,7 @@ def test_construct_at_line_start():
         More text here.
         """,
         want=r"""
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 

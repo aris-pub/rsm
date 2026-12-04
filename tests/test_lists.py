@@ -38,7 +38,7 @@ def test_simple():
         ::
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -125,7 +125,7 @@ def test_item_with_wrong_parent():
         Lorem ipsum - Foo bar.
         """,
         want="""\
-        <body data-accent="blue" data-lang="en" data-typography="sans-serif">
+        <body data-lang="en" data-typography="sans-serif">
 
         <main class="manuscriptwrapper">
 
@@ -135,7 +135,7 @@ def test_item_with_wrong_parent():
 
         <section id="sec-1" class="section level-2" data-nodeid="1">
 
-        <h2>1. Some section</h2>
+        <h2><span class="secnum">1</span><span class="secnum-punct">. </span><span class="sectitle">Some section</span></h2>
 
         <div class="paragraph" data-nodeid="2">
 
@@ -305,7 +305,8 @@ def test_list_inside_paragraph_in_proof_step():
     )
     body = _body(src)
     assert (
-        '<divclass="paragraph"><p>Consider</p><ulclass="itemize">'
+        '<divclass="paragraph"><p><spanclass="stepnum-runin">⟨1⟩</span>Consider</p>'
+        '<ulclass="itemize">'
         '<liclass="item">a,</li><liclass="item">b.</li></ul></div>'
     ) in body, body
 

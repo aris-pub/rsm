@@ -476,6 +476,7 @@ def _parse_metakey_bool(cst_key: TSNode, _: str | None) -> tuple[str, bool]:
 
 _WORD_VALUES = {
     "accent": ("blue", "red", "green", "orange", "yellow", "purple", "pink", "gray"),
+    "theme": nodes.Manuscript.themes,
     "numbering": ("document", "section", "none"),
     "typography": ("sans-serif", "serif"),
     "citation_style": ("numeric", "parens-author-year", "author-parens-year"),

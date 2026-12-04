@@ -270,8 +270,11 @@ class TestUnpin:
         geom = copy.evaluate(
             """b => {
             const zone = b.querySelector(':scope > .hr-content-zone');
+            // The first text that is drawn: a step also holds its number,
+            // which BRAIID hides, at the start of its first line.
             const w = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT,
-              {acceptNode: n => n.textContent.trim() ? 1 : 3});
+              {acceptNode: n => n.textContent.trim()
+                && n.parentElement.getClientRects().length ? 1 : 3});
             const first = w.nextNode();
             const probe = document.createElement('span');
             probe.style.cssText = 'display:inline-block;width:0;height:0';

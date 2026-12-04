@@ -835,14 +835,19 @@ var RSM = (() => {
     for (const btn of toc.querySelectorAll(".toc-switch-btn")) {
       btn.setAttribute("aria-pressed", String(btn.dataset.tocView === "tree" === tree2));
     }
+    for (const sw of toc.querySelectorAll(".toc-graph-toggle")) {
+      sw.setAttribute("aria-checked", String(tree2));
+    }
   }
   function setupSwitch(root2) {
-    const buttons = root2.querySelectorAll(".toc .toc-switch-btn");
+    const buttons = root2.querySelectorAll(".toc .toc-switch-btn, .toc .toc-graph-toggle");
     if (!buttons.length) return;
     for (const btn of buttons) {
       btn.addEventListener("click", () => {
         const toc = btn.closest(".toc");
-        if (toc) setTocView(toc, btn.dataset.tocView === "tree");
+        if (!toc) return;
+        const tree2 = btn.classList.contains("toc-graph-toggle") ? !toc.classList.contains("tree") : btn.dataset.tocView === "tree";
+        setTocView(toc, tree2);
       });
     }
     document.documentElement.classList.add("has-toc-switch");
@@ -2252,11 +2257,21 @@ var RSM = (() => {
 
   // rsm/static/authors.js
   var BLOCK = ".author-block";
+  function isBook() {
+    return document.documentElement.getAttribute("data-theme") === "book";
+  }
   function hasTwoStates(block) {
     return !!block.querySelector(".author-hidden-names, .author-details");
   }
   function setup6(root2) {
+    const book = isBook();
     for (const block of (root2 || document).querySelectorAll(BLOCK)) {
+      if (book) {
+        const details = block.querySelector(".author-details");
+        const names = block.querySelector(".author-names");
+        if (details && names) addMarginItem(names, details);
+        continue;
+      }
       if (block.hasAttribute("data-authors") || !hasTwoStates(block)) continue;
       setOpen(block, false);
     }
@@ -4018,7 +4033,8 @@ var RSM = (() => {
         if (legacy === "light" || legacy === "dark") prefs.theme = legacy;
       }
       if (!prefs.typeface) {
-        prefs.typeface = document.body && document.body.getAttribute("data-typography") === "serif" ? "serif" : "sans";
+        const book = document.documentElement.getAttribute("data-theme") === "book";
+        prefs.typeface = book || document.body && document.body.getAttribute("data-typography") === "serif" ? "serif" : "sans";
       }
       for (const row of readingPanel.querySelectorAll(".reading-row")) {
         const value = prefs[row.dataset.control];

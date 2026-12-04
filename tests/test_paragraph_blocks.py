@@ -95,8 +95,14 @@ class _PCheck(HTMLParser):
         self.empty = False
         self.problems: list[str] = []
         self.texts: list[str] = []
+        # The step number that opens a step's first line is not part of the
+        # paragraph's text (Book shows it, BRAIID hides it).
+        self.in_stepnum = False
 
     def handle_starttag(self, tag, attrs):
+        if tag == "span" and ("class", "stepnum-runin") in attrs:
+            self.in_stepnum = True
+            return
         if self.inside and tag in BLOCK_TAGS:
             self.problems.append(f"<{tag}> inside a <p> at {self.getpos()}")
             # As a browser does.
@@ -108,12 +114,15 @@ class _PCheck(HTMLParser):
             self.empty = False
 
     def handle_data(self, data):
-        if self.inside:
+        if self.inside and not self.in_stepnum:
             self.texts[-1] += data
             if data.strip():
                 self.empty = False
 
     def handle_endtag(self, tag):
+        if self.in_stepnum and tag == "span":
+            self.in_stepnum = False
+            return
         if tag == "p":
             if not self.inside:
                 self.problems.append(f"stray </p> at {self.getpos()}")
