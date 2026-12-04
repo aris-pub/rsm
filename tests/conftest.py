@@ -123,7 +123,8 @@ DOCS_SOURCE = os.path.join(os.path.dirname(__file__), "..", "docs", "source")
 @pytest.fixture(scope="session")
 def docs_build(tmp_path_factory):
     """Build a two-page site with the docs' own conf.py and _static, and return
-    the folder of the built HTML. The full docs take minutes to build.
+    the folder of the built HTML. The second page has an RSM example, which
+    the docs show in a frame. The full docs take minutes to build.
     Sphinx runs in another process because these tests cap the recursion
     limit."""
     src = tmp_path_factory.mktemp("docs-src")
@@ -134,7 +135,8 @@ def docs_build(tmp_path_factory):
     )
     (src / "guides").mkdir()
     (src / "guides" / "page.rst").write_text(
-        "A guide\n=======\n\nA paragraph on a page one folder down.\n"
+        "A guide\n=======\n\nA paragraph on a page one folder down.\n\n"
+        ".. rsm::\n\n   # An example\n\n   A paragraph in the example.\n"
     )
     subprocess.run(
         [

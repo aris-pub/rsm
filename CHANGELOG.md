@@ -36,7 +36,7 @@
 ### Fixed
 
 - A page is drawn at once when Google Fonts is slow or does not answer. It shows in fallback fonts, and the text switches to the real fonts when they arrive. Math waits up to 3 seconds for the fonts. Math drawn without them is drawn again at its usual size when they arrive, and so is the math in pins and open tooltips. Before, the page stayed blank until Google answered. Without JavaScript the page keeps the fallback fonts.
-- The documentation pages are drawn at once when Google Fonts is slow or does not answer, in fallback fonts until the real fonts arrive. Before, they stayed blank until Google answered.
+- The documentation pages and the examples in them are drawn at once when Google Fonts is slow or does not answer, in fallback fonts until the real fonts arrive. Before, they stayed blank until Google answered.
 - On touch, a tap elsewhere right after a reference, footnote or author tooltip opens closes the tooltip. On a busy page that tap could be ignored.
 - On some screen widths, an equation or calculation that is shrunk to fit no longer switches between two sizes on every frame. Such a page could also stay hidden for 3 seconds before it was shown.
 - Opening a block's menu closes the menu that is already open, and the new menu opens next to its own dots.

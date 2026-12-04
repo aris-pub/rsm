@@ -17,6 +17,7 @@ from docutils import nodes
 from docutils.parsers.rst import Directive, directives
 
 import rsm
+from rsm.builder import _GOOGLE_FONTS_IMPORT_RE
 import tree_sitter
 import tree_sitter_rsm
 
@@ -355,7 +356,15 @@ def add_rsm_static_files(app):
     braiid_css = parent.parent.parent / "braiid" / "braiid.css"
     cfg.html_static_path.append(str(doc_static_dir.absolute()))
     cfg.html_static_path.append(str(rsm_static_dir.absolute()))
-    cfg.html_static_path.append(str(braiid_css.absolute()))
+    # Each example page loads its Google Fonts from its head without waiting
+    # for them (see HTMLBuilder._google_fonts_links). braiid.css keeps its
+    # @imports for projects that load it on its own, and they would make every
+    # example wait for Google (rsm-zqfm), so the docs serve a copy without
+    # them, as a folder build does.
+    stripped = Path(app.doctreedir) / "rsm-static" / "braiid.css"
+    stripped.parent.mkdir(parents=True, exist_ok=True)
+    stripped.write_text(_GOOGLE_FONTS_IMPORT_RE.sub("", braiid_css.read_text()))
+    cfg.html_static_path.append(str(stripped))
 
 
 def strip_object_from_bases(app, name, obj, options, bases):

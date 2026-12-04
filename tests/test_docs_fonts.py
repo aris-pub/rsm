@@ -47,3 +47,31 @@ def test_no_stylesheet_waits_for_google(docs_build, page):
         assert not re.search(r"@import[^;]*fonts\.googleapis\.com", css.read_text()), (
             href
         )
+
+
+def _frame_page(docs_build) -> str:
+    pages = list((docs_build / "_examples").glob("*.html"))
+    assert len(pages) == 1, pages
+    return pages[0].read_text()
+
+
+def test_an_example_frame_preloads_the_fonts(docs_build):
+    html = _frame_page(docs_build)
+    links = _links_to_google(html)
+    assert links, "the example page does not load its fonts"
+    assert all('rel="preload"' in link and 'as="style"' in link for link in links)
+    assert "../_static/braiid.css" in html
+
+
+def test_the_braiid_css_of_the_examples_does_not_import_google(docs_build):
+    css = (docs_build / "_static" / "braiid.css").read_text()
+    assert ":root" in css
+    assert not re.search(r"@import[^;]*fonts\.googleapis\.com", css)
+
+
+def test_the_page_that_opens_an_example_preloads_its_fonts(docs_build):
+    html = (docs_build / "_static" / "example.html").read_text()
+    links = _links_to_google(html)
+    assert len(links) == 1, links
+    assert 'rel="preload"' in links[0] and 'as="style"' in links[0]
+    assert "this.rel='stylesheet'" in links[0]
