@@ -124,8 +124,12 @@ def test_book_font_sizes_and_spacing_are_tokens():
     decls = _rule_declarations(SECTION)
     sizes = [d for d in decls if d.startswith("font-size:") and "var(" not in d]
     spacing = [d for d in decls if d.startswith("letter-spacing:") and "var(--letter-spacing-" not in d]
+    leading = [
+        d for d in decls if d.startswith("line-height:") and "var(" not in d and d != "line-height: 1"
+    ]
     assert sizes == []
     assert spacing == []
+    assert leading == []
 
 
 def test_book_unit_is_one_line_of_text():

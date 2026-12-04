@@ -47,6 +47,8 @@ The chunk (3rem) still sets the handrail zones and the widths, as in BRAIID.
 | `body-numerals` | old-style, proportional | Figures in the text |
 | `lining`, `lining-tabular` | lining figures | Numbers in the margins, plates and circles |
 
+Line heights other than 1 are tokens too: `menu-leading` (1.4) is the line height of the handrail menu and its box of blocks, so that the rows are as tall as BRAIID's.
+
 Letter spacing is a `letter-spacing-*` token: `tight` (title), `label` (block labels), `caps` (author names), `caps-wide` (small capital controls), `caption` (caption labels), `panel` (sidebar titles), `eyebrow` (Abstract, Table of Contents), `circle` (footnote numbers of two or more digits).
 
 The Normal Reading width is 15 chunks, about 75 characters of Book's text.

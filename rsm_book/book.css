@@ -5695,6 +5695,8 @@ html.rsm-revealing .manuscript .rsm-loading-spinner ~ * {
   /* Part 10: sidebar, as Book was in round 1 */
   --panel-border: var(--border-extrathin) solid var(--gray-300);
   --panel-radius: var(--radius-md);
+  /* Newsreader's letters reach past a line box of its normal height. */
+  --menu-leading: 1.4;
   --panel-title-size: 0.95rem;
   --strip-on-surface: var(--primary-100);
   --strip-on-color: var(--primary-800);
@@ -5852,6 +5854,9 @@ html .manuscriptwrapper .hr.hr.hr.hr > .hr-border-zone > .hr-border-rect::before
 /* A step's thread lies on top of its proof's thread, so a step shows only its
    start node. An end tick there would sit partway down the proof's thread. */
 .manuscriptwrapper .hr.step > .hr-border-zone > .hr-border-rect::after { display: none; }
+/* BRAIID always shows the rail of a paragraph in a :pf:, and here that rail
+   lies on the :pf:'s thread, so it draws no end tick partway down it either. */
+.manuscriptwrapper .hr.subproof .hr.hr-hidden > .hr-border-zone > .hr-border-rect::after { display: none; }
 
 /* A folded block ends in a longer tick that reaches toward the fold label, in
    place of the curved foot. */
@@ -6186,6 +6191,10 @@ html .manuscriptwrapper .author-block > .hr.hr > .hr-collapse-zone > .hr-collaps
   border-radius: var(--panel-radius);
   box-shadow: none;
 }
+/* The rows are as tall as BRAIID's, so that the outline of the current row
+   in the box of the heading does not cut through the letters. */
+.manuscriptwrapper .hr .hr-menu-zone .hr-menu,
+#hr-menu-singleton.hr-menu-portaled .hr-menu { line-height: var(--menu-leading); }
 .manuscriptwrapper .rail-strip-btn { border-radius: var(--radius-md); }
 .manuscriptwrapper .rail-strip-btn[aria-pressed="true"] {
   background: var(--strip-on-surface);
