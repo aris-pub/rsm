@@ -1760,6 +1760,11 @@ html.touch {
   height: var(--chunk-third);
   display: block;
 }
+/* Most menu icons draw their stroke from this property (see the svg table in
+   translator.py), so that they follow the theme (rsm-e8a8). */
+#hr-menu-singleton {
+  --hr-icon-stroke: var(--extra-dark);
+}
 #hr-menu-singleton.hr-menu-portaled .hr-menu-item {
   svg {stroke: var(--dark);}
   .hr-menu-item-text {color: var(--gray-800);}
