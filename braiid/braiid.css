@@ -3387,13 +3387,16 @@ html:not(.touch) {
      inside a paragraph, so its rail keeps the caption's height here too. */
   .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset > .hr-border-zone { height: 100%; }
   .manuscriptwrapper .manuscript .hr.rsm-cap-linked > .hr-menu-zone { left: var(--cap-rail-x, 0px); }
-  .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset .hr-menu-zone .hr-menu {
+  .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset .hr-menu-zone .hr-menu,
+  .manuscriptwrapper .manuscript li.item > figure.codeblock > .hr.rsm-cap-linked .hr-menu-zone .hr-menu {
     left: calc(-2.5 * var(--chunk) + var(--hr-zone-width));
   }
   /* A block inside a theorem, proof or step starts at the text, and its gutter
      is to the left of it. The block cuts off what is outside its box (see the
-     figure and table-wrapper rules), so its box takes in the gutter. */
-  .manuscriptwrapper .manuscript :is(figure, .table-wrapper):has(> .hr.rsm-cap-linked.hr-offset) {
+     figure and table-wrapper rules), so its box takes in the gutter. A code
+     block in a list item starts at the item's text in the same way. */
+  .manuscriptwrapper .manuscript :is(figure, .table-wrapper):has(> .hr.rsm-cap-linked.hr-offset),
+  .manuscriptwrapper .manuscript li.item > figure.codeblock:has(> .hr.rsm-cap-linked) {
     max-width: none;
     margin-inline-start: calc(-3 * var(--hr-zone-width));
     padding-inline-start: calc(3 * var(--hr-zone-width));
@@ -3401,8 +3404,8 @@ html:not(.touch) {
   /* Such a block starts at the text, so its caption and its code box need no
      room on the left for a handrail. A code block inside a paragraph or a note
      starts at the text too. */
-  .manuscriptwrapper .manuscript .hr-labeled figure.codeblock > .hr-bare > :is(.hr-collapse-zone, .hr-border-zone, .hr-spacer-zone) { display: none; }
-  :is(.manuscriptwrapper, html.touch .manuscriptwrapper) .manuscript .hr.rsm-cap-linked.hr-offset { padding-left: 0; }
+  .manuscriptwrapper .manuscript :is(.hr-labeled figure.codeblock, li.item > figure.codeblock) > .hr-bare > :is(.hr-collapse-zone, .hr-border-zone, .hr-spacer-zone) { display: none; }
+  :is(.manuscriptwrapper, html.touch .manuscriptwrapper) .manuscript :is(.hr.rsm-cap-linked.hr-offset, li.item > figure.codeblock > .hr.rsm-cap-linked) { padding-left: 0; }
   /* Hovering or focusing the block shows the caption's rail too, so the rail
      reads as the block's. */
   .manuscriptwrapper .manuscript :is(figure, .table-wrapper):is(:hover, :focus-within) > .hr.rsm-cap-linked {
@@ -3417,7 +3420,7 @@ html:not(.touch) {
   html.touch .manuscriptwrapper .manuscript .hr.rsm-cap-linked > .hr-border-zone { left: var(--cap-rail-x, 0px); }
   /* The box of a nested block takes in three zones of gutter (see above), and
      the rails beside it are two zones left of the text. */
-  html.touch .manuscriptwrapper .manuscript .hr.rsm-cap-linked.hr-offset > :is(.hr-border-zone, .hr-menu-zone) {
+  html.touch .manuscriptwrapper .manuscript :is(.hr.rsm-cap-linked.hr-offset, li.item > figure.codeblock > .hr.rsm-cap-linked) > :is(.hr-border-zone, .hr-menu-zone) {
     left: calc(var(--cap-rail-x, 0px) + var(--hr-zone-width));
   }
 }

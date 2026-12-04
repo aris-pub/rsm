@@ -168,3 +168,58 @@ def test_too_wide_html_figure_still_scrolls(
     )
     assert reach is not None
     assert reach >= -1
+
+
+# Code blocks in list items, outside and inside a remark, with the item whose
+# text they follow.
+LISTS = ["ul-item", "ul-sub", "ol-item", "ol-sub", "tul-item", "tul-sub"]
+
+LIST_EDGES = """(id) => {
+  const x = (el) => el.getBoundingClientRect().left;
+  const fig = document.getElementById(id);
+  const item = fig.parentElement;
+  const range = document.createRange();
+  range.selectNodeContents(item.firstChild);
+  const cap = fig.querySelector(':scope > figcaption');
+  return {
+    text: range.getBoundingClientRect().left,
+    code: x(fig.querySelector('pre')),
+    cap: x(cap.querySelector(':scope > .hr-content-zone')),
+    dots: x(cap.querySelector(':scope > .hr-border-zone .hr-border-dots')),
+    margin: getComputedStyle(document.querySelector('main.manuscriptwrapper'))
+      .getPropertyValue('--rsm-margin-on').trim() === '1',
+  };
+}"""
+
+
+def _check_list(page: Page):
+    edges = {i: page.evaluate(LIST_EDGES, i) for i in LISTS}
+    for i, e in edges.items():
+        assert e["code"] == pytest.approx(e["text"], abs=0.5), (i, e)
+        if not e["margin"]:
+            assert e["cap"] == pytest.approx(e["text"], abs=0.5), (i, e)
+    # The dots of a caption in a list item are as far left of the text outside
+    # a remark as inside one.
+    gap = {i: e["text"] - e["dots"] for i, e in edges.items()}
+    for i in LISTS[:4]:
+        assert gap[i] == pytest.approx(gap["tul" + i[2:]], abs=0.5), gap
+
+
+@pytest.mark.parametrize("width", [1400, 1024, 700, 375])
+def test_code_in_a_list_item_starts_at_the_text(
+    page: Page, interactive_server: str, width: int
+):
+    _load(page, interactive_server, width)
+    _check_list(page)
+
+
+def test_code_in_a_list_item_on_touch(browser, interactive_server: str):
+    ctx = browser.new_context(
+        has_touch=True, is_mobile=True, viewport={"width": 390, "height": 844}
+    )
+    pg = ctx.new_page()
+    pg.goto(f"{interactive_server}/nested_blocks.html")
+    pg.wait_for_function(RSM_READY, timeout=10_000)
+    pg.wait_for_timeout(300)
+    _check_list(pg)
+    ctx.close()

@@ -106,8 +106,8 @@ class TestNestedCaptions:
         page.wait_for_timeout(300)
         assert_snapshot(page.screenshot(animations="disabled"))
 
-    # Code in a paragraph and in a note, outside a theorem or proof.
-    @pytest.mark.parametrize("label", ["code-par", "code-note"])
+    # Code in a paragraph, a note and a list item, outside a theorem or proof.
+    @pytest.mark.parametrize("label", ["code-par", "code-note", "code-list"])
     @pytest.mark.parametrize(
         "viewport_name,width,height",
         [WIDE, SIZES[1]],
