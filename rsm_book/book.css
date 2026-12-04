@@ -2746,6 +2746,12 @@ html.touch {
     .proof-rail .hr-border-dots { visibility: hidden; }
   }
 
+  /* A pin has no handrail menu on any device, and neither do the blocks in
+     it, so their menu dots are hidden. On touch the dots show at rest
+     elsewhere, so this rule sits outside the desktop query. The dots keep
+     their space, so that nested lines stay in place (rsm-fbgw). */
+  .rail-pinned .hr-border-dots { visibility: hidden; }
+
   /* The unpin icon sits in the info zone of the pinned block's handrail, and
      the Go to icon sits under it. The content zone and the info zone align on
      their first baselines, so the bottom of the unpin icon sits on the

@@ -343,3 +343,28 @@ def test_book_wide_table_scrolls_in_its_own_box(page: Page, folder_build):
         "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"
     )
 
+
+@pytest.mark.parametrize("touch", [False, True], ids=["computer", "phone"])
+def test_book_pinned_copy_has_no_dots(browser, folder_build, touch):
+    """Pinned copies have no menus and no dots on any device (rsm-fbgw)."""
+    size = {"width": 375, "height": 667} if touch else {"width": 1400, "height": 900}
+    ctx = browser.new_context(viewport=size, is_mobile=touch, has_touch=touch)
+    page = ctx.new_page()
+    page.goto(folder_build(name="pins", source=SRC, theme="book", sidebar=True))
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    dots = page.locator("#thm-a > .hr-border-zone .hr-border-dots")
+    dots.scroll_into_view_if_needed()
+    if touch:
+        dots.tap()
+    else:
+        page.locator("#thm-a").hover()
+        dots.click()
+    pin = page.locator('#hr-menu-singleton [data-role="pin"]')
+    pin.tap() if touch else pin.click()
+    page.locator(".rail-pinned-body > [data-pin-target]").first.wait_for(state="attached")
+    shown = page.evaluate(
+        """() => [...document.querySelectorAll('.rail-pinned-body .hr-border-dots')]
+          .map(e => getComputedStyle(e).visibility)"""
+    )
+    assert shown and set(shown) == {"hidden"}
+    ctx.close()
