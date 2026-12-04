@@ -182,6 +182,9 @@ body {
   --black: var(--gray-1000);
   --almost-black: var(--gray-950);
   --extra-dark: var(--gray-900);
+  /* The colour of the icons in translator.py's svg table that have a fixed
+     colour (rsm-e8a8). */
+  --hr-icon-color: var(--extra-dark);
   --dark: var(--gray-700);
   --medium: var(--gray-500);
   --light: var(--gray-300);
@@ -2058,20 +2061,6 @@ html.touch {
   width: var(--chunk-third);
   height: var(--chunk-third);
   display: block;
-}
-
-.manuscriptwrapper .tabler-icon {
-  &.bookmark {fill: var(--information-500); }
-  &.check {fill: var(--green-500);}
-  &.success {fill: var(--success-500);}
-  &.alert {fill: var(--warning-500); }
-  &.exclamation {fill: var(--orange-500); }
-  &.question {fill: var(--purple-500);}
-  &.heart {fill: var(--red-500); }
-  &.star {fill: var(--yellow-500); }
-  &.quote {fill: var(--pink-500); }
-  &.collapse {stroke: var(--dark); }
-  &.error {fill: var(--error-500); }
 }
 
 
