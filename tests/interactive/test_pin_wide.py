@@ -194,3 +194,79 @@ def test_a_pinned_equation_stays_left_of_the_icons(device, interactive_server, r
     edges = pin.evaluate(EDGES)
     assert edges["iconsShown"], edges
     assert edges["zoneRight"] <= edges["iconsLeft"] + 0.5, edges
+
+
+# The horizontal centre of the Unpin and Go to icons, and of every number and
+# reason mark in the info zones of a pin. A number's centre is the centre of its
+# text, not of its box.
+CENTRES = """(pin) => {
+  const centre = (r) => r.left + r.width / 2;
+  const text = (e) => { const range = document.createRange(); range.selectNodeContents(e);
+    return centre(range.getBoundingClientRect()); };
+  const shown = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const icons = [...pin.querySelectorAll(':scope > .hr-info-zone :is(.pin-unpin, .pin-goto) svg')]
+    .map((e) => centre(e.getBoundingClientRect()));
+  const items = [];
+  for (const zone of pin.querySelectorAll('.hr-info-zone')) {
+    if (!shown(zone)) continue;
+    for (const e of zone.querySelectorAll(':is(.eqn-number, .step-number) p')) {
+      if (shown(e)) items.push({ what: e.closest('.eqn-number') ? 'number' : 'step number', x: text(e) });
+    }
+    for (const e of zone.querySelectorAll('.hr-collapse')) {
+      if (shown(e)) items.push({ what: 'mark', x: centre(e.getBoundingClientRect()) });
+    }
+  }
+  return { icons, items };
+}"""
+
+# (page, block, how): a pinned equation, a pinned calc (its number and the
+# reason marks of its rows), a pinned step, and a pinned proof with numbered
+# steps in it.
+ALIGNED = [
+    pytest.param("pinned_wide", "#eq-shrink", "tooltip", id="equation"),
+    pytest.param("pinned_wide", "#calc-a", "tooltip", id="calc"),
+    pytest.param("calc_preview", "#eq-chain", "tooltip", id="calc-numbered-rows"),
+    pytest.param("sidebar", "#st-1", "tooltip", id="step"),
+    pytest.param("sidebar", ".proof", "menu", id="proof"),
+]
+
+
+def _pin_block(page, block, how, phone):
+    if how == "tooltip":
+        return _pin(page, block, how, phone)
+    hr = page.locator(f".manuscript {block}.hr").first
+    hr.scroll_into_view_if_needed()
+    dots = hr.locator(":scope > .hr-border-zone .hr-border-dots")
+    if phone:
+        dots.tap()
+    else:
+        hr.hover()
+        dots.click()
+    item = page.locator('#hr-menu-singleton [data-role="pin"]')
+    item.tap() if phone else item.click()
+    pin = page.locator(PINS).first
+    expect(pin).to_be_visible()
+    page.evaluate(SETTLED)
+    return pin
+
+
+@pytest.mark.parametrize("name,block,how", ALIGNED)
+def test_numbers_and_marks_share_the_axis_of_the_icons(
+    device, interactive_server, name, block, how
+):
+    """Everything in a pin's info zone is centred on one vertical line: the
+    Unpin and Go to icons, and every number and reason mark under them."""
+    phone, page = device
+    page.goto(f"{interactive_server}/{name}.html")
+    page.wait_for_function(RSM_READY, timeout=15_000)
+    page.evaluate(SETTLED)
+    pin = _pin_block(page, block, how, phone)
+    if not phone:
+        pin.hover()
+        page.wait_for_timeout(300)
+    centres = pin.evaluate(CENTRES)
+    assert len(centres["icons"]) == 2 and centres["items"], centres
+    axis = centres["icons"][0]
+    assert centres["icons"][1] == pytest.approx(axis, abs=0.5), centres
+    for item in centres["items"]:
+        assert item["x"] == pytest.approx(axis, abs=0.5), (item, centres)

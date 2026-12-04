@@ -2554,6 +2554,10 @@ html.touch {
     vertical-align: baseline;
     stroke: currentColor;
   }
+  /* The number column of a pinned equation also holds the Unpin and Go to
+     icons, so the equation never reaches into it, even when its number moves
+     under it (rsm-gfds). mathscroll.js gives it no more room there either. */
+  .rail-pinned .mathblock.pin-hr { --hr-info-reach: 0px; }
   /* A calc's number and its first row's reason mark sit in the first row's
      info zone, which covers the calc's own info zone, where the icon is. In a
      pinned calc that zone takes no width, as before, but stays in the row's
@@ -2564,10 +2568,6 @@ html.touch {
   .rail-pinned .calc.pin-hr > .hr-content-zone > .step:first-child > .hr-content-zone {
     align-self: baseline;
   }
-  /* The number column of a pinned equation also holds the Unpin and Go to
-     icons, so the equation never reaches into it, even when its number moves
-     under it (rsm-gfds). mathscroll.js gives it no more room there either. */
-  .rail-pinned .mathblock.pin-hr { --hr-info-reach: 0px; }
   .rail-pinned .calc.pin-hr > .hr-content-zone > .step:first-child > .hr-info-zone {
     position: relative;
     left: auto;
@@ -2577,12 +2577,24 @@ html.touch {
     padding: 0 0 0 var(--chunk-sixth);
     margin-right: calc(-1 * var(--chunk-sixth));
   }
+  /* On touch the calc's own info zone has no side padding, so the first row's
+     zone has none either, and its number and mark stay under the icons. */
+  html.touch & .rail-pinned .calc.pin-hr > .hr-content-zone > .step:first-child > .hr-info-zone {
+    padding-inline-start: 0;
+    margin-right: 0;
+  }
   .rail-pinned .calc.pin-hr > .hr-content-zone > .step:first-child > .hr-info-zone::before {
     content: "";
     display: inline-block;
     width: 1px;
     height: calc(2rem + 2rem / 24);
     vertical-align: calc(-1rem - 2rem / 24);
+  }
+  /* Every number in a pin's info zones is centred in its cell, as the icons
+     and the reason marks are, so all of them sit on one vertical line. In the
+     text a number starts at the left edge of its cell. */
+  .rail-pinned .hr .hr-info-zone .hr-info:has(.eqn-number, .step-number) {
+    justify-content: center;
   }
   :is(.pin-unpin, .pin-goto):hover { color: var(--extra-dark); }
   /* Like the handrail dots: shown while the mouse is on the pinned block. */
