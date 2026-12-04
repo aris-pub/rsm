@@ -20,45 +20,26 @@ Icons come from Tabler Icons 3.44, the version that Studio uses.
 
 ## Colors
 
-Each reaction has a fill color and a thin outline. The fill is the same in light and dark
-mode. The outline changes, so that it always stands out from the page.
+Each icon uses shades from one BRAIID color scale: a bright fill and a thin outline. The
+fill looks the same in light and dark mode. The outline is dark in light mode and pale in
+dark mode, so it always stands out from the page.
 
-| Reaction | Fill | Outline, light mode | Outline, dark mode |
-|---|---|---|---|
-| Delightful | `#EF4444` (Tailwind red-500) | `#991B1B` (red-800) | `#FECACA` (red-200) |
-| Important | `#FB923C` (Tailwind orange-400) | `#9A3412` (orange-800) | `#FED7AA` (orange-200) |
-| Inspiring | `#FACC15` (Tailwind yellow-400) | `#854D0E` (yellow-800) | `#FEF08A` (yellow-200) |
-| Clear | `#2DD4BF` (Tailwind teal-400) | `#115E59` (teal-800) | `#99F6E4` (teal-200) |
-| Unclear | `#F472B6` (Tailwind pink-400) | `#9D174D` (pink-800) | `#FBCFE8` (pink-200) |
-| Useful | `#0E9AE9` (BRAIID blue-500) | `#075487` (BRAIID blue-800) | `#84CAF7` (BRAIID blue-900, dark) |
-| Citable | `#A855F7` (Tailwind purple-500) | `#6B21A8` (purple-800) | `#E9D5FF` (purple-200) |
+| Reaction | Scale | Fill, light | Fill, dark | Outline, light | Outline, dark |
+|---|---|---|---|---|---|
+| Delightful | red | 500 | 700 | 800 | 950 |
+| Important | orange | 400 | 800 | 800 | 950 |
+| Inspiring | yellow | 400 | 800 | 800 | 950 |
+| Clear | green | 400 | 800 | 800 | 950 |
+| Unclear | pink | 400 | 800 | 800 | 950 |
+| Useful | blue | 500 | 700 | 800 | 950 |
+| Citable | purple | 500 | 700 | 800 | 950 |
 
-Why these colors:
+The dark-mode numbers differ from the light-mode ones because BRAIID's dark scales run the
+other way: in dark mode, higher numbers are lighter.
 
-- They come from the Tailwind v3 palette, which the BRAIID scales are based on.
-- Useful uses BRAIID's own blue, unchanged, because that blue is used everywhere in BRAIID.
-- These shades keep the seven colors as far apart from each other as possible. Orange and
-  yellow were the hardest pair to tell apart in the current BRAIID scales.
-- The BRAIID color scales themselves are not changed. These colors are only for the
-  reaction icons.
-
-## Contrast
-
-An icon that carries meaning needs a contrast of at least 3:1 against the page (WCAG
-1.4.11). The bright fills alone do not reach it, so the outline provides the contrast.
-
-| Reaction | Outline contrast, light mode | Outline contrast, dark mode |
-|---|---|---|
-| Delightful | 8.3 | 12.4 |
-| Important | 7.3 | 13.2 |
-| Inspiring | 6.9 | 15.4 |
-| Clear | 7.6 | 14.2 |
-| Unclear | 7.9 | 12.9 |
-| Useful | 8.0 | 10.0 |
-| Citable | 8.7 | 13.1 |
-
-Light mode is measured against white (`#FFFFFF`). Dark mode is measured against BRAIID's
-dark page color (`#13181B`).
+The red, orange, yellow, green and purple scales were changed to Tailwind's (green is
+Tailwind's teal), so the icons and the rest of BRAIID use the same colors. Blue did not
+change. Pink was already Tailwind's.
 
 ## How to draw an icon
 
