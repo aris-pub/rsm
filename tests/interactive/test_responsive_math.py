@@ -141,6 +141,9 @@ def _open(page: Page, server: str, width: int, height: int = 900) -> None:
     page.set_viewport_size({"width": width, "height": height})
     page.goto(f"{server}/responsive-math.html")
     page.wait_for_function(RSM_READY, timeout=15_000)
+    # Math drawn before the Google fonts arrive is drawn again once they have
+    # arrived (rsm-duk2), so the sizes are final only after that.
+    page.wait_for_function("() => window.__rsmFontsArrived === true", timeout=15_000)
     page.evaluate(SETTLED)
 
 

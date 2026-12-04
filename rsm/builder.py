@@ -31,7 +31,7 @@ _ASSET_REF_RE = re.compile(r'((?:src|srcset|data-static)=")(.*?)(")')
 _MATH_SPAN_RE = re.compile(r'<span class="math\b[^"]*"[^>]*>\\\((.*?)\\\)</span>', re.S)
 
 _GOOGLE_FONTS_IMPORT_RE = re.compile(
-    r"@import url\('https://fonts\.googleapis\.com/[^']*'\);\n?"
+    r"@import url\('(https://fonts\.googleapis\.com/[^']*)'\);\n?"
 )
 
 _URL_RE = r"https?://[^\s\"'<>)]+"
@@ -401,7 +401,31 @@ class HTMLBuilder(BaseBuilder):
             "  </script>\n"
         )
 
+    def _google_fonts_links(self) -> str:
+        """Links that load the Google Fonts named by braiid.css's @imports.
+
+        With an @import, the browser waits for the fonts' stylesheet before it
+        draws the page, so the page stays blank when Google does not answer
+        (rsm-duk2). The browser does not wait for a preload before it draws the
+        page or fires the load event. The onload attribute turns the preload
+        into a stylesheet once it arrives, and the text then switches from the
+        fallback fonts to the real ones. libraries.js finds the links by
+        data-rsm-fonts, and onerror marks a link whose fonts will not come.
+        Without JavaScript the onload never runs and the page keeps the
+        fallback fonts. FolderBuilder writes
+        static/braiid.css without these @imports. Other projects load
+        braiid.css on its own, so braiid.css keeps them."""
+        path = BRAIID / "braiid.css"
+        css = path.read_text() if path.exists() else ""
+        return "".join(
+            f'          <link rel="preload" as="style" href="{escape(url)}" data-rsm-fonts'
+            " onload=\"this.onload=null;this.rel='stylesheet'\""
+            " onerror=\"this.dataset.rsmFonts='failed'\" />\n"
+            for url in _GOOGLE_FONTS_IMPORT_RE.findall(css)
+        )
+
     def make_html_header(self) -> str:
+        google_fonts_links = self._google_fonts_links()
         custom_css_link = ""
         if self.custom_css:
             custom_css_filename = Path(self.custom_css).name
@@ -462,7 +486,7 @@ class HTMLBuilder(BaseBuilder):
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <meta name="generator" content="RSM 0.0.1 https://github.com/leotrs/rsm" />
 
-          <link rel="stylesheet" type="text/css" href="static/braiid.css" />
+{google_fonts_links}          <link rel="stylesheet" type="text/css" href="static/braiid.css" />
           <style>@import url("static/tooltipster.bundle.css") layer(vendor);</style>
           <link rel="stylesheet" href="static/{PSEUDOCODE_CSS}">
 {custom_css_link}{menu_position_style}
@@ -708,7 +732,10 @@ class FolderBuilder(HTMLBuilder):
         # Copy BRAIID CSS from braiid/ directory
         braiid_css_path = working_path.parent / "braiid" / "braiid.css"
         if braiid_css_path.exists():
-            self.web.writetext("static/braiid.css", braiid_css_path.read_text())
+            # The page head loads these fonts without blocking the first
+            # paint (see HTMLBuilder._google_fonts_links).
+            css = _GOOGLE_FONTS_IMPORT_RE.sub("", braiid_css_path.read_text())
+            self.web.writetext("static/braiid.css", css)
         else:
             logger.warning(f"BRAIID CSS not found at: {braiid_css_path}")
 

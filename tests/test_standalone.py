@@ -8,6 +8,7 @@ font that the page uses is inside the file, so it fetches nothing.
 import re as _re
 import shutil
 import subprocess
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -331,7 +332,8 @@ class TestStandaloneSystemFonts:
         # Other projects load braiid.css on its own and need the imports.
         assert "@import url('https://fonts.googleapis.com/" in BRAIID_CSS.read_text()
 
-    def test_folder_build_keeps_google_fonts(self, tmp_path):
+    def test_folder_build_loads_google_fonts_without_waiting(self, tmp_path):
+        # An @import would keep the page blank until Google answers (rsm-duk2).
         rsm.build(
             "# T\n\nHello.\n",
             handrails=True,
@@ -340,7 +342,12 @@ class TestStandaloneSystemFonts:
             output_dir=str(tmp_path),
         )
         css = (tmp_path / "static" / "braiid.css").read_text()
-        assert "fonts.googleapis.com" in css
+        assert "fonts.googleapis.com" not in css
+        html = (tmp_path / "index.html").read_text()
+        links = _re.findall(r'<link rel="preload" as="style" href="([^"]*)"[^>]*>', html)
+        imports = _re.findall(r"@import url\('(https://fonts\.googleapis\.com/[^']*)'\)", BRAIID_CSS.read_text())
+        assert [unescape(url) for url in links] == imports
+        assert all("this.rel='stylesheet'" in tag for tag in _re.findall(r'<link rel="preload"[^>]*>', html))
 
     def test_standalone_sets_the_system_font_stacks(self):
         html = _standalone()

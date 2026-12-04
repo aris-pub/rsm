@@ -161,9 +161,6 @@ def test_a_hash_link_lands_on_its_target_and_stays(page: Page, folder_build):
 
 
 def test_a_stuck_load_shows_the_page_after_3_seconds(page: Page, folder_build):
-    # The browser runs no page script until the stylesheet of Google Fonts arrives,
-    # so a slow answer would add to the 3 seconds (rsm-xwmk).
-    page.route("**/fonts.googleapis.com/**", lambda route: route.abort())
     held = _HeldImage(page)
     page.goto(_build(folder_build), wait_until="commit")
     t0 = time.time()
