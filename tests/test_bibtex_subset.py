@@ -135,8 +135,8 @@ def test_value_in_quotes_is_skipped_with_a_warning(caplog, where):
     "value, want",
     [
         ("{A {B} C}", "A B C"),
-        ("{Erd\\H{o}s, Paul}", "Erd\\Hos, Paul"),
-        ('{Erd{\\"o}s, Paul}', 'Erd\\"os, Paul'),
+        ("{Erd\\H{o}s, Paul}", "Erdős, Paul"),
+        ('{Erd{\\"o}s, Paul}', "Erdös, Paul"),
         ("{{A {deep {nest}}} end}", "A deep nest end"),
     ],
 )

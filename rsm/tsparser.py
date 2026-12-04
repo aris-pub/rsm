@@ -30,6 +30,7 @@ functions (mostly private ones) that are useful during the parsing process.
 
 import logging
 import re
+import unicodedata
 from collections.abc import Callable
 from datetime import datetime
 from itertools import groupby
@@ -94,6 +95,87 @@ def _bib_field_name(pair: TSNode) -> str:
     return key_node.text.decode("utf-8").split("=")[0].strip().lower()
 
 
+_ACCENT_MARKS = {
+    "'": "\u0301",
+    "`": "\u0300",
+    "^": "\u0302",
+    '"': "\u0308",
+    "~": "\u0303",
+    "=": "\u0304",
+    ".": "\u0307",
+    "u": "\u0306",
+    "v": "\u030c",
+    "H": "\u030b",
+    "c": "\u0327",
+    "k": "\u0328",
+    "r": "\u030a",
+    "d": "\u0323",
+    "b": "\u0331",
+}
+_LATEX_LETTERS = {
+    "ss": "ß",
+    "aa": "å",
+    "AA": "Å",
+    "ae": "æ",
+    "AE": "Æ",
+    "oe": "œ",
+    "OE": "Œ",
+    "o": "ø",
+    "O": "Ø",
+    "l": "ł",
+    "L": "Ł",
+    "i": "ı",
+    "j": "ȷ",
+}
+_LATEX_FONT_COMMANDS = (
+    "emph|textit|textbf|textrm|textsc|texttt|textsf|textup|textsl|textmd|"
+    "textnormal|mbox|em|it|bf|sc|sl|tt|rm|sf|normalfont|upshape"
+)
+_BASE = r"\\[ij](?![A-Za-z])|[A-Za-z]"
+# One pass from left to right, so that an escaped brace such as \{ is read
+# before the bare braces are removed.
+_LATEX_TEXT = re.compile(
+    rf"\\(?P<sym>[`'^\"~=.])\s*(?:\{{\s*(?P<sarg>{_BASE})\s*\}}|(?P<sbare>{_BASE}))"
+    rf"|\\(?P<word>[uvHckrdb])(?:\s*\{{\s*(?P<warg>{_BASE})\s*\}}|\s+(?P<wbare>{_BASE}))"
+    rf"|\\(?P<letter>{'|'.join(sorted(_LATEX_LETTERS, key=len, reverse=True))})"
+    r"(?![A-Za-z])\s*"
+    rf"|\\(?:{_LATEX_FONT_COMMANDS})(?![A-Za-z])\s*"
+    r"|\\(?P<escaped>[&%$#_{}])"
+    r"|[{}]"
+)
+_MATH = re.compile(r"(?<!\\)\$.*?(?<!\\)\$")
+
+
+def _decode_latex_match(m: re.Match[str]) -> str:
+    if m["letter"]:
+        return _LATEX_LETTERS[m["letter"]]
+    if m["escaped"]:
+        return m["escaped"]
+    accent = m["sym"] or m["word"]
+    if not accent:
+        return ""
+    base = m["sarg"] or m["sbare"] or m["warg"] or m["wbare"]
+    if base.startswith("\\"):
+        base = base[1]
+    return unicodedata.normalize("NFC", base + _ACCENT_MARKS[accent])
+
+
+def decode_bib_latex(value: str) -> str:
+    """Turn the LaTeX in a BibTeX value into the text that LaTeX would print.
+
+    Accents, letters such as \\ss, escaped characters and font commands are
+    decoded, and braces are removed. Math between dollar signs keeps its
+    commands, because the page typesets it as math.
+    """
+    out, pos = [], 0
+    for m in _MATH.finditer(value):
+        out.append(_LATEX_TEXT.sub(_decode_latex_match, value[pos : m.start()]))
+        out.append(m.group().replace("{", "").replace("}", "").replace("\\%", "%"))
+        pos = m.end()
+    out.append(_LATEX_TEXT.sub(_decode_latex_match, value[pos:]))
+    return "".join(out)
+
+
 # The grammar keeps a % in the text of a value, so that the comment does not
 # take the closing brace and the later fields with it. RSM cuts the value here.
 _BIB_COMMENT = re.compile(r"(?<!\\)%")
@@ -144,8 +226,11 @@ def _ingest_bib_field(bib_node: nodes.Bibitem, pair: TSNode) -> None:
             "such as ö, not as LaTeX commands.",
             extra=where,
         )
-        value = value.replace("{", "").replace("}", "")
-    value = value.replace("\\%", "%")
+    # A DOI or URL is a link, so a LaTeX command in it is not decoded.
+    if key in ("doi", "url"):
+        value = value.replace("{", "").replace("}", "").replace("\\%", "%")
+    else:
+        value = decode_bib_latex(value)
     # BibTeX calls the issue number "number", but on a node `number` is the
     # citation index assigned by autonumbering, so store the issue under
     # `issue` to keep it from being overwritten.
