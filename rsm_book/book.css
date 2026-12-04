@@ -1720,9 +1720,11 @@ html.touch {
 .manuscriptwrapper .calc > .hr-content-zone > .step > .hr-content-zone > .statement mjx-container > mjx-math {
   font-size: calc(var(--math-fit) * 100%) !important;
 }
-/* mathscroll.js makes an overflowing zone or table box a Tab stop (rsm-dvb). */
+/* mathscroll.js makes an overflowing zone, table box or code block a Tab stop
+   (rsm-dvb, rsm-jmwc). */
 .manuscriptwrapper :is(.mathblock, .calc .statement > .paragraph) > .hr-content-zone:focus-visible,
-.manuscriptwrapper .table-scroll:focus-visible {
+.manuscriptwrapper .table-scroll:focus-visible,
+.manuscriptwrapper .codeblock pre:focus-visible {
   outline: var(--border-thin) solid var(--border-action);
   outline-offset: 2px;
 }
@@ -3572,6 +3574,15 @@ html:not(.touch) {
 .manuscriptwrapper figure.codeblock pre {
   margin-block: 0;
   text-align: left; }
+/* Only the code scrolls, as only the table scrolls in a table wrapper, so the
+   figure and its body need not scroll. As scroll boxes they would cut off the
+   focus ring of a wide code block above and below (rsm-jmwc). flow-root keeps
+   the block formatting context that overflow-x gave the figure. */
+.manuscriptwrapper figure.codeblock {
+  display: flow-root;
+  overflow: visible; }
+.manuscriptwrapper figure.codeblock > .hr {
+  overflow: visible; }
 /* Captions of every captioned block (figure, widget, video, table, code block): small,
    unboxed, subtle text, with the label ("Figure 2.3.") bold in the body colour
    on its own line. The same look under the block and in the margin column. */
