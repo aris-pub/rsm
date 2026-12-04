@@ -90,13 +90,8 @@ def _pin(page, ref, how, phone):
         link.scroll_into_view_if_needed()
         link.tap() if phone else link.hover()
         button = page.locator(f'.tooltipster-base .ref-pin[data-pin-target="{ref}"]').last
-        expect(button).to_be_attached(timeout=5000)
-        if phone:
-            # On a phone, the tooltip of a wide table is wider than the screen,
-            # and its pin button is off screen, so a tap cannot reach it.
-            button.dispatch_event("click")
-        else:
-            button.click()
+        expect(button).to_be_visible(timeout=5000)
+        button.tap() if phone else button.click()
     pin = page.locator(f'{PINS}[data-pin-target="{ref}"]')
     expect(pin).to_be_visible()
     page.evaluate(SETTLED)

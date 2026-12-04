@@ -7,6 +7,7 @@ import { typesetMath } from "./libraries.js";
 import { previewWanted } from "./asides.js";
 import { cloneWithoutRawHtml, withoutRawHtml } from "./rawhtml.js";
 import { isTouch } from "./touch.js";
+import * as mathscroll from "./mathscroll.js";
 
 // Like $el.clone(), but an :html: or :htmlblock: in the copy shows its fallback (rawhtml.js).
 const copyOf = ($el) => $($el.toArray().map(cloneWithoutRawHtml));
@@ -85,7 +86,9 @@ function buildExcerpt(rawHref) {
   } else if (tag === "DT") {
     content = $t.next().html() || "";
   } else if (tag === "TABLE") {
-    content = $t[0].outerHTML;
+    // The box that scrolls a wide table in the text, so it scrolls in the
+    // tooltip too.
+    content = `<div class="table-scroll">${$t[0].outerHTML}</div>`;
   } else if (tag === "SECTION") {
     clone = copyOf($t);
     clone.children().slice(2).remove();
@@ -485,14 +488,22 @@ const PREVIEW_OPTIONS = {
     }
     setTooltipContent(instance, pinBar(rawHref) + content);
   },
-  functionReady: function (instance, helper) {
-    // The tooltip content is a clone of the target and can carry un-typeset
-    // math (raw \(...\) inline or $$...$$ display); render it the same way the
-    // body and the sidebar do, so tooltips are never the odd one out.
-    const el = instance.elementTooltip ? instance.elementTooltip() : helper.tooltip;
-    if (el) typesetMath(el instanceof $ ? el[0] : el);
-  }
+  functionReady: excerptReady,
 };
+
+// The tooltip content is a clone of the target and can carry un-typeset math
+// (raw \(...\) inline or $$...$$ display); render it the same way the body and
+// the sidebar do, so tooltips are never the odd one out. A wide table or
+// equation scrolls in the tooltip, and mathscroll.js sets a Tab stop and a name
+// on its box, as in the text. A table has no math, so it is measured here and
+// not after a math render.
+function excerptReady(instance, helper) {
+  let el = instance.elementTooltip ? instance.elementTooltip() : helper.tooltip;
+  if (!el) return;
+  if (el instanceof $) el = el[0];
+  typesetMath(el);
+  mathscroll.setup(el);
+}
 
 // On touch, the first tap on `el` opens its preview instead of following the
 // link, and a second tap on it while the preview is open follows the link. A
@@ -647,10 +658,7 @@ export function createTooltips() {
         );
       }
     },
-    functionReady: function (instance, helper) {
-      const el = instance.elementTooltip ? instance.elementTooltip() : helper.tooltip;
-      if (el) typesetMath(el instanceof $ ? el[0] : el);
-    }
+    functionReady: excerptReady,
   });
 
   // Sidebar controls carry data-tip and use the interface tooltip (uitip.js),

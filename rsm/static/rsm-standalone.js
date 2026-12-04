@@ -1365,6 +1365,259 @@ var RSM = (() => {
     return document.importNode(t.content.firstElementChild, true);
   }
 
+  // rsm/static/mathscroll.js
+  var BLOCKS = ".mathblock, .calc";
+  var ROW_ZONE = ".hr-content-zone > .statement > .paragraph > .hr-content-zone";
+  var ROW = `.step > ${ROW_ZONE}`;
+  var ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
+  var TABLES = ".table-scroll";
+  var SCROLLERS = `${ZONES}, ${TABLES}`;
+  var SLACK = 0.5;
+  var TOLERANCE = 4e-3;
+  var MAX_ROUNDS = 10;
+  var observer = null;
+  var observed = /* @__PURE__ */ new Set();
+  var listening2 = false;
+  var scheduled = false;
+  var printing = window.matchMedia("print");
+  function zoneOverflows(zone) {
+    return zone.scrollWidth > zone.clientWidth;
+  }
+  function label(zone) {
+    if (zone.matches(TABLES)) {
+      const caption = zone.parentElement.querySelector(":scope > figcaption .label");
+      const name = caption ? caption.textContent.replace(/\s+/g, " ").trim().replace(/\.$/, "") : "";
+      return `${name || "Table"}, scrolls horizontally`;
+    }
+    const number = zone.parentElement?.matches(".mathblock") ? zone.parentElement.querySelector(":scope > .hr-info-zone .eqn-number") : zone.closest(".calc")?.querySelector(":scope > .hr-content-zone > .step > .hr-info-zone .eqn-number");
+    const text = number ? number.textContent.trim() : "";
+    return text ? `Equation ${text}, scrolls horizontally` : "Equation, scrolls horizontally";
+  }
+  function numbered(zone) {
+    if (zone.matches(TABLES)) return /\d/.test(label(zone));
+    const el = zone.parentElement?.matches(".mathblock") ? zone.parentElement : zone.closest(".step");
+    return Boolean(el?.querySelector(":scope > .hr-info-zone .eqn-number"));
+  }
+  function role(zone) {
+    if (!zone.closest(".manuscript") || !numbered(zone)) return "group";
+    if (!zone.matches(TABLES)) return "region";
+    const name = label(zone);
+    const same = [...document.querySelectorAll(`.manuscript ${TABLES}`)].filter((z) => label(z) === name);
+    return same.length > 1 ? "group" : "region";
+  }
+  function shadow(zone) {
+    const end = zone.scrollWidth - zone.clientWidth;
+    zone.classList.toggle("math-more-start", end > 0 && zone.scrollLeft > SLACK);
+    zone.classList.toggle("math-more-end", end > 0 && zone.scrollLeft < end - SLACK);
+  }
+  function update(zone) {
+    if (zoneOverflows(zone)) {
+      zone.setAttribute("tabindex", "0");
+      zone.setAttribute("role", role(zone));
+      zone.setAttribute("aria-label", label(zone));
+    } else {
+      zone.removeAttribute("tabindex");
+      zone.removeAttribute("role");
+      zone.removeAttribute("aria-label");
+    }
+    if (zone.matches(ZONES)) shadow(zone);
+  }
+  function zoomOf(el) {
+    const width = el.offsetWidth;
+    return width ? el.getBoundingClientRect().width / width : 1;
+  }
+  function sidePadding(el) {
+    const style = getComputedStyle(el);
+    return parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  }
+  function mathWidth(zone, zoom) {
+    let width = 0;
+    for (const math of zone.querySelectorAll("mjx-container > mjx-math")) {
+      width = Math.max(width, math.getBoundingClientRect().width);
+    }
+    return width / zoom;
+  }
+  function floor() {
+    if (printing.matches) return 0;
+    return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--math-fit-floor")) || 1;
+  }
+  function fitOf(block) {
+    return parseFloat(block.style.getPropertyValue("--math-fit")) || 1;
+  }
+  function scaleFor(need, room, least) {
+    if (need <= room + SLACK) return 1;
+    return Math.max(least, Math.floor((room - SLACK) / need * 1e3) / 1e3);
+  }
+  function reachOf(info, width, zoom) {
+    const cell = info.querySelector(":scope > .hr-info");
+    if (!cell) return 0;
+    const reach = sidePadding(info) + parseFloat(getComputedStyle(cell).minWidth);
+    return width / zoom + SLACK >= reach ? reach : 0;
+  }
+  function measureRow(el, zone, fit) {
+    const zoom = zoomOf(zone);
+    const width = mathWidth(zone, zoom);
+    const need = width / fit;
+    const z = zone.getBoundingClientRect();
+    const info = el.querySelector(":scope > .hr-info-zone");
+    const i = info ? info.getBoundingClientRect() : null;
+    const hasInfo = i && i.width > 0;
+    const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
+    const pinned2 = el.matches(".mathblock.pin-hr");
+    const hasCell = hasInfo && !pinned2 && (!el.matches(".mathblock") || info.querySelector(".eqn-number"));
+    const reach = hasCell ? reachOf(info, i.width, zoom) : 0;
+    const under = reach > 0 && need > beside + SLACK;
+    const room = under ? beside + reach : beside;
+    return { el, zone, width, need, under, room };
+  }
+  function measureRows(block, fit) {
+    const rows = block.matches(".calc") ? [...block.querySelectorAll(":scope > .hr-content-zone > .step")].map((row) => [row, row.querySelector(`:scope > ${ROW_ZONE}`)]) : [[block, block.querySelector(":scope > .hr-content-zone")]];
+    return rows.filter(([, zone]) => zone && zone.querySelector("mjx-container")).map(([el, zone]) => measureRow(el, zone, fit));
+  }
+  function nearFullSize(rows) {
+    const ratio = Math.max(...rows.map(({ need, room }) => need / (room + SLACK)));
+    return Math.abs(ratio - 1) < TOLERANCE;
+  }
+  function overflows({ el, zone, width, under, room }, moving = false) {
+    if (width > room + SLACK) return true;
+    const inPlace = !moving && el.classList.contains("math-number-under") === under;
+    return inPlace && width > room - SLACK && zoneOverflows(zone);
+  }
+  function scaleOf(rows, least) {
+    return Math.min(...rows.map(({ need, room }) => scaleFor(need, room, least)));
+  }
+  function scaleFromFullSize(rows, least) {
+    const scale = scaleOf(rows, least);
+    if (scale < 1 || !rows.some((row) => overflows(row))) return scale;
+    const fits = Math.min(...rows.map(({ need, room }) => room / need));
+    return Math.max(least, Math.min(0.999, Math.floor(fits * 1e3) / 1e3));
+  }
+  function keeps({ fit, rows }, least) {
+    if (fit >= 1 || nearFullSize(rows)) return false;
+    const scale = scaleOf(rows, least);
+    if (fit === least && scale === least) return true;
+    return scale < 1 && Math.abs(scale - fit) < TOLERANCE && rows.every((row) => {
+      return row.el.classList.contains("math-number-under") === row.under && !overflows(row);
+    });
+  }
+  function setStyle(el, name, value) {
+    if (value === null) {
+      if (el.style.getPropertyValue(name)) el.style.removeProperty(name);
+    } else if (el.style.getPropertyValue(name) !== value) {
+      el.style.setProperty(name, value);
+    }
+  }
+  function moveNumbers(rows) {
+    const moving = rows.filter(({ el, under }) => el.classList.contains("math-number-under") !== under);
+    for (const { el, under } of moving) el.classList.toggle("math-number-under", under);
+    return moving.length > 0;
+  }
+  function setScale(block, scale) {
+    setStyle(block, "--math-fit", scale < 1 ? String(scale) : null);
+  }
+  function refreshMath(root2) {
+    const least = floor();
+    const all = within2(root2, BLOCKS).map((block) => ({ block, fit: fitOf(block) })).map((state) => ({ ...state, rows: measureRows(state.block, state.fit) })).filter(({ rows }) => rows.length);
+    const changing = [];
+    for (const state of all) {
+      state.scale = state.fit;
+      if (!keeps(state, least)) changing.push(state);
+    }
+    const shrunk = changing.filter(({ fit }) => fit < 1);
+    for (const { block } of shrunk) setScale(block, 1);
+    for (const state of shrunk) state.rows = measureRows(state.block, 1);
+    for (const state of changing) state.scale = scaleFromFullSize(state.rows, least);
+    for (const state of all) {
+      state.moving = moveNumbers(state.rows);
+      setScale(state.block, state.scale);
+    }
+    let check = changing;
+    for (let round = 0; check.length && round < MAX_ROUNDS; round += 1) {
+      check = check.filter(({ scale }) => scale < 1 && scale > least);
+      check = check.filter(({ block, scale, moving }) => measureRows(block, scale).some((row) => overflows(row, moving)));
+      for (const state of check) {
+        state.scale = Math.max(least, Math.round(state.scale * 1e3 - 1) / 1e3);
+        setScale(state.block, state.scale);
+      }
+    }
+  }
+  function within2(root2, selector) {
+    const found = [...root2.querySelectorAll(selector)];
+    if (root2 instanceof Element && root2.matches(selector)) found.unshift(root2);
+    return found;
+  }
+  function refresh(root2 = document) {
+    refreshMath(root2);
+    within2(root2, SCROLLERS).forEach(update);
+  }
+  function refreshAll() {
+    scheduled = false;
+    refresh(document);
+  }
+  function schedule2() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(refreshAll);
+  }
+  function watch(root2) {
+    if (!observer && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(schedule2);
+    }
+    if (!observer) return;
+    observed.forEach((zone) => {
+      if (!zone.isConnected) {
+        observer.unobserve(zone);
+        observed.delete(zone);
+      }
+    });
+    within2(root2, SCROLLERS).forEach((zone) => {
+      if (!observed.has(zone)) {
+        observer.observe(zone);
+        observed.add(zone);
+      }
+    });
+  }
+  function listen() {
+    if (listening2) return;
+    listening2 = true;
+    document.addEventListener("scroll", (event) => {
+      const zone = event.target;
+      if (zone instanceof Element && zone.matches(ZONES)) shadow(zone);
+    }, { capture: true, passive: true });
+    document.addEventListener("rsm:math-rendered", (event) => {
+      const root2 = event.detail?.root || document;
+      watch(root2);
+      refresh(root2);
+    });
+    document.addEventListener("rail:pin", (event) => {
+      const node = event.detail?.node;
+      if (!node) return;
+      for (const zone of within2(node, SCROLLERS)) {
+        if (zone.hasAttribute("role")) zone.setAttribute("role", "group");
+      }
+      watch(node);
+      schedule2();
+    });
+    new MutationObserver(refreshAll).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-reading-size", "data-reading-measure", "data-reading-typeface"]
+    });
+    document.fonts?.addEventListener?.("loadingdone", refreshAll);
+    window.addEventListener("beforeprint", refreshAll);
+    window.addEventListener("afterprint", refreshAll);
+    printing.addEventListener?.("change", refreshAll);
+  }
+  async function setup5(root2 = document) {
+    listen();
+    watch(root2);
+    refresh(root2);
+    await mathIdle();
+    refresh(root2);
+    if (document.fonts) {
+      document.fonts.ready.then(() => refresh(root2));
+    }
+  }
+
   // rsm/static/tooltips.js
   var copyOf = ($el) => $($el.toArray().map(cloneWithoutRawHtml));
   var PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4"/><path d="M9 15l-4.5 4.5"/><path d="M14.5 4l5.5 5.5"/></svg>';
@@ -1414,7 +1667,7 @@ var RSM = (() => {
     } else if (tag === "DT") {
       content = $t.next().html() || "";
     } else if (tag === "TABLE") {
-      content = $t[0].outerHTML;
+      content = `<div class="table-scroll">${$t[0].outerHTML}</div>`;
     } else if (tag === "SECTION") {
       clone = copyOf($t);
       clone.children().slice(2).remove();
@@ -1712,11 +1965,15 @@ var RSM = (() => {
       }
       setTooltipContent(instance, pinBar(rawHref) + content);
     },
-    functionReady: function(instance, helper) {
-      const el = instance.elementTooltip ? instance.elementTooltip() : helper.tooltip;
-      if (el) typesetMath(el instanceof $ ? el[0] : el);
-    }
+    functionReady: excerptReady
   };
+  function excerptReady(instance, helper) {
+    let el = instance.elementTooltip ? instance.elementTooltip() : helper.tooltip;
+    if (!el) return;
+    if (el instanceof $) el = el[0];
+    typesetMath(el);
+    setup5(el);
+  }
   var tapBound = /* @__PURE__ */ new WeakSet();
   function tapToPreview(el) {
     if (tapBound.has(el)) return;
@@ -1830,10 +2087,7 @@ var RSM = (() => {
           );
         }
       },
-      functionReady: function(instance, helper) {
-        const el = instance.elementTooltip ? instance.elementTooltip() : helper.tooltip;
-        if (el) typesetMath(el instanceof $ ? el[0] : el);
-      }
+      functionReady: excerptReady
     });
     $('#hr-menu-singleton [data-role="deplens-up"]:not(.tooltipstered), #hr-menu-singleton [data-role="deplens-down"]:not(.tooltipstered)').tooltipster({
       theme: ["tooltipster-shadow", "tooltipster-shadow-rsm"],
@@ -1894,7 +2148,7 @@ var RSM = (() => {
   function hasTwoStates(block) {
     return !!block.querySelector(".author-hidden-names, .author-details");
   }
-  function setup5(root2) {
+  function setup6(root2) {
     for (const block of (root2 || document).querySelectorAll(BLOCK)) {
       if (block.hasAttribute("data-authors") || !hasTwoStates(block)) continue;
       setOpen(block, false);
@@ -2036,7 +2290,7 @@ var RSM = (() => {
   var awaitEnter = false;
   var byKeys = false;
   var delegationAttached = false;
-  function setup6() {
+  function setup7() {
     if (delegationAttached) return;
     delegationAttached = true;
     document.addEventListener("click", function(ev) {
@@ -2946,259 +3200,6 @@ var RSM = (() => {
     if (textEl) textEl.textContent = isShowingStatic ? "Interactive" : "Static";
     const useEl = menuItem.querySelector("svg use");
     if (useEl) useEl.setAttribute("href", isShowingStatic ? "#hr-icon-play" : "#hr-icon-image");
-  }
-
-  // rsm/static/mathscroll.js
-  var BLOCKS = ".mathblock, .calc";
-  var ROW_ZONE = ".hr-content-zone > .statement > .paragraph > .hr-content-zone";
-  var ROW = `.step > ${ROW_ZONE}`;
-  var ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
-  var TABLES = ".table-scroll";
-  var SCROLLERS = `${ZONES}, ${TABLES}`;
-  var SLACK = 0.5;
-  var TOLERANCE = 4e-3;
-  var MAX_ROUNDS = 10;
-  var observer = null;
-  var observed = /* @__PURE__ */ new Set();
-  var listening2 = false;
-  var scheduled = false;
-  var printing = window.matchMedia("print");
-  function zoneOverflows(zone) {
-    return zone.scrollWidth > zone.clientWidth;
-  }
-  function label(zone) {
-    if (zone.matches(TABLES)) {
-      const caption = zone.parentElement.querySelector(":scope > figcaption .label");
-      const name = caption ? caption.textContent.replace(/\s+/g, " ").trim().replace(/\.$/, "") : "";
-      return `${name || "Table"}, scrolls horizontally`;
-    }
-    const number = zone.parentElement?.matches(".mathblock") ? zone.parentElement.querySelector(":scope > .hr-info-zone .eqn-number") : zone.closest(".calc")?.querySelector(":scope > .hr-content-zone > .step > .hr-info-zone .eqn-number");
-    const text = number ? number.textContent.trim() : "";
-    return text ? `Equation ${text}, scrolls horizontally` : "Equation, scrolls horizontally";
-  }
-  function numbered(zone) {
-    if (zone.matches(TABLES)) return /\d/.test(label(zone));
-    const el = zone.parentElement?.matches(".mathblock") ? zone.parentElement : zone.closest(".step");
-    return Boolean(el?.querySelector(":scope > .hr-info-zone .eqn-number"));
-  }
-  function role(zone) {
-    if (!zone.closest(".manuscript") || !numbered(zone)) return "group";
-    if (!zone.matches(TABLES)) return "region";
-    const name = label(zone);
-    const same = [...document.querySelectorAll(`.manuscript ${TABLES}`)].filter((z) => label(z) === name);
-    return same.length > 1 ? "group" : "region";
-  }
-  function shadow(zone) {
-    const end = zone.scrollWidth - zone.clientWidth;
-    zone.classList.toggle("math-more-start", end > 0 && zone.scrollLeft > SLACK);
-    zone.classList.toggle("math-more-end", end > 0 && zone.scrollLeft < end - SLACK);
-  }
-  function update(zone) {
-    if (zoneOverflows(zone)) {
-      zone.setAttribute("tabindex", "0");
-      zone.setAttribute("role", role(zone));
-      zone.setAttribute("aria-label", label(zone));
-    } else {
-      zone.removeAttribute("tabindex");
-      zone.removeAttribute("role");
-      zone.removeAttribute("aria-label");
-    }
-    if (zone.matches(ZONES)) shadow(zone);
-  }
-  function zoomOf(el) {
-    const width = el.offsetWidth;
-    return width ? el.getBoundingClientRect().width / width : 1;
-  }
-  function sidePadding(el) {
-    const style = getComputedStyle(el);
-    return parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-  }
-  function mathWidth(zone, zoom) {
-    let width = 0;
-    for (const math of zone.querySelectorAll("mjx-container > mjx-math")) {
-      width = Math.max(width, math.getBoundingClientRect().width);
-    }
-    return width / zoom;
-  }
-  function floor() {
-    if (printing.matches) return 0;
-    return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--math-fit-floor")) || 1;
-  }
-  function fitOf(block) {
-    return parseFloat(block.style.getPropertyValue("--math-fit")) || 1;
-  }
-  function scaleFor(need, room, least) {
-    if (need <= room + SLACK) return 1;
-    return Math.max(least, Math.floor((room - SLACK) / need * 1e3) / 1e3);
-  }
-  function reachOf(info, width, zoom) {
-    const cell = info.querySelector(":scope > .hr-info");
-    if (!cell) return 0;
-    const reach = sidePadding(info) + parseFloat(getComputedStyle(cell).minWidth);
-    return width / zoom + SLACK >= reach ? reach : 0;
-  }
-  function measureRow(el, zone, fit) {
-    const zoom = zoomOf(zone);
-    const width = mathWidth(zone, zoom);
-    const need = width / fit;
-    const z = zone.getBoundingClientRect();
-    const info = el.querySelector(":scope > .hr-info-zone");
-    const i = info ? info.getBoundingClientRect() : null;
-    const hasInfo = i && i.width > 0;
-    const beside = ((hasInfo ? i.left : z.right) - z.left) / zoom - sidePadding(zone);
-    const pinned2 = el.matches(".mathblock.pin-hr");
-    const hasCell = hasInfo && !pinned2 && (!el.matches(".mathblock") || info.querySelector(".eqn-number"));
-    const reach = hasCell ? reachOf(info, i.width, zoom) : 0;
-    const under = reach > 0 && need > beside + SLACK;
-    const room = under ? beside + reach : beside;
-    return { el, zone, width, need, under, room };
-  }
-  function measureRows(block, fit) {
-    const rows = block.matches(".calc") ? [...block.querySelectorAll(":scope > .hr-content-zone > .step")].map((row) => [row, row.querySelector(`:scope > ${ROW_ZONE}`)]) : [[block, block.querySelector(":scope > .hr-content-zone")]];
-    return rows.filter(([, zone]) => zone && zone.querySelector("mjx-container")).map(([el, zone]) => measureRow(el, zone, fit));
-  }
-  function nearFullSize(rows) {
-    const ratio = Math.max(...rows.map(({ need, room }) => need / (room + SLACK)));
-    return Math.abs(ratio - 1) < TOLERANCE;
-  }
-  function overflows({ el, zone, width, under, room }, moving = false) {
-    if (width > room + SLACK) return true;
-    const inPlace = !moving && el.classList.contains("math-number-under") === under;
-    return inPlace && width > room - SLACK && zoneOverflows(zone);
-  }
-  function scaleOf(rows, least) {
-    return Math.min(...rows.map(({ need, room }) => scaleFor(need, room, least)));
-  }
-  function scaleFromFullSize(rows, least) {
-    const scale = scaleOf(rows, least);
-    if (scale < 1 || !rows.some((row) => overflows(row))) return scale;
-    const fits = Math.min(...rows.map(({ need, room }) => room / need));
-    return Math.max(least, Math.min(0.999, Math.floor(fits * 1e3) / 1e3));
-  }
-  function keeps({ fit, rows }, least) {
-    if (fit >= 1 || nearFullSize(rows)) return false;
-    const scale = scaleOf(rows, least);
-    if (fit === least && scale === least) return true;
-    return scale < 1 && Math.abs(scale - fit) < TOLERANCE && rows.every((row) => {
-      return row.el.classList.contains("math-number-under") === row.under && !overflows(row);
-    });
-  }
-  function setStyle(el, name, value) {
-    if (value === null) {
-      if (el.style.getPropertyValue(name)) el.style.removeProperty(name);
-    } else if (el.style.getPropertyValue(name) !== value) {
-      el.style.setProperty(name, value);
-    }
-  }
-  function moveNumbers(rows) {
-    const moving = rows.filter(({ el, under }) => el.classList.contains("math-number-under") !== under);
-    for (const { el, under } of moving) el.classList.toggle("math-number-under", under);
-    return moving.length > 0;
-  }
-  function setScale(block, scale) {
-    setStyle(block, "--math-fit", scale < 1 ? String(scale) : null);
-  }
-  function refreshMath(root2) {
-    const least = floor();
-    const all = within2(root2, BLOCKS).map((block) => ({ block, fit: fitOf(block) })).map((state) => ({ ...state, rows: measureRows(state.block, state.fit) })).filter(({ rows }) => rows.length);
-    const changing = [];
-    for (const state of all) {
-      state.scale = state.fit;
-      if (!keeps(state, least)) changing.push(state);
-    }
-    const shrunk = changing.filter(({ fit }) => fit < 1);
-    for (const { block } of shrunk) setScale(block, 1);
-    for (const state of shrunk) state.rows = measureRows(state.block, 1);
-    for (const state of changing) state.scale = scaleFromFullSize(state.rows, least);
-    for (const state of all) {
-      state.moving = moveNumbers(state.rows);
-      setScale(state.block, state.scale);
-    }
-    let check = changing;
-    for (let round = 0; check.length && round < MAX_ROUNDS; round += 1) {
-      check = check.filter(({ scale }) => scale < 1 && scale > least);
-      check = check.filter(({ block, scale, moving }) => measureRows(block, scale).some((row) => overflows(row, moving)));
-      for (const state of check) {
-        state.scale = Math.max(least, Math.round(state.scale * 1e3 - 1) / 1e3);
-        setScale(state.block, state.scale);
-      }
-    }
-  }
-  function within2(root2, selector) {
-    const found = [...root2.querySelectorAll(selector)];
-    if (root2 instanceof Element && root2.matches(selector)) found.unshift(root2);
-    return found;
-  }
-  function refresh(root2 = document) {
-    refreshMath(root2);
-    within2(root2, SCROLLERS).forEach(update);
-  }
-  function refreshAll() {
-    scheduled = false;
-    refresh(document);
-  }
-  function schedule2() {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(refreshAll);
-  }
-  function watch(root2) {
-    if (!observer && typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver(schedule2);
-    }
-    if (!observer) return;
-    observed.forEach((zone) => {
-      if (!zone.isConnected) {
-        observer.unobserve(zone);
-        observed.delete(zone);
-      }
-    });
-    within2(root2, SCROLLERS).forEach((zone) => {
-      if (!observed.has(zone)) {
-        observer.observe(zone);
-        observed.add(zone);
-      }
-    });
-  }
-  function listen() {
-    if (listening2) return;
-    listening2 = true;
-    document.addEventListener("scroll", (event) => {
-      const zone = event.target;
-      if (zone instanceof Element && zone.matches(ZONES)) shadow(zone);
-    }, { capture: true, passive: true });
-    document.addEventListener("rsm:math-rendered", (event) => {
-      const root2 = event.detail?.root || document;
-      watch(root2);
-      refresh(root2);
-    });
-    document.addEventListener("rail:pin", (event) => {
-      const node = event.detail?.node;
-      if (!node) return;
-      for (const zone of within2(node, SCROLLERS)) {
-        if (zone.hasAttribute("role")) zone.setAttribute("role", "group");
-      }
-      watch(node);
-      schedule2();
-    });
-    new MutationObserver(refreshAll).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-reading-size", "data-reading-measure", "data-reading-typeface"]
-    });
-    document.fonts?.addEventListener?.("loadingdone", refreshAll);
-    window.addEventListener("beforeprint", refreshAll);
-    window.addEventListener("afterprint", refreshAll);
-    printing.addEventListener?.("change", refreshAll);
-  }
-  async function setup7(root2 = document) {
-    listen();
-    watch(root2);
-    refresh(root2);
-    await mathIdle();
-    refresh(root2);
-    if (document.fonts) {
-      document.fonts.ready.then(() => refresh(root2));
-    }
   }
 
   // rsm/static/keyboard.js
@@ -5604,12 +5605,12 @@ var RSM = (() => {
         console.error("Loading pseudocode FAILED!", err);
       }
       try {
-        setup5(root2);
+        setup6(root2);
       } catch (err) {
         console.error("Setting up authors.js FAILED!", err);
       }
       try {
-        setup6();
+        setup7();
         initCollapseButtons(root2);
         collapseInitial(root2);
         restoreCollapse(root2);
@@ -5812,7 +5813,7 @@ var RSM = (() => {
         console.error("Pseudocode render FAILED!", err);
       }
       try {
-        setup7(root2).catch((err) => console.error("Setting up mathscroll.js FAILED!", err));
+        setup5(root2).catch((err) => console.error("Setting up mathscroll.js FAILED!", err));
       } catch (err) {
         console.error("Setting up mathscroll.js FAILED!", err);
       }
