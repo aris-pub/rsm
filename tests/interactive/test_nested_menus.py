@@ -12,7 +12,9 @@ from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
+# Under load the page can be shown (after 3 s) before onload.js has set up the
+# key and menu handlers, so wait for both.
+RSM_READY = "() => window.__rsmShown === true && window.__rsmInitialized === true"
 MENU = "#hr-menu-singleton .hr-menu"
 HEAD = "#hr-menu-singleton .hr-menu-label"
 LABEL = '#hr-menu-singleton [data-role="label"]'
