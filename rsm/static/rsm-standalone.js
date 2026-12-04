@@ -1471,7 +1471,9 @@ var RSM = (() => {
   var ROW = `.step > ${ROW_ZONE}`;
   var ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
   var TABLES = ".table-scroll";
-  var SCROLLERS = `${ZONES}, ${TABLES}`;
+  var CODE = ".codeblock pre";
+  var CAPTIONED = `${TABLES}, ${CODE}`;
+  var SCROLLERS = `${ZONES}, ${CAPTIONED}`;
   var SLACK = 0.5;
   var TOLERANCE = 4e-3;
   var MAX_ROUNDS = 10;
@@ -1484,25 +1486,27 @@ var RSM = (() => {
     return zone.scrollWidth > zone.clientWidth;
   }
   function label(zone) {
-    if (zone.matches(TABLES)) {
-      const caption = zone.parentElement.querySelector(":scope > figcaption .label");
+    if (zone.matches(CAPTIONED)) {
+      const table = zone.matches(TABLES);
+      const box = table ? zone.parentElement : zone.closest(".codeblock");
+      const caption = box.querySelector(":scope > figcaption .label");
       const name = caption ? caption.textContent.replace(/\s+/g, " ").trim().replace(/\.$/, "") : "";
-      return `${name || "Table"}, scrolls horizontally`;
+      return `${name || (table ? "Table" : "Code Block")}, scrolls horizontally`;
     }
     const number = zone.parentElement?.matches(".mathblock") ? zone.parentElement.querySelector(":scope > .hr-info-zone .eqn-number") : zone.closest(".calc")?.querySelector(":scope > .hr-content-zone > .step > .hr-info-zone .eqn-number");
     const text = number ? number.textContent.trim() : "";
     return text ? `Equation ${text}, scrolls horizontally` : "Equation, scrolls horizontally";
   }
   function numbered(zone) {
-    if (zone.matches(TABLES)) return /\d/.test(label(zone));
+    if (zone.matches(CAPTIONED)) return /\d/.test(label(zone));
     const el = zone.parentElement?.matches(".mathblock") ? zone.parentElement : zone.closest(".step");
     return Boolean(el?.querySelector(":scope > .hr-info-zone .eqn-number"));
   }
   function role(zone) {
     if (!zone.closest(".manuscript") || !numbered(zone)) return "group";
-    if (!zone.matches(TABLES)) return "region";
+    if (!zone.matches(CAPTIONED)) return "region";
     const name = label(zone);
-    const same = [...document.querySelectorAll(`.manuscript ${TABLES}`)].filter((z) => label(z) === name);
+    const same = [...document.querySelectorAll(`.manuscript :is(${CAPTIONED})`)].filter((z) => label(z) === name);
     return same.length > 1 ? "group" : "region";
   }
   function shadow(zone) {

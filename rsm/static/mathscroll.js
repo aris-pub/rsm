@@ -35,7 +35,8 @@
 // While a zone overflows, it gets tabindex=0, a role and a label, so keyboard
 // users can Tab to it and scroll it with the arrow keys. Zones that fit get none
 // of these, so equations that fit add no Tab stop. The box around a table
-// (table-scroll) is treated the same way, without the shadow.
+// (table-scroll) and the pre of a code block are treated the same way, without
+// the shadow.
 
 import { mathIdle } from './libraries.js';
 
@@ -45,7 +46,10 @@ const ROW_ZONE = '.hr-content-zone > .statement > .paragraph > .hr-content-zone'
 const ROW = `.step > ${ROW_ZONE}`;
 const ZONES = `.mathblock > .hr-content-zone, .calc > .hr-content-zone > ${ROW}`;
 const TABLES = '.table-scroll';
-const SCROLLERS = `${ZONES}, ${TABLES}`;
+const CODE = '.codeblock pre';
+// Boxes that take their name from their caption.
+const CAPTIONED = `${TABLES}, ${CODE}`;
+const SCROLLERS = `${ZONES}, ${CAPTIONED}`;
 // Below this many CSS pixels, a difference in width is rounding.
 const SLACK = 0.5;
 // A scale is kept if the new one is closer to it than this and the formula fits.
@@ -67,10 +71,12 @@ export function zoneOverflows(zone) {
 }
 
 function label(zone) {
-  if (zone.matches(TABLES)) {
-    const caption = zone.parentElement.querySelector(':scope > figcaption .label');
+  if (zone.matches(CAPTIONED)) {
+    const table = zone.matches(TABLES);
+    const box = table ? zone.parentElement : zone.closest('.codeblock');
+    const caption = box.querySelector(':scope > figcaption .label');
     const name = caption ? caption.textContent.replace(/\s+/g, ' ').trim().replace(/\.$/, '') : '';
-    return `${name || 'Table'}, scrolls horizontally`;
+    return `${name || (table ? 'Table' : 'Code Block')}, scrolls horizontally`;
   }
   // A calc's number sits in the info zone of its first row.
   const number = zone.parentElement?.matches('.mathblock')
@@ -84,7 +90,7 @@ function label(zone) {
 // and equation number is used once. The other rows of a calc have the number of
 // its first row.
 function numbered(zone) {
-  if (zone.matches(TABLES)) return /\d/.test(label(zone));
+  if (zone.matches(CAPTIONED)) return /\d/.test(label(zone));
   const el = zone.parentElement?.matches('.mathblock') ? zone.parentElement : zone.closest('.step');
   return Boolean(el?.querySelector(':scope > .hr-info-zone .eqn-number'));
 }
@@ -92,12 +98,12 @@ function numbered(zone) {
 // A region is a landmark, and landmarks need different names (rsm-zyse). So only
 // a box in the text whose name is its own is a region. A tooltip or a pin has a
 // copy of it, with the same name. A :blockname: can contain a number, so two
-// tables can have the same name.
+// tables or code blocks can have the same name.
 function role(zone) {
   if (!zone.closest('.manuscript') || !numbered(zone)) return 'group';
-  if (!zone.matches(TABLES)) return 'region';
+  if (!zone.matches(CAPTIONED)) return 'region';
   const name = label(zone);
-  const same = [...document.querySelectorAll(`.manuscript ${TABLES}`)].filter((z) => label(z) === name);
+  const same = [...document.querySelectorAll(`.manuscript :is(${CAPTIONED})`)].filter((z) => label(z) === name);
   return same.length > 1 ? 'group' : 'region';
 }
 
