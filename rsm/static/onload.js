@@ -52,6 +52,12 @@ export async function onload(root = null, { keys = true } = {}) {
       console.error("Reading the shared view FAILED!", err);
     }
 
+    try {
+      libs.redrawMathWhenFontsArrive();
+    } catch (err) {
+      console.error("Watching for the fonts FAILED!", err);
+    }
+
     // Load MathJax only when the page has math. pseudocode.js typesets the
     // math in an algorithm with MathJax too.
     if (document.querySelector('span.math, div.mathblock, pre.pseudocode')) {

@@ -507,6 +507,85 @@ var RSM = (() => {
       if (q === mathQueue && mathPending === 0) return;
     }
   }
+  var fontsArrived = !document.querySelector("link[data-rsm-fonts]");
+  var earlyMath = false;
+  function noteEarlyMath() {
+    if (!fontsArrived) earlyMath = true;
+  }
+  function stylesheetSettled(link) {
+    return new Promise((resolve) => {
+      const check = () => {
+        if (link.dataset.rsmFonts === "failed" || link.rel === "stylesheet" && link.sheet) {
+          link.removeEventListener("load", check);
+          link.removeEventListener("error", check);
+          resolve();
+        }
+      };
+      link.addEventListener("load", check);
+      link.addEventListener("error", check);
+      check();
+    });
+  }
+  function readerPlace() {
+    if (window.scrollY <= 0) return null;
+    const blocks = document.querySelectorAll(
+      ".manuscript :is(p, h1, h2, h3, h4, h5, h6, li, .mathblock, figure, table)"
+    );
+    for (const el of blocks) {
+      const box = el.getBoundingClientRect();
+      if (box.top >= 0 && box.height > 0) return { el, top: box.top };
+    }
+    return null;
+  }
+  function redrawEarlyMath() {
+    return track(enqueue(async () => {
+      const MJ = window.MathJax;
+      const doc = MJ?.startup?.document;
+      if (!doc) return;
+      const place2 = readerPlace();
+      const focused = document.activeElement?.closest?.("mjx-container") ? document.activeElement.closest("span.math, div.mathblock") : null;
+      const drawn = /* @__PURE__ */ new Set();
+      const byDrawing = /* @__PURE__ */ new Map();
+      for (const item of doc.math) {
+        drawn.add(item.typesetRoot);
+        if (!byDrawing.has(item.typesetRoot.innerHTML)) {
+          byDrawing.set(item.typesetRoot.innerHTML, item);
+        }
+      }
+      const copies = [];
+      for (const container of document.querySelectorAll("mjx-container")) {
+        const item = drawn.has(container) ? null : byDrawing.get(container.innerHTML);
+        if (item) copies.push([container, item]);
+      }
+      doc.rerender(MJ._.core.MathItem.STATE.METRICS);
+      for (const [container, item] of copies) {
+        container.replaceWith(item.typesetRoot.cloneNode(true));
+      }
+      mathRendered(document);
+      if (place2 && place2.el.isConnected) {
+        window.scrollBy(0, place2.el.getBoundingClientRect().top - place2.top);
+      }
+      if (focused && !focused.contains(document.activeElement)) {
+        focused.querySelector("mjx-container")?.focus({ preventScroll: true });
+      }
+    }).catch((err) => {
+      console.error("Redrawing math for the arrived fonts FAILED!", err);
+    }));
+  }
+  function redrawMathWhenFontsArrive() {
+    const links = [...document.querySelectorAll("link[data-rsm-fonts]")];
+    Promise.all(links.map(stylesheetSettled)).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).then(() => document.fonts?.ready).then(() => {
+      fontsArrived = true;
+      const anyArrived = links.some((link) => link.dataset.rsmFonts !== "failed");
+      if (earlyMath && anyArrived) {
+        earlyMath = false;
+        return redrawEarlyMath();
+      }
+      return null;
+    }).finally(() => {
+      window.__rsmFontsArrived = true;
+    });
+  }
   var definedNotation = null;
   function defineNotation() {
     const entries = Object.entries(notationMacros());
@@ -578,6 +657,7 @@ var RSM = (() => {
   async function typesetRaw(element) {
     const targets = rawMath(element);
     if (!targets.length) return;
+    noteEarlyMath();
     defineNotation();
     definePreambles();
     await window.MathJax.typesetPromise(targets);
@@ -604,6 +684,7 @@ var RSM = (() => {
     return track(loadMathJax().then(() => enqueue(async () => {
       window.MathJax.typesetClear([el]);
       el.textContent = display ? `$$${latex}$$` : `\\(${latex}\\)`;
+      noteEarlyMath();
       defineNotation();
       definePreambles();
       await window.MathJax.typesetPromise([el]);
@@ -5603,6 +5684,11 @@ var RSM = (() => {
         preload();
       } catch (err) {
         console.error("Reading the shared view FAILED!", err);
+      }
+      try {
+        redrawMathWhenFontsArrive();
+      } catch (err) {
+        console.error("Watching for the fonts FAILED!", err);
       }
       if (document.querySelector("span.math, div.mathblock, pre.pseudocode")) {
         try {

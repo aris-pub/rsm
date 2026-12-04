@@ -102,7 +102,7 @@ BRAIID is designed to be customizable. If you're creating a theme, template, or 
 
 BRAIID 1.0 is in development. The current implementation has known ARCH compliance gaps:
 
-- [ ] External font imports: braiid.css loads its fonts from Google Fonts. Standalone pages use system fonts (`system-fonts.css`) and load nothing from the network, but the folder build still loads Google Fonts.
+- [ ] External font imports: braiid.css loads its fonts from Google Fonts. Standalone pages use system fonts (`system-fonts.css`) and load nothing from the network, but the folder build still loads Google Fonts. The folder build removes the imports from its copy of braiid.css and loads the same fonts from the page head, so the page is drawn before the fonts arrive.
 - [ ] Fixed pixel units in layout (should use relative units)
 - [ ] Missing `prefers-color-scheme` media query
 - [ ] Missing `prefers-reduced-motion` support

@@ -192,6 +192,9 @@ class TestNotationBeforeFirstTypeset:
         self, page: Page, interactive_server: str
     ):
         page.add_init_script(RECORD_EIG_RENDERS)
+        # Math drawn before the Google fonts arrive is drawn again once they
+        # arrive (rsm-duk2). Without the fonts, the count is of the typesets.
+        page.route("**/fonts.googleapis.com/**", lambda route: route.abort())
         token = _token({"v": 1, "notation": {"\\eig": "\\mu"}})
         _load(page, interactive_server, f"?view={token}")
         expect(page.locator(".rsm-shared-pill")).to_be_visible(timeout=5000)

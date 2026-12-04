@@ -209,6 +209,122 @@ export async function mathIdle() {
   }
 }
 
+// A folder build loads its Google Fonts without making the page wait for them
+// (rsm-duk2), and builder.py marks their links with data-rsm-fonts. MathJax
+// makes each formula as tall as the x-height of the text font that the page
+// has when it draws the formula. Math drawn before the fonts arrive is drawn
+// to the x-height of the fallback font, and keeps that size after the real
+// font arrives. So math drawn before the fonts arrived is drawn again once they
+// have arrived. A page with no such links (a standalone page) never waits.
+let fontsArrived = !document.querySelector('link[data-rsm-fonts]');
+let earlyMath = false;
+
+function noteEarlyMath() {
+  if (!fontsArrived) earlyMath = true;
+}
+
+// Resolves once the link's stylesheet is in the page, or its load has failed.
+// The link's onload attribute turns the preload into a stylesheet, which then
+// loads again from the cache. Never resolves while Google does not answer.
+function stylesheetSettled(link) {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (link.dataset.rsmFonts === 'failed' || (link.rel === 'stylesheet' && link.sheet)) {
+        link.removeEventListener('load', check);
+        link.removeEventListener('error', check);
+        resolve();
+      }
+    };
+    link.addEventListener('load', check);
+    link.addEventListener('error', check);
+    check();
+  });
+}
+
+// The element in the text that is nearest the top of the window, below it, and
+// its distance from the top of the window.
+function readerPlace() {
+  if (window.scrollY <= 0) return null;
+  const blocks = document.querySelectorAll(
+    '.manuscript :is(p, h1, h2, h3, h4, h5, h6, li, .mathblock, figure, table)'
+  );
+  for (const el of blocks) {
+    const box = el.getBoundingClientRect();
+    if (box.top >= 0 && box.height > 0) return { el, top: box.top };
+  }
+  return null;
+}
+
+// Draw again, at the size that the real text font gives, all math drawn
+// before the fonts arrived. MathJax measures and draws again the math that it
+// has drawn. Pins and tooltips hold copies of drawn math, which MathJax does
+// not know about. Each copy is replaced by a copy of the new drawing of the
+// formula that it was copied from, as a pin or tooltip made now would hold. The
+// math gets new elements, so the reader is kept at the same place, and focus on
+// a formula moves to its new element.
+function redrawEarlyMath() {
+  return track(enqueue(async () => {
+    const MJ = window.MathJax;
+    const doc = MJ?.startup?.document;
+    if (!doc) return;
+    const place = readerPlace();
+    const focused = document.activeElement?.closest?.('mjx-container')
+      ? document.activeElement.closest('span.math, div.mathblock')
+      : null;
+    const drawn = new Set();
+    const byDrawing = new Map();
+    for (const item of doc.math) {
+      drawn.add(item.typesetRoot);
+      if (!byDrawing.has(item.typesetRoot.innerHTML)) {
+        byDrawing.set(item.typesetRoot.innerHTML, item);
+      }
+    }
+    const copies = [];
+    for (const container of document.querySelectorAll('mjx-container')) {
+      const item = drawn.has(container) ? null : byDrawing.get(container.innerHTML);
+      if (item) copies.push([container, item]);
+    }
+    doc.rerender(MJ._.core.MathItem.STATE.METRICS);
+    for (const [container, item] of copies) {
+      container.replaceWith(item.typesetRoot.cloneNode(true));
+    }
+    mathRendered(document);
+    if (place && place.el.isConnected) {
+      window.scrollBy(0, place.el.getBoundingClientRect().top - place.top);
+    }
+    if (focused && !focused.contains(document.activeElement)) {
+      focused.querySelector('mjx-container')?.focus({ preventScroll: true });
+    }
+  }).catch((err) => {
+    console.error('Redrawing math for the arrived fonts FAILED!', err);
+  }));
+}
+
+// onload.js calls this before the first render. window.__rsmFontsArrived is
+// set once the fonts have arrived and any early math is drawn again, so tests
+// can wait for it.
+export function redrawMathWhenFontsArrive() {
+  const links = [...document.querySelectorAll('link[data-rsm-fonts]')];
+  Promise.all(links.map(stylesheetSettled))
+    // The fonts start to load when a layout first needs them.
+    .then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    .then(() => document.fonts?.ready)
+    .then(() => {
+      fontsArrived = true;
+      // When every font stylesheet failed, the fallback fonts stay, and so
+      // does the math drawn to them.
+      const anyArrived = links.some((link) => link.dataset.rsmFonts !== 'failed');
+      if (earlyMath && anyArrived) {
+        earlyMath = false;
+        return redrawEarlyMath();
+      }
+      return null;
+    })
+    .finally(() => {
+      window.__rsmFontsArrived = true;
+    });
+}
+
 // MathJax keeps a \def from one formula for the next ones, so the notation is
 // (re)defined once before a render, not passed per formula as Temml needed.
 // One \def per macro, so a broken value cannot take the others down with it.
@@ -308,6 +424,7 @@ export function typesetMath(root = document) {
 async function typesetRaw(element) {
   const targets = rawMath(element);
   if (!targets.length) return;
+  noteEarlyMath();
   defineNotation();
   definePreambles();
   await window.MathJax.typesetPromise(targets);
@@ -340,6 +457,7 @@ export function renderMath(latex, el, { display = false } = {}) {
   return track(loadMathJax().then(() => enqueue(async () => {
     window.MathJax.typesetClear([el]);
     el.textContent = display ? `$$${latex}$$` : `\\(${latex}\\)`;
+    noteEarlyMath();
     defineNotation();
     definePreambles();
     await window.MathJax.typesetPromise([el]);

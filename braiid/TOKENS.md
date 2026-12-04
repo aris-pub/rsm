@@ -186,7 +186,7 @@ Dark mode inverts the primitive scales. Semantic tokens remain stable — `surfa
 
 When `:typography: serif` is set, both `--font-heading` and `--font-body` are overridden to use Source Serif 4.
 
-braiid.css loads these fonts from Google Fonts. A standalone page (`rsm build --standalone`) loads nothing from the network, so the standalone build removes the Google Fonts imports and adds `system-fonts.css`, which sets the tokens to system fonts:
+braiid.css loads these fonts from Google Fonts. The folder build (`rsm build`) removes those imports from its copy of braiid.css and loads the same fonts from the page head without making the page wait, so the page shows in fallback fonts until the fonts arrive. A standalone page (`rsm build --standalone`) loads nothing from the network, so the standalone build removes the Google Fonts imports and adds `system-fonts.css`, which sets the tokens to system fonts:
 
 | Token | Standalone value |
 |-------|------------------|

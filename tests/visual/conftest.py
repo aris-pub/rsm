@@ -214,6 +214,12 @@ def serve_rsm_html(page: Any, tmp_path: Path) -> Callable[[str, bool], Any]:
         # Wait for RSM JavaScript initialization to complete
         page.wait_for_function("() => window.__rsmShown === true", timeout=10000)
 
+        # The page does not wait for the Google Fonts (rsm-duk2), so it can be
+        # shown before they arrive. Wait until they have arrived and the math
+        # drawn before them is drawn again, or the shot would use the fallback
+        # fonts and math sized to them.
+        page.wait_for_function("() => window.__rsmFontsArrived === true", timeout=15000)
+
         # Wait for fonts to fully load, including dynamically-injected @font-face
         # rules (e.g. MathJax's fonts). A single document.fonts.ready check is unreliable
         # here: if the CSS hasn't been parsed yet, status is trivially 'loaded'
