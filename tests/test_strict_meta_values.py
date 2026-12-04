@@ -42,6 +42,7 @@ def _case(wrap, key, bad, allowed):
 BAD_VALUES = [
     _case(_config, "accent", "teal", "blue, red, green"),
     _case(_config, "accent", "dark blue", "blue, red, green"),
+    _case(_config, "theme", "paper", "braiid, book"),
     _case(_config, "numbering", "chapter", "document, section, none"),
     _case(_config, "typography", "mono", "sans-serif, serif"),
     _case(_config, "citation-style", "sideways", "numeric, parens-author-year"),
