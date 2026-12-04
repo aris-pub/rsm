@@ -190,3 +190,78 @@ class TestBookMenus:
         _press(page, HEAD, phone)
         page.locator(TREE).wait_for(state="visible")
         _menu_shot(page, assert_snapshot)
+
+
+# Book's menu button and fold chevron, with BRAIID's behaviour: the buttons of
+# every block under the pointer, an equation's button, a folded block, and a
+# phone, where the buttons show at rest.
+PROOF = ".manuscript .proof.hr"
+
+
+def _controls_page(serve_rsm_html, page: Page, phone: bool, theme: str) -> None:
+    if phone:
+        page.set_viewport_size({"width": 390, "height": 844})
+    else:
+        page.set_viewport_size({"width": 1280, "height": 900})
+    serve_rsm_html(MENU_SRC, image_dir=MENU_FIXTURES, dark_theme=theme == "dark", sidebar=True)
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.add_style_tag(content="* { transition: none !important; }")
+    page.mouse.move(0, 0)
+
+
+def _to_top(page: Page, selector: str) -> None:
+    page.locator(selector).first.evaluate(
+        "e => window.scrollBy({top: e.getBoundingClientRect().top - 60, behavior: 'instant'})"
+    )
+
+
+def _block_shot(page: Page, assert_snapshot, selector: str, height: int = 320) -> None:
+    _settle(page)
+    box = page.locator(selector).first.bounding_box()
+    x = max(0, box["x"] - 48)
+    clip = {
+        "x": x,
+        "y": max(0, box["y"] - 16),
+        "width": min(page.viewport_size["width"] - x, box["width"] + 64),
+        "height": min(height, box["height"] + 32),
+    }
+    assert_snapshot(page.screenshot(clip=clip, animations="disabled"))
+
+
+@pytest.mark.visual
+@pytest.mark.parametrize("theme", ["light", "dark"])
+class TestBookControls:
+    def test_hover_on_a_step(self, serve_rsm_html, page: Page, assert_snapshot, theme):
+        """The pointer on the first step of the proof: the proof, the step and
+        the paragraph show their buttons, and the proof shows its chevron."""
+        _controls_page(serve_rsm_html, page, False, theme)
+        _to_top(page, PROOF)
+        page.mouse.move(*_center(page, "#stp-parts .statement .paragraph > .hr-content-zone"))
+        _block_shot(page, assert_snapshot, PROOF)
+
+    def test_hover_on_an_equation(self, serve_rsm_html, page: Page, assert_snapshot, theme):
+        """An equation has no node, and its button shows on hover."""
+        _controls_page(serve_rsm_html, page, False, theme)
+        para = ".paragraph.hr:has(#eq-top)"
+        _to_top(page, "#eq-top")
+        page.mouse.move(*_center(page, "#eq-top > .hr-content-zone"))
+        _block_shot(page, assert_snapshot, para, height=160)
+
+    def test_folded_proof(self, serve_rsm_html, page: Page, assert_snapshot, theme):
+        """A folded proof with the pointer on it: the chevron points right."""
+        _controls_page(serve_rsm_html, page, False, theme)
+        _to_top(page, PROOF)
+        page.mouse.move(*_center(page, f"{PROOF} > .hr-content-zone"))
+        page.locator(f"{PROOF} > .hr-collapse-zone .hr-collapse").click()
+        page.wait_for_timeout(450)
+        page.mouse.move(*_center(page, f"{PROOF} > .hr-content-zone"))
+        _block_shot(page, assert_snapshot, PROOF, height=160)
+
+    # A "phone" parameter gives the run a touch page (see conftest.py).
+    @pytest.mark.parametrize("size", ["phone"])
+    def test_phone_at_rest(self, serve_rsm_html, page: Page, assert_snapshot, theme, size):
+        """A touch page has no hover, so every button shows at rest, and
+        folding is in the menu, so there is no chevron."""
+        _controls_page(serve_rsm_html, page, True, theme)
+        _to_top(page, PROOF)
+        _block_shot(page, assert_snapshot, PROOF, height=420)

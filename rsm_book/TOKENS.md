@@ -87,6 +87,7 @@ Each ramp has eleven steps (50 to 950), each a light and a dark value. They shar
 | `link-default` | `primary-700` | Links and references |
 | `thread-color` | `gray-500` | Threads, label hairlines and closing rules |
 | `thread-theorem` | `primary-600` mixed with `gray-400` | The thread and hairline of a result |
+| `thread-hover` | `text-body` | The part of a thread that belongs to a hovered paragraph or equation |
 | `label-color` | `primary-800` | Block labels |
 | `cite-plate-fill` | 12% of `primary-700` on the page | Citation plates |
 | `note-circle-fill` | `primary-700` | Footnote circles |
@@ -106,5 +107,16 @@ Each ramp has eleven steps (50 to 950), each a light and a dark value. They shar
 | `end-tick` | 0.375rem | The tick that ends a thread |
 | `end-tick-folded` | 1.5rem | The tick of a folded block |
 | `end-tick-labeled` | 1.5 zones | The tick that turns into a closing rule |
+| `knob-size` | 1.25rem | The round menu button on a block's node |
+| `knob-ring` | 1.5px | The ring of the menu button |
+| `knob-rest` | 0.4 | The button's scale before it grows out of the node |
+| `knob-surface`, `knob-color` | `surface-page`, `text-body` | The button's fill and dots |
+| `knob-press` | `surface-hint` | The fill of the button or chevron under the pointer |
+| `knob-icon` | 0.8rem | The size of the button's dots |
+| `knob-icon-turn` | 90deg | Turns the dots to lie across the thread |
+| `knob-time` | 0.15s | How long the button takes to grow |
+| `chevron-size`, `chevron-icon` | 1rem, 0.85rem | The fold chevron and its icon |
+| `chevron-gap` | 0.125rem | The space between the chevron and the button |
+| `chevron-color`, `chevron-hover-color` | `text-subtle`, `text-body` | The chevron at rest and under the pointer |
 | `close-short` | 2.5rem | A result's closing rule |
 | `qed-size` | 0.6em | The open square that ends a proof |

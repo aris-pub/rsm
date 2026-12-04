@@ -113,9 +113,11 @@ def _rule_declarations(css: str) -> list[str]:
 
 
 def test_book_rules_use_tokens_for_every_value():
-    """Lengths and colours in Book's own rules are tokens. Custom property
-    declarations hold the values."""
-    literal = re.compile(r"(?<![\w.-])-?\d*\.?\d+(px|rem|em|ch|vh|vw)\b|#[0-9a-fA-F]{3,8}\b|rgba?\(")
+    """Lengths, colours, times and angles in Book's own rules are tokens.
+    Custom property declarations hold the values."""
+    literal = re.compile(
+        r"(?<![\w.-])-?\d*\.?\d+(px|rem|em|ch|vh|vw|s|ms|deg)\b|#[0-9a-fA-F]{3,8}\b|rgba?\("
+    )
     bad = [d for d in _rule_declarations(SECTION) if literal.search(d)]
     assert bad == []
 

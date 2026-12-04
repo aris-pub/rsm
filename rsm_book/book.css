@@ -5645,6 +5645,23 @@ html.rsm-revealing .manuscript .rsm-loading-spinner ~ * {
   --end-tick-folded: 1.5rem;
   --end-tick-labeled: calc(1.5 * var(--hr-zone-width));
 
+  /* Part 2: menu button and fold chevron */
+  --knob-size: 1.25rem;
+  --knob-ring: 1.5px;
+  --knob-rest: 0.4;
+  --knob-surface: var(--surface-page);
+  --knob-color: var(--text-body);
+  --knob-press: var(--surface-hint);
+  --knob-icon: 0.8rem;
+  --knob-time: 0.15s;
+  --knob-icon-turn: 90deg;
+  --chevron-size: 1rem;
+  --chevron-icon: 0.85rem;
+  --chevron-gap: 0.125rem;
+  --chevron-color: var(--text-subtle);
+  --chevron-hover-color: var(--text-body);
+  --thread-hover: var(--text-body);
+
   /* Part 3: section numbers */
   --secnum-indent: 2.75rem;
   --secnum-color: var(--primary-700);
@@ -5810,7 +5827,11 @@ html.rsm-revealing .manuscript .rsm-loading-spinner ~ * {
 .manuscriptwrapper .hr:is(.theorem, .lemma, .corollary, .proposition) { --mark-c: var(--thread-theorem); }
 .manuscriptwrapper .hr.active, .manuscriptwrapper .hr.active .hr { --mark-c: var(--handrail-active); }
 
+/* BRAIID shifts the rect up past its dots, which sit in the flow above it.
+   Book's menu button is out of the flow (part 2), so the thread starts at the
+   top of its block. */
 html .manuscriptwrapper .hr.hr.hr.hr > .hr-border-zone > .hr-border-rect {
+  top: 0;
   width: 0;
   border: 0;
   border-left: var(--thread-weight) solid var(--mark-c);
@@ -5871,6 +5892,94 @@ html .manuscriptwrapper .hr.hr.hr.hr.hr-collapsed > .hr-spacer-zone { border-bot
    the closing rule (part 4) as one corner. A sketch has no closing rule, as
    it has no end mark in BRAIID, so its thread ends in the plain tick. */
 .manuscriptwrapper .hr.hr-labeled:not(.hr-collapsed, .sketch) { --end-tick: var(--end-tick-labeled); }
+
+
+/* ===== Part 2: menu button and fold chevron =====
+
+   The menu button is a round button with three dots, centred on the block's
+   node. It is hidden at rest and grows out of the node in the same cases in
+   which BRAIID shows its dots: on hover, while its menu is open, on the active
+   block, on keyboard focus, and always on a touch screen. The fold chevron
+   sits just left of the button and shows in the same cases, except on a touch
+   screen, where folding moves into the menu as in BRAIID. These rules are not
+   in the base layer, so they restate every case in which BRAIID shows a
+   control. */
+
+/* The zones keep their width when the button and the chevron leave the flow,
+   so each rail stays where it was. */
+.manuscriptwrapper .hr > :is(.hr-collapse-zone, .hr-border-zone) {
+  flex: 0 0 var(--hr-zone-width);
+  width: var(--hr-zone-width);
+}
+.manuscriptwrapper .hr:not(.hr-offset, .rsm-margin-item) > :is(.hr-collapse-zone, .hr-border-zone) { position: relative; }
+
+html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots {
+  position: absolute;
+  top: calc(var(--node-top) - var(--knob-size) / 2);
+  left: calc(var(--chunk-sixth) - var(--knob-size) / 2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--knob-size);
+  height: var(--knob-size);
+  padding: 0;
+  border: var(--knob-ring) solid var(--mark-c);
+  border-radius: var(--radius-full);
+  background: var(--knob-surface);
+  color: var(--knob-color);
+  z-index: 2;
+  opacity: 0;
+  transform: scale(var(--knob-rest));
+  transition: opacity var(--knob-time) ease, transform var(--knob-time) ease;
+}
+html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots .icon { padding: 0; transform: rotate(var(--knob-icon-turn)); }
+html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots .icon svg { width: var(--knob-icon); height: var(--knob-icon); }
+html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots:hover { background: var(--knob-press); }
+
+html .manuscriptwrapper .hr:is(:hover, .active, .hr-menu-open) > .hr-border-zone > .hr-border-dots,
+html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots:focus-visible,
+html.touch .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots {
+  opacity: 1;
+  transform: none;
+}
+
+/* On a touch screen every button shows, so the open menu's button is marked,
+   as in BRAIID. A phone may not keep :hover after a tap. */
+html.touch .manuscriptwrapper .hr.hr-menu-open > .hr-border-zone > .hr-border-dots { background: var(--knob-press); }
+
+html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse {
+  position: absolute;
+  top: calc(var(--node-top) - var(--chevron-size) / 2);
+  right: calc(var(--knob-size) / 2 - var(--chunk-sixth) + var(--chevron-gap));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--chevron-size);
+  height: var(--chevron-size);
+  border-radius: var(--radius-full);
+  color: var(--chevron-color);
+  z-index: 2;
+  opacity: 0;
+}
+html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse .icon { padding: 0; }
+html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse .icon svg { width: var(--chevron-icon); height: var(--chevron-icon); }
+html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse:hover { color: var(--chevron-hover-color); background: var(--knob-press); }
+html .manuscriptwrapper .hr:is(:hover, .active) > .hr-collapse-zone > .hr-collapse,
+html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse:focus-visible { opacity: 1; }
+html .manuscriptwrapper .author-block > .hr > .hr-collapse-zone > .hr-collapse { display: none; }
+
+/* BRAIID shows a paragraph's or an equation's bar on hover, which marks how
+   far the block reaches. Here that bar lies on the thread of the block around
+   it, so the hovered block's part of the thread takes the hover colour, and it
+   draws no end tick partway down the thread. In a :pf: BRAIID always shows
+   these bars, so the bar of an equation inside the paragraph lies on the
+   same line and would paint over the hovered part. */
+html .manuscriptwrapper .hr.hr.hr.hr.hr-hidden:is(:hover, .hr-menu-open) > .hr-border-zone > .hr-border-rect {
+  border-left-color: var(--thread-hover);
+  z-index: 1;
+}
+html .manuscriptwrapper .hr.hr.hr.hr.hr-hidden:not(.hr-collapsed) > .hr-border-zone > .hr-border-rect::after { display: none; }
 
 
 /* ===== Part 3: section numbers inside the content zone =====
@@ -6179,8 +6288,6 @@ html .manuscriptwrapper .author-block > .hr.hr > .hr-collapse-zone > .hr-collaps
 
 /* ===== Part 10: sidebar, controls and menus ===== */
 
-.manuscriptwrapper .hr .hr-border-dots { background: var(--surface-page); color: var(--text-subtle); border-radius: var(--radius-md); }
-.manuscriptwrapper .hr .hr-collapse-zone .hr-collapse { border-radius: var(--radius-md); }
 .manuscriptwrapper .hr .hr-menu-zone .hr-menu,
 #hr-menu-singleton.hr-menu-portaled .hr-menu,
 #hr-menu-singleton .hr-menu-tree,

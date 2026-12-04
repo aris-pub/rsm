@@ -486,3 +486,205 @@ def test_book_menu_rows_leave_room_for_the_serif(page: Page, folder_build):
     )
     assert rows
     assert all(line >= 1.35 * size for line, size in rows), rows
+
+
+# Book's menu button and fold chevron (reskin2 part 2): the look of the
+# approved mockup, BRAIID's behaviour. The node of a block's handrail is
+# where its button appears, and the chevron sits left of the button.
+
+
+def _book_page(browser, folder_build, touch: bool, name: str = "nested_menus"):
+    size = {"width": 390, "height": 844} if touch else {"width": 1280, "height": 900}
+    ctx = browser.new_context(viewport=size, is_mobile=touch, has_touch=touch)
+    page = ctx.new_page()
+    page.goto(
+        folder_build(
+            name=f"{name}-{'phone' if touch else 'computer'}",
+            source=_book_source(name),
+            files=(FIXTURES / "figure-light.png",),
+            sidebar=True,
+        )
+    )
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.add_style_tag(content="* { transition: none !important; }")
+    return ctx, page
+
+
+# For a block: whether its button shows, the button's box, the x of its rail,
+# the y of its node, and the chevron's box and whether it shows.
+_CONTROLS = """(sel) => {
+  const hr = document.querySelector(sel);
+  const dots = hr.querySelector(':scope > .hr-border-zone > .hr-border-dots');
+  const rect = hr.querySelector(':scope > .hr-border-zone > .hr-border-rect');
+  const chev = hr.querySelector(':scope > .hr-collapse-zone > .hr-collapse');
+  const shows = (e) => { if (!e) return false; const s = getComputedStyle(e);
+    let z = e.parentElement; const zo = getComputedStyle(z).opacity;
+    return s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0.5 && Number(zo) > 0.5; };
+  const box = (e) => { const r = e.getBoundingClientRect();
+    return {x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2}; };
+  const node = getComputedStyle(rect, '::before');
+  return {
+    shown: shows(dots), dots: dots && box(dots),
+    rail: rect.getBoundingClientRect().left + parseFloat(getComputedStyle(rect).borderLeftWidth) / 2,
+    nodeY: rect.getBoundingClientRect().top + parseFloat(node.top) + parseFloat(node.height) / 2,
+    radius: dots && getComputedStyle(dots).borderTopLeftRadius,
+    chevShown: shows(chev), chev: chev && box(chev),
+  };
+}"""
+
+
+def _hover(page: Page, selector: str) -> None:
+    page.locator(selector).first.evaluate(
+        "e => window.scrollBy({top: e.getBoundingClientRect().top - 200, behavior: 'instant'})"
+    )
+    box = page.locator(selector).first.bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + min(box["height"] / 2, 12))
+    page.wait_for_timeout(100)
+
+
+def test_book_button_is_a_circle_on_the_node_and_shows_on_hover(browser, folder_build):
+    ctx, page = _book_page(browser, folder_build, False)
+    page.mouse.move(0, 0)
+    thm = ".manuscript .theorem.hr"
+    rest = page.evaluate(_CONTROLS, thm)
+    assert not rest["shown"]
+    _hover(page, thm + " > .hr-content-zone")
+    on = page.evaluate(_CONTROLS, thm)
+    assert on["shown"]
+    assert on["dots"]["w"] == pytest.approx(on["dots"]["h"], abs=0.5)
+    assert on["radius"] in ("50%", "9999px") or float(on["radius"].rstrip("px")) >= on["dots"]["w"] / 2
+    assert on["dots"]["cx"] == pytest.approx(on["rail"], abs=1)
+    assert on["dots"]["cy"] == pytest.approx(on["nodeY"], abs=1)
+    ctx.close()
+
+
+def test_book_every_block_under_the_pointer_shows_its_button(browser, folder_build):
+    """As BRAIID shows the dots of every block under the pointer."""
+    ctx, page = _book_page(browser, folder_build, False)
+    _hover(page, "#stp-parts .statement .paragraph > .hr-content-zone")
+    for sel in (".manuscript .proof.hr", "#stp-parts"):
+        assert page.evaluate(_CONTROLS, sel)["shown"], sel
+    ctx.close()
+
+
+def test_book_equation_gets_a_button_on_hover(browser, folder_build):
+    """An equation has no node in Book, but it has a menu as in BRAIID, so its
+    button shows on hover, on its rail."""
+    ctx, page = _book_page(browser, folder_build, False)
+    eq = "#eq-top"
+    _hover(page, eq)
+    state = page.evaluate(_CONTROLS, eq)
+    assert state["shown"]
+    assert state["dots"]["cx"] == pytest.approx(state["rail"], abs=1)
+    ctx.close()
+
+
+def test_book_chevron_sits_left_of_the_button_on_its_line(browser, folder_build):
+    ctx, page = _book_page(browser, folder_build, False)
+    proof = ".manuscript .proof.hr"
+    _hover(page, proof + " > .hr-content-zone")
+    state = page.evaluate(_CONTROLS, proof)
+    assert state["shown"] and state["chevShown"]
+    assert state["chev"]["cy"] == pytest.approx(state["dots"]["cy"], abs=1)
+    assert state["chev"]["x"] + state["chev"]["w"] <= state["dots"]["x"] + 0.5
+    ctx.close()
+
+
+def test_book_button_stays_while_its_menu_is_open(browser, folder_build):
+    ctx, page = _book_page(browser, folder_build, False)
+    thm = ".manuscript .theorem.hr"
+    _hover(page, thm + " > .hr-content-zone")
+    dots = page.evaluate(_CONTROLS, thm)["dots"]
+    page.mouse.click(dots["cx"], dots["cy"])
+    page.locator("#hr-menu-singleton .hr-menu").wait_for(state="visible")
+    page.mouse.move(dots["cx"], dots["cy"])
+    assert page.evaluate(_CONTROLS, thm)["shown"]
+    ctx.close()
+
+
+def test_book_phone_shows_buttons_at_rest_with_a_big_tap_area(browser, folder_build):
+    """BRAIID's touch behaviour: no hover, so the controls show at rest, the
+    chevron moves into the menu, and each button has a 44px tap area."""
+    ctx, page = _book_page(browser, folder_build, True)
+    for sel in (".manuscript .theorem.hr", ".manuscript .proof.hr", "#stp-parts"):
+        state = page.evaluate(_CONTROLS, sel)
+        assert state["shown"], sel
+        assert not state["chevShown"], sel
+        assert state["dots"]["cx"] == pytest.approx(state["rail"], abs=1), sel
+    area = page.evaluate(
+        """() => { const s = getComputedStyle(
+            document.querySelector('.manuscript .theorem.hr > .hr-border-zone > .hr-border-dots'), '::before');
+          return [parseFloat(s.width), parseFloat(s.height)]; }"""
+    )
+    assert min(area) >= 44
+    ctx.close()
+
+
+def test_book_hovered_paragraph_marks_its_extent_on_the_line(browser, folder_build):
+    """BRAIID shows a paragraph's bar on hover, which marks how far the
+    paragraph reaches. In Book the paragraph's rail lies on the line around
+    it, so on hover it takes the hover colour, and it draws no end tick."""
+    ctx, page = _book_page(browser, folder_build, False)
+    para = "#stp-parts .statement .paragraph.hr"
+    rest = page.evaluate(
+        "(s) => getComputedStyle(document.querySelector(s + ' > .hr-border-zone > .hr-border-rect')).borderLeftColor",
+        para,
+    )
+    _hover(page, para + " > .hr-content-zone")
+    rect = para + " > .hr-border-zone > .hr-border-rect"
+    on = page.evaluate(
+        """(s) => { const r = document.querySelector(s); const a = getComputedStyle(r, '::after');
+          return [getComputedStyle(r).borderLeftColor, a.display === 'none' || a.content === 'none',
+                  getComputedStyle(r.parentElement).opacity]; }""",
+        rect,
+    )
+    assert on[2] == "1"
+    assert on[0] != rest
+    assert on[1]
+    ctx.close()
+
+
+def test_book_hovered_step_in_a_pf_is_dark_along_its_whole_length(browser, folder_build):
+    """In a :pf: BRAIID always shows the bars of paragraphs and equations,
+    and in Book they lie on the thread of the step around them. The hovered
+    step's part of the thread must still show the hover colour over its
+    whole length, also where an equation's bar lies on it."""
+    import io
+
+    from PIL import Image
+
+    ctx, page = _book_page(browser, folder_build, False)
+    _hover(page, "#stp-cs > .hr-content-zone > .statement > .paragraph > .hr-content-zone > p")
+    rect = "#stp-cs > .hr-border-zone > .hr-border-rect"
+    x, top, bottom, want = page.evaluate(
+        """(s) => { const r = document.querySelector(s); const b = r.getBoundingClientRect();
+          const c = document.createElement('canvas').getContext('2d');
+          c.fillStyle = getComputedStyle(r).borderLeftColor; c.fillRect(0, 0, 1, 1);
+          return [b.left + parseFloat(getComputedStyle(r).borderLeftWidth) / 2, b.top, b.bottom, Array.from(c.getImageData(0, 0, 1, 1).data.slice(0, 3))]; }""",
+        rect,
+    )
+    eq = page.evaluate(
+        "() => document.querySelector('#eq-cs > .hr-border-zone > .hr-border-rect').getBoundingClientRect().bottom"
+    )
+    shot = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
+    scale = shot.width / page.viewport_size["width"]
+    for y in (eq - 6, (top + bottom) / 2, bottom - 4):
+        got = shot.getpixel((int(x * scale), int(y * scale)))
+        assert all(abs(a - b) <= 40 for a, b in zip(got, want, strict=True)), (y, got, want)
+    ctx.close()
+
+
+def test_book_phone_marks_the_button_whose_menu_is_open(browser, folder_build):
+    """On a touch page every button shows, so, as in BRAIID, the button whose
+    menu is open has a different fill from the others."""
+    ctx, page = _book_page(browser, folder_build, True)
+    thm = ".manuscript .theorem.hr"
+    page.locator(thm).first.scroll_into_view_if_needed()
+    fill = "(s) => getComputedStyle(document.querySelector(s + ' > .hr-border-zone > .hr-border-dots')).backgroundColor"
+    before = page.evaluate(fill, thm)
+    dots = page.evaluate(_CONTROLS, thm)["dots"]
+    page.touchscreen.tap(dots["cx"], dots["cy"])
+    page.locator("#hr-menu-singleton .hr-menu").wait_for(state="visible")
+    assert page.evaluate(fill, thm) != before
+    assert page.evaluate(fill, ".manuscript .proof.hr") == before
+    ctx.close()
