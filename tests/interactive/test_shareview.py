@@ -16,9 +16,9 @@ from playwright.sync_api import Page, expect
 
 import rsm
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 def _load(page: Page, server: str, query: str = "") -> None:

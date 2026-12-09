@@ -10,9 +10,10 @@ tooltip with that author's affiliation and note.
 import pytest
 from playwright.sync_api import Browser, Page, expect
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 BLOCK = ".author-block"
 CHEVRON = ".author-block .hr > .hr-collapse-zone .hr-collapse"
 CHEVRON_ICON = ".author-block .hr > .hr-collapse-zone .hr-collapse .icon"
@@ -381,7 +382,6 @@ def test_closed_block_shows_its_rail_and_foot_at_rest(page: Page, interactive_se
     )
     assert _state(page) == "closed"
     assert zone == "1", zone
-
 
 
 def test_closed_summary_is_a_fold_label(page: Page, interactive_server: str):

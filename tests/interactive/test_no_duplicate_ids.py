@@ -12,9 +12,9 @@ This test pins the invariant across both clone paths.
 import pytest
 from playwright.sync_api import Page
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 def _duplicate_ids(page: Page):

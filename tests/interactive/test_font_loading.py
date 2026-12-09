@@ -14,6 +14,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, Route, expect
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
 FONTS = Path(__file__).parent.parent.parent / "braiid" / "fonts"
@@ -50,6 +52,8 @@ DOC = f"""# A font test
 ::
 """
 
+# The tests that check that the page is shown while the fonts are late wait for
+# this alone. The other tests use the page, so they wait for RSM_READY.
 SHOWN = (
     "() => window.__rsmShown === true"
     " && !document.documentElement.classList.contains('rsm-loading')"
@@ -198,7 +202,7 @@ def test_a_late_font_measures_the_tables_again(page: Page, folder_build):
     google = _Google(page, body_font="Montserrat-Bold.otf")
     page.set_viewport_size({"width": 1200, "height": 900})
     page.goto(folder_build(source=DOC, sidebar=True), wait_until="commit")
-    page.wait_for_function(SHOWN, timeout=6_000)
+    page.wait_for_function(RSM_READY, timeout=6_000)
     zone = ".table-scroll:has(#tab-1)"
     assert page.get_attribute(zone, "tabindex") is None
     # Make the first cell as long as fits in the fallback font. The new text
@@ -320,7 +324,7 @@ def _todays_math(page: Page, url: str, keep_routes: bool = False, theme: str = "
         page.wait_for_timeout(50)
     for route in held:
         route.continue_()
-    page.wait_for_function(SHOWN, timeout=10_000)
+    page.wait_for_function(RSM_READY, timeout=10_000)
     _settle_after_fonts(page)
     state = page.evaluate(MATH_STATE)
     if not keep_routes:
@@ -338,7 +342,7 @@ def test_math_drawn_before_the_fonts_arrive_is_drawn_again_at_todays_size(
 
     google = _Google(page, theme=theme)
     page.goto(url, wait_until="commit")
-    page.wait_for_function(SHOWN, timeout=6_000)
+    page.wait_for_function(RSM_READY, timeout=6_000)
     page.evaluate(MATH_IDLE)
     early = page.evaluate(MATH_STATE)
     # The fallback font has another x-height, so the math is another size.
@@ -377,7 +381,7 @@ def test_fonts_that_answer_in_time_give_math_drawn_once_at_todays_size(
     page.goto(url, wait_until="commit")
     page.wait_for_timeout(500)
     google.answer()
-    page.wait_for_function(SHOWN, timeout=6_000)
+    page.wait_for_function(RSM_READY, timeout=6_000)
     _settle_after_fonts(page)
     assert page.evaluate(MATH_STATE) == today
     drawn = page.evaluate("() => document.querySelectorAll('.manuscript mjx-container').length")
@@ -431,7 +435,7 @@ def test_pins_and_an_open_tooltip_are_drawn_again_and_still_work(
 
     google = _Google(page)
     page.goto(url, wait_until="commit")
-    page.wait_for_function(SHOWN, timeout=6_000)
+    page.wait_for_function(RSM_READY, timeout=6_000)
     page.evaluate(MATH_IDLE)
     _pin_and_open_tooltip(page)
     early = page.evaluate(COPY_SCALES)
@@ -461,7 +465,7 @@ def test_the_reader_keeps_their_place_and_focus_when_the_math_is_drawn_again(
     page.set_viewport_size({"width": 1200, "height": 700})
     google = _Google(page)
     page.goto(folder_build(source=LATE_DOC, sidebar=True), wait_until="commit")
-    page.wait_for_function(SHOWN, timeout=6_000)
+    page.wait_for_function(RSM_READY, timeout=6_000)
     page.evaluate(MATH_IDLE)
     zone = "#eq-wide > .hr-content-zone"
     page.evaluate(

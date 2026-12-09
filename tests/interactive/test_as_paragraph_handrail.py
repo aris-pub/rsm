@@ -8,9 +8,10 @@ from playwright.sync_api import Page, expect
 
 import rsm
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 PINS = ".rail-pinned-body > [data-pin-target]"
 
 # One transparent pixel, as the image and the still image.

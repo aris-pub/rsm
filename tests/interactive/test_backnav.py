@@ -8,9 +8,9 @@ that previously used scrollIntoView and left no history entry.)
 import pytest
 from playwright.sync_api import Page
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 def test_keyboard_jump_to_top_pushes_history_and_back_returns(

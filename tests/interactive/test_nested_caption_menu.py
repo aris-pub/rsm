@@ -8,9 +8,10 @@ the left of the block. The block must not cut them off.
 import pytest
 from playwright.sync_api import Page, expect
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 
 CAPTIONS = {
     "fig-thm": "Figure",

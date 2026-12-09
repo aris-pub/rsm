@@ -7,9 +7,10 @@ The visual tests in tests/visual/test_look_and_feel.py guard the same page.
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 
 # --content-max-width in chunks for each Reading width, and the characters on a
 # full line of body text (Source Sans 3 at the 16px root) that these give.

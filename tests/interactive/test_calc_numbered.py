@@ -9,9 +9,10 @@ the rows start on the text column. Relation math is set at display size.
 import pytest
 from playwright.sync_api import Page, expect
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 ROW = ":scope > .hr-content-zone > .step"
 MARK = ":scope > .hr-info-zone .hr-collapse"
 

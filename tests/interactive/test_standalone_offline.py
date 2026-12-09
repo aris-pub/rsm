@@ -11,9 +11,10 @@ from playwright.sync_api import Page, expect
 
 import rsm
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 FIGURE_PNG = Path(__file__).parent.parent / "visual" / "fixtures" / "figure-light.png"
 
 BASE = (
@@ -358,7 +359,7 @@ def test_standalone_page_has_the_keyboard_shortcuts(page: Page, tmp_path):
     out = tmp_path / "keys.html"
     out.write_text(rsm.build(KEYS_SRC, handrails=True, lint=False, standalone=True))
     page.goto(out.as_uri(), wait_until="load")
-    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
+    page.wait_for_function(RSM_READY, timeout=10_000)
     assert page.evaluate("() => document.activeElement === document.body")
     page.keyboard.press("j")
     assert page.evaluate("() => document.activeElement !== document.body")
@@ -378,7 +379,7 @@ def test_l_goes_forward_and_h_goes_back_as_in_vim(page: Page, tmp_path):
     out = tmp_path / "sections.html"
     out.write_text(rsm.build(SECTIONS_SRC, handrails=True, lint=False, standalone=True))
     page.goto(out.as_uri(), wait_until="load")
-    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
+    page.wait_for_function(RSM_READY, timeout=10_000)
     page.locator("h2", has_text="Beta").click()
     assert "Beta" in _focused_section(page)
     page.keyboard.press("l")

@@ -5,9 +5,9 @@ rendered citation text (rsm-3ez)."""
 import pytest
 from playwright.sync_api import Page, expect
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 def test_author_year_cite_renders_suffix_and_links(page: Page, interactive_server: str):

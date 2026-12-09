@@ -16,6 +16,13 @@ import pytest
 
 import rsm
 
+# The reader sets __rsmShown when the page is shown, and __rsmInitialized once
+# the key and click handlers are set up. The pre-paint script shows the page
+# after 3 s even if onload.js has not finished, so on a busy machine the page
+# can be shown before the handlers exist. A test that only checks the page
+# before it is ready waits for __rsmShown alone.
+RSM_READY = "() => window.__rsmShown === true && window.__rsmInitialized === true"
+
 
 class _Server(http.server.ThreadingHTTPServer):
     daemon_threads = True

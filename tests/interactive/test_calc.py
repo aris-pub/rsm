@@ -5,9 +5,9 @@ relation -- and hides its proof -- the justification)."""
 import pytest
 from playwright.sync_api import Page, expect
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 def test_calc_relation_shown_justification_disclosed(

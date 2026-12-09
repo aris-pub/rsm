@@ -12,6 +12,8 @@ from playwright.sync_api import Page
 
 import rsm
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
 SRC = """# Subfolder
@@ -117,7 +119,7 @@ def _watch(page: Page):
 
 
 def _wait_ready(page: Page):
-    page.wait_for_function("() => window.__rsmShown === true", timeout=15_000)
+    page.wait_for_function(RSM_READY, timeout=15_000)
     page.wait_for_function(
         "() => document.querySelector('.ps-root') && document.querySelectorAll('mjx-container').length >= 2",
         timeout=15_000,

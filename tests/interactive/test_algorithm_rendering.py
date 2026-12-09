@@ -7,9 +7,10 @@ when no KaTeX is on the page, so RSM gives it no alias of its own.
 import pytest
 from playwright.sync_api import Page, expect
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 
 # Every character MathJax drew inside the algorithm has its CSS: CHTML draws a
 # character as the ::before content of an mjx-c, which is empty without it.

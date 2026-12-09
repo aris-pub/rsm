@@ -5,9 +5,9 @@ equation's number stacked in one info cell, instead of one on top of the other.
 import pytest
 from playwright.sync_api import Page, expect
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 def _open(page: Page, server: str, width: int) -> None:

@@ -13,9 +13,10 @@ and need no visual baseline.
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 
 # Distinct sentinels: none is any default gray, so a rule still reading a raw
 # gray cannot accidentally match.

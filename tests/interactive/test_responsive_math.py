@@ -19,9 +19,10 @@ import pytest
 from PIL import Image
 from playwright.sync_api import Page, expect
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 SETTLED = (
     "async () => { await window.rsm.mathIdle(); await document.fonts.ready;"
     " await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }"

@@ -10,9 +10,10 @@ they guard the layout against regressing to the per-depth-offset drift.
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 
 # Collect, for each step's number, its rendered left edge and .subproof depth.
 _COLLECT = """() => {

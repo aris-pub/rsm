@@ -32,9 +32,10 @@ from playwright.sync_api import Browser, Page, expect
 
 import rsm
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 PINS = ".rail-pinned-body > [data-pin-target]"
 
 ZONES = ":scope > :is(.hr-border-zone, .hr-spacer-zone, .hr-info-zone)"
@@ -673,7 +674,7 @@ def test_proof_state_line_of_a_proof_with_no_name(page: Page, tmp_path):
     out.write_text(html)
     page.set_viewport_size({"width": 1600, "height": 900})
     page.goto(out.as_uri(), wait_until="load")
-    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
+    page.wait_for_function(RSM_READY, timeout=10_000)
     page.click('.rail-strip-btn[data-view="state"]')
     page.locator(".manuscript #st-b").click()
     page.wait_for_timeout(200)

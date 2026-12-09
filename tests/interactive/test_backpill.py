@@ -10,9 +10,10 @@ a real, labelled button (it must not steal focus from the jumped-to block).
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 PILL = ".rsm-back-pill"
 PILL_VISIBLE = ".rsm-back-pill.is-visible"
 

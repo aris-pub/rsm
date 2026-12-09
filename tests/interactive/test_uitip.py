@@ -8,9 +8,10 @@ pending label, so it never pops up beside a control the cursor already left.
 import pytest
 from playwright.sync_api import Page, expect
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 
 # uitip.js shows the label after this delay (the `show` hover-intent timer).
 HOVER_DELAY_MS = 350

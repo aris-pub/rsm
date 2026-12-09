@@ -15,12 +15,13 @@ import json
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
 NAME = "margin_plain"
-RSM_READY = (
-    "() => window.__rsmShown === true && !!document.querySelector("
-    "'a.aside-phrase[aria-controls]')"
+ASIDES_READY = (
+    f"{RSM_READY} && !!document.querySelector('a.aside-phrase[aria-controls]')"
 )
 
 # The narrowest window with the margin column, for each Reading measure: the
@@ -61,14 +62,14 @@ def _settle(page: Page, ms: int = 500):
 def _load(page: Page, server: str, width: int, measure: str | None = None):
     page.set_viewport_size({"width": width, "height": 900})
     page.goto(f"{server}/{NAME}.html")
-    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_function(ASIDES_READY, timeout=10_000)
     prefs = json.dumps({"measure": measure} if measure else {})
     page.evaluate(
         "(p) => { localStorage.clear(); localStorage.setItem('rsm-reading', p); }",
         prefs,
     )
     page.goto(f"{server}/{NAME}.html", wait_until="load")
-    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_function(ASIDES_READY, timeout=10_000)
     _settle(page)
 
 
@@ -241,10 +242,10 @@ _SIMPLE = """() => {
 def _load_simple(page: Page, server: str, name: str, width: int) -> dict:
     page.set_viewport_size({"width": width, "height": 900})
     page.goto(f"{server}/{name}.html")
-    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
+    page.wait_for_function(RSM_READY, timeout=10_000)
     page.evaluate("() => localStorage.clear()")
     page.goto(f"{server}/{name}.html", wait_until="load")
-    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
+    page.wait_for_function(RSM_READY, timeout=10_000)
     _settle(page)
     return page.evaluate(_SIMPLE)
 

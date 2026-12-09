@@ -12,13 +12,14 @@ below its block.
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
 # __rsmInitialized is set before the first render pass, which is where
 # asides.js runs (after math), so also wait for the phrases to be wired.
-RSM_READY = (
-    "() => window.__rsmShown === true && !!document.querySelector("
-    "'a.aside-phrase[aria-controls]')"
+ASIDES_READY = (
+    f"{RSM_READY} && !!document.querySelector('a.aside-phrase[aria-controls]')"
 )
 NAME = "asides"
 CLOSE = ["a-one", "a-two", "a-three"]
@@ -59,7 +60,7 @@ _PAGE = """() => ({
 def _load(page: Page, server: str, width: int, height: int = 900, hash: str = ""):
     page.set_viewport_size({"width": width, "height": height})
     page.goto(f"{server}/{NAME}.html")
-    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_function(ASIDES_READY, timeout=10_000)
     page.evaluate("() => localStorage.clear()")
     # goto with wait_until="load" instead of reload, so the readiness poll below
     # cannot run in the old page while the new one replaces it (rsm-lxh).
@@ -70,7 +71,7 @@ def _load(page: Page, server: str, width: int, height: int = 900, hash: str = ""
         page.goto(f"{server}/{NAME}.html#{hash}", wait_until="load")
     else:
         page.goto(f"{server}/{NAME}.html", wait_until="load")
-    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_function(ASIDES_READY, timeout=10_000)
     _settle(page)
 
 
@@ -203,7 +204,7 @@ def test_reading_width_wide_moves_asides_below_and_back(
         " localStorage.setItem('rsm-reading', v); }"
     )
     page.reload()
-    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_function(ASIDES_READY, timeout=10_000)
     _settle(page)
     assert (
         page.evaluate("() => document.documentElement.dataset.readingMeasure") == "wide"
@@ -211,7 +212,7 @@ def test_reading_width_wide_moves_asides_below_and_back(
     _assert_closed(_geom(page, "a-one"))
     page.evaluate("() => localStorage.clear()")
     page.reload()
-    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_function(ASIDES_READY, timeout=10_000)
     _settle(page)
     _assert_in_margin(_geom(page, "a-one"))
 
@@ -267,7 +268,7 @@ def test_no_page_scroll_at_any_width(browser, interactive_server: str, width, js
     page = ctx.new_page()
     page.goto(f"{interactive_server}/{NAME}.html")
     if js:
-        page.wait_for_function(RSM_READY, timeout=10_000)
+        page.wait_for_function(ASIDES_READY, timeout=10_000)
         for i in ALL:
             if not _geom(page, i)["margin"]:
                 page.click(f"#call-{i}")
@@ -688,7 +689,7 @@ def test_tap_target_is_44px_tall_on_touch(browser, interactive_server: str):
     )
     page = ctx.new_page()
     page.goto(f"{interactive_server}/{NAME}.html")
-    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_function(ASIDES_READY, timeout=10_000)
     _settle(page)
     coarse = page.evaluate(
         "() => matchMedia('(hover: none) and (pointer: coarse)').matches"
@@ -718,7 +719,7 @@ def test_phrase_tap_area_does_not_cover_other_links(browser, interactive_server:
     )
     page = ctx.new_page()
     page.goto(f"{interactive_server}/aside_tap.html")
-    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_function(ASIDES_READY, timeout=10_000)
     _settle(page)
     covered = page.evaluate(
         """() => {

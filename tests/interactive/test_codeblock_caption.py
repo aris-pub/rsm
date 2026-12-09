@@ -9,6 +9,8 @@ level with its block, as the caption of a figure or table does.
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
 NAME = "codeblock_caption"
@@ -37,10 +39,10 @@ _GEOM = """() => {
 def _geom(page: Page, server: str, width: int) -> dict:
     page.set_viewport_size({"width": width, "height": 900})
     page.goto(f"{server}/{NAME}.html")
-    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
+    page.wait_for_function(RSM_READY, timeout=10_000)
     page.evaluate("() => localStorage.clear()")
     page.goto(f"{server}/{NAME}.html", wait_until="load")
-    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
+    page.wait_for_function(RSM_READY, timeout=10_000)
     page.evaluate("() => document.fonts.ready")
     page.wait_for_timeout(500)
     return page.evaluate(_GEOM)

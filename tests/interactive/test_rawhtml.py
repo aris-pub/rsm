@@ -13,9 +13,10 @@ bodies in the fixture is made exactly once while the page is parsed.
 import pytest
 from playwright.sync_api import Page, expect
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 BODIES = 3
 
 PROBE = """

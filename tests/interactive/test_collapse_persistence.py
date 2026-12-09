@@ -16,9 +16,10 @@ from playwright.sync_api import Page
 
 import rsm
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 
 # Every block the reader can collapse by clicking its chevron, in document order
 # (stable for a given build), so the Nth entry before reload is the Nth after.
