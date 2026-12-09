@@ -146,6 +146,7 @@ def test_command_line_build_strict_exits_1_and_writes_no_page(
     assert result.returncode == 1, result.stderr
     assert "paper.rsm:5:3: ERROR: Invalid value" in result.stderr
     assert "  - (5, 3) - (5, " in result.stderr
+    assert "Traceback" not in result.stderr
     assert not (folder / "paper.html").exists()
 
 
@@ -159,10 +160,14 @@ def test_command_line_build_without_strict_exits_0_and_writes_the_page(
 
 
 @pytest.mark.parametrize("command", COMMANDS)
-def test_every_command_with_strict_stops(monkeypatch, paper, command):
+def test_every_command_with_strict_stops(monkeypatch, capsys, paper, command):
     paper(_config(":accent: teal"))
-    with pytest.raises(RSMTransformerError, match="Invalid value for :accent:"):
-        _main(monkeypatch, *_args(command), "--strict")
+    assert _main(monkeypatch, *_args(command), "--strict") == 1
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert "Strict mode enabled: invalid values in manuscript:\n" in err
+    assert "  - (5, 3) - (5, 16): Invalid value for :accent: on line 5: 'teal'" in err
+    assert "Traceback" not in err
 
 
 @pytest.mark.parametrize(
@@ -178,7 +183,9 @@ def test_every_command_without_strict_goes_on(monkeypatch, paper, command):
 
 
 @pytest.mark.parametrize("strict", [True, False])
-def test_serve_stops_before_it_serves_only_with_strict(monkeypatch, paper, strict):
+def test_serve_stops_before_it_serves_only_with_strict(
+    monkeypatch, capsys, paper, strict
+):
     served = []
 
     class FakeServer:
@@ -191,8 +198,12 @@ def test_serve_stops_before_it_serves_only_with_strict(monkeypatch, paper, stric
     monkeypatch.setattr(cli.livereload, "Server", FakeServer)
     paper(_config(":accent: teal"))
     if strict:
-        with pytest.raises(RSMTransformerError, match="Invalid value for :accent:"):
-            _main(monkeypatch, "serve", "paper.rsm", "--no-browser", "--strict")
+        code = _main(monkeypatch, "serve", "paper.rsm", "--no-browser", "--strict")
+        assert code == 1
+        err = capsys.readouterr().err
+        assert "Strict mode enabled: invalid values in manuscript:\n" in err
+        assert "Invalid value for :accent: on line 5: 'teal'" in err
+        assert "Traceback" not in err
         assert not served
     else:
         assert _main(monkeypatch, "serve", "paper.rsm", "--no-browser") == 0
