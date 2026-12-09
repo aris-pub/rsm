@@ -11,9 +11,9 @@ import json
 import pytest
 from playwright.sync_api import Browser, Page
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 # MathJax typesets after __rsmInitialized is set. Text checks read the hidden

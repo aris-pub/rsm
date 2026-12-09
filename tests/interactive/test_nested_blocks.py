@@ -8,9 +8,10 @@ The box of a nested block does not scroll sideways when its content fits
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 
 # Each place in the fixture, with the first words of a paragraph in it.
 PLACES = {

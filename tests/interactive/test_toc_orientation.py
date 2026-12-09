@@ -10,9 +10,10 @@ inside the drawing where the edges meet.
 import pytest
 from playwright.sync_api import Browser, Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 
 SHOWN = r"""() => {
   const de = document.documentElement;

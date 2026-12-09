@@ -9,9 +9,9 @@ var(--blue-100) regardless of accent, which was the only blue on a green page.
 import pytest
 from playwright.sync_api import Page
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 def _measure(page: Page, accent: str, theme: str) -> dict:

@@ -10,9 +10,9 @@ occluded when the block is painted on focus. This asserts the geometry directly
 import pytest
 from playwright.sync_api import Page
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 def test_nested_step_content_zone_clears_info_zone(page: Page, interactive_server: str):

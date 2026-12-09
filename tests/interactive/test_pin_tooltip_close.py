@@ -12,9 +12,10 @@ chosen in a block's menu.
 import pytest
 from playwright.sync_api import Browser, Page, expect
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 PINS = ".rail-pinned-body > [data-pin-target]"
 HREF = "#calc-a"
 

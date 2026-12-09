@@ -17,9 +17,9 @@ document.elementFromPoint / page.mouse, so the parent overlap can actually bite.
 import pytest
 from playwright.sync_api import Page, expect
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 def _bring_calc_control_into_view(page: Page) -> dict:

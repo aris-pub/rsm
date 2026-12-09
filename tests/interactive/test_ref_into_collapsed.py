@@ -11,9 +11,9 @@ writing the reader's persisted collapse state.
 import pytest
 from playwright.sync_api import Page
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 def wait_for_rsm(page):

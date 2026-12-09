@@ -13,9 +13,10 @@ from a real paper that showed the bug.
 import pytest
 from playwright.sync_api import Playwright
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 
 # Every block's content zone must end at or before the column's right edge, and
 # must be allowed to shrink (min-width 0): with min-width: auto a zone grows to

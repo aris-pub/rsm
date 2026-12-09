@@ -9,9 +9,10 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 HREF = "#eq-chain"
 CHROME = (
     ".hr-collapse, .hr-collapse-zone, .hr-menu-zone, .hr-border-zone, "

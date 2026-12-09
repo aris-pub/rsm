@@ -3,9 +3,9 @@
 import pytest
 from playwright.sync_api import Page, expect
 
-pytestmark = pytest.mark.interactive
+from .conftest import RSM_READY
 
-RSM_READY = "() => window.__rsmShown === true"
+pytestmark = pytest.mark.interactive
 
 
 class TestMenuStaysOpenOnHover:

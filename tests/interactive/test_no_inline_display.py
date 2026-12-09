@@ -5,9 +5,10 @@ control of how hidden elements look (print, for one, shows the static copy)."""
 import pytest
 from playwright.sync_api import Page, expect
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 
 INLINE_DISPLAY = """() => [...document.querySelectorAll(
     '#hr-menu-singleton, #hr-menu-singleton *, .hr-menu-zone, figure .hr-content-zone > *'

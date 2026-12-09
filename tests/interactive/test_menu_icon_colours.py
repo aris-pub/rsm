@@ -19,9 +19,10 @@ import pytest
 from PIL import Image
 from playwright.sync_api import Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
-RSM_READY = "() => window.__rsmShown === true"
 MIN_CONTRAST = 3.0
 
 # The symbols that an author can put next to a block with :icon:, other than

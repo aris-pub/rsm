@@ -9,6 +9,8 @@ scroll it. Equations that fit get none of this, so they add no Tab stop.
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
 ZONES = "div.mathblock > .hr-content-zone"
@@ -17,7 +19,7 @@ ZONES = "div.mathblock > .hr-content-zone"
 def open_fixture(page: Page, server: str, width: int):
     page.set_viewport_size({"width": width, "height": 800})
     page.goto(f"{server}/wide-narrow-math.html")
-    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
+    page.wait_for_function(RSM_READY, timeout=10_000)
     page.locator(f"{ZONES} mjx-container").first.wait_for(
         state="attached", timeout=15_000
     )

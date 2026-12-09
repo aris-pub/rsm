@@ -5,6 +5,8 @@ or table is (rsm-dvb). Code blocks that fit get none of these."""
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
 WIDE = " + ".join(str(i) for i in range(1, 40))
@@ -49,7 +51,7 @@ ATTRS = """(id) => {
 def _open(page: Page, folder_build, width: int) -> None:
     page.set_viewport_size({"width": width, "height": 900})
     page.goto(folder_build(source=DOC))
-    page.wait_for_function("() => window.__rsmShown === true", timeout=10_000)
+    page.wait_for_function(RSM_READY, timeout=10_000)
     page.evaluate(
         "async () => { await document.fonts.ready;"
         " await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }"

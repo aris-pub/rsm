@@ -13,6 +13,8 @@ from playwright.sync_api import Browser, Page, expect
 
 import rsm
 
+from .conftest import RSM_READY
+
 pytestmark = pytest.mark.interactive
 
 # A sidebar page (toc + proof give the strip its buttons) with one folded proof.
@@ -49,7 +51,7 @@ def _standalone(tmp_path):
 
 
 def _ready(page: Page) -> None:
-    page.wait_for_function("() => window.__rsmShown === true", timeout=10000)
+    page.wait_for_function(RSM_READY, timeout=10000)
 
 
 def test_standalone_folded_block_opens_and_folds_by_keyboard(page: Page, tmp_path):
