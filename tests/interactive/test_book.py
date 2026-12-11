@@ -689,3 +689,65 @@ def test_book_phone_marks_the_button_whose_menu_is_open(browser, folder_build):
     assert page.evaluate(fill, thm) != before
     assert page.evaluate(fill, ".manuscript .proof.hr") == before
     ctx.close()
+
+
+# Book behaves like BRAIID (rsm-9prl): the same controls show, at the same
+# time, on the same trigger. Each test below runs on a Book page and on a
+# BRAIID page, so that a change to only one of the two stylesheets fails here.
+
+THEMES = ["book", "braiid"]
+DOTS = " > .hr-border-zone > .hr-border-dots"
+CHEVRON = " > .hr-collapse-zone > .hr-collapse"
+
+# The element and each of its parents that keep it from being seen. A control
+# with opacity 1 inside a zone with opacity 0 cannot be seen, so the control
+# shows only when this list is empty.
+_HIDDEN_BY = """(sel) => {
+  const e = document.querySelector(sel);
+  if (!e) throw new Error('no element matches ' + sel);
+  const out = [];
+  for (let n = e; n; n = n.parentElement) {
+    const s = getComputedStyle(n);
+    if (Number(s.opacity) < 1 || s.display === 'none' || s.visibility !== 'visible') {
+      out.push(n.tagName.toLowerCase() + '.' + [...n.classList].join('.')
+        + ' opacity ' + s.opacity + ' display ' + s.display + ' visibility ' + s.visibility);
+    }
+  }
+  return out;
+}"""
+
+
+def _theme_page(
+    browser, folder_build, theme: str, fixture: str, *, width: int = 1280,
+    height: int = 900, touch: bool = False,
+):
+    ctx = browser.new_context(
+        viewport={"width": width, "height": height}, is_mobile=touch, has_touch=touch
+    )
+    page = ctx.new_page()
+    page.goto(
+        folder_build(
+            name=f"{fixture}-{theme}",
+            source=(FIXTURES / f"{fixture}.rsm").read_text(),
+            files=(FIXTURES / "figure-light.png",),
+            theme=theme,
+            sidebar=True,
+        )
+    )
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.add_style_tag(content="* { transition: none !important; }")
+    if not touch:
+        page.mouse.move(0, 0)
+    return ctx, page
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_folded_block_shows_its_fold_arrow_at_rest(browser, folder_build, theme):
+    """The fold arrow of a folded block shows with the pointer away from it.
+    An open block has no fold arrow at rest."""
+    ctx, page = _theme_page(browser, folder_build, theme, "collapsed", width=1400)
+    folded = ".manuscript .proof.hr.hr-collapsed" + CHEVRON
+    unfolded = ".manuscript .proof.hr:not(.hr-collapsed)" + CHEVRON
+    assert page.evaluate(_HIDDEN_BY, folded) == []
+    assert page.evaluate(_HIDDEN_BY, unfolded) != []
+    ctx.close()

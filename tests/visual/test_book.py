@@ -257,6 +257,18 @@ class TestBookControls:
         page.mouse.move(*_center(page, f"{PROOF} > .hr-content-zone"))
         _block_shot(page, assert_snapshot, PROOF, height=160)
 
+    def test_folded_proof_at_rest(self, serve_rsm_html, page: Page, assert_snapshot, theme):
+        """A folded proof with the pointer away from it and no focus: the
+        chevron still shows, and the menu button does not."""
+        _controls_page(serve_rsm_html, page, False, theme)
+        _to_top(page, PROOF)
+        page.mouse.move(*_center(page, f"{PROOF} > .hr-content-zone"))
+        page.locator(f"{PROOF} > .hr-collapse-zone .hr-collapse").click()
+        page.wait_for_timeout(450)
+        page.mouse.move(0, 0)
+        page.evaluate("() => document.activeElement.blur()")
+        _block_shot(page, assert_snapshot, PROOF, height=160)
+
     # A "phone" parameter gives the run a touch page (see conftest.py).
     @pytest.mark.parametrize("size", ["phone"])
     def test_phone_at_rest(self, serve_rsm_html, page: Page, assert_snapshot, theme, size):

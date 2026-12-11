@@ -5901,9 +5901,9 @@ html .manuscriptwrapper .hr.hr.hr.hr.hr-collapsed > .hr-spacer-zone { border-bot
    which BRAIID shows its dots: on hover, while its menu is open, on the active
    block, on keyboard focus, and always on a touch screen. The fold chevron
    sits just left of the button and shows in the same cases, except on a touch
-   screen, where folding moves into the menu as in BRAIID. These rules are not
-   in the base layer, so they restate every case in which BRAIID shows a
-   control. */
+   screen, where folding moves into the menu as in BRAIID. A folded block
+   shows its chevron at rest, as in BRAIID. These rules are not in the base
+   layer, so they restate every case in which BRAIID shows a control. */
 
 /* The zones keep their width when the button and the chevron leave the flow,
    so each rail stays where it was. */
@@ -5965,7 +5965,7 @@ html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse {
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse .icon { padding: 0; }
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse .icon svg { width: var(--chevron-icon); height: var(--chevron-icon); }
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse:hover { color: var(--chevron-hover-color); background: var(--knob-press); }
-html .manuscriptwrapper .hr:is(:hover, .active) > .hr-collapse-zone > .hr-collapse,
+html .manuscriptwrapper .hr:is(:hover, .active, .hr-collapsed) > .hr-collapse-zone > .hr-collapse,
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse:focus-visible { opacity: 1; }
 html .manuscriptwrapper .author-block > .hr > .hr-collapse-zone > .hr-collapse { display: none; }
 
