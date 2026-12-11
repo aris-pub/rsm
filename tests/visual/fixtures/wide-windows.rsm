@@ -1,0 +1,36 @@
+# Wide windows
+
+:author: {
+  :name: Ada Lovelace
+  :affiliation: University of London
+  :email: ada@example.org
+} ::
+
+## Results
+  {:label: sec-results}
+
+A graph on $n$ vertices with no triangle has at most $n^2/4$ edges. The bound is
+reached by a :aside:bip,complete bipartite graph:: with two equal parts. More text
+follows here so that the paragraph has a few lines and a clear right edge.
+
+:aside: {:label: bip}
+A graph whose vertices are split into two parts, with an edge between every
+pair of vertices in different parts. The aside goes on for a few sentences, so
+that it fills the width of the margin column and wraps onto several lines at
+every window width.
+::
+
+A paragraph between the aside and the figure, long enough to wrap onto a second
+line at any reading width.
+
+:figure: {
+  :label: fig-a
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: A figure caption that goes on for a few sentences, so that it fills
+the width of the margin column and wraps onto several lines at every window
+width. One more sentence makes sure of that on the widest window.
+::
+
+Closing paragraph after the figure, so the page has text below the last block.

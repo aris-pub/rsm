@@ -4,7 +4,7 @@ An equation that fits in the text on a desktop and shrinks to fit a pin:
 
 $$
   {:label: eq-shrink}
-  x = a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10}.
+  x = a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8.
 $$
 
 An equation that fits in the text on a desktop but not in a pin, even at 80%:

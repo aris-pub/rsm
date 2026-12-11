@@ -3,9 +3,10 @@
 When the window is wide enough, asides and captions go in the margin column, as
 they do on pages built with the sidebar. The text column keeps its width and
 stays dead centre in the window, and the margin column fills the right side, a
-gap (1/3 chunk) from the text and from the window's edge (rsm-j51). The column
-turns on when it is at least 4 chunks wide, that is when the window is at least
-the text column (the Reading measure less 4rem) plus 28rem wide. braiid.css
+gap (1/3 chunk) from the text and from the window's edge (rsm-j51), until it is
+20rem wide (rsm-0oyf, see test_margin_wide_windows.py). The column turns on
+when it is at least 4 chunks wide, that is when the window is at least the text
+column (the Reading measure less 4rem) plus 28rem wide. braiid.css
 decides this with container queries and shows the result as --rsm-margin-on on
 main.manuscriptwrapper.
 """
@@ -108,7 +109,8 @@ def test_aside_in_margin_level_with_its_phrase(page: Page, interactive_server: s
 
 
 def test_text_centred_and_margin_fills_the_right(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1440)
+    # At 1200px the column is 264px wide, under its limit of 20rem.
+    _load(page, interactive_server, 1200)
     g = _geom(page)
     _assert_on(g)
     rem = 16
