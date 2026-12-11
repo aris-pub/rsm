@@ -2,7 +2,7 @@
 
 The top of a page with an aside and a figure caption in the margin column, at
 1920, 2560 and 3440px, in BRAIID and in Book. The margin column and the open
-panel are at most 20rem wide and stay next to the text, and the closed strip
+panel are at most as wide as the side limit and stay next to the text, and the closed strip
 is at the open panel's left edge. Each shot is of the window, not of the
 whole page. Baselines are generated on Linux CI. The fixture is shared with
 tests/interactive/test_margin_wide_windows.py, which measures the same page.
@@ -30,7 +30,7 @@ class TestWideWindows:
     def test_margin_column_at_rest(
         self, serve_rsm_html, page: Page, assert_snapshot, design, name, width
     ) -> None:
-        """The aside and the caption are next to the text, 20rem wide, with
+        """The aside and the caption are next to the text, as wide as the side limit, with
         empty room between them and the window's right edge."""
         page.set_viewport_size({"width": width, "height": 900})
         serve_rsm_html(SOURCES[design], image_dir=FIXTURES, sidebar=True)
@@ -56,8 +56,9 @@ class TestWideWindows:
     def test_panel_open(
         self, serve_rsm_html, page: Page, assert_snapshot, design, name, width
     ) -> None:
-        """The Contents view is open: the panel is next to the text, 20rem
-        wide, with empty room between it and the window's left edge."""
+        """The Contents view is open: the panel is next to the text, as wide
+        as the side limit, with empty room between it and the window's left
+        edge."""
         page.set_viewport_size({"width": width, "height": 900})
         serve_rsm_html(SOURCES[design], image_dir=FIXTURES, sidebar=True)
         page.wait_for_function(RSM_READY, timeout=10_000)

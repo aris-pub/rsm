@@ -1,6 +1,7 @@
-"""The strip and the panel on wide windows (rsm-0oyf).
+"""The strip and the panel on wide windows (rsm-0oyf, rsm-bye2).
 
-The open panel is at most 20rem wide, like the margin column, and its right
+The open panel is at most as wide as the side limit (20rem, and up to 28rem on
+a wide window, see layout_rules.py), like the margin column, and its right
 edge is one gap left of the text column at every window width. So on a wide
 window the panel is next to the text and the room left of it stays empty. The
 closed strip is at the open panel's left edge, so the panel opens in the
@@ -14,6 +15,7 @@ import pytest
 from playwright.sync_api import Page
 
 from .conftest import RSM_READY
+from .layout_rules import side_max, text_max
 
 pytestmark = pytest.mark.interactive
 
@@ -23,7 +25,7 @@ SRC = (FIXTURES / "wide-windows.rsm").read_text()
 IMAGE = FIXTURES / "figure-light.png"
 
 WIDTHS = [1400, 1920, 2560, 3440]
-MAX_REM = 20
+MEASURES = ["narrow", "normal", "wide"]
 HEAD_BTN = ".proof-rail .rail-head .rail-head-views"
 FOLD_BTN = ".rail-strip .rail-strip-fold"
 
@@ -79,7 +81,7 @@ def test_strip_and_panel_are_next_to_the_text(page: Page, folder_build, theme, w
     panel, text = opened["panel"], opened["text"]
 
     assert opened["strip"] is None, where
-    assert panel["w"] <= MAX_REM * rem + 0.5, where
+    assert abs(panel["w"] - side_max(opened["vw"], rem)) <= 1, where
     # One gap (1/3 chunk, 1rem) between the panel and the text column.
     assert abs(text["l"] - panel["r"] - rem) <= 1, where
     # Equal sides: the panel is as wide as an item in the margin column.
@@ -111,3 +113,33 @@ def test_strip_unfolds_from_the_head_button_on_a_wide_window(
     page.wait_for_selector(FOLD_BTN, state="visible", timeout=5_000)
     fold = rect(FOLD_BTN)
     assert all(abs(a - b) < 0.6 for a, b in zip(head, fold, strict=True)), (head, fold)
+
+
+@pytest.mark.parametrize("theme", ["braiid", "book"])
+def test_columns_grow_with_a_wide_window(page: Page, folder_build, theme):
+    """Up to about 1740px the text column has its Reading width and the sides
+    are at most 20rem wide. Above that the three columns grow with the window,
+    and they stop growing at about 2560px."""
+    url = folder_build(
+        name=theme, source=SRC, theme=theme, sidebar=True, files=(IMAGE,)
+    )
+    _load(page, url, 1600)
+    _open(page)
+    for width in [1600, 1920, 2240, 2560, 3440]:
+        page.set_viewport_size({"width": width, "height": 900})
+        for measure in MEASURES:
+            page.evaluate(
+                "(m) => document.documentElement.setAttribute('data-reading-measure', m)",
+                measure,
+            )
+            page.wait_for_timeout(150)
+            got = page.evaluate(_GEOM)
+            where = (theme, width, measure, got)
+            vw, rem, text = got["vw"], got["rem"], got["text"]
+            side = side_max(vw, rem)
+            assert abs(text["w"] - text_max(vw, rem, measure, theme)) <= 1, where
+            assert abs((text["l"] + text["r"]) / 2 - vw / 2) <= 1, where
+            assert abs(got["panel"]["w"] - side) <= 1, where
+            assert abs(got["aside"]["w"] - side) <= 1, where
+            assert abs(text["l"] - got["panel"]["r"] - rem) <= 1, where
+            assert abs(got["aside"]["l"] - text["r"] - rem) <= 1, where

@@ -504,10 +504,15 @@ body {
 :root[data-reading-leading="loose"] { --body-line-height: 1.85; }
 /* The Reading widths are 12, 14 and 16 chunks: about 60, 74 and 89 characters
    on a full line of body text at the 16px root. The text column is 4rem
-   narrower (the wrapper's padding): 32, 38 or 44rem. */
-:root { --content-max-width: calc(14 * var(--chunk)); }  /* default body measure; presets below override */
-:root[data-reading-measure="narrow"] { --content-max-width: calc(12 * var(--chunk)); }
-:root[data-reading-measure="wide"] { --content-max-width: calc(16 * var(--chunk)); }
+   narrower (the wrapper's padding): 32, 38 or 44rem.
+   On a window wider than about 1740px the text column grows with the window:
+   it is a fixed share of the page width (the cqw term, which is of the body,
+   plus the wrapper's 4rem padding) until a window of about 2560px. The
+   shares are in proportion to the three widths, so all three start to grow
+   at the same window width. cqw is resolved where the value is used. */
+:root { --content-max-width: clamp(14 * var(--chunk), 35cqw + 4rem, 20 * var(--chunk)); }  /* default body measure; presets below override */
+:root[data-reading-measure="narrow"] { --content-max-width: clamp(12 * var(--chunk), 29.5cqw + 4rem, 17 * var(--chunk)); }
+:root[data-reading-measure="wide"] { --content-max-width: clamp(16 * var(--chunk), 40.5cqw + 4rem, 23 * var(--chunk)); }
 
 
 /* Theme switch. Colors are single light-dark() definitions on :root; the
@@ -3561,7 +3566,8 @@ html:not(.touch) {
    margin.js and asides.js read it there. */
 :root {
   --rsm-margin-gap: var(--chunk-third);
-  --rsm-side-max: 20rem;
+  /* 20rem, and from a window of about 1830px a share of the page width. */
+  --rsm-side-max: clamp(20rem, 17.5cqw, 28rem);
   --rsm-margin-on: 0;
 }
 /* The column is on while it is at least 4 chunks wide. With the panel closed,
@@ -4957,8 +4963,10 @@ html:has(> body > main.manuscriptwrapper) {
    The text column (--rsm-text-max, the Reading width less the wrapper's
    padding) is dead centre, so the left side (strip or panel) and the right
    side (margin column) are equally wide. Every gap between them is 1/3 chunk,
-   and the sides grow with the window while the text does not. The margin
-   column stops growing at --rsm-side-max and stays next to the text.
+   and the sides grow with the window. The margin column stops growing at
+   --rsm-side-max and stays next to the text. On a window wider than about
+   1740px the text column and --rsm-side-max grow with the window too, until
+   a window of about 2560px.
    --rsm-reserve is the room on the left that the text must leave: a gap, plus
    the strip or the panel and a second gap on a page with the sidebar.
    --rsm-left is where the text column starts. --rsm-text is its width, which
