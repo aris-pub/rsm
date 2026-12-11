@@ -3656,15 +3656,18 @@ html:not(.touch) {
 }
 
 /* The margin column. margin.js places each item in it level with its anchor.
-   The column fills the right side of the window, from 1/3 chunk right of the
-   text column to 1/3 chunk from the window's right edge (see the page layout
-   rules at the end of this file). Screen only: print keeps captions under
-   their blocks.
+   The column starts 1/3 chunk right of the text column. It ends 1/3 chunk
+   from the window's right edge, or where it is --rsm-side-max wide, whichever
+   comes first (see the page layout rules at the end of this file). On a wide
+   window, a caption or an aside as wide as the whole right side would have
+   lines too long to read. Screen only: print keeps captions under their
+   blocks.
 
    --rsm-margin-on on main.manuscriptwrapper is 1 while the column is on, and
    margin.js and asides.js read it there. */
 :root {
   --rsm-margin-gap: var(--chunk-third);
+  --rsm-side-max: 20rem;
   --rsm-margin-on: 0;
 }
 /* The column is on while it is at least 4 chunks wide. With the panel closed,
@@ -5056,7 +5059,8 @@ html:has(> body > main.manuscriptwrapper) {
    The text column (--rsm-text-max, the Reading width less the wrapper's
    padding) is dead centre, so the left side (strip or panel) and the right
    side (margin column) are equally wide. Every gap between them is 1/3 chunk,
-   and the sides grow with the window while the text does not.
+   and the sides grow with the window while the text does not. The margin
+   column stops growing at --rsm-side-max and stays next to the text.
    --rsm-reserve is the room on the left that the text must leave: a gap, plus
    the strip or the panel and a second gap on a page with the sidebar.
    --rsm-left is where the text column starts. --rsm-text is its width, which
@@ -5074,7 +5078,7 @@ html:has(> body > main.manuscriptwrapper) {
     --rsm-reserve: var(--chunk-third);
     --rsm-text: min(var(--rsm-text-max), 100cqw - var(--rsm-reserve) - var(--chunk-third));
     --rsm-left: max(var(--rsm-side), var(--rsm-reserve));
-    --rsm-margin-width: calc(100cqw - var(--rsm-left) - var(--rsm-text) - 2 * var(--rsm-margin-gap));
+    --rsm-margin-width: min(var(--rsm-side-max), 100cqw - var(--rsm-left) - var(--rsm-text) - 2 * var(--rsm-margin-gap));
     /* Out to the window's right edge while the margin column is on. Otherwise
        the usual padding, or less when the text has no room for it. */
     --rsm-right-pad: calc(min(var(--side-padding), 100cqw - var(--rsm-left) - var(--rsm-text))

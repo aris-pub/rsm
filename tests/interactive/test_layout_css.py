@@ -23,6 +23,10 @@ rsm-j51):
    text) from the heading row's line.
 12. With scripting off the text is dead centre, with no strip and no margin
    column.
+
+The margin column is at most 20rem wide and stays next to the text (Leo's
+decision of 2026-12-11 in rsm-0oyf), so on a wide window it ends before the
+last gap.
 """
 
 import re
@@ -123,6 +127,7 @@ STRIP_REM = 3 + 2 * 0.25
 STRIP_BORDER_PX = 2
 PANEL_MIN_REM = 18  # 6 chunks
 MARGIN_MIN_REM = 12  # 4 chunks
+MARGIN_MAX_REM = 20
 
 
 def _expected(vw: float, rem: float, measure: str, rail: str) -> dict:
@@ -150,7 +155,8 @@ def _expected(vw: float, rem: float, measure: str, rail: str) -> dict:
         text = width
     out = {"left": left, "right": left + text, "margin": margin, "panel": panel}
     if margin:
-        out["col"] = (left + text + g, vw - g)
+        start = left + text + g
+        out["col"] = (start, min(vw - g, start + MARGIN_MAX_REM * rem))
     return out
 
 
@@ -285,7 +291,8 @@ def test_page_without_sidebar_layout(page: Page, interactive_server: str, width)
 
 
 def test_dead_centre_at_1600(page: Page, interactive_server: str):
-    """Decisions 1 and 2 at 1600px with the panel open: equal sides, 16px gaps."""
+    """Decisions 1 and 2 at 1600px with the panel open: equal sides, 16px gaps.
+    The margin column is at its widest, 20rem."""
     _load(page, interactive_server, "asides", width=1600)
     _no_transitions(page)
     _set_open(page, True)
@@ -294,8 +301,7 @@ def test_dead_centre_at_1600(page: Page, interactive_server: str):
     assert abs(got["panel"]["l"] - 16) < 0.6, got
     assert abs(got["left"] - (got["panel"]["l"] + got["panel"]["w"]) - 16) < 0.6, got
     assert abs(got["item"]["l"] - got["right"] - 16) < 0.6, got
-    assert abs(got["vw"] - got["item"]["r"] - 16) < 0.6, got
-    assert abs(got["panel"]["w"] - got["item"]["w"]) < 0.6, got
+    assert abs(got["item"]["w"] - MARGIN_MAX_REM * got["rem"]) < 0.6, got
 
 
 def test_aside_below_its_paragraph_has_a_quarter_chunk_padding(
