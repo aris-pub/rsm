@@ -2743,6 +2743,12 @@ html.touch {
      their space, so that nested lines stay in place (rsm-fbgw). */
   .rail-pinned .hr-border-dots { visibility: hidden; }
 
+  /* Nothing in a pin reaches past the right edge of the Pinned panel. On
+     touch, the 44 px tap area of a calc's reason mark reaches 6 px past the
+     pin's right edge, and the panel would scroll sideways by that much
+     (rsm-t7l4). Clip, unlike hidden, also stops the pin from scrolling. */
+  .rail-pinned-body > [data-pin-target] { overflow-x: clip; }
+
   /* The unpin icon sits in the info zone of the pinned block's handrail, and
      the Go to icon sits under it. The content zone and the info zone align on
      their first baselines, so the bottom of the unpin icon sits on the

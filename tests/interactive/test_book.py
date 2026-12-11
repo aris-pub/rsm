@@ -812,3 +812,37 @@ def test_pointer_or_focus_in_a_figure_shows_the_dots_of_its_caption(
     assert box.evaluate("e => e === document.activeElement")
     assert page.evaluate(_HIDDEN_BY, caption + DOTS) == []
     ctx.close()
+
+
+SETTLED = (
+    "async () => { await window.rsm.mathIdle(); await document.fonts.ready;"
+    " for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r)); }"
+)
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_pinned_calc_on_a_touch_page_does_not_scroll_the_pinned_panel_sideways(
+    browser, folder_build, theme
+):
+    """On touch, the 44px tap area of a calc's reason mark reaches past the
+    right edge of the pin. The pin clips it, so the Pinned panel does not
+    scroll sideways (rsm-t7l4)."""
+    ctx, page = _theme_page(
+        browser, folder_build, theme, "pinned_wide", width=390, height=844, touch=True
+    )
+    page.evaluate(SETTLED)
+    link = page.locator('.manuscript a.reference[href="#calc-a"]').last
+    link.scroll_into_view_if_needed()
+    link.tap()
+    button = page.locator('.tooltipster-base .ref-pin[data-pin-target="#calc-a"]').last
+    expect(button).to_be_visible(timeout=5000)
+    button.tap()
+    pin = page.locator('.rail-pinned-body > [data-pin-target="#calc-a"]')
+    expect(pin).to_be_visible()
+    page.evaluate(SETTLED)
+    sideways = pin.evaluate(
+        """(pin) => { const body = pin.closest('.rail-pinned-body');
+          return body.scrollWidth - body.clientWidth; }"""
+    )
+    assert sideways <= 0
+    ctx.close()
