@@ -277,6 +277,15 @@ class TestBookControls:
         page.locator(PROOF).first.evaluate("e => e.focus({preventScroll: true})")
         _block_shot(page, assert_snapshot, PROOF)
 
+    def test_hover_on_a_figure(self, serve_rsm_html, page: Page, assert_snapshot, theme):
+        """The pointer on the image of a figure: the caption shows its rail
+        and its menu button."""
+        _controls_page(serve_rsm_html, page, False, theme)
+        theorem = ".manuscript .theorem.hr"
+        _to_top(page, theorem)
+        page.mouse.move(*_center(page, ".manuscript figure#fig-thm img"))
+        _block_shot(page, assert_snapshot, theorem)
+
     # A "phone" parameter gives the run a touch page (see conftest.py).
     @pytest.mark.parametrize("size", ["phone"])
     def test_phone_at_rest(self, serve_rsm_html, page: Page, assert_snapshot, theme, size):

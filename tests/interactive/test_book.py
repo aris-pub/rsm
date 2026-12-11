@@ -786,3 +786,29 @@ def test_block_with_focus_shows_its_dots_and_fold_arrow(browser, folder_build, t
     assert hidden(proof + DOTS) != []
     assert hidden(proof + CHEVRON) != []
     ctx.close()
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_pointer_or_focus_in_a_figure_shows_the_dots_of_its_caption(
+    browser, folder_build, theme
+):
+    """The pointer anywhere on a figure or table, or keyboard focus inside it,
+    shows the rail and the dots of its caption."""
+    ctx, page = _theme_page(browser, folder_build, theme, "nested_menus")
+    caption = ".manuscript figure#fig-thm > figcaption.hr.rsm-cap-linked"
+    assert page.evaluate(_HIDDEN_BY, caption + DOTS) != []
+    image = page.locator(".manuscript figure#fig-thm img").first
+    image.scroll_into_view_if_needed()
+    image.hover()
+    assert page.evaluate(_HIDDEN_BY, caption + DOTS) == []
+    ctx.close()
+
+    ctx, page = _theme_page(browser, folder_build, theme, "wide_tables")
+    caption = ".manuscript .table-wrapper:has(#tab-thm) > figcaption.hr.rsm-cap-linked"
+    assert page.evaluate(_HIDDEN_BY, caption + DOTS) != []
+    # mathscroll.js makes the box of a table that overflows a Tab stop.
+    box = page.locator(".manuscript .table-scroll:has(#tab-thm)[tabindex='0']")
+    box.focus()
+    assert box.evaluate("e => e === document.activeElement")
+    assert page.evaluate(_HIDDEN_BY, caption + DOTS) == []
+    ctx.close()

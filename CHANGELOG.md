@@ -61,6 +61,7 @@
 - A code block that is wider than the text column is a Tab stop while it scrolls sideways, so keyboard users can scroll it with the arrow keys, and screen readers name it, as they do wide equations and tables. With focus it shows the same ring as they do.
 - In Book, a folded block shows its fold chevron when the pointer is away from it, as in BRAIID. Before, the chevron showed only with the pointer on the block.
 - In Book, a block that has focus shows its menu button and its fold chevron, as in BRAIID. Before, a block reached with the keyboard showed neither.
+- In Book, the pointer on a figure or table, or keyboard focus inside it, shows the menu button of its caption, as in BRAIID. Before, only the caption's thread showed.
 
 ## [2.0.0] - 2026-11-22
 

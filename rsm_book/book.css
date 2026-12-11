@@ -5900,11 +5900,13 @@ html .manuscriptwrapper .hr.hr.hr.hr.hr-collapsed > .hr-spacer-zone { border-bot
    node. It is hidden at rest and grows out of the node in the same cases in
    which BRAIID shows its dots: on hover, while its menu is open, on the active
    block, on the block that has focus (unless the page has data-selecting), on
-   keyboard focus of the button, and always on a touch screen. The fold chevron
-   sits just left of the button and shows in the same cases, except on a touch
-   screen, where folding moves into the menu as in BRAIID. A folded block
-   shows its chevron at rest, as in BRAIID. These rules are not in the base
-   layer, so they restate every case in which BRAIID shows a control. */
+   keyboard focus of the button, on the caption of a figure or table that has
+   the pointer on it or focus inside it, and always on a touch screen. The
+   fold chevron sits just left of the button. As in BRAIID, it shows on hover,
+   on the active block, on the block that has focus, on keyboard focus of the
+   chevron, and at rest on a folded block. On a touch screen it never shows,
+   because folding moves into the menu. These rules are not in the base layer,
+   so they restate every case in which BRAIID shows a control. */
 
 /* The zones keep their width when the button and the chevron leave the flow,
    so each rail stays where it was. */
@@ -5941,6 +5943,7 @@ html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots:hover { backgrou
 html .manuscriptwrapper .hr:is(:hover, .active, .hr-menu-open) > .hr-border-zone > .hr-border-dots,
 html .manuscriptwrapper:not([data-selecting]) .hr:focus > .hr-border-zone > .hr-border-dots,
 html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots:focus-visible,
+html .manuscriptwrapper .manuscript :is(figure, .table-wrapper):is(:hover, :focus-within) > .hr.rsm-cap-linked > .hr-border-zone > .hr-border-dots,
 html.touch .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots {
   opacity: 1;
   transform: none;
