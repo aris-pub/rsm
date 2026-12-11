@@ -4875,16 +4875,21 @@ a.reference.external:hover::after {
 
 /* ---- Page layout, and the reader sidebar's strip and panel ----
    The text column is the Reading width less the wrapper's 2rem padding on
-   each side. The panel takes the left side of the window, as wide as the
-   margin column on the right, and at least 6 chunks wide. cqw is resolved
-   where these are used, against the body (see below). */
+   each side. The panel is on the left side of the window, as wide as the
+   margin column on the right: at least 6 chunks, and at most --rsm-side-max.
+   Its right edge is one gap left of the text column, so on a wide window the
+   panel is next to the text and the room left of it stays empty. The closed
+   strip is at the open panel's left edge, so the panel opens in the strip's
+   place. cqw is resolved where these are used, against the body (see
+   below). */
 :root {
   --rsm-text-max: calc(var(--content-max-width) - 4rem);
-  --rail-strip-left: var(--chunk-third);   /* strip offset from the window edge */
+  /* One gap from the window's edge, until the panel is at its widest. */
+  --rail-strip-left: max(var(--chunk-third), (100cqw - var(--rsm-text-max)) / 2 - var(--chunk-third) - var(--rail-panel-width));
   /* A 1-chunk button, the strip's padding and its border on each side. */
   --rail-strip-width: calc(var(--chunk) + 2 * var(--chunk-twelfth) + 2 * var(--border-extrathin));
   --rail-top: calc(var(--chunk) + 2 * var(--chunk-third));
-  --rail-panel-width: max(6 * var(--chunk), (100cqw - var(--rsm-text-max)) / 2 - 2 * var(--chunk-third));
+  --rail-panel-width: max(6 * var(--chunk), min(var(--rsm-side-max), (100cqw - var(--rsm-text-max)) / 2 - 2 * var(--chunk-third)));
   /* Every gap inside the panel: its edge to the heading row and to the pins,
      between pins, and the heading row's line to the first pin's text. */
   --rail-gap: var(--chunk-quarter);

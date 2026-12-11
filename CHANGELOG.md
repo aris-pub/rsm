@@ -60,6 +60,7 @@
 - When `--strict` stops `rsm build`, `render`, `parse`, `export` or `serve` because of syntax errors or invalid values, the command prints the list of problems and exits with code 1. Before, it also printed a Python traceback.
 - A code block that is wider than the text column is a Tab stop while it scrolls sideways, so keyboard users can scroll it with the arrow keys, and screen readers name it, as they do wide equations and tables. With focus it shows the same ring as they do.
 - The margin column is at most 20rem wide and stays next to the text, so captions, asides and Book's author details keep short lines on a wide window. Before, the column took everything between the text and the window's right edge, 944px on a 2560px window.
+- The sidebar panel is at most 20rem wide, and the strip and the panel sit next to the text on a wide window. Before, the open panel took everything between the window's left edge and the text.
 
 ## [2.0.0] - 2026-11-22
 

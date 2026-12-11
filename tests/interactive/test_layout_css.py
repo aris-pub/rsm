@@ -135,9 +135,14 @@ def _expected(vw: float, rem: float, measure: str, rail: str) -> dict:
     g = GAP_REM * rem
     text = (MEASURES[measure] - 2 * PAD_REM) * rem
     side = (vw - text) / 2
+    # The panel is as wide as the left side less two gaps, at least 6 chunks
+    # and at most 20rem (rsm-0oyf). It ends one gap left of the text, and the
+    # closed strip is at its left edge.
+    panel_w = max(PANEL_MIN_REM * rem, min(MARGIN_MAX_REM * rem, side - 2 * g))
+    rail_left = max(g, side - g - panel_w)
     panel = None
     if rail == "open":
-        panel = max(PANEL_MIN_REM * rem, side - 2 * g)
+        panel = panel_w
         reserve = 2 * g + panel
         need = text + (PANEL_MIN_REM + MARGIN_MIN_REM + 4 * GAP_REM) * rem
     else:
@@ -153,7 +158,13 @@ def _expected(vw: float, rem: float, measure: str, rail: str) -> dict:
         else:
             left = max(side, reserve)
         text = width
-    out = {"left": left, "right": left + text, "margin": margin, "panel": panel}
+    out = {
+        "left": left,
+        "right": left + text,
+        "margin": margin,
+        "panel": panel,
+        "rail_left": rail_left,
+    }
     if margin:
         start = left + text + g
         out["col"] = (start, min(vw - g, start + MARGIN_MAX_REM * rem))
@@ -270,13 +281,12 @@ def test_sidebar_page_layout(page: Page, interactive_server: str, width):
             want = _expected(got["vw"], got["rem"], measure, rail)
             where = (width, measure, rail, got, want)
             _check(got, want, where)
-            g = GAP_REM * got["rem"]
             if is_open:
                 assert got["strip"] is None, where
-                assert abs(got["panel"]["l"] - g) < 0.6, where
+                assert abs(got["panel"]["l"] - want["rail_left"]) < 0.6, where
                 assert abs(got["panel"]["w"] - want["panel"]) < 0.6, where
             else:
-                assert abs(got["strip"]["l"] - g) < 0.6, where
+                assert abs(got["strip"]["l"] - want["rail_left"]) < 0.6, where
 
 
 @pytest.mark.parametrize("width", [1024, 1343, 1344, 1600, 1920])
@@ -292,13 +302,14 @@ def test_page_without_sidebar_layout(page: Page, interactive_server: str, width)
 
 def test_dead_centre_at_1600(page: Page, interactive_server: str):
     """Decisions 1 and 2 at 1600px with the panel open: equal sides, 16px gaps.
-    The margin column is at its widest, 20rem."""
+    The margin column and the panel are at their widest, 20rem, so the panel
+    is next to the text and not at the window's edge."""
     _load(page, interactive_server, "asides", width=1600)
     _no_transitions(page)
     _set_open(page, True)
     got = page.evaluate(_STATE)
     assert abs(got["left"] - (got["vw"] - got["right"])) < 0.6, got
-    assert abs(got["panel"]["l"] - 16) < 0.6, got
+    assert abs(got["panel"]["w"] - got["item"]["w"]) < 0.6, got
     assert abs(got["left"] - (got["panel"]["l"] + got["panel"]["w"]) - 16) < 0.6, got
     assert abs(got["item"]["l"] - got["right"] - 16) < 0.6, got
     assert abs(got["item"]["w"] - MARGIN_MAX_REM * got["rem"]) < 0.6, got
