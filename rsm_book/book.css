@@ -770,10 +770,11 @@ body {
     border: var(--border-thin) solid var(--border-primary);
     margin: 0;
   }
-  /* The box is a flex item, so a wide equation would stretch it past the
-     tooltip's maxWidth and past the screen. Held to the tooltip's width, the
-     equation shrinks and scrolls inside it as in the text (rsm-cwm). */
-  .tooltipster-box:has(.mathblock, .calc) {
+  /* The box is a flex item, so a wide equation, table or code block would
+     stretch it past the tooltip's maxWidth and past the screen. Held to the
+     tooltip's width, the wide content shrinks or scrolls inside it as in the
+     text (rsm-cwm, rsm-hug1). */
+  .tooltipster-box {
     min-width: 0;
   }
 

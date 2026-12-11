@@ -63,6 +63,7 @@
 - In Book, a block that has focus shows its menu button and its fold chevron, as in BRAIID. Before, a block reached with the keyboard showed neither.
 - In Book, the pointer on a figure or table, or keyboard focus inside it, shows the menu button of its caption, as in BRAIID. Before, only the caption's thread showed.
 - In Book, on touch screens, the Pinned panel does not scroll sideways when it holds a calculation, as in BRAIID. Before, the tap area of a reason mark reached 6px past the right edge of the panel.
+- In Book, the tooltip of a wide table or code block stays within the screen, and the wide content scrolls inside the tooltip, as in BRAIID. Before, the tooltip grew as wide as its content.
 
 ## [2.0.0] - 2026-11-22
 

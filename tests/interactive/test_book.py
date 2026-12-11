@@ -846,3 +846,54 @@ def test_pinned_calc_on_a_touch_page_does_not_scroll_the_pinned_panel_sideways(
     )
     assert sideways <= 0
     ctx.close()
+
+
+# The box that scrolls each kind of wide content in a tooltip.
+_WIDE = {"#tab-wide": ".table-scroll", "#eq-wide": ".mathblock > .hr-content-zone", "#code-wide": "pre"}
+
+_TOOLTIP = """(sel) => {
+  const rect = (e) => { const r = e.getBoundingClientRect(); return {left: r.left, right: r.right}; };
+  const base = [...document.querySelectorAll('.tooltipster-base')].pop();
+  const scroller = base.querySelector(sel);
+  return {
+    screen: innerWidth,
+    page: document.documentElement.scrollWidth,
+    base: rect(base),
+    box: rect(base.querySelector('.tooltipster-box')),
+    pin: rect(base.querySelector('.ref-pin')),
+    scroller: scroller && rect(scroller),
+    overflow: scroller ? scroller.scrollWidth - scroller.clientWidth : 0,
+  };
+}"""
+
+
+@pytest.mark.parametrize("ref", list(_WIDE))
+@pytest.mark.parametrize("touch", [False, True], ids=["computer", "phone"])
+def test_book_tooltip_with_wide_content_is_held_to_the_tooltips_width(
+    browser, folder_build, touch, ref
+):
+    """As in BRAIID (rsm-hug1, tests/interactive/test_tooltip_wide.py makes
+    the same checks on a BRAIID page): the box of every tooltip is held to the
+    tooltip's width, so a wide table, equation or code block scrolls inside
+    the tooltip and the pin button stays on screen."""
+    size = {"width": 375, "height": 667} if touch else {"width": 1400, "height": 900}
+    ctx, page = _theme_page(browser, folder_build, "book", "pinned_wide", touch=touch, **size)
+    page.evaluate(SETTLED)
+    link = page.locator(f'.manuscript a.reference[href="{ref}"]').last
+    link.scroll_into_view_if_needed()
+    link.tap() if touch else link.hover()
+    button = page.locator(f'.tooltipster-base .ref-pin[data-pin-target="{ref}"]').last
+    expect(button).to_be_visible(timeout=5000)
+    page.evaluate(SETTLED)
+    page.wait_for_timeout(300)
+    s = page.evaluate(_TOOLTIP, _WIDE[ref])
+
+    assert s["page"] <= s["screen"], s
+    assert s["base"]["left"] >= 0 and s["base"]["right"] <= s["screen"], s
+    assert s["box"]["left"] >= s["base"]["left"] - 0.5, s
+    assert s["box"]["right"] <= s["base"]["right"] + 0.5, s
+    assert s["pin"]["left"] >= 0 and s["pin"]["right"] <= s["box"]["right"] + 0.5, s
+    assert s["scroller"], s
+    assert s["overflow"] > 0, s
+    assert s["scroller"]["right"] <= s["box"]["right"] + 0.5, s
+    ctx.close()
