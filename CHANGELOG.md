@@ -61,6 +61,11 @@
 - A code block that is wider than the text column is a Tab stop while it scrolls sideways, so keyboard users can scroll it with the arrow keys, and screen readers name it, as they do wide equations and tables. With focus it shows the same ring as they do.
 - The margin column is at most 20rem wide and stays next to the text, so captions, asides and Book's author details keep short lines on a wide window. Before, the column took everything between the text and the window's right edge, 944px on a 2560px window.
 - The sidebar panel is at most 20rem wide, and the strip and the panel sit next to the text on a wide window. Before, the open panel took everything between the window's left edge and the text.
+- In Book, a folded block shows its fold chevron when the pointer is away from it, as in BRAIID. Before, the chevron showed only with the pointer on the block.
+- In Book, a block that has focus shows its menu button and its fold chevron, as in BRAIID. Before, a block reached with the keyboard showed neither.
+- In Book, the pointer on a figure or table, or keyboard focus inside it, shows the menu button of its caption, as in BRAIID. Before, only the caption's thread showed.
+- In Book, on touch screens, the Pinned panel does not scroll sideways when it holds a calculation, as in BRAIID. Before, the tap area of a reason mark reached 6px past the right edge of the panel.
+- In Book, the tooltip of a wide table or code block stays within the screen, and the wide content scrolls inside the tooltip, as in BRAIID. Before, the tooltip grew as wide as its content.
 
 ## [2.0.0] - 2026-11-22
 

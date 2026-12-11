@@ -257,6 +257,35 @@ class TestBookControls:
         page.mouse.move(*_center(page, f"{PROOF} > .hr-content-zone"))
         _block_shot(page, assert_snapshot, PROOF, height=160)
 
+    def test_folded_proof_at_rest(self, serve_rsm_html, page: Page, assert_snapshot, theme):
+        """A folded proof with the pointer away from it and no focus: the
+        chevron still shows, and the menu button does not."""
+        _controls_page(serve_rsm_html, page, False, theme)
+        _to_top(page, PROOF)
+        page.mouse.move(*_center(page, f"{PROOF} > .hr-content-zone"))
+        page.locator(f"{PROOF} > .hr-collapse-zone .hr-collapse").click()
+        page.wait_for_timeout(450)
+        page.mouse.move(0, 0)
+        page.evaluate("() => document.activeElement.blur()")
+        _block_shot(page, assert_snapshot, PROOF, height=160)
+
+    def test_proof_with_focus(self, serve_rsm_html, page: Page, assert_snapshot, theme):
+        """A proof that has focus, with the pointer away from it: the proof
+        shows its menu button and its chevron, and its steps show neither."""
+        _controls_page(serve_rsm_html, page, False, theme)
+        _to_top(page, PROOF)
+        page.locator(PROOF).first.evaluate("e => e.focus({preventScroll: true})")
+        _block_shot(page, assert_snapshot, PROOF)
+
+    def test_hover_on_a_figure(self, serve_rsm_html, page: Page, assert_snapshot, theme):
+        """The pointer on the image of a figure: the caption shows its rail
+        and its menu button."""
+        _controls_page(serve_rsm_html, page, False, theme)
+        theorem = ".manuscript .theorem.hr"
+        _to_top(page, theorem)
+        page.mouse.move(*_center(page, ".manuscript figure#fig-thm img"))
+        _block_shot(page, assert_snapshot, theorem)
+
     # A "phone" parameter gives the run a touch page (see conftest.py).
     @pytest.mark.parametrize("size", ["phone"])
     def test_phone_at_rest(self, serve_rsm_html, page: Page, assert_snapshot, theme, size):
