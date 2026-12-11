@@ -770,10 +770,11 @@ body {
     border: var(--border-thin) solid var(--border-primary);
     margin: 0;
   }
-  /* The box is a flex item, so a wide equation would stretch it past the
-     tooltip's maxWidth and past the screen. Held to the tooltip's width, the
-     equation shrinks and scrolls inside it as in the text (rsm-cwm). */
-  .tooltipster-box:has(.mathblock, .calc) {
+  /* The box is a flex item, so a wide equation, table or code block would
+     stretch it past the tooltip's maxWidth and past the screen. Held to the
+     tooltip's width, the wide content shrinks or scrolls inside it as in the
+     text (rsm-cwm, rsm-hug1). */
+  .tooltipster-box {
     min-width: 0;
   }
 
@@ -2742,6 +2743,12 @@ html.touch {
      elsewhere, so this rule sits outside the desktop query. The dots keep
      their space, so that nested lines stay in place (rsm-fbgw). */
   .rail-pinned .hr-border-dots { visibility: hidden; }
+
+  /* Nothing in a pin reaches past the right edge of the Pinned panel. On
+     touch, the 44 px tap area of a calc's reason mark reaches 6 px past the
+     pin's right edge, and the panel would scroll sideways by that much
+     (rsm-t7l4). Clip, unlike hidden, also stops the pin from scrolling. */
+  .rail-pinned-body > [data-pin-target] { overflow-x: clip; }
 
   /* The unpin icon sits in the info zone of the pinned block's handrail, and
      the Go to icon sits under it. The content zone and the info zone align on
@@ -5899,11 +5906,14 @@ html .manuscriptwrapper .hr.hr.hr.hr.hr-collapsed > .hr-spacer-zone { border-bot
    The menu button is a round button with three dots, centred on the block's
    node. It is hidden at rest and grows out of the node in the same cases in
    which BRAIID shows its dots: on hover, while its menu is open, on the active
-   block, on keyboard focus, and always on a touch screen. The fold chevron
-   sits just left of the button and shows in the same cases, except on a touch
-   screen, where folding moves into the menu as in BRAIID. These rules are not
-   in the base layer, so they restate every case in which BRAIID shows a
-   control. */
+   block, on the block that has focus (unless the page has data-selecting), on
+   keyboard focus of the button, on the caption of a figure or table that has
+   the pointer on it or focus inside it, and always on a touch screen. The
+   fold chevron sits just left of the button. As in BRAIID, it shows on hover,
+   on the active block, on the block that has focus, on keyboard focus of the
+   chevron, and at rest on a folded block. On a touch screen it never shows,
+   because folding moves into the menu. These rules are not in the base layer,
+   so they restate every case in which BRAIID shows a control. */
 
 /* The zones keep their width when the button and the chevron leave the flow,
    so each rail stays where it was. */
@@ -5938,7 +5948,9 @@ html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots .icon svg { widt
 html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots:hover { background: var(--knob-press); }
 
 html .manuscriptwrapper .hr:is(:hover, .active, .hr-menu-open) > .hr-border-zone > .hr-border-dots,
+html .manuscriptwrapper:not([data-selecting]) .hr:focus > .hr-border-zone > .hr-border-dots,
 html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots:focus-visible,
+html .manuscriptwrapper .manuscript :is(figure, .table-wrapper):is(:hover, :focus-within) > .hr.rsm-cap-linked > .hr-border-zone > .hr-border-dots,
 html.touch .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots {
   opacity: 1;
   transform: none;
@@ -5965,7 +5977,8 @@ html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse {
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse .icon { padding: 0; }
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse .icon svg { width: var(--chevron-icon); height: var(--chevron-icon); }
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse:hover { color: var(--chevron-hover-color); background: var(--knob-press); }
-html .manuscriptwrapper .hr:is(:hover, .active) > .hr-collapse-zone > .hr-collapse,
+html .manuscriptwrapper .hr:is(:hover, .active, .hr-collapsed) > .hr-collapse-zone > .hr-collapse,
+html .manuscriptwrapper:not([data-selecting]) .hr:focus > .hr-collapse-zone > .hr-collapse,
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse:focus-visible { opacity: 1; }
 html .manuscriptwrapper .author-block > .hr > .hr-collapse-zone > .hr-collapse { display: none; }
 

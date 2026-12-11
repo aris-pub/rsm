@@ -689,3 +689,211 @@ def test_book_phone_marks_the_button_whose_menu_is_open(browser, folder_build):
     assert page.evaluate(fill, thm) != before
     assert page.evaluate(fill, ".manuscript .proof.hr") == before
     ctx.close()
+
+
+# Book behaves like BRAIID (rsm-9prl): the same controls show, at the same
+# time, on the same trigger. Each test below runs on a Book page and on a
+# BRAIID page, so that a change to only one of the two stylesheets fails here.
+
+THEMES = ["book", "braiid"]
+DOTS = " > .hr-border-zone > .hr-border-dots"
+CHEVRON = " > .hr-collapse-zone > .hr-collapse"
+
+# The element and each of its parents that keep it from being seen. A control
+# with opacity 1 inside a zone with opacity 0 cannot be seen, so the control
+# shows only when this list is empty.
+_HIDDEN_BY = """(sel) => {
+  const e = document.querySelector(sel);
+  if (!e) throw new Error('no element matches ' + sel);
+  const out = [];
+  for (let n = e; n; n = n.parentElement) {
+    const s = getComputedStyle(n);
+    if (Number(s.opacity) < 1 || s.display === 'none' || s.visibility !== 'visible') {
+      out.push(n.tagName.toLowerCase() + '.' + [...n.classList].join('.')
+        + ' opacity ' + s.opacity + ' display ' + s.display + ' visibility ' + s.visibility);
+    }
+  }
+  return out;
+}"""
+
+
+def _theme_page(
+    browser, folder_build, theme: str, fixture: str, *, width: int = 1280,
+    height: int = 900, touch: bool = False,
+):
+    ctx = browser.new_context(
+        viewport={"width": width, "height": height}, is_mobile=touch, has_touch=touch
+    )
+    page = ctx.new_page()
+    page.goto(
+        folder_build(
+            name=f"{fixture}-{theme}",
+            source=(FIXTURES / f"{fixture}.rsm").read_text(),
+            files=(FIXTURES / "figure-light.png",),
+            theme=theme,
+            sidebar=True,
+        )
+    )
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.add_style_tag(content="* { transition: none !important; }")
+    if not touch:
+        page.mouse.move(0, 0)
+    return ctx, page
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_folded_block_shows_its_fold_arrow_at_rest(browser, folder_build, theme):
+    """The fold arrow of a folded block shows with the pointer away from it.
+    An open block has no fold arrow at rest."""
+    ctx, page = _theme_page(browser, folder_build, theme, "collapsed", width=1400)
+    folded = ".manuscript .proof.hr.hr-collapsed" + CHEVRON
+    unfolded = ".manuscript .proof.hr:not(.hr-collapsed)" + CHEVRON
+    assert page.evaluate(_HIDDEN_BY, folded) == []
+    assert page.evaluate(_HIDDEN_BY, unfolded) != []
+    ctx.close()
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_block_with_focus_shows_its_dots_and_fold_arrow(browser, folder_build, theme):
+    """A block that has focus shows its own dots and fold arrow, with the
+    pointer away from it. The blocks inside it do not. A paragraph has a
+    hidden handrail, and focus shows its dots too. Nothing shows on focus
+    while the page has data-selecting."""
+    ctx, page = _theme_page(browser, folder_build, theme, "nested_menus")
+    proof = ".manuscript .proof.hr"
+    step = "#stp-parts"
+    para = "#stp-parts .statement .paragraph.hr.hr-hidden"
+
+    def hidden(selector: str) -> list:
+        return page.evaluate(_HIDDEN_BY, selector)
+
+    assert hidden(proof + DOTS) != []
+    assert hidden(proof + CHEVRON) != []
+
+    page.locator(proof).first.focus()
+    assert hidden(proof + DOTS) == []
+    assert hidden(proof + CHEVRON) == []
+    assert hidden(step + DOTS) != []
+
+    page.locator(para).first.focus()
+    assert hidden(para + DOTS) == []
+    assert hidden(proof + DOTS) != []
+
+    page.evaluate(
+        "() => document.querySelector('.manuscriptwrapper').setAttribute('data-selecting', '')"
+    )
+    page.locator(proof).first.focus()
+    assert hidden(proof + DOTS) != []
+    assert hidden(proof + CHEVRON) != []
+    ctx.close()
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_pointer_or_focus_in_a_figure_shows_the_dots_of_its_caption(
+    browser, folder_build, theme
+):
+    """The pointer anywhere on a figure or table, or keyboard focus inside it,
+    shows the rail and the dots of its caption."""
+    ctx, page = _theme_page(browser, folder_build, theme, "nested_menus")
+    caption = ".manuscript figure#fig-thm > figcaption.hr.rsm-cap-linked"
+    assert page.evaluate(_HIDDEN_BY, caption + DOTS) != []
+    image = page.locator(".manuscript figure#fig-thm img").first
+    image.scroll_into_view_if_needed()
+    image.hover()
+    assert page.evaluate(_HIDDEN_BY, caption + DOTS) == []
+    ctx.close()
+
+    ctx, page = _theme_page(browser, folder_build, theme, "wide_tables")
+    caption = ".manuscript .table-wrapper:has(#tab-thm) > figcaption.hr.rsm-cap-linked"
+    assert page.evaluate(_HIDDEN_BY, caption + DOTS) != []
+    # mathscroll.js makes the box of a table that overflows a Tab stop.
+    box = page.locator(".manuscript .table-scroll:has(#tab-thm)[tabindex='0']")
+    box.focus()
+    assert box.evaluate("e => e === document.activeElement")
+    assert page.evaluate(_HIDDEN_BY, caption + DOTS) == []
+    ctx.close()
+
+
+SETTLED = (
+    "async () => { await window.rsm.mathIdle(); await document.fonts.ready;"
+    " for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r)); }"
+)
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_pinned_calc_on_a_touch_page_does_not_scroll_the_pinned_panel_sideways(
+    browser, folder_build, theme
+):
+    """On touch, the 44px tap area of a calc's reason mark reaches past the
+    right edge of the pin. The pin clips it, so the Pinned panel does not
+    scroll sideways (rsm-t7l4)."""
+    ctx, page = _theme_page(
+        browser, folder_build, theme, "pinned_wide", width=390, height=844, touch=True
+    )
+    page.evaluate(SETTLED)
+    link = page.locator('.manuscript a.reference[href="#calc-a"]').last
+    link.scroll_into_view_if_needed()
+    link.tap()
+    button = page.locator('.tooltipster-base .ref-pin[data-pin-target="#calc-a"]').last
+    expect(button).to_be_visible(timeout=5000)
+    button.tap()
+    pin = page.locator('.rail-pinned-body > [data-pin-target="#calc-a"]')
+    expect(pin).to_be_visible()
+    page.evaluate(SETTLED)
+    sideways = pin.evaluate(
+        """(pin) => { const body = pin.closest('.rail-pinned-body');
+          return body.scrollWidth - body.clientWidth; }"""
+    )
+    assert sideways <= 0
+    ctx.close()
+
+
+# The box that scrolls each kind of wide content in a tooltip.
+_WIDE = {"#tab-wide": ".table-scroll", "#eq-wide": ".mathblock > .hr-content-zone", "#code-wide": "pre"}
+
+_TOOLTIP = """(sel) => {
+  const rect = (e) => { const r = e.getBoundingClientRect(); return {left: r.left, right: r.right}; };
+  const base = [...document.querySelectorAll('.tooltipster-base')].pop();
+  const scroller = base.querySelector(sel);
+  return {
+    screen: innerWidth,
+    page: document.documentElement.scrollWidth,
+    base: rect(base),
+    box: rect(base.querySelector('.tooltipster-box')),
+    pin: rect(base.querySelector('.ref-pin')),
+    scroller: scroller && rect(scroller),
+    overflow: scroller ? scroller.scrollWidth - scroller.clientWidth : 0,
+  };
+}"""
+
+
+@pytest.mark.parametrize("ref", list(_WIDE))
+@pytest.mark.parametrize("touch", [False, True], ids=["computer", "phone"])
+def test_book_tooltip_with_wide_content_is_held_to_the_tooltips_width(
+    browser, folder_build, touch, ref
+):
+    """As in BRAIID (rsm-hug1, tests/interactive/test_tooltip_wide.py makes
+    the same checks on a BRAIID page): the box of every tooltip is held to the
+    tooltip's width, so a wide table, equation or code block scrolls inside
+    the tooltip and the pin button stays on screen."""
+    size = {"width": 375, "height": 667} if touch else {"width": 1400, "height": 900}
+    ctx, page = _theme_page(browser, folder_build, "book", "pinned_wide", touch=touch, **size)
+    page.evaluate(SETTLED)
+    link = page.locator(f'.manuscript a.reference[href="{ref}"]').last
+    link.scroll_into_view_if_needed()
+    link.tap() if touch else link.hover()
+    button = page.locator(f'.tooltipster-base .ref-pin[data-pin-target="{ref}"]').last
+    expect(button).to_be_visible(timeout=5000)
+    page.evaluate(SETTLED)
+    page.wait_for_timeout(300)
+    s = page.evaluate(_TOOLTIP, _WIDE[ref])
+
+    assert s["page"] <= s["screen"], s
+    assert s["base"]["left"] >= 0 and s["base"]["right"] <= s["screen"], s
+    assert s["box"]["left"] >= s["base"]["left"] - 0.5, s
+    assert s["box"]["right"] <= s["base"]["right"] + 0.5, s
+    assert s["pin"]["left"] >= 0 and s["pin"]["right"] <= s["box"]["right"] + 0.5, s
+    assert s["scroller"], s
+    assert s["overflow"] > 0, s
+    assert s["scroller"]["right"] <= s["box"]["right"] + 0.5, s
+    ctx.close()
