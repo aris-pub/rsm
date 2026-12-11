@@ -5899,7 +5899,8 @@ html .manuscriptwrapper .hr.hr.hr.hr.hr-collapsed > .hr-spacer-zone { border-bot
    The menu button is a round button with three dots, centred on the block's
    node. It is hidden at rest and grows out of the node in the same cases in
    which BRAIID shows its dots: on hover, while its menu is open, on the active
-   block, on keyboard focus, and always on a touch screen. The fold chevron
+   block, on the block that has focus (unless the page has data-selecting), on
+   keyboard focus of the button, and always on a touch screen. The fold chevron
    sits just left of the button and shows in the same cases, except on a touch
    screen, where folding moves into the menu as in BRAIID. A folded block
    shows its chevron at rest, as in BRAIID. These rules are not in the base
@@ -5938,6 +5939,7 @@ html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots .icon svg { widt
 html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots:hover { background: var(--knob-press); }
 
 html .manuscriptwrapper .hr:is(:hover, .active, .hr-menu-open) > .hr-border-zone > .hr-border-dots,
+html .manuscriptwrapper:not([data-selecting]) .hr:focus > .hr-border-zone > .hr-border-dots,
 html .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots:focus-visible,
 html.touch .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots {
   opacity: 1;
@@ -5966,6 +5968,7 @@ html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse .icon { padding: 
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse .icon svg { width: var(--chevron-icon); height: var(--chevron-icon); }
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse:hover { color: var(--chevron-hover-color); background: var(--knob-press); }
 html .manuscriptwrapper .hr:is(:hover, .active, .hr-collapsed) > .hr-collapse-zone > .hr-collapse,
+html .manuscriptwrapper:not([data-selecting]) .hr:focus > .hr-collapse-zone > .hr-collapse,
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse:focus-visible { opacity: 1; }
 html .manuscriptwrapper .author-block > .hr > .hr-collapse-zone > .hr-collapse { display: none; }
 

@@ -60,6 +60,7 @@
 - When `--strict` stops `rsm build`, `render`, `parse`, `export` or `serve` because of syntax errors or invalid values, the command prints the list of problems and exits with code 1. Before, it also printed a Python traceback.
 - A code block that is wider than the text column is a Tab stop while it scrolls sideways, so keyboard users can scroll it with the arrow keys, and screen readers name it, as they do wide equations and tables. With focus it shows the same ring as they do.
 - In Book, a folded block shows its fold chevron when the pointer is away from it, as in BRAIID. Before, the chevron showed only with the pointer on the block.
+- In Book, a block that has focus shows its menu button and its fold chevron, as in BRAIID. Before, a block reached with the keyboard showed neither.
 
 ## [2.0.0] - 2026-11-22
 
