@@ -26,7 +26,8 @@ rsm-j51):
 
 The margin column is at most 20rem wide and stays next to the text (Leo's
 decision of 2026-12-11 in rsm-0oyf), so on a wide window it ends before the
-last gap.
+last gap. On a window wider than about 1740px the text column and the side
+limit grow with the window (rsm-bye2, see layout_rules.py).
 """
 
 import re
@@ -37,6 +38,7 @@ from playwright.sync_api import Browser, Page, expect
 import rsm
 
 from .conftest import RSM_READY
+from .layout_rules import side_max, text_max
 
 pytestmark = pytest.mark.interactive
 
@@ -127,27 +129,28 @@ STRIP_REM = 3 + 2 * 0.25
 STRIP_BORDER_PX = 2
 PANEL_MIN_REM = 18  # 6 chunks
 MARGIN_MIN_REM = 12  # 4 chunks
-MARGIN_MAX_REM = 20
 
 
 def _expected(vw: float, rem: float, measure: str, rail: str) -> dict:
     """The layout of decisions 1, 2 and 4. rail is none, closed or open."""
     g = GAP_REM * rem
-    text = (MEASURES[measure] - 2 * PAD_REM) * rem
+    # The margin column turns on at a window width set by the Reading width.
+    base = (MEASURES[measure] - 2 * PAD_REM) * rem
+    text = text_max(vw, rem, measure)
     side = (vw - text) / 2
     # The panel is as wide as the left side less two gaps, at least 6 chunks
-    # and at most 20rem (rsm-0oyf). It ends one gap left of the text, and the
-    # closed strip is at its left edge.
-    panel_w = max(PANEL_MIN_REM * rem, min(MARGIN_MAX_REM * rem, side - 2 * g))
+    # and at most the side limit (rsm-0oyf, rsm-bye2). It ends one gap left of
+    # the text, and the closed strip is at its left edge.
+    panel_w = max(PANEL_MIN_REM * rem, min(side_max(vw, rem), side - 2 * g))
     rail_left = max(g, side - g - panel_w)
     panel = None
     if rail == "open":
         panel = panel_w
         reserve = 2 * g + panel
-        need = text + (PANEL_MIN_REM + MARGIN_MIN_REM + 4 * GAP_REM) * rem
+        need = base + (PANEL_MIN_REM + MARGIN_MIN_REM + 4 * GAP_REM) * rem
     else:
         reserve = 2 * g + STRIP_REM * rem + STRIP_BORDER_PX if rail == "closed" else g
-        need = text + 2 * (MARGIN_MIN_REM + 2 * GAP_REM) * rem
+        need = base + 2 * (MARGIN_MIN_REM + 2 * GAP_REM) * rem
     margin = vw >= need - 0.01
     if margin:
         left = max(side, reserve)
@@ -167,7 +170,7 @@ def _expected(vw: float, rem: float, measure: str, rail: str) -> dict:
     }
     if margin:
         start = left + text + g
-        out["col"] = (start, min(vw - g, start + MARGIN_MAX_REM * rem))
+        out["col"] = (start, min(vw - g, start + side_max(vw, rem)))
     return out
 
 
@@ -302,7 +305,7 @@ def test_page_without_sidebar_layout(page: Page, interactive_server: str, width)
 
 def test_dead_centre_at_1600(page: Page, interactive_server: str):
     """Decisions 1 and 2 at 1600px with the panel open: equal sides, 16px gaps.
-    The margin column and the panel are at their widest, 20rem, so the panel
+    The margin column and the panel are at their widest for this window, 20rem, so the panel
     is next to the text and not at the window's edge."""
     _load(page, interactive_server, "asides", width=1600)
     _no_transitions(page)
@@ -312,7 +315,7 @@ def test_dead_centre_at_1600(page: Page, interactive_server: str):
     assert abs(got["panel"]["w"] - got["item"]["w"]) < 0.6, got
     assert abs(got["left"] - (got["panel"]["l"] + got["panel"]["w"]) - 16) < 0.6, got
     assert abs(got["item"]["l"] - got["right"] - 16) < 0.6, got
-    assert abs(got["item"]["w"] - MARGIN_MAX_REM * got["rem"]) < 0.6, got
+    assert abs(got["item"]["w"] - side_max(got["vw"], got["rem"])) < 0.6, got
 
 
 def test_aside_below_its_paragraph_has_a_quarter_chunk_padding(

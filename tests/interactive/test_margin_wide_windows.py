@@ -1,7 +1,8 @@
-"""The margin column on wide windows (rsm-0oyf).
+"""The margin column on wide windows (rsm-0oyf, rsm-bye2).
 
 An item in the margin column (a caption, an aside, and in Book the author
-details) is at most 20rem wide. Its left edge is one gap right of the text
+details) is at most as wide as the side limit: 20rem, and up to 28rem on a
+wide window (see layout_rules.py). Its left edge is one gap right of the text
 column at every window width, so on a wide window the room right of the item
 stays empty. BRAIID and Book behave the same, on a page with the sidebar (panel
 closed or open) and on a page without it.
@@ -13,6 +14,7 @@ import pytest
 from playwright.sync_api import Page
 
 from .conftest import RSM_READY
+from .layout_rules import side_max
 
 pytestmark = pytest.mark.interactive
 
@@ -23,7 +25,6 @@ IMAGE = FIXTURES / "figure-light.png"
 
 BASE_WIDTH = 1400
 WIDE_WIDTHS = [1920, 2560, 3440]
-MAX_REM = 20
 
 _GEOM = """() => {
     const box = (e) => { const b = e.getBoundingClientRect();
@@ -71,12 +72,12 @@ def _measure(page: Page, url: str, width: int, panel: bool) -> dict:
 def _check(g: dict, names: set[str]):
     assert g["on"] == "1", g
     assert set(g["items"]) == names, g
-    limit = MAX_REM * g["rem"]
+    limit = side_max(g["vw"], g["rem"])
     for name, item in g["items"].items():
         gap = item["l"] - g["text"]["r"]
         room = g["vw"] - item["l"] - g["rem"]
         assert abs(gap - g["rem"]) <= 1, f"{name} is not one gap from the text: {g}"
-        assert item["w"] <= limit + 0.5, f"{name} is wider than {MAX_REM}rem: {g}"
+        assert item["w"] <= limit + 0.5, f"{name} is wider than the side limit: {g}"
         assert abs(item["w"] - min(limit, room)) <= 1, (
             f"{name} is not as wide as the column: {g}"
         )
@@ -94,7 +95,7 @@ STATES = {
 @pytest.mark.parametrize("width", WIDE_WIDTHS)
 @pytest.mark.parametrize("state", list(STATES))
 @pytest.mark.parametrize("theme", ["braiid", "book"])
-def test_margin_items_are_at_most_20rem_wide(
+def test_margin_items_are_at_most_as_wide_as_the_side_limit(
     page: Page, folder_build, theme, state, width
 ):
     sidebar, panel = STATES[state]["sidebar"], STATES[state]["panel"]
@@ -114,8 +115,4 @@ def test_margin_items_are_at_most_20rem_wide(
         assert abs(base_gap - wide_gap) <= 1, (
             f"{name} is {wide_gap}px from the text at {width}px"
             f" and {base_gap}px at {BASE_WIDTH}px"
-        )
-        assert abs(base["items"][name]["w"] - wide["items"][name]["w"]) <= 1, (
-            f"{name} is {wide['items'][name]['w']}px wide at {width}px"
-            f" and {base['items'][name]['w']}px at {BASE_WIDTH}px"
         )
