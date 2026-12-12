@@ -210,9 +210,9 @@ def test_long_caption_pushes_the_next_one_down(page: Page, interactive_server: s
 
 
 def test_panel_open_switches_to_stacked_and_back(page: Page, interactive_server: str):
-    # 1100px: the column fits with the panel closed (from 1056px) but not with it
-    # open (from 1152px).
-    _load(page, interactive_server, 1100)
+    # 1160px: the column fits with the panel closed (from 1120px) but not with it
+    # open (from 1216px).
+    _load(page, interactive_server, 1160)
     page.evaluate("() => { window.__noReload = true; }")
     _assert_in_margin(_geom(page, "figure#fig-a"))
 
@@ -243,11 +243,11 @@ def test_panel_open_keeps_margin_when_there_is_room(
 
 
 def test_reading_width_switches_live(page: Page, interactive_server: str):
-    """At 1200px with the Reading panel open the column fits at the normal
-    width (from 1152px) but not at the wide one (from 1248px). Choosing Wide
+    """At 1264px with the Reading panel open the column fits at the normal
+    width (from 1216px) but not at the wide one (from 1312px). Choosing Wide
     stacks the captions, choosing Normal again puts them back, without a
     reload."""
-    _load(page, interactive_server, 1200)
+    _load(page, interactive_server, 1264)
     page.evaluate("() => { window.__noReload = true; }")
     _toggle_panel(page, "reading")
     _assert_in_margin(_geom(page, "figure#fig-a"))

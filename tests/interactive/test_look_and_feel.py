@@ -14,8 +14,10 @@ pytestmark = pytest.mark.interactive
 
 # --content-max-width in chunks for each Reading width, and the characters on a
 # full line of body text (Source Sans 3 at the 16px root) that these give.
-WIDTH_CHUNKS = {"narrow": 12, "normal": 14, "wide": 16}
-CHARS_PER_LINE = {"narrow": 60, "normal": 74, "wide": 89}
+# The text column in rem at each Reading width, and the characters on a full
+# line of body text.
+TEXT_REM = {"narrow": 36, "normal": 42, "wide": 48}
+CHARS_PER_LINE = {"narrow": 69, "normal": 83, "wide": 96}
 
 
 def _load(page: Page, server: str, width: int = 1600) -> None:
@@ -65,21 +67,17 @@ _COLUMN = """() => {
 }"""
 
 
-@pytest.mark.parametrize("measure", list(WIDTH_CHUNKS))
-def test_reading_width_is_a_whole_number_of_chunks(
-    page: Page, interactive_server: str, measure
-):
+@pytest.mark.parametrize("measure", list(TEXT_REM))
+def test_reading_width_in_rem(page: Page, interactive_server: str, measure):
     _load(page, interactive_server)
     _set_measure(page, measure)
     got = page.evaluate(_COLUMN)
     assert got["rem"] == 16, got
-    # The text column is the Reading width less the wrapper's 2rem padding on
-    # each side. A chunk is 3rem.
-    want = (WIDTH_CHUNKS[measure] * 3 - 4) * got["rem"]
+    want = TEXT_REM[measure] * got["rem"]
     assert abs(got["col"] - want) < 0.6, (measure, got, want)
 
 
-@pytest.mark.parametrize("measure", list(WIDTH_CHUNKS))
+@pytest.mark.parametrize("measure", list(TEXT_REM))
 def test_characters_per_line(page: Page, interactive_server: str, measure):
     _load(page, interactive_server)
     _set_measure(page, measure)

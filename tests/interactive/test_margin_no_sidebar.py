@@ -26,9 +26,9 @@ ASIDES_READY = (
 )
 
 # The narrowest window with the margin column, for each Reading measure: the
-# text column (32, 38 or 44rem) plus 28rem. That is 840px for narrow (at the
-# 14px root below 1024px) and 1056px and 1152px for normal and wide (at 16px).
-THRESHOLDS = {"narrow": 840, "normal": 1056, "wide": 1152}
+# text column (36, 42 or 48rem) plus 28rem. That is 896px for narrow (at the
+# 14px root below 1024px) and 1120px and 1216px for normal and wide (at 16px).
+THRESHOLDS = {"narrow": 896, "normal": 1120, "wide": 1216}
 
 _GEOM = """() => {
     const box = (e) => { const b = e.getBoundingClientRect();
@@ -109,7 +109,7 @@ def test_aside_in_margin_level_with_its_phrase(page: Page, interactive_server: s
 
 
 def test_text_centred_and_margin_fills_the_right(page: Page, interactive_server: str):
-    # At 1200px the column is 264px wide, under its limit of 20rem.
+    # At 1200px the column is 232px wide, under its limit of 20rem.
     _load(page, interactive_server, 1200)
     g = _geom(page)
     _assert_on(g)
@@ -151,7 +151,8 @@ def test_default_measure_without_a_stored_choice(page: Page, interactive_server:
 
 
 def test_measure_change_switches_the_column_live(page: Page, interactive_server: str):
-    _load(page, interactive_server, 1100)
+    # The column is on at the normal width from 1120px, at the wide one from 1216px.
+    _load(page, interactive_server, 1160)
     _assert_on(_geom(page))
     page.evaluate(
         "() => document.documentElement.setAttribute('data-reading-measure', 'wide')"

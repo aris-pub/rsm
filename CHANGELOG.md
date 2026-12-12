@@ -32,6 +32,7 @@
 - A display equation after a blank line starts a paragraph, which runs to the next blank line. Text, a list, a code block, an algorithm or a second equation right after the equation is in that paragraph, where before it was a separate block. A step's statement can start with an equation.
 - A theorem-like block (theorem, lemma, proposition, corollary, porism, definition, remark, example, exercise or problem) cannot be inside a `:proof:`, a `:sketch:`, a `:step:` or a `:pf:`, at any depth. The build stops with an error that gives the line of the block and names it and the block around it.
 - A standalone build stops with an error when the document has content that needs other files or the network: a video file, a YouTube video, an image from a URL, raw HTML or a figure's HTML file that loads a script, image, frame, stylesheet or other file from a URL, or a URL in the `--css` file. The error names each item and its line. The build also stops with an error when one of RSM's own files is missing, in place of loading it from a CDN.
+- The three Reading widths are 4rem wider: the text column is 36rem at Narrow, 42rem at Normal and 48rem at Wide (Book: 36, 45 and 48rem). The window widths at which the margin column turns on are 4rem larger too.
 
 ### Fixed
 
@@ -61,7 +62,7 @@
 - A code block that is wider than the text column is a Tab stop while it scrolls sideways, so keyboard users can scroll it with the arrow keys, and screen readers name it, as they do wide equations and tables. With focus it shows the same ring as they do.
 - The margin column is at most 20rem wide and stays next to the text, so captions, asides and Book's author details keep short lines on a wide window. Before, the column took everything between the text and the window's right edge, 944px on a 2560px window.
 - The sidebar panel is at most 20rem wide, and the strip and the panel sit next to the text on a wide window. Before, the open panel took everything between the window's left edge and the text.
-- On a window wider than about 1740px the text column, the margin column and the sidebar panel grow with the window, at every Reading width. They stop growing at a window of about 2560px, where the text column is 56rem wide at the Normal width (47rem at Narrow, 65rem at Wide) and each side is at most 28rem wide. Before, the text column kept its Reading width and the sides stopped at 20rem, so the page used a small part of a wide window.
+- On a window wider than about 1920px the text column, the margin column and the sidebar panel grow with the window, at every Reading width. They stop growing at a window of about 2560px, where the text column is 56rem wide at the Normal width (47rem at Narrow, 65rem at Wide) and each side is at most 28rem wide. Before, the text column kept its Reading width and the sides stopped at 20rem, so the page used a small part of a wide window.
 - In Book, a folded block shows its fold chevron when the pointer is away from it, as in BRAIID. Before, the chevron showed only with the pointer on the block.
 - In Book, a block that has focus shows its menu button and its fold chevron, as in BRAIID. Before, a block reached with the keyboard showed neither.
 - In Book, the pointer on a figure or table, or keyboard focus inside it, shows the menu button of its caption, as in BRAIID. Before, only the caption's thread showed.
