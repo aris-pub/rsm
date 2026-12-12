@@ -31,8 +31,8 @@ WIDTHS = [
 ]
 NARROW = WIDTHS[2:]
 # Widths where an aside sits in the margin column with the panel closed. At
-# 1100 the column goes away when the panel opens (it needs 1152px then).
-IN_MARGIN = [("wide-1440", 1440), ("desktop-1100", 1100)]
+# 1160 the column goes away when the panel opens (it needs 1216px then).
+IN_MARGIN = [("wide-1440", 1440), ("desktop-1160", 1160)]
 
 
 def _open(page: Page, serve_rsm_html, width: int, scheme: str):
@@ -146,9 +146,9 @@ class TestAsides:
     def test_reading_width(
         self, serve_rsm_html, page: Page, assert_snapshot, measure
     ) -> None:
-        """At 1200 with the Reading panel open: the column fits at Narrow and
+        """At 1264 with the Reading panel open: the column fits at Narrow and
         Normal, not at Wide."""
-        _open(page, serve_rsm_html, 1200, "light")
+        _open(page, serve_rsm_html, 1264, "light")
         page.click('.rail-strip-btn[data-view="reading"]')
         page.wait_for_timeout(700)
         page.click(

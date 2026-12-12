@@ -26,7 +26,7 @@ rsm-j51):
 
 The margin column is at most 20rem wide and stays next to the text (Leo's
 decision of 2026-12-11 in rsm-0oyf), so on a wide window it ends before the
-last gap. On a window wider than about 1740px the text column and the side
+last gap. On a window wider than about 1920px the text column and the side
 limit grow with the window (rsm-bye2, see layout_rules.py).
 """
 
@@ -118,10 +118,9 @@ class TestOffsetHandrailZones:
         assert bad == []
 
 
-# Reading widths in rem (--content-max-width: 12, 14 and 16 chunks). The text
-# column is the Reading width less the wrapper's 2rem padding on each side: 32,
-# 38, 44rem.
-MEASURES = {"narrow": 36, "normal": 42, "wide": 48}
+# Reading widths in rem (--content-max-width). The text column is the Reading
+# width less the wrapper's 2rem padding on each side: 36, 42, 48rem.
+MEASURES = {"narrow": 40, "normal": 46, "wide": 52}
 PAD_REM = 2
 GAP_REM = 1  # 1/3 chunk
 # A 1-chunk button, the strip's 1/12 chunk padding and 1px border each side.
@@ -194,32 +193,29 @@ _STATE = """() => {
 }"""
 
 # 16px root from 1024px, 14px below. With a 16px root the margin column turns
-# on with the panel closed at the text column plus 28rem (normal 1056px, wide
-# 1152px), with it open at plus 34rem (narrow 1056, normal 1152, wide 1248), and
-# the panel grows past 6 chunks at plus 40rem (1152, 1248, 1344). With the
-# 14px root the column turns on with the panel closed at 840px (narrow), 924px
-# (normal) and 1008px (wide), and with it open at 924px (narrow) and 1008px
-# (normal). There the panel grows past 6 chunks at 1008px (narrow).
+# on with the panel closed at the text column plus 28rem (narrow 1024px, normal
+# 1120px, wide 1216px), with it open at plus 34rem (narrow 1120, normal 1216,
+# wide 1312), and the panel grows past 6 chunks at plus 40rem (1216, 1312,
+# 1408). With the 14px root the column turns on with the panel closed at 896px
+# (narrow) and 980px (normal), and with it open at 980px (narrow).
 WIDTHS = [
     768,
     800,
-    839,
-    840,
+    895,
+    896,
     900,
-    923,
-    924,
-    1007,
-    1008,
+    979,
+    980,
     1023,
     1024,
-    1055,
-    1056,
-    1151,
-    1152,
-    1247,
-    1248,
-    1343,
-    1344,
+    1119,
+    1120,
+    1215,
+    1216,
+    1311,
+    1312,
+    1407,
+    1408,
     1440,
     1600,
     1920,
@@ -355,7 +351,7 @@ def test_without_js_text_is_dead_centre(browser: Browser, interactive_server: st
                     inText: a.getBoundingClientRect().right <= m.right + 0.5}; }"""
         )
         assert abs(got["l"] - (got["vw"] - got["r"])) < 0.6, got
-        assert abs((got["r"] - got["l"]) - 38 * 16) < 0.6, got
+        assert abs((got["r"] - got["l"]) - 42 * 16) < 0.6, got
         assert got["strip"] == "none", got
         assert got["aside"] == "static" and got["shown"] and got["inText"], got
     finally:

@@ -622,17 +622,16 @@ body {
 :root[data-reading-size] { --font-size: calc(var(--font-size-base) * var(--reading-scale)); }
 :root[data-reading-leading="tight"] { --body-line-height: 1.3; }
 :root[data-reading-leading="loose"] { --body-line-height: 1.85; }
-/* The Reading widths are 12, 15 and 16 chunks. The Normal width holds about
-   75 characters of Book's text. The text column is 4rem narrower (the
+/* The Reading widths are 40, 49 and 52rem. The Normal width holds about
+   84 characters of Book's text. The text column is 4rem narrower (the
    wrapper's padding).
-   On a window wider than about 1740px the text column grows with the window:
+   On a window wider than about 1920px the text column grows with the window:
    it is a fixed share of the page width (the cqw term, which is of the body,
-   plus the wrapper's 4rem padding) until a window of about 2560px. The
-   shares are in proportion to the three widths, so all three start to grow
-   at the same window width. cqw is resolved where the value is used. */
-:root { --content-max-width: clamp(15 * var(--chunk), 37.75cqw + 4rem, 21.5 * var(--chunk)); }  /* default body measure; presets below override */
-:root[data-reading-measure="narrow"] { --content-max-width: clamp(12 * var(--chunk), 29.5cqw + 4rem, 17 * var(--chunk)); }
-:root[data-reading-measure="wide"] { --content-max-width: clamp(16 * var(--chunk), 40.5cqw + 4rem, 23 * var(--chunk)); }
+   plus the wrapper's 4rem padding) until a window of about 2560px. cqw is
+   resolved where the value is used. */
+:root { --content-max-width: clamp(49rem, 37.75cqw + 4rem, 64.5rem); }  /* default body measure; presets below override */
+:root[data-reading-measure="narrow"] { --content-max-width: clamp(40rem, 29.5cqw + 4rem, 51rem); }
+:root[data-reading-measure="wide"] { --content-max-width: clamp(52rem, 40.5cqw + 4rem, 69rem); }
 
 
 /* Theme switch. Colors are single light-dark() definitions on :root; the
@@ -3689,7 +3688,7 @@ html:not(.touch) {
    28rem (2 times 4 chunks and two gaps). With the panel open the panel keeps
    at least 6 chunks and the column takes what is left: it is on from the text
    column plus 34rem (6 and 4 chunks and four gaps). The text column is the
-   Reading width less 4rem: 32rem, 41rem or 44rem in Book. The body is the query
+   Reading width less 4rem: 36rem, 45rem or 48rem in Book. The body is the query
    container (see the page layout rules at the end of this file). A container
    query cannot read a custom property, so each Reading width and panel state
    gets its own query. The rules are the same in all six, and the asides
@@ -3699,7 +3698,7 @@ html:not(.touch) {
    gets the column only when it has an aside, a caption or author details
    to put in it. */
 @media screen {
-  @container rsm-page (min-width: 60rem) {
+  @container rsm-page (min-width: 64rem) {
     html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr, .author-details))):where(:not(.rail-open)[data-reading-measure="narrow"]) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3719,7 +3718,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 69rem) {
+  @container rsm-page (min-width: 73rem) {
     html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr, .author-details))):where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3733,7 +3732,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 72rem) {
+  @container rsm-page (min-width: 76rem) {
     html.has-margin:is(.has-rail, :has(.manuscript :is(.aside, :is(figure, .table-wrapper) > figcaption.hr, .author-details))):where(:not(.rail-open)[data-reading-measure="wide"]) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3747,7 +3746,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 66rem) {
+  @container rsm-page (min-width: 70rem) {
     html.has-margin.has-rail:where(.rail-open[data-reading-measure="narrow"]) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3761,7 +3760,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 75rem) {
+  @container rsm-page (min-width: 79rem) {
     html.has-margin.has-rail:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -3775,7 +3774,7 @@ html:not(.touch) {
       & .manuscriptwrapper .aside.rsm-aside-called:not(.rsm-aside-open, .rsm-margin-item) { position: absolute; visibility: hidden; }
     }
   }
-  @container rsm-page (min-width: 78rem) {
+  @container rsm-page (min-width: 82rem) {
     html.has-margin.has-rail:where(.rail-open[data-reading-measure="wide"]) {
       & main.manuscriptwrapper { --rsm-margin-on: 1; }
       & .manuscriptwrapper .manuscript .rsm-margin-item {
@@ -4328,7 +4327,7 @@ same tint. */
      those of the margin column rules, negated. A page without the sidebar
      has no html.rail-open, so it takes the first three. With scripting off
      html.has-asides is never set, and every aside stays open in the text. */
-  @container rsm-page not (min-width: 60rem) {
+  @container rsm-page not (min-width: 64rem) {
     html.has-asides:where(:not(.rail-open)[data-reading-measure="narrow"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -4344,7 +4343,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 69rem) {
+  @container rsm-page not (min-width: 73rem) {
     html.has-asides:where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -4352,7 +4351,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 72rem) {
+  @container rsm-page not (min-width: 76rem) {
     html.has-asides:where(:not(.rail-open)[data-reading-measure="wide"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -4360,7 +4359,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 66rem) {
+  @container rsm-page not (min-width: 70rem) {
     html.has-asides:where(.rail-open[data-reading-measure="narrow"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -4368,7 +4367,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 75rem) {
+  @container rsm-page not (min-width: 79rem) {
     html.has-asides:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -4376,7 +4375,7 @@ same tint. */
       &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
-  @container rsm-page not (min-width: 78rem) {
+  @container rsm-page not (min-width: 82rem) {
     html.has-asides:where(.rail-open[data-reading-measure="wide"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
@@ -5078,9 +5077,9 @@ html:has(> body > main.manuscriptwrapper) {
    padding) is dead centre, so the left side (strip or panel) and the right
    side (margin column) are equally wide. Every gap between them is 1/3 chunk,
    and the sides grow with the window. The margin column stops growing at
-   --rsm-side-max and stays next to the text. On a window wider than about
-   1740px the text column and --rsm-side-max grow with the window too, until
-   a window of about 2560px.
+   --rsm-side-max and stays next to the text. On a wide window the text column
+   and --rsm-side-max grow with the window too, until a window of about
+   2560px.
    --rsm-reserve is the room on the left that the text must leave: a gap, plus
    the strip or the panel and a second gap on a page with the sidebar.
    --rsm-left is where the text column starts. --rsm-text is its width, which

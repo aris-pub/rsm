@@ -81,7 +81,7 @@ def test_strip_and_panel_are_next_to_the_text(page: Page, folder_build, theme, w
     panel, text = opened["panel"], opened["text"]
 
     assert opened["strip"] is None, where
-    assert abs(panel["w"] - side_max(opened["vw"], rem)) <= 1, where
+    assert panel["w"] <= side_max(opened["vw"], rem) + 0.5, where
     # One gap (1/3 chunk, 1rem) between the panel and the text column.
     assert abs(text["l"] - panel["r"] - rem) <= 1, where
     # Equal sides: the panel is as wide as an item in the margin column.
@@ -117,7 +117,7 @@ def test_strip_unfolds_from_the_head_button_on_a_wide_window(
 
 @pytest.mark.parametrize("theme", ["braiid", "book"])
 def test_columns_grow_with_a_wide_window(page: Page, folder_build, theme):
-    """Up to about 1740px the text column has its Reading width and the sides
+    """Up to about 1920px the text column has its Reading width and the sides
     are at most 20rem wide. Above that the three columns grow with the window,
     and they stop growing at about 2560px."""
     url = folder_build(

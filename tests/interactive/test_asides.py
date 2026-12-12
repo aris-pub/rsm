@@ -183,8 +183,8 @@ def test_phrase_click_in_margin_does_not_jump(page: Page, interactive_server: st
 
 
 def test_panel_open_moves_asides_below_and_back(page: Page, interactive_server: str):
-    # The column fits with the panel closed from 1056px, and open from 1152px.
-    _load(page, interactive_server, 1100)
+    # The column fits with the panel closed from 1120px, and open from 1216px.
+    _load(page, interactive_server, 1160)
     _assert_in_margin(_geom(page, "a-one"))
     _toggle_panel(page)
     for i in CLOSE:
@@ -197,8 +197,8 @@ def test_panel_open_moves_asides_below_and_back(page: Page, interactive_server: 
 def test_reading_width_wide_moves_asides_below_and_back(
     page: Page, interactive_server: str
 ):
-    # The column fits at the normal width from 1056px, at the wide one from 1152px.
-    _load(page, interactive_server, 1100)
+    # The column fits at the normal width from 1120px, at the wide one from 1216px.
+    _load(page, interactive_server, 1160)
     page.evaluate(
         "() => { const v = JSON.stringify({measure: 'wide'});"
         " localStorage.setItem('rsm-reading', v); }"
@@ -218,9 +218,9 @@ def test_reading_width_wide_moves_asides_below_and_back(
 
 
 def test_reading_width_switches_live(page: Page, interactive_server: str):
-    # With the panel open the column fits at the normal width from 1152px and
-    # at the wide one from 1248px.
-    _load(page, interactive_server, 1200)
+    # With the panel open the column fits at the normal width from 1216px and
+    # at the wide one from 1312px.
+    _load(page, interactive_server, 1264)
     page.evaluate("() => { window.__noReload = true; }")
     _toggle_panel(page, "reading")
     _assert_in_margin(_geom(page, "a-one"))
