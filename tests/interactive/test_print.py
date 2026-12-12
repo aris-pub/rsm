@@ -227,7 +227,7 @@ class TestPrintProofBracket:
               const dots = proof.querySelector(':scope > .hr-border-zone > .hr-border-dots');
               const cs = e => getComputedStyle(e);
               return {
-                rule_width: getComputedStyle(rect, '::before').width,
+                rule_width: getComputedStyle(rect, '::before').borderLeftWidth,
                 rule_shown: cs(rect).display !== 'none' && cs(rect).visibility !== 'hidden',
                 dots_hidden: cs(dots).display === 'none',
               };

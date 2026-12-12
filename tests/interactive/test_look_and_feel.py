@@ -188,11 +188,11 @@ _BARS = """() => {
         const cs = getComputedStyle(rect, '::before');
         const z = zone.getBoundingClientRect(), r = rect.getBoundingClientRect();
         const left = r.left + parseFloat(cs.left);
-        return {kind: hr.classList[0], width: cs.width, radius: cs.borderTopLeftRadius,
+        return {kind: hr.classList[0], width: cs.borderLeftWidth, radius: cs.borderTopLeftRadius,
                 bottomRadius: cs.borderBottomLeftRadius, color: cs.backgroundColor,
                 content: cs.content, opacity: getComputedStyle(zone).opacity,
                 height: parseFloat(cs.height), blockHeight: hr.getBoundingClientRect().height,
-                centre: left + parseFloat(cs.width) / 2 - (z.left + z.width / 2)};
+                centre: left + parseFloat(cs.borderLeftWidth) / 2 - (z.left + z.width / 2)};
     };
     return {rest, active, bar,
         blocks: ['.heading.hr', '#thm-lf', '#lem-lf', '.proof.hr', '.step.hr']
@@ -245,7 +245,7 @@ def test_folded_block_keeps_its_rounded_foot(page: Page, interactive_server: str
             const foot = getComputedStyle(rect, '::after');
             const spacer = getComputedStyle(hr.querySelector(':scope > .hr-spacer-zone'));
             return {collapsed: hr.classList.contains('hr-collapsed'),
-                    barWidth: bar.width, footLeft: foot.borderLeftWidth,
+                    barWidth: bar.borderLeftWidth, footLeft: foot.borderLeftWidth,
                     footBottom: foot.borderBottomWidth, footRadius: foot.borderBottomLeftRadius,
                     footColor: foot.borderLeftColor, barColor: bar.backgroundColor,
                     spacerBottom: spacer.borderBottomWidth}; }"""
