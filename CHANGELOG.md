@@ -67,6 +67,7 @@
 - In Book, the pointer on a figure or table, or keyboard focus inside it, shows the menu button of its caption, as in BRAIID. Before, only the caption's thread showed.
 - In Book, on touch screens, the Pinned panel does not scroll sideways when it holds a calculation, as in BRAIID. Before, the tap area of a reason mark reached 6px past the right edge of the panel.
 - In Book, the tooltip of a wide table or code block stays within the screen, and the wide content scrolls inside the tooltip, as in BRAIID. Before, the tooltip grew as wide as its content.
+- At a browser zoom such as 110%, the handrail of a folded block has one thickness. Before, the bar was one screen pixel thicker than the curved foot under it, and a step showed where the two met.
 
 ## [2.0.0] - 2026-11-22
 

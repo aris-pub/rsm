@@ -1209,12 +1209,19 @@ html.touch {
     height: 100%;
     min-height: var(--chunk-sixth);
   }
+  /* The bar's thickness is a border, not a width, because a folded block's
+     foot is a border. At a browser zoom such as 110% the browser rounds a
+     border down to whole screen pixels and rounds a box's edges to the
+     nearest pixel, so a bar with a width was one screen pixel thicker than
+     its foot (rsm-9pdn). The background is drawn under the transparent
+     border. */
   .hr-border-rect::before {
     content: "";
     position: absolute;
     inset-block: 0;
     left: 0;
-    width: var(--border-med);
+    width: 0;
+    border-left: var(--border-med) solid transparent;
     border-radius: var(--radius-lg);
     background: var(--handrail-default);
   }
@@ -1224,7 +1231,7 @@ html.touch {
     left: calc(var(--chunk-sixth) - var(--border-thick) / 2);
   }
   .hr-border-rect::before {
-    width: var(--border-thick);
+    border-left-width: var(--border-thick);
   }
 }
 .manuscriptwrapper .hr.step .hr.paragraph .hr-border-zone {
