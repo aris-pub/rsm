@@ -70,10 +70,11 @@ Pinned
 
 Pin a block to keep a copy of it in this view while you read the rest of the
 document, such as a definition that a proof keeps using. Pin a block from its
-menu (**Pin**), or with the pin button in the corner of its tooltip. Pinned
-blocks are listed newest first, and each can be folded on its own. Choose
-**Unpin**, from the block's menu or with the button on the copy, to remove
-it. Pins last until the page is reloaded.
+menu (**Pin**), or with the pin button at the top right of its tooltip. A
+section is pinned from its tooltip, and its copy has the section's heading and
+first block. Pinned blocks are listed newest first, and each can be folded on
+its own. Choose **Unpin**, from the block's menu or with the button on the
+copy, to remove it. Pins last until the page is reloaded.
 
 
 Reading

@@ -1953,7 +1953,7 @@ var RSM = (() => {
     return block.querySelector(":scope > figcaption.hr") || block.querySelector(":scope > .hr");
   }
   function pinBlockOf(target) {
-    if (!target || target.matches("section")) return null;
+    if (!target) return null;
     const block = target.matches("table") ? target.closest(".table-wrapper") : target;
     const hr = block && handrailOf(block);
     return hr && hr.querySelector(":scope > .hr-info-zone") ? block : null;
@@ -1962,6 +1962,7 @@ var RSM = (() => {
     const block = pinBlockOf(targetOf(href));
     if (!block) return null;
     const copy = cloneWithoutRawHtml(block);
+    if (copy.matches("section")) [...copy.children].slice(2).forEach((el) => el.remove());
     const hr = handrailOf(copy);
     const info = hr.querySelector(":scope > .hr-info-zone");
     for (const el of [copy, ...copy.querySelectorAll("[id], [data-nodeid]")]) {

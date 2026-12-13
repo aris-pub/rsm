@@ -542,9 +542,9 @@ class TestPinProofs:
 
 class TestPinTargets:
     """Every pinnable target has a handrail: on itself, as a direct child (a
-    bibliography entry, a footnote), or on its caption (a figure, a table). The
-    copy keeps that handrail, and the unpin icon sits in its info zone.
-    Sections cannot be pinned."""
+    bibliography entry, a footnote), on its caption (a figure, a table), or on
+    its heading (a section). The copy keeps that handrail, and the unpin icon
+    sits in its info zone."""
 
     def _load(self, page: Page, server: str) -> None:
         page.set_viewport_size({"width": 1400, "height": 900})
@@ -594,15 +594,224 @@ class TestPinTargets:
         page.locator('#hr-menu-singleton [data-role="pin"]').click()
         expect(page.locator(PINS)).to_have_count(0)
 
-    def test_section_preview_has_no_pin_control(
+    def test_section_pins_its_heading_and_first_block(
+        self, page: Page, interactive_server: str
+    ):
+        """A pinned section has what its tooltip has: the heading and the
+        section's first block. The buttons are in the heading's info zone."""
+        self._load(page, interactive_server)
+        _pin(page, "#sec-targets")
+        copy = page.locator(f'{PINS}[data-pin-target="#sec-targets"]')
+        expect(copy.locator(":scope > .heading.hr")).to_contain_text("Targets")
+        expect(copy).to_contain_text("A sentence with a footnote.")
+        expect(copy).not_to_contain_text("A figure a reader can pin.")
+        assert copy.evaluate("el => el.children.length") == 2
+        icon = copy.locator(":scope > .heading.hr > .hr-info-zone .pin-unpin")
+        expect(icon).to_have_count(1)
+        copy.hover()
+        icon.click()
+        expect(page.locator(PINS)).to_have_count(0)
+
+    def test_only_the_heading_menu_unpins_a_pinned_section(
+        self, page: Page, interactive_server: str
+    ):
+        """The section's blocks are its children, as its heading is. The menu
+        of such a block pins that block, and does not unpin the section."""
+        self._load(page, interactive_server)
+        _pin(page, "#sec-targets")
+        section = page.locator(".manuscript #sec-targets")
+        para = section.locator(":scope > .paragraph.hr").first
+        para.scroll_into_view_if_needed()
+        para.hover()
+        para.locator(":scope > .hr-border-zone .hr-border-dots").click()
+        assert _menu_pin_text(page) == "Pin"
+        page.keyboard.press("Escape")
+        heading = section.locator(":scope > .heading.hr")
+        heading.hover()
+        heading.locator(":scope > .hr-border-zone .hr-border-dots").click()
+        assert _menu_pin_text(page) == "Unpin"
+        page.locator('#hr-menu-singleton [data-role="pin"]').click()
+        expect(page.locator(PINS)).to_have_count(0)
+
+    def test_pinned_section_has_no_duplicate_ids(
         self, page: Page, interactive_server: str
     ):
         self._load(page, interactive_server)
-        _hover_ref(page, "#sec-targets")
-        expect(page.locator(".tooltipster-base").last).to_be_visible(timeout=3000)
-        expect(page.locator('.ref-pin[data-pin-target="#sec-targets"]')).to_have_count(
-            0
+        _pin(page, "#sec-targets")
+        result = page.locator(".rail-pinned-body").evaluate(
+            """b => {
+            const outside = new Set([...document.querySelectorAll('[id]')]
+              .filter(e => !b.contains(e)).map(e => e.id));
+            const inside = [...b.querySelectorAll('[id]')].map(e => e.id);
+            return {
+              dups: inside.filter(id => outside.has(id) || inside.indexOf(id) !== inside.lastIndexOf(id)),
+              nodeids: b.querySelectorAll('[data-nodeid]').length,
+            };
+        }"""
         )
+        assert result == {"dups": [], "nodeids": 0}
+        assert page.locator("[id='sec-targets']").count() == 1
+
+    def test_pinned_section_heading_and_block_start_at_one_edge(
+        self, page: Page, interactive_server: str
+    ):
+        self._load(page, interactive_server)
+        _pin(page, "#sec-targets")
+        copy = page.locator(f'{PINS}[data-pin-target="#sec-targets"]')
+        lefts = copy.locator(":scope > .hr > .hr-content-zone").evaluate_all(
+            "els => els.map(e => e.getBoundingClientRect().left)"
+        )
+        assert len(lefts) == 2
+        assert abs(lefts[0] - lefts[1]) < 0.5, lefts
+
+    def test_go_to_from_a_pinned_section(self, page: Page, interactive_server: str):
+        self._load(page, interactive_server)
+        _pin(page, "#sec-targets")
+        page.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
+        copy = page.locator(f'{PINS}[data-pin-target="#sec-targets"]')
+        copy.hover()
+        copy.locator(".pin-goto").click()
+        page.wait_for_function("() => location.hash === '#sec-targets'", timeout=3000)
+        expect(page.locator("#sec-targets > .heading")).to_be_in_viewport()
+
+
+def _zone_left(copy) -> float:
+    """Where the text of a pinned copy starts, from the left edge of the
+    Pinned panel's body."""
+    return copy.evaluate(
+        """el => {
+            const hr = el.matches('.hr') ? el : el.querySelector(':scope > .hr');
+            const zone = hr.querySelector(':scope > .hr-content-zone');
+            const body = el.closest('.rail-pinned-body');
+            return zone.getBoundingClientRect().left - body.getBoundingClientRect().left;
+        }"""
+    )
+
+
+class TestPinnedCopyUsesThePanelWidth:
+    """A bibliography entry, a footnote and a section have their handrail as a
+    child. Their copies start at the same left edge as a copy that is its own
+    handrail, and a bibliography entry's text has the rest of the panel's
+    width (rsm-45q5)."""
+
+    def _load(self, page: Page, server: str) -> None:
+        page.set_viewport_size({"width": 1400, "height": 900})
+        page.goto(f"{server}/pin_targets.html")
+        page.wait_for_function(RSM_READY, timeout=10_000)
+
+    @pytest.mark.parametrize("href", ["#knuth", "#fn-a", "#sec-targets"])
+    def test_copy_starts_where_a_pinned_equation_starts(
+        self, page: Page, interactive_server: str, href: str
+    ):
+        self._load(page, interactive_server)
+        _pin(page, "#eq-a")
+        page.keyboard.press("Escape")
+        _pin(page, href)
+        own = _zone_left(page.locator(f'{PINS}[data-pin-target="#eq-a"]'))
+        child = _zone_left(page.locator(f'{PINS}[data-pin-target="{href}"]'))
+        assert abs(own - child) < 0.5, (own, child)
+
+    def test_reference_text_takes_most_of_the_panel(
+        self, page: Page, interactive_server: str
+    ):
+        self._load(page, interactive_server)
+        _pin(page, "#knuth")
+        copy = page.locator(f'{PINS}[data-pin-target="#knuth"]')
+        m = copy.evaluate(
+            """el => {
+                const w = (s) => el.querySelector(s).getBoundingClientRect();
+                const body = el.closest('.rail-pinned-body').getBoundingClientRect();
+                return {body: body.width, who: w('.bib-who').width,
+                        title: w('.bib-title').width,
+                        numLeft: w('.bib-num').left - w('.hr-content-zone').left};
+            }"""
+        )
+        assert m["who"] >= 0.7 * m["body"], m
+        assert abs(m["who"] - m["title"]) < 0.5, m
+        assert m["numLeft"] < 0.5, m
+
+    def test_reference_links_sit_under_its_text(
+        self, page: Page, interactive_server: str
+    ):
+        self._load(page, interactive_server)
+        _pin(page, "#knuth")
+        copy = page.locator(f'{PINS}[data-pin-target="#knuth"]')
+        m = copy.evaluate(
+            """el => {
+                const r = (s) => el.querySelector(s).getBoundingClientRect();
+                return {venueBottom: r('.bib-venue').bottom, doiTop: r('.bibitem-doi').top,
+                        citedTop: r('.bib-cited').top};
+            }"""
+        )
+        # The rows align on their baselines, and the smaller text of the links
+        # starts a pixel inside the row above.
+        assert m["doiTop"] >= m["venueBottom"] - 2, m
+        assert m["citedTop"] >= m["venueBottom"] - 2, m
+
+
+PIN_BUTTON_PLACE = """(href) => {
+    const btn = [...document.querySelectorAll('.tooltipster-base .ref-pin')]
+        .filter(b => b.dataset.pinTarget === href).pop();
+    const wrap = btn.closest('.manuscriptwrapper');
+    const cs = getComputedStyle(wrap);
+    const w = wrap.getBoundingClientRect();
+    const i = btn.querySelector('svg').getBoundingClientRect();
+    const b = btn.getBoundingClientRect();
+    return {
+        padLeft: parseFloat(cs.paddingLeft), padTop: parseFloat(cs.paddingTop),
+        iconFromRight: w.right - i.right, iconFromTop: i.top - w.top,
+        iconWidth: i.width, rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+        contentRight: w.right - parseFloat(cs.paddingRight), buttonLeft: b.left,
+    };
+}"""
+
+
+class TestPinButtonPlace:
+    """The pin button of a tooltip is inside the tooltip's padding, as the
+    content is, and the content ends before the button (rsm-45q5)."""
+
+    @pytest.mark.parametrize(
+        "href", ["#knuth", "#sec-targets", "#fig-a", "#eq-a", "#fn-a", "#tab-a"]
+    )
+    def test_icon_is_inside_the_padding(
+        self, page: Page, interactive_server: str, href: str
+    ):
+        page.set_viewport_size({"width": 1400, "height": 900})
+        page.goto(f"{interactive_server}/pin_targets.html")
+        page.wait_for_function(RSM_READY, timeout=10_000)
+        _pin_button(page, href)
+        m = page.evaluate(PIN_BUTTON_PLACE, href)
+        assert m["iconFromRight"] >= m["padLeft"] - 0.5, m
+        assert m["iconFromTop"] >= m["padTop"] - 0.5, m
+        assert m["iconWidth"] >= 1.125 * m["rem"] - 0.5, m
+        assert m["contentRight"] <= m["buttonLeft"] + 0.5, m
+
+    def test_reference_first_line_is_level_with_the_button(
+        self, page: Page, interactive_server: str
+    ):
+        """The card of a bibliography entry has no padding of its own in a
+        tooltip, so its first line is as high as the button."""
+        page.set_viewport_size({"width": 1400, "height": 900})
+        page.goto(f"{interactive_server}/pin_targets.html")
+        page.wait_for_function(RSM_READY, timeout=10_000)
+        _pin_button(page, "#knuth")
+        m = page.evaluate(
+            """() => {
+              const tip = [...document.querySelectorAll('.tooltipster-base')].pop();
+              const centre = (e) => { const r = e.getBoundingClientRect();
+                return r.top + r.height / 2; };
+              const wrap = tip.querySelector('.manuscriptwrapper');
+              return {
+                line: centre(tip.querySelector('.bib-who')),
+                button: centre(tip.querySelector('.ref-pin')),
+                cardLeft: tip.querySelector('.bib-card').getBoundingClientRect().left,
+                contentLeft: wrap.getBoundingClientRect().left
+                  + parseFloat(getComputedStyle(wrap).paddingLeft),
+              };
+            }"""
+        )
+        assert m["line"] == pytest.approx(m["button"], abs=3), m
+        assert m["cardLeft"] == pytest.approx(m["contentLeft"], abs=0.5), m
 
 
 class TestCopyLinkInPinnedCopy:
@@ -795,6 +1004,7 @@ class TestGoToButton:
             ("pin_targets", "#eq-a", "Equation (1.1)"),
             ("pin_targets", "#fn-a", "Footnote"),
             ("pin_targets", "#knuth", "Reference"),
+            ("pin_targets", "#sec-targets", "Section 1"),
             ("widget_preview", "#wid-bare", "Figure 1.2"),
         ],
     )

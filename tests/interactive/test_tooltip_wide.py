@@ -168,3 +168,33 @@ def test_a_table_pinned_from_its_tooltip_on_a_phone_fits_its_pin(browser, intera
         assert s["overflow"] > 0 and s["boxRight"] <= s["right"] + 0.5, s
     finally:
         ctx.close()
+
+
+def test_a_wide_calc_row_ends_before_the_pin_button(device, interactive_server):
+    """A calc row that is too wide has its number under it. In a tooltip the
+    row ends at the end of the content, so it is not cut at the tooltip's
+    edge, and a click on the pin button reaches the button (rsm-45q5)."""
+    name, page = device
+    _open(page, interactive_server)
+    _show_tooltip(page, "#calc-a", touch=name != "desktop")
+    s = page.evaluate(
+        """() => {
+          const tip = [...document.querySelectorAll('.tooltipster-base')].pop();
+          const wrapper = tip.querySelector('.manuscriptwrapper');
+          const pin = tip.querySelector('.ref-pin').getBoundingClientRect();
+          const hit = document.elementFromPoint(
+            pin.left + pin.width / 2, pin.top + pin.height / 2);
+          const rows = [...tip.querySelectorAll('.calc-preview .step')];
+          return {
+            end: wrapper.getBoundingClientRect().right
+              - parseFloat(getComputedStyle(wrapper).paddingRight),
+            rows: rows.map((r) => r.getBoundingClientRect().right),
+            under: rows.filter((r) => r.matches('.math-number-under')).length,
+            pinHit: Boolean(hit && hit.closest('.ref-pin')),
+          };
+        }"""
+    )
+    assert s["under"] > 0, s
+    for right in s["rows"]:
+        assert right <= s["end"] + 0.5, s
+    assert s["pinHit"], s

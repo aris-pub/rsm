@@ -5,6 +5,7 @@
 ### Added
 
 - Every pinned card has a Go to button under its Unpin button. It scrolls to the block in the text and focuses it, as following a reference does.
+- A section can be pinned from its tooltip. The pinned card has the section's heading and first block, as the tooltip has.
 - The linter warns "Figure with no caption" for a `:figure:` that has no caption, unless it has `:as-paragraph:`.
 - The heading of a block's menu has a chevron when the block is inside other blocks or shares its dots with other blocks, such as a step, its paragraph and the equation that starts it. A click, Enter, a tap, or resting the pointer on the heading opens a box beside the menu with the blocks around the block, and, below a line, the blocks that share the dots. Picking one of those turns the menu into that block's menu. A click on shared dots opens the menu of the outermost block.
 - Book, a second design system next to BRAIID. It sets the page like a printed book or journal: a serif face (Newsreader), small capital labels, hairline threads with nodes for the handrails, section numbers in the accent, step numbers at the start of each step, citations on small plates, footnote numbers in circles, and author details in the margin. It behaves like BRAIID. Book is a stylesheet of its own, `rsm_book/book.css`, shipped in the rsm-lang package, and a page loads either it or `braiid.css`. Book is for HTML only: export keeps BRAIID's LaTeX style. A standalone Book page uses a system serif face.
@@ -36,6 +37,10 @@
 
 ### Fixed
 
+- The pin button of a tooltip is inside the tooltip's padding, level with the first line, and its icon is larger and darker. It was a small pale icon in the tooltip's corner.
+- A pinned bibliography entry has its text across the Pinned panel. Its number column is as wide as the number, and the DOI and the links back to the citations are in one row at the end. The text had about half of the panel's width.
+- Pinned bibliography entries, footnotes, figures and tables start at the same left edge as other pinned cards, and the gaps between pinned cards are even. A pinned card of one line is no longer as tall as three.
+- In the tooltip of a calculation, a row that is too wide ends at the end of the tooltip's content. It was cut at the tooltip's edge.
 - A reference entry shows LaTeX accents and letters as the letters they stand for, so `Tur\'an` and `Erd\H{o}s` read Turán and Erdős. Escaped characters such as `\&` and font commands such as `\emph` read as LaTeX prints them, `~` reads as a space that does not break, `--` and `---` read as an en dash and an em dash, and braces that protect case, as in `{DNA}`, are dropped. Math, DOIs and URLs are kept as written. RSM no longer warns about braces inside a value. A `<`, `>` or `&` in a reference field shows as that character and is not read as HTML.
 - In dark mode the icons in the handrail menu (Pin, Copy link, Source, Static, View as tree, Reorder, Focus this step, Depends on and Used by), the icons that `:icon:` puts next to a block, and the icon in the "Link copied" toast are readable. Before, they were drawn in a dark gray that barely showed on a dark background. In Book these icons now use Book's darkest gray in light mode too.
 - A page is drawn at once when Google Fonts is slow or does not answer. It shows in fallback fonts, and the text switches to the real fonts when they arrive. Math waits up to 3 seconds for the fonts. Math drawn without them is drawn again at its usual size when they arrive, and so is the math in pins and open tooltips. Before, the page stayed blank until Google answered. Without JavaScript the page keeps the fallback fonts.
