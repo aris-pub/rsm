@@ -329,7 +329,8 @@ function targetOf(href) {
 
 // The handrail of a pinned block that holds the unpin icon: the block's own,
 // else its caption's (figures and tables), else that of its direct child
-// (bibliography entries, footnotes, figures without a caption).
+// (bibliography entries, footnotes, figures without a caption, and sections,
+// whose first child is the heading).
 function handrailOf(block) {
   if (block.matches(".hr")) return block;
   return block.querySelector(":scope > figcaption.hr") || block.querySelector(":scope > .hr");
@@ -337,9 +338,8 @@ function handrailOf(block) {
 
 // The block that pinning a target copies, or null when the target cannot be
 // pinned. A table's caption is its sibling, so a table pins with its wrapper.
-// Sections are not pinned.
 function pinBlockOf(target) {
-  if (!target || target.matches("section")) return null;
+  if (!target) return null;
   const block = target.matches("table") ? target.closest(".table-wrapper") : target;
   const hr = block && handrailOf(block);
   return hr && hr.querySelector(":scope > .hr-info-zone") ? block : null;
@@ -351,6 +351,9 @@ function pinCopy(href) {
   const block = pinBlockOf(targetOf(href));
   if (!block) return null;
   const copy = cloneWithoutRawHtml(block);
+  // A whole section is too long for the panel. Its pin has what its tooltip
+  // has: the heading and the first block.
+  if (copy.matches("section")) [...copy.children].slice(2).forEach((el) => el.remove());
   const hr = handrailOf(copy);
   const info = hr.querySelector(":scope > .hr-info-zone");
   // The copy sits in the live page, so ids and node ids would duplicate the

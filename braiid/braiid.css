@@ -684,7 +684,8 @@ body {
       margin-inline: 0 !important;
       width: auto;
       max-width: 100%;
-      padding: var(--chunk-third);
+      --tip-pad: var(--chunk-third);
+      padding: var(--tip-pad);
     }
 
     /* The copied blocks keep the margins that space them on the page, which
@@ -2613,11 +2614,11 @@ html.touch {
       padding-top: var(--rail-gap);
       font-size: var(--text-base);
     }
-    .rail-pinned-body > * {
-      zoom: 0.8;
-      margin-top: 0;
-      margin-bottom: 0;
-    }
+    .rail-pinned-body > * { zoom: 0.8; }
+    /* A pin has no margins of its own, and the space between pins is the
+       panel's gap. The margins of a section or a table are set by a rule that
+       a plain child selector does not override. */
+    .rail-pinned .rail-pinned-body > [data-pin-target] { margin-block: 0; }
     /* The first line of the first pin starts at the body's top padding. */
     .rail-pinned-body > :first-child > .hr-content-zone > :first-child,
     .rail-pinned-body > :first-child > .hr-content-zone > :first-child > :first-child {
@@ -2631,10 +2632,46 @@ html.touch {
       margin-bottom: 0;
       padding-bottom: 0;
     }
-    .rail-pinned-body > .pin-hr > .hr-collapse-zone,
+    /* The same for a pin that holds its handrails as children: a bibliography
+       entry, a footnote, a figure, a table, a section. */
+    .rail-pinned .rail-pinned-body > [data-pin-target] > .hr:last-child { margin-bottom: 0; }
+    .rail-pinned .pin-hr > .hr-collapse-zone,
+    .rail-pinned-body > [data-pin-target] > .hr > .hr-collapse-zone,
     .rail-pinned .hr-offset > .hr-collapse-zone { display: none; }
     .proof-rail .hr-border-dots { visibility: hidden; }
   }
+
+  /* A pinned section has its heading and its first block, as its tooltip has,
+     and the heading has the size and the space under it that it has there. */
+  .rail-pinned .rail-pinned-body > section { margin-block: 0; }
+  .rail-pinned-body > section > .heading { margin-block: 0 var(--chunk-sixth); }
+  /* A paragraph has this much space above its first line and a heading has
+     none. Without it a pinned section is closer to the pin above it than a
+     pinned paragraph is. */
+  .rail-pinned-body > section:not(:first-child) > .heading { margin-top: var(--chunk-sixth); }
+  .rail-pinned-body > section > .heading :is(h1, h2, h3, h4, h5, h6) {
+    font-size: var(--text-rel-lg);
+    margin: 0;
+  }
+  /* A heading of one line is shorter than the Unpin and Go to icons, and
+     with their height the first block starts too far below the heading. The
+     zone has no height, and the icons are drawn past its bottom, over the
+     empty info column of the first block. The z-index puts them above that
+     column, so that they can be clicked. */
+  .rail-pinned-body > section > .heading.pin-hr:not(:last-child) > .hr-info-zone {
+    position: relative;
+    z-index: 1;
+    height: 0;
+    padding-bottom: 0;
+  }
+  /* The menu dots are hidden in a pin but still have their height, which is
+     more than a heading of one line. That height keeps nested handrail lines
+     in place, and a pinned heading has none, so the dots are removed here.
+     The bar is shifted up over the dots elsewhere, so here it is not shifted,
+     and the zone has a set width, which it had from the dots. */
+  .rail-pinned-body > section > .heading.pin-hr > .hr-border-zone { width: var(--hr-zone-width); }
+  .rail-pinned-body > section > .heading.pin-hr > .hr-border-zone > .hr-border-dots { display: none; }
+  .rail-pinned-body > section > .heading.pin-hr > .hr-border-zone > .hr-border-rect { top: 0; }
 
   /* A pin has no handrail menu on any device, and neither do the blocks in
      it, so their menu dots are hidden. On touch the dots show at rest
@@ -2656,6 +2693,10 @@ html.touch {
   .rail-pinned .pin-hr > .hr-content-zone,
   .rail-pinned .pin-hr > .hr-info-zone { align-self: baseline; }
   .rail-pinned .pin-hr > .hr-info-zone { padding-top: 0; flex-direction: column; }
+  /* The cell for a number has a fixed height. With an empty cell, a pin of
+     one line is as tall as three lines. The cell keeps its width, which
+     centres the icons over the numbers of the rows below. */
+  .rail-pinned .pin-hr > .hr-info-zone > .hr-info:empty { height: 0; min-height: 0; }
   .pin-unpin, .pin-goto {
     display: block;
     margin: 0 auto;
@@ -3408,10 +3449,26 @@ html:not(.touch) {
   .manuscriptwrapper :is(.bib-line > .bibitem-doi, .bib-line > .bibitem-url, .bib-cited) {opacity: 0; transition: opacity .15s;}
   /* Hover, or keyboard focus inside the entry. A click focuses the handrail,
      which has its own look, so plain focus does not light the card. */
-  .manuscriptwrapper .bibitem:is(:hover, :has(:focus-visible)) .bib-card {background: var(--surface-primary);}
-  .manuscriptwrapper .bibitem:is(:hover, :has(:focus-visible)) .bib-who {color: var(--primary-700);}
+  /* A pinned copy has no card look. Its handrail is drawn on hover instead. */
+  .manuscriptwrapper .bibitem:not([data-pin-target]):is(:hover, :has(:focus-visible)) .bib-card {background: var(--surface-primary);}
+  .manuscriptwrapper .bibitem:not([data-pin-target]):is(:hover, :has(:focus-visible)) .bib-who {color: var(--primary-700);}
   .manuscriptwrapper .bibitem:is(:hover, :focus-within) :is(.bib-line > .bibitem-doi, .bib-line > .bibitem-url, .bib-cited) {opacity: 1;}
 }
+/* A pinned entry. The Pinned panel is about as wide as a narrow screen, so the
+   entry has that layout: the DOI and the back links are in one row at the end.
+   The card has no side padding, and the number column is as wide as the
+   number, so the text has the rest of the panel's width (rsm-45q5). */
+.rail-pinned .bib-card {padding-inline: 0;}
+.rail-pinned .bib-card:has(> .bib-num) {grid-template-columns: auto 1fr; column-gap: .5em;}
+.rail-pinned .bib-body {display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.1em;}
+.rail-pinned .bib-body > .bib-line {display: contents;}
+.rail-pinned .bib-body > .bib-line > :first-child,
+.rail-pinned .bib-body > .bib-title {flex: 1 1 100%;}
+.rail-pinned .bib-who {order: 1;}
+.rail-pinned .bib-title {order: 2;}
+.rail-pinned .bib-venue {order: 3;}
+.rail-pinned .bib-body :is(.bibitem-doi, .bibitem-url) {order: 4;}
+.rail-pinned .bib-cited {order: 5;}
 
 
 /* Highlighting */
@@ -4547,36 +4604,6 @@ a.reference.external:hover::after {
   display: none;
 }
 
-/* "Pin" button inside a reference's hover preview: promotes the transient
-   excerpt into the rail's Pinned tab. The tooltip mounts on <body>, so this
-   lives outside the rail's media block. */
-.ref-pin-bar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: var(--chunk-sixth);
-}
-.ref-pin {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.15rem 0.5rem;
-  font-size: var(--text-xs);
-  color: var(--dark);
-  background: var(--surface-page);
-  border: var(--border-thin) solid var(--border-primary);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-.ref-pin:hover,
-.ref-pin:focus-visible {
-  color: var(--primary-700);
-  border-color: var(--primary-700);
-}
-.ref-pin svg {
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
 /* Tabs (:tabs:). Each tab is a radio input, its label and its panel, in that
    order, all children of the group. The group is a wrapping flex row: the
    labels form the row of tabs, and each panel takes order 1 and a full line, so
@@ -5196,35 +5223,47 @@ html:has(> body > main.manuscriptwrapper) {
 .calc-preview .step.hr-offset > .hr-info-zone {
   position: static;
 }
+/* In the page, a row whose number is under it is wider by the number column,
+   which is in the margin. In a tooltip that column is inside the row, and a
+   wider row was cut at the tooltip's edge and ended under the pin button
+   (rsm-45q5). */
+.tooltipster-content .calc-preview .calc .step.math-number-under {
+  margin-inline-end: 0;
+}
 
-/* The pin control in a reference preview: an icon in the corner. Quiet at
-   rest, a surface on hover, the accent while pressed, filled once pinned. */
+/* The pin button of a reference tooltip. It is inside the tooltip's padding:
+   the icon's right edge is on the padding line, and the button starts at the
+   top padding and is about as tall as a line of text, so the icon is level
+   with the first line. The content ends before the button (rsm-45q5). Quiet
+   at rest, a surface on hover, the accent while pressed, filled once pinned. */
 .tooltipster-content > .manuscriptwrapper:has(> .ref-pin-bar) {
+  --ref-pin-size: 1.75rem;
+  --ref-pin-icon: 1.125rem;
   position: relative;
-  padding-right: calc(var(--chunk-half) + var(--chunk-sixth));
+  padding-right: calc(var(--tip-pad) + var(--ref-pin-icon) + var(--chunk-sixth));
 }
 .tooltipster-content .ref-pin-bar {
   position: absolute;
-  top: 0;
-  right: 0;
-  margin: 0;
+  top: var(--tip-pad);
+  right: calc(var(--tip-pad) - (var(--ref-pin-size) - var(--ref-pin-icon)) / 2);
 }
 .tooltipster-content .ref-pin {
   display: grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--ref-pin-size);
+  height: var(--ref-pin-size);
   padding: 0;
   border: 0;
   border-radius: var(--radius-lg);
   background: none;
-  color: var(--text-subtle);
+  color: var(--dark);
   cursor: pointer;
 }
-.tooltipster-content .ref-pin svg { width: 1rem; height: 1rem; }
+.tooltipster-content .ref-pin svg { width: var(--ref-pin-icon); height: var(--ref-pin-icon); }
 .tooltipster-content .ref-pin:hover { background: var(--surface-primary); color: var(--text-body); }
 .tooltipster-content .ref-pin:active { background: var(--primary-50); color: var(--primary-800); }
 .tooltipster-content .ref-pin:focus-visible {
+  color: var(--primary-700);
   outline: var(--border-thin) solid var(--border-action);
   outline-offset: -2px;
 }

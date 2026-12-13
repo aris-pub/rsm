@@ -25,3 +25,15 @@ A claim about the figure.
 ::
 
 See :ref:fig-html:: and :ref:thm-a::.
+
+It cites :cite:knuth:: and points back at :ref:sec-blocks::.
+
+:references:
+  @book{knuth,
+    title={Art of computer programming},
+    author={Knuth, Donald E},
+    year={2014},
+    publisher={Addison-Wesley Professional},
+    doi={10.5555/270146}
+  }
+::
