@@ -40,7 +40,11 @@ def _pinned_card(page: Page, href: str):
         timeout=5000,
     )
     card = page.locator(f'.rail-pinned-body > [data-pin-target="{href}"]')
-    card.hover()
+    # The mouse is on the card's handrail, so that the picture has its bar. A
+    # figure's handrail is its caption, which is not at the card's centre.
+    card.locator(
+        "xpath=descendant-or-self::*[contains(@class, 'pin-hr')]"
+    ).first.hover()
     page.wait_for_timeout(300)
     return card
 

@@ -3469,6 +3469,10 @@ html:not(.touch) {
 .rail-pinned .bib-venue {order: 3;}
 .rail-pinned .bib-body :is(.bibitem-doi, .bibitem-url) {order: 4;}
 .rail-pinned .bib-cited {order: 5;}
+/* In a tooltip the entry is the tooltip's content, inside the tooltip's
+   padding. With the card's own padding its first line was lower than the pin
+   button (rsm-45q5). */
+.tooltipster-content .bib-card {padding: 0;}
 
 
 /* Highlighting */

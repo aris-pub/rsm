@@ -786,6 +786,33 @@ class TestPinButtonPlace:
         assert m["iconWidth"] >= 1.125 * m["rem"] - 0.5, m
         assert m["contentRight"] <= m["buttonLeft"] + 0.5, m
 
+    def test_reference_first_line_is_level_with_the_button(
+        self, page: Page, interactive_server: str
+    ):
+        """The card of a bibliography entry has no padding of its own in a
+        tooltip, so its first line is as high as the button."""
+        page.set_viewport_size({"width": 1400, "height": 900})
+        page.goto(f"{interactive_server}/pin_targets.html")
+        page.wait_for_function(RSM_READY, timeout=10_000)
+        _pin_button(page, "#knuth")
+        m = page.evaluate(
+            """() => {
+              const tip = [...document.querySelectorAll('.tooltipster-base')].pop();
+              const centre = (e) => { const r = e.getBoundingClientRect();
+                return r.top + r.height / 2; };
+              const wrap = tip.querySelector('.manuscriptwrapper');
+              return {
+                line: centre(tip.querySelector('.bib-who')),
+                button: centre(tip.querySelector('.ref-pin')),
+                cardLeft: tip.querySelector('.bib-card').getBoundingClientRect().left,
+                contentLeft: wrap.getBoundingClientRect().left
+                  + parseFloat(getComputedStyle(wrap).paddingLeft),
+              };
+            }"""
+        )
+        assert m["line"] == pytest.approx(m["button"], abs=3), m
+        assert m["cardLeft"] == pytest.approx(m["contentLeft"], abs=0.5), m
+
 
 class TestCopyLinkInPinnedCopy:
     """A pinned copy has no menu (TestSeveralPins), so it offers no Copy link.
