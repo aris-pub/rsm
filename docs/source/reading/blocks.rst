@@ -97,7 +97,8 @@ pointing does on a computer:
 - A tap on a block selects it: the block is tinted, and its handrail and
   dots show. A second tap on the block takes the selection away, and a tap
   on another block moves the selection there. Scrolling leaves it where it
-  is.
+  is, and so does a tap outside the text, such as on the sidebar or the
+  minimap.
 - A tap on a link, a reference, a footnote number, a button or another
   control does what that control does, and leaves the selection as it is.
 - A long press selects text, as on any page.

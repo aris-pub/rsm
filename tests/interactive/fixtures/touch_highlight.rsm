@@ -155,7 +155,10 @@ aside on :aside:a-one,a few words:: of its text, then more plain words.
 ::
 
 :paragraph: {:label: par-cite} This paragraph cites :cite:knuth:: and ends the
-text. It has enough words to wrap onto a second line on a phone.
+text. It has enough words to wrap onto a second line on a phone, and one
+:aside:a-two,aside::.
+
+:aside: {:label: a-two} The text of the second aside. ::
 
 Filler one. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
 eiusmod tempor incididunt ut labore et dolore magna aliqua.

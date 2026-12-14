@@ -1399,7 +1399,12 @@ var RSM = (() => {
   }
   function tapLight(marker, aside) {
     keyLit = null;
-    light(marker, aside, !aside.classList.contains(LIT));
+    if (aside.classList.contains(LIT)) light(marker, aside, false);
+    else lightOnly(marker, aside);
+  }
+  function lightOnly(marker, aside) {
+    for (const el of document.querySelectorAll("." + LIT)) el.classList.remove(LIT);
+    light(marker, aside, true);
   }
   function onKeydown(ev) {
     if (ev.key !== " " && ev.key !== "Spacebar") return;
@@ -1442,6 +1447,10 @@ var RSM = (() => {
     if (isTouch()) {
       if (on ? !lastInputWasKey() : keyLit !== marker) return;
       keyLit = on ? marker : null;
+      if (on) {
+        lightOnly(marker, aside);
+        return;
+      }
     }
     light(marker, aside, on);
   }
@@ -2433,6 +2442,7 @@ var RSM = (() => {
   function onTap(ev) {
     const target = ev.target;
     if (!target.closest) return;
+    if (!target.closest(".manuscript")) return;
     if (ev.timeStamp - pressStart > LONG_PRESS_MS) return;
     const selecting = pressHadSelection || !window.getSelection().isCollapsed;
     pressHadSelection = false;

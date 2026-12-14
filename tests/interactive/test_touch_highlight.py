@@ -262,6 +262,29 @@ def on(*runs: str):
 EVERYWHERE = on("braiid-phone", "braiid-tablet", "braiid-mouse", "book-phone", "book-mouse")
 
 
+def page_has(reader: Reader, selector: str, inside: str) -> bool:
+    return reader.page.evaluate(
+        "([sel, inside]) => !!document.querySelector(sel).closest(inside)",
+        [selector, inside],
+    )
+
+
+# A point on an interface part that is on none of its links or buttons.
+_PLAIN_POINT = """(sel) => {
+  for (const part of document.querySelectorAll(sel)) {
+    const r = part.getBoundingClientRect();
+    for (let y = r.top + 3; y < Math.min(r.bottom, innerHeight) - 2; y += 4) {
+      for (let x = r.left + 3; x < Math.min(r.right, innerWidth) - 2; x += 4) {
+        const el = document.elementFromPoint(x, y);
+        if (el && part.contains(el)
+            && !el.closest('a, button, input, select, label, [role="button"]')) return [x, y];
+      }
+    }
+  }
+  return null;
+}"""
+
+
 def _number_weight(page: Page, block: str) -> int:
     return int(
         page.locator(f"{block} > .hr-info-zone p").first.evaluate(
@@ -310,9 +333,30 @@ class TestTapHighlights:
         assert reader.hidden_by("#par-two" + DOTS)
         assert reader.hidden_by("#eq-one" + DOTS) == []
 
-        # A footnote in the notes list has no handrail: the tap is on no block.
+        # A footnote in the notes list is in the text and has no handrail: the
+        # tap is on no block.
+        assert page_has(reader, "#fn-a", ".manuscript")
+        reader.tap(PLAIN)
         reader.tap("#fn-a .note__number")
         assert reader.marks() == []
+
+    @on("braiid-phone", "braiid-mouse")
+    def test_a_tap_outside_the_text_leaves_the_highlight(self, reader: Reader):
+        """Only a tap in the text column sets, moves or ends the highlight."""
+        page = reader.page
+        reader.tap(PLAIN)
+        # The strip of the sidebar, the minimap (a phone hides it until the
+        # page scrolls), and the margin of the page beside the text column.
+        parts = [".rail-strip"] if reader.finger else [".rail-strip", ".rsm-minimap"]
+        for part in parts:
+            point = page.evaluate(_PLAIN_POINT, part)
+            assert point, part
+            reader.tap_at(*point)
+            assert reader.marks() == ["par-two"], part
+        if not reader.finger:
+            box = page.locator(".manuscript").bounding_box()
+            reader.tap_at(box["x"] + box["width"] + 60, 300)
+            assert reader.marks() == ["par-two"]
 
     @on("braiid-phone", "book-phone")
     def test_the_innermost_block_under_the_finger_is_highlighted(self, reader: Reader):
@@ -544,10 +588,12 @@ class TestCopiesHaveNoHighlight:
         lit_copy = copy.evaluate(look)
         assert lit_copy["wash"] == "rgba(0, 0, 0, 0)"
         assert lit_copy["dots"] == 0
-        # A tap in the copy highlights nothing in it and opens no menu.
+        # A tap in the copy highlights nothing in it, opens no menu and
+        # leaves the highlight in the text.
         reader.tap(copy.locator("p").last)
         assert copy.evaluate(look) == lit_copy
         assert not reader.menu_open()
+        assert reader.marks() == ["thm-a"]
 
     def test_a_tap_in_a_tooltip_highlights_nothing_in_it(self, reader: Reader):
         page = reader.page
@@ -564,6 +610,8 @@ class TestCopiesHaveNoHighlight:
         reader.tap(tip.locator("p").last)
         assert tip.evaluate(wash) == before
         assert page.locator(".tooltipster-base .hr-menu-open").count() == 0
+        # The tap is outside the text, so the highlight stays.
+        assert reader.marks() == ["par-thm"]
 
 
 # ---- B. Hidden dots cannot be tapped ------------------------------------------
@@ -772,6 +820,26 @@ class TestMenu:
         page.wait_for_timeout(500)
         assert reader.menu_open()
 
+    @on("braiid-mouse", "book-mouse")
+    def test_the_pointer_gives_the_menu_no_hover_colour(self, reader: Reader):
+        page = reader.page
+        look = """(e) => [getComputedStyle(e).backgroundColor,
+          getComputedStyle(e.querySelector('.hr-menu-item-text') || e).color]"""
+        reader.tap("#par-thm p")
+        reader.tap("#par-thm" + DOTS)
+        assert reader.menu_open()
+        for part in (
+            '#hr-menu-singleton [data-role="link"]',
+            "#hr-menu-singleton .hr-menu-label.hr-menu-trigger",
+        ):
+            target = page.locator(part)
+            assert "disabled" not in (target.get_attribute("class") or "")
+            page.mouse.move(1, 1)
+            rest = target.evaluate(look)
+            target.hover()
+            page.wait_for_timeout(100)
+            assert target.evaluate(look) == rest, part
+
     def test_a_row_of_the_block_tree_keeps_the_menu_and_the_highlight(
         self, reader: Reader
     ):
@@ -913,8 +981,22 @@ class TestAsides:
         reader.tap("#a-one")
         assert _lit(page) == []
 
+        # One pair at a time: a tap on another pair moves the light to it.
+        reader.tap("#call-a-one")
+        reader.tap("#call-a-two")
+        assert _lit(page) == ["a-two", "call-a-two"]
+        reader.tap("#a-one")
+        assert _lit(page) == PAIR
+
         # None of these taps touched the highlight of the paragraph.
         assert reader.marks() == ["par-two"]
+
+        # A tap elsewhere leaves the pair lit.
+        reader.tap(PLAIN)
+        assert reader.marks() == []
+        assert _lit(page) == PAIR
+        reader.tap("#a-one")
+        assert _lit(page) == []
 
     @on("braiid-mouse")
     def test_the_pointer_lights_nothing_and_keyboard_focus_lights_the_pair(
@@ -937,6 +1019,15 @@ class TestAsides:
         assert _lit(page) == PAIR
         page.keyboard.press("Tab")
         assert _lit(page) == []
+
+        # Keyboard focus on the phrase of another pair moves the light to it.
+        reader.tap("#call-a-one")
+        assert _lit(page) == PAIR
+        for _ in range(60):
+            page.keyboard.press("Tab")
+            if page.evaluate("() => document.activeElement.id === 'call-a-two'"):
+                break
+        assert _lit(page) == ["a-two", "call-a-two"]
 
     @on("braiid-phone", "book-phone")
     def test_on_a_phone_the_phrase_opens_the_aside_and_nothing_is_lit(

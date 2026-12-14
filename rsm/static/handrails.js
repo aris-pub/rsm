@@ -118,6 +118,10 @@ const LONG_PRESS_MS = 500;
 function onTap(ev) {
   const target = ev.target;
   if (!target.closest) return;
+  // Only a tap in the text column changes the highlight. A tap on the
+  // sidebar, the minimap, a pinned copy, a tooltip or any other part of the
+  // interface leaves it where it is.
+  if (!target.closest(".manuscript")) return;
   if (ev.timeStamp - pressStart > LONG_PRESS_MS) return;
   // A tap made while text is selected only clears the selection. The browser
   // may have cleared it before the click, so the press recorded it. A double

@@ -112,7 +112,15 @@ function onClick(ev) {
 
 function tapLight(marker, aside) {
   keyLit = null;
-  light(marker, aside, !aside.classList.contains(LIT));
+  if (aside.classList.contains(LIT)) light(marker, aside, false);
+  else lightOnly(marker, aside);
+}
+
+// On a touch page one pair is lit at a time, so a tap or keyboard focus on
+// another pair moves the light to that pair.
+function lightOnly(marker, aside) {
+  for (const el of document.querySelectorAll("." + LIT)) el.classList.remove(LIT);
+  light(marker, aside, true);
 }
 
 function onKeydown(ev) {
@@ -166,6 +174,10 @@ function onFocus(ev) {
     // only if keyboard focus lit it.
     if (on ? !lastInputWasKey() : keyLit !== marker) return;
     keyLit = on ? marker : null;
+    if (on) {
+      lightOnly(marker, aside);
+      return;
+    }
   }
   light(marker, aside, on);
 }

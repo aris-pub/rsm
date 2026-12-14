@@ -1450,7 +1450,7 @@ html.touch {
 /* Handrail hover */
 /* A touch page (html.touch) has no hover. A phone keeps :hover on the block
    that was tapped last, and a mouse on such a page must do what a finger
-   does, so every hover rule of a handrail starts with
+   does, so every hover rule of a handrail and of its menu starts with
    :where(html:not(.touch)). On a touch page handrails.js sets the class
    active on the block that was tapped (or on a figure or table whose body was
    tapped). The rules that start with :where(html.touch) give that block, and
@@ -1927,7 +1927,7 @@ html.touch .manuscriptwrapper .hr:focus { outline: none; }
     .hr-menu-item-text {color: var(--medium);}
   }
 
-  &:hover:not(.disabled), &.active:not(.disabled) {
+  :where(html:not(.touch)) &:hover:not(.disabled), &.active:not(.disabled) {
     background: var(--surface-hint);
     svg {stroke: var(--extra-dark);}
     .hr-menu-item-text {color: var(--gray-900);}
@@ -1936,7 +1936,7 @@ html.touch .manuscriptwrapper .hr:focus { outline: none; }
 .manuscriptwrapper .hr {
   :where(html:not(.touch)) & .hr-border-dots:hover, :where(html:not(.touch)) & .hr-collapse:hover {background: var(--surface-hint);}
   :where(html:not(.touch)) & .hr-collapse:hover svg {stroke: var(--extra-dark);}
-  .hr-menu-item:hover, .hr-menu-item.active {background: var(--surface-hint);}
+  :where(html:not(.touch)) & .hr-menu-item:hover, .hr-menu-item.active {background: var(--surface-hint);}
 }
 .manuscriptwrapper .hr-menu-zone .hr-menu-item {
   svg {stroke: var(--dark);}
@@ -1947,7 +1947,7 @@ html.touch .manuscriptwrapper .hr:focus { outline: none; }
     .hr-menu-item-text{color: var(--medium);}
   }
 
-  &:hover:not(.disabled), &.active:not(.disabled) {
+  :where(html:not(.touch)) &:hover:not(.disabled), &.active:not(.disabled) {
     svg {stroke: var(--extra-dark);}
     .hr-menu-item-text{color: var(--gray-900);}
   }
@@ -1990,7 +1990,8 @@ html.touch .manuscriptwrapper .hr:focus { outline: none; }
   height: 10px;
   stroke: var(--text-subtle);
 }
-#hr-menu-singleton .hr-menu-label.hr-menu-trigger:is(:hover, .active) {
+:where(html:not(.touch)) #hr-menu-singleton .hr-menu-label.hr-menu-trigger:hover,
+#hr-menu-singleton .hr-menu-label.hr-menu-trigger.active {
   background: var(--surface-hint);
 }
 #hr-menu-singleton .hr-menu-tree {
