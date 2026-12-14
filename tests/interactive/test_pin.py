@@ -53,6 +53,14 @@ def _pin(page: Page, href: str) -> None:
     expect(page.locator(f'{PINS}[data-pin-target="{href}"]')).to_have_count(1)
 
 
+def _shown_copy(page: Page, href: str):
+    """The pinned copy of a block, once the Pinned panel shows it. Pinning
+    opens the panel a frame later, and a hidden copy measures as zero."""
+    copy = page.locator(f'{PINS}[data-pin-target="{href}"]')
+    expect(copy).to_be_visible()
+    return copy
+
+
 def _open_menu(page: Page, block) -> None:
     block.scroll_into_view_if_needed()
     block.hover()
@@ -657,7 +665,7 @@ class TestPinTargets:
     ):
         self._load(page, interactive_server)
         _pin(page, "#sec-targets")
-        copy = page.locator(f'{PINS}[data-pin-target="#sec-targets"]')
+        copy = _shown_copy(page, "#sec-targets")
         lefts = copy.locator(":scope > .hr > .hr-content-zone").evaluate_all(
             "els => els.map(e => e.getBoundingClientRect().left)"
         )
@@ -707,8 +715,8 @@ class TestPinnedCopyUsesThePanelWidth:
         _pin(page, "#eq-a")
         page.keyboard.press("Escape")
         _pin(page, href)
-        own = _zone_left(page.locator(f'{PINS}[data-pin-target="#eq-a"]'))
-        child = _zone_left(page.locator(f'{PINS}[data-pin-target="{href}"]'))
+        own = _zone_left(_shown_copy(page, "#eq-a"))
+        child = _zone_left(_shown_copy(page, href))
         assert abs(own - child) < 0.5, (own, child)
 
     def test_reference_text_takes_most_of_the_panel(
@@ -716,7 +724,7 @@ class TestPinnedCopyUsesThePanelWidth:
     ):
         self._load(page, interactive_server)
         _pin(page, "#knuth")
-        copy = page.locator(f'{PINS}[data-pin-target="#knuth"]')
+        copy = _shown_copy(page, "#knuth")
         m = copy.evaluate(
             """el => {
                 const w = (s) => el.querySelector(s).getBoundingClientRect();
@@ -735,7 +743,7 @@ class TestPinnedCopyUsesThePanelWidth:
     ):
         self._load(page, interactive_server)
         _pin(page, "#knuth")
-        copy = page.locator(f'{PINS}[data-pin-target="#knuth"]')
+        copy = _shown_copy(page, "#knuth")
         m = copy.evaluate(
             """el => {
                 const r = (s) => el.querySelector(s).getBoundingClientRect();
