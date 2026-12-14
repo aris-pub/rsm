@@ -108,6 +108,12 @@ class TestPinControl:
         ref.hover()
         tip = page.locator(".tooltipster-base").last
         tip.wait_for(state="visible")
+        # The clip is the tooltip's box, and the page shows through outside the
+        # tooltip's rounded corners. A handrail lies next to one corner, and in
+        # some CI runs it was inside the clip (rsm-6llm). This test is about
+        # the tooltip, so the page behind it is made invisible. With opacity
+        # the reference stays under the pointer and the tooltip stays open.
+        page.add_style_tag(content=".manuscriptwrapper { opacity: 0 !important; }")
         page.wait_for_timeout(400)
         # The tooltip is a fraction of a pixel wider than a whole number, and an
         # element screenshot rounds up, so its last column showed the page behind
