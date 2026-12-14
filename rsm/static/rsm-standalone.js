@@ -1901,8 +1901,8 @@ var RSM = (() => {
     const label2 = on ? PINNED_LABEL : PIN_LABEL;
     return `<div class="ref-pin-bar"><button type="button" class="ref-pin" data-pin-target="${h}" aria-label="${label2}" data-tip="${label2}" aria-pressed="${on}"${on ? " data-pinned" : ""}>` + (on ? PIN_FILLED_ICON : PIN_ICON) + "</button></div>";
   }
-  function paintPins() {
-    for (const btn of document.querySelectorAll(".ref-pin")) {
+  function paintPins(root2 = document) {
+    for (const btn of root2.querySelectorAll(".ref-pin")) {
       const on = isPinned(btn.dataset.pinTarget);
       const label2 = on ? PINNED_LABEL : PIN_LABEL;
       btn.toggleAttribute("data-pinned", on);
@@ -2088,6 +2088,7 @@ var RSM = (() => {
     let el = instance.elementTooltip ? instance.elementTooltip() : helper.tooltip;
     if (!el) return;
     if (el instanceof $) el = el[0];
+    paintPins(el);
     typesetMath(el);
     setup5(el);
   }

@@ -95,12 +95,16 @@ def _pin_from_tooltip(page: Page, href: str) -> None:
     # On a tablet or a computer the tooltip stays open after the pin control
     # is pressed, and it can cover part of the pin. A tap or a click on the
     # title closes it. On a phone it is already closed.
-    title = page.locator(".manuscript h1").first.bounding_box()
-    x, y = title["x"] + 5, title["y"] + title["height"] / 2
+    # The Pinned view slides in and moves the title on a tablet. A tap at a
+    # point measured during the slide can land on the panel and close it, so
+    # the locator's own tap is used: it waits until the title stops moving.
+    # The point is past the 44 px tap area of the heading's dots.
+    title = page.locator(".manuscript h1").first
+    at = {"x": 60, "y": title.bounding_box()["height"] / 2}
     if _touch(page):
-        page.touchscreen.tap(x, y)
+        title.tap(position=at)
     else:
-        page.mouse.click(x, y)
+        title.click(position=at)
     page.wait_for_function(
         "() => [...document.querySelectorAll('.tooltipster-base')]"
         ".every(t => !t.getClientRects().length || getComputedStyle(t).opacity === '0')",

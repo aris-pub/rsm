@@ -37,6 +37,7 @@
 
 ### Fixed
 
+- A tooltip's pin button has the right state after its block is pinned or unpinned while the tooltip is closed. It kept the state from the last time the tooltip was open.
 - The pin button of a tooltip is inside the tooltip's padding, level with the first line, and its icon is larger and darker. It was a small pale icon in the tooltip's corner.
 - A pinned bibliography entry has its text across the Pinned panel. Its number column is as wide as the number, and the DOI and the links back to the citations are in one row at the end. The text had about half of the panel's width.
 - Pinned bibliography entries, footnotes, figures and tables start at the same left edge as other pinned cards, and the gaps between pinned cards are even. A pinned card of one line is no longer as tall as three.

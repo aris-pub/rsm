@@ -53,6 +53,14 @@ def _pin(page: Page, href: str) -> None:
     expect(page.locator(f'{PINS}[data-pin-target="{href}"]')).to_have_count(1)
 
 
+def _shown_copy(page: Page, href: str):
+    """The pinned copy of a block, once the Pinned panel shows it. Pinning
+    opens the panel a frame later, and a hidden copy measures as zero."""
+    copy = page.locator(f'{PINS}[data-pin-target="{href}"]')
+    expect(copy).to_be_visible()
+    return copy
+
+
 def _open_menu(page: Page, block) -> None:
     block.scroll_into_view_if_needed()
     block.hover()
@@ -310,6 +318,39 @@ class TestUnpin:
         expect(page.locator(".proof-rail")).to_have_class(re.compile(r"\bhas-pin\b"))
         # The preview of the unpinned block offers Pin again.
         expect(_pin_button(page, "#thm-x")).to_have_attribute("aria-pressed", "false")
+
+    # tooltipster takes a closed tooltip out of the document.
+    TIP_GONE = (
+        "(href) => !document.querySelector("
+        '`.tooltipster-base .ref-pin[data-pin-target="${href}"]`)'
+    )
+
+    def test_tooltip_closed_at_unpin_offers_pin_again(
+        self, page: Page, interactive_server: str
+    ):
+        """A block that is unpinned while its tooltip is closed has the Pin
+        state in its tooltip the next time the tooltip opens (rsm-caqe)."""
+        _load(page, interactive_server)
+        _pin(page, "#thm-x")
+        _shown_copy(page, "#thm-x").hover()
+        page.wait_for_function(self.TIP_GONE, arg="#thm-x")
+        self._icon(page, "#thm-x").click()
+        expect(page.locator(PINS)).to_have_count(0)
+        expect(_pin_button(page, "#thm-x")).to_have_attribute("aria-pressed", "false")
+
+    def test_tooltip_closed_at_pin_shows_pinned(
+        self, page: Page, interactive_server: str
+    ):
+        """A block that is pinned from its menu while its tooltip is closed
+        has the pinned state in its tooltip the next time the tooltip opens
+        (rsm-caqe)."""
+        _load(page, interactive_server)
+        expect(_pin_button(page, "#thm-x")).to_have_attribute("aria-pressed", "false")
+        _open_menu(page, page.locator(".manuscript #thm-x"))
+        page.wait_for_function(self.TIP_GONE, arg="#thm-x")
+        page.locator('#hr-menu-singleton [data-role="pin"]').click()
+        expect(page.locator(PINS)).to_have_count(1)
+        expect(_pin_button(page, "#thm-x")).to_have_attribute("aria-pressed", "true")
 
     def test_menu_in_text_says_unpin_and_unpins(
         self, page: Page, interactive_server: str
@@ -657,7 +698,7 @@ class TestPinTargets:
     ):
         self._load(page, interactive_server)
         _pin(page, "#sec-targets")
-        copy = page.locator(f'{PINS}[data-pin-target="#sec-targets"]')
+        copy = _shown_copy(page, "#sec-targets")
         lefts = copy.locator(":scope > .hr > .hr-content-zone").evaluate_all(
             "els => els.map(e => e.getBoundingClientRect().left)"
         )
@@ -707,8 +748,8 @@ class TestPinnedCopyUsesThePanelWidth:
         _pin(page, "#eq-a")
         page.keyboard.press("Escape")
         _pin(page, href)
-        own = _zone_left(page.locator(f'{PINS}[data-pin-target="#eq-a"]'))
-        child = _zone_left(page.locator(f'{PINS}[data-pin-target="{href}"]'))
+        own = _zone_left(_shown_copy(page, "#eq-a"))
+        child = _zone_left(_shown_copy(page, href))
         assert abs(own - child) < 0.5, (own, child)
 
     def test_reference_text_takes_most_of_the_panel(
@@ -716,7 +757,7 @@ class TestPinnedCopyUsesThePanelWidth:
     ):
         self._load(page, interactive_server)
         _pin(page, "#knuth")
-        copy = page.locator(f'{PINS}[data-pin-target="#knuth"]')
+        copy = _shown_copy(page, "#knuth")
         m = copy.evaluate(
             """el => {
                 const w = (s) => el.querySelector(s).getBoundingClientRect();
@@ -735,7 +776,7 @@ class TestPinnedCopyUsesThePanelWidth:
     ):
         self._load(page, interactive_server)
         _pin(page, "#knuth")
-        copy = page.locator(f'{PINS}[data-pin-target="#knuth"]')
+        copy = _shown_copy(page, "#knuth")
         m = copy.evaluate(
             """el => {
                 const r = (s) => el.querySelector(s).getBoundingClientRect();

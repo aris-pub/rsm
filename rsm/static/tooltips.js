@@ -258,9 +258,11 @@ function pinBar(href) {
   );
 }
 
-// Repaint every visible preview's pin control after the pins change.
-function paintPins() {
-  for (const btn of document.querySelectorAll(".ref-pin")) {
+// Repaint the pin control of every preview in the document after the pins
+// change, or of one preview when it opens. tooltipster takes a closed preview
+// out of the document, so a change made while it was closed did not reach it.
+function paintPins(root = document) {
+  for (const btn of root.querySelectorAll(".ref-pin")) {
     const on = isPinned(btn.dataset.pinTarget);
     const label = on ? PINNED_LABEL : PIN_LABEL;
     btn.toggleAttribute("data-pinned", on);
@@ -521,6 +523,7 @@ function excerptReady(instance, helper) {
   let el = instance.elementTooltip ? instance.elementTooltip() : helper.tooltip;
   if (!el) return;
   if (el instanceof $) el = el[0];
+  paintPins(el);
   typesetMath(el);
   mathscroll.setup(el);
 }
