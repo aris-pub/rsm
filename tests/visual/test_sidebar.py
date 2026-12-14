@@ -113,7 +113,9 @@ class TestPinControl:
         # some CI runs it was inside the clip (rsm-6llm). This test is about
         # the tooltip, so the page behind it is made invisible. With opacity
         # the reference stays under the pointer and the tooltip stays open.
-        page.add_style_tag(content=".manuscriptwrapper { opacity: 0 !important; }")
+        # The content of a tooltip is in a .manuscriptwrapper of its own, so
+        # the rule names the one that is a child of body.
+        page.add_style_tag(content="body > .manuscriptwrapper { opacity: 0 !important; }")
         page.wait_for_timeout(400)
         # The tooltip is a fraction of a pixel wider than a whole number, and an
         # element screenshot rounds up, so its last column showed the page behind
