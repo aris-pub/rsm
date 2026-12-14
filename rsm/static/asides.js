@@ -15,10 +15,12 @@
 //   of a closed aside shows a preview of it.
 //
 // Either way, hovering or focusing a phrase lights its aside and the other way
-// around (OPEN and LIT classes below).
+// around (OPEN and LIT classes below). A touch page has no hover: there, next
+// to the margin column, a tap on the phrase or on the aside lights the pair
+// and a second tap ends it, and only keyboard focus lights by focus.
 
 import { addMarginItem, marginOn } from "./margin.js";
-import { isTouch } from "./touch.js";
+import { isTouch, lastInputWasKey } from "./touch.js";
 
 export const READY_CLASS = "has-asides";
 const OPEN = "rsm-aside-open";
@@ -26,6 +28,8 @@ const LIT = "rsm-aside-lit";
 const MARKERS = ".manuscriptwrapper a.aside-phrase";
 
 let listening = false;
+// The phrase whose pair keyboard focus lit on a touch page.
+let keyLit = null;
 
 function asideOf(marker) {
   const id = (marker.getAttribute("href") || "").replace(/^#/, "");
@@ -91,11 +95,24 @@ function closestMarker(target) {
 
 function onClick(ev) {
   const marker = closestMarker(ev.target);
-  if (!marker || !asideOf(marker)) return;
-  // The aside is right beside the phrase or opens below its block, so the
-  // link's jump would only move the reader away from the text.
-  ev.preventDefault();
-  if (!marginOn()) toggle(marker);
+  if (marker && asideOf(marker)) {
+    // The aside is right beside the phrase or opens below its block, so the
+    // link's jump would only move the reader away from the text.
+    ev.preventDefault();
+    if (!marginOn()) toggle(marker);
+    else if (isTouch()) tapLight(marker, asideOf(marker));
+    return;
+  }
+  if (!isTouch() || !marginOn()) return;
+  // A link or a button inside the aside acts on its own.
+  if (ev.target.closest("a[href], button")) return;
+  const pair = pairFrom(ev.target);
+  if (pair) tapLight(pair.marker, pair.aside);
+}
+
+function tapLight(marker, aside) {
+  keyLit = null;
+  light(marker, aside, !aside.classList.contains(LIT));
 }
 
 function onKeydown(ev) {
@@ -128,6 +145,8 @@ function pairFrom(target) {
 }
 
 function onPointer(ev) {
+  // A tap sends these events too, and the pair would stay lit after it.
+  if (isTouch()) return;
   const pair = pairFrom(ev.target);
   if (!pair) return;
   const into = pairFrom(ev.relatedTarget);
@@ -139,7 +158,16 @@ function onFocus(ev) {
   const marker = closestMarker(ev.target);
   if (!marker) return;
   const aside = asideOf(marker);
-  if (aside) light(marker, aside, ev.type === "focusin");
+  if (!aside) return;
+  const on = ev.type === "focusin";
+  if (isTouch()) {
+    // A tap moves focus to the phrase too, and on a touch page only the tap
+    // changes whether the pair is lit. When focus leaves, the pair is unlit
+    // only if keyboard focus lit it.
+    if (on ? !lastInputWasKey() : keyLit !== marker) return;
+    keyLit = on ? marker : null;
+  }
+  light(marker, aside, on);
 }
 
 function openHashTarget() {

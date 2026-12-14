@@ -38,6 +38,12 @@ DOTS = f"""(id) => {{
   return {{x, y, hit: !!hit && dots.contains(hit)}};
 }}"""
 
+CAPTION_POINT = f"""(id) => {{
+  const zone = ({CAPTION})(id).cap.querySelector(':scope > .hr-content-zone');
+  const r = zone.getBoundingClientRect();
+  return {{x: r.left + r.width / 2, y: r.top + r.height / 2}};
+}}"""
+
 BLOCK_POINT = f"""(id) => {{
   const r = ({CAPTION})(id).block.getBoundingClientRect();
   return {{x: r.left + r.width / 2, y: r.top + 5}};
@@ -120,8 +126,15 @@ class TestTouch:
 
     @pytest.mark.parametrize("label,kind", CAPTIONS.items())
     def test_tap_opens_the_menu(self, touch_page: Page, label: str, kind: str):
+        """The dots of a caption take a tap while they show: at rest in a
+        sub-proof, and elsewhere after a tap on the caption highlights it."""
         dots = touch_page.evaluate(DOTS, label)
-        assert dots["hit"], dots
+        assert dots["hit"] == (label == "fig-pf"), dots
+        if not dots["hit"]:
+            point = touch_page.evaluate(CAPTION_POINT, label)
+            touch_page.touchscreen.tap(point["x"], point["y"])
+            dots = touch_page.evaluate(DOTS, label)
+            assert dots["hit"], dots
         touch_page.touchscreen.tap(dots["x"], dots["y"])
         menu = touch_page.locator("#hr-menu-singleton .hr-menu")
         expect(menu).to_be_visible()

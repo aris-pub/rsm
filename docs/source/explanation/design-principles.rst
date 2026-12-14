@@ -16,8 +16,9 @@ interface as possible: no toolbars, no buttons in the text, no badges. The
 controls of a block, its handrail, show only when the pointer is over the
 block. The sidebar is closed until the reader opens it.
 
-On a touch screen there is no pointer to show the controls, so the handrail
-of each block shows a small menu button all the time, and nothing else.
+On a touch screen there is no pointer to show the controls. A tap on a block
+shows its handrail and a small menu button, and a second tap hides them
+again. Sections, theorems, proofs and steps show the button all the time.
 
 
 Tags say what a part is, not how it looks

@@ -175,6 +175,11 @@ class TestTouchMenu:
         expect(item).to_have_text("Expand")
         item.click()
         assert _state(page) == "open"
+        # The open block hides its rail. A click on the block highlights it
+        # and shows its dots.
+        page.locator(f"{DETAILS} .author-affiliations li").first.click(
+            position={"x": 3, "y": 3}
+        )
         page.click(f"{BLOCK} .hr-border-dots")
         expect(item).to_have_text("Collapse")
         item.click()

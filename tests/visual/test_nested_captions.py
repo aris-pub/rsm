@@ -19,18 +19,6 @@ SRC = (FIXTURES / "nested_captions.rsm").read_text()
 
 SIZES = [("desktop", 1280, 720), ("narrow", 700, 900), ("phone", 375, 667)]
 WIDE = ("wide", 1440, 900)
-# The middle of the longest empty stretch of the left margin. A browser moves a
-# tap that is a few pixels from a control on to it.
-EMPTY_POINT = """() => {
-  let start = null, best = [0, 0];
-  for (let y = 5; y < innerHeight; y += 5) {
-    const empty = document.elementFromPoint(2, y)?.matches('main.manuscriptwrapper');
-    if (!empty) { start = null; continue; }
-    start ??= y;
-    if (y - start > best[1] - best[0]) best = [start, y];
-  }
-  return [2, (best[0] + best[1]) / 2];
-}"""
 FIGURES = {"theorem": "fig-thm", "subproof": "fig-pf"}
 
 
@@ -149,15 +137,19 @@ class TestNestedCaptions:
         _load(serve_rsm_html, page, viewport_name, width, height, dark)
         dots = page.locator(f"#{label} > figcaption > .hr-border-zone .hr-border-dots")
         dots.scroll_into_view_if_needed()
+        if label == "fig-thm":
+            # In a theorem the caption hides its dots, and hidden dots take no
+            # tap. A tap on the caption highlights it and shows them.
+            page.locator(f"#{label} > figcaption > .hr-content-zone").tap()
         dots.tap()
         page.wait_for_timeout(300)
         assert_snapshot(page.screenshot(animations="disabled"))
 
+    # A touch page has no hover, and a tap outside the menu closes it, so this
+    # state is for a mouse only.
     @pytest.mark.parametrize("label", FIGURES.values(), ids=FIGURES.keys())
     @pytest.mark.parametrize(
-        "viewport_name,width,height",
-        [SIZES[0], SIZES[2]],
-        ids=[SIZES[0][0], SIZES[2][0]],
+        "viewport_name,width,height", [SIZES[0]], ids=[SIZES[0][0]]
     )
     def test_menu_open_not_hovered(
         self,
@@ -176,17 +168,10 @@ class TestNestedCaptions:
         page.wait_for_timeout(200)
         box = dots.bounding_box()
         x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-        # A tap on empty space, or a pointer that has not been in the menu,
-        # ends the hover and leaves the menu open (rsm-2ht2).
-        # A tap on the minimap at the right edge of a phone scrolls the page, and
-        # a tap on another block's dots opens its menu, so the tap is on a
-        # point of the left margin that has neither.
-        if viewport_name == "phone":
-            page.touchscreen.tap(x, y)
-            page.touchscreen.tap(*page.evaluate(EMPTY_POINT))
-        else:
-            page.mouse.click(x, y)
-            page.mouse.move(1, height / 2)
+        # A pointer that has not been in the menu ends the hover and leaves
+        # the menu open (rsm-2ht2).
+        page.mouse.click(x, y)
+        page.mouse.move(1, height / 2)
         page.wait_for_timeout(300)
         expect(page.locator("#hr-menu-singleton .hr-menu")).to_be_in_viewport(ratio=1)
         expect(dots).to_be_in_viewport(ratio=1)

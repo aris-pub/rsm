@@ -53,7 +53,11 @@ class TestHandrailStates:
 
         # Hover over the first paragraph (should have hr-hidden class)
         paragraph = page.locator(".paragraph.hr.hr-hidden").first
-        paragraph.hover()
+        if viewport_name == "phone":
+            # A touch page has no hover. A tap shows the handrail there.
+            paragraph.tap()
+        else:
+            paragraph.hover()
         assert_snapshot(paragraph.screenshot())
 
     @pytest.mark.parametrize("viewport_name,width,height", VIEWPORTS)

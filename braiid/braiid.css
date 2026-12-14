@@ -966,8 +966,8 @@ body {
   -webkit-mask: var(--calc-because) center / contain no-repeat;
   mask: var(--calc-because) center / contain no-repeat;
 }
-.manuscriptwrapper .calc .step:hover > .hr-info-zone .hr-collapse::before,
-.manuscriptwrapper .calc .step:focus-within > .hr-info-zone .hr-collapse::before {
+:where(html:not(.touch)) .manuscriptwrapper .calc .step:is(:hover, :focus-within) > .hr-info-zone .hr-collapse::before,
+:where(html.touch) .manuscriptwrapper :where(.manuscript) .calc .step:is(.active, :where(:has(.hr.active))) > .hr-info-zone .hr-collapse::before {
   background-color: var(--primary-700);
 }
 .manuscriptwrapper .calc .step:not(.hr-collapsed) > .hr-info-zone .hr-collapse::before {
@@ -975,8 +975,8 @@ body {
 }
 /* The chain has its own handrail, like a display equation. A labelled chain
    shows its number in the first row's info cell, above that row's mark. */
-.manuscriptwrapper .calc.hr:hover .hr-info-stack .eqn-number p,
-.manuscriptwrapper .calc.hr:focus .hr-info-stack .eqn-number p {
+:where(html:not(.touch)) .manuscriptwrapper .calc.hr:is(:hover, :focus) .hr-info-stack .eqn-number p,
+:where(html.touch) .manuscriptwrapper :where(.manuscript) .calc.hr:is(.active, :where(:has(.hr.active))) .hr-info-stack .eqn-number p {
   color: var(--extra-dark);
   font-weight: var(--weight-semi);
 }
@@ -1340,10 +1340,19 @@ html.touch {
 
 
 /* Handrail hover */
+/* A touch page (html.touch) has no hover. A phone keeps :hover on the block
+   that was tapped last, and a mouse on such a page must do what a finger
+   does, so every hover rule of a handrail starts with
+   :where(html:not(.touch)). On a touch page handrails.js sets the class
+   active on the block that was tapped (or on a figure or table whose body was
+   tapped). The rules that start with :where(html.touch) give that block, and
+   the blocks around it, the look that hover gives on a computer. :where()
+   adds no specificity, so the order of these rules in the cascade is the
+   same as before. */
 .manuscriptwrapper .hr {
   & > .hr-border-zone .hr-border-dots, & > .hr-collapse-zone .hr-collapse {opacity: 0%;}
 }
-.manuscriptwrapper .hr:hover {
+:where(html:not(.touch)) .manuscriptwrapper .hr:hover {
   & > .hr-border-zone .hr-border-dots, & > .hr-collapse-zone .hr-collapse {opacity: 100%;}
 }
 
@@ -1397,7 +1406,7 @@ html.touch {
 .manuscriptwrapper .hr.hr-hidden {
   & > .hr-border-zone {opacity: 0%;}
 }
-.manuscriptwrapper .hr.hr-hidden:hover {
+:where(html:not(.touch)) .manuscriptwrapper .hr.hr-hidden:hover {
   & > .hr-border-zone {opacity: 100%;}
 }
 /* The menu can stay open when its block is no longer hovered, and its dots
@@ -1407,6 +1416,18 @@ html.touch {
 /* A collapsed block shows its rail and foot at rest, hidden handrail or not:
    the foot alone would read as a stray dash. */
 .manuscriptwrapper .hr.hr-hidden.hr-collapsed > .hr-border-zone {opacity: 100%;}
+/* On a touch page dots are drawn at rest, but the dots of a hidden rail are
+   hidden with the rail, and a reader must not be able to tap dots that are
+   not drawn. A tap at that place lands on the block, or on the block around
+   it, and highlights that one. The second rule lists every case in which a
+   hidden rail is drawn. */
+html.touch .manuscriptwrapper .hr.hr-hidden > .hr-border-zone { pointer-events: none; }
+html.touch .manuscriptwrapper .hr.hr-hidden:is(.hr-menu-open, .hr-collapsed) > .hr-border-zone,
+html.touch .manuscriptwrapper .manuscript .hr.hr-hidden.active > .hr-border-zone,
+html.touch .manuscriptwrapper .hr.subproof .hr-offset.hr.hr-hidden .hr-border-zone,
+html.touch .manuscriptwrapper .manuscript :is(figure, .table-wrapper):is(.active, :has(.hr.active, figure.active, .table-wrapper.active)) > .hr.rsm-cap-linked > .hr-border-zone {
+  pointer-events: auto;
+}
 /* Layout-only handrail for assets: reserves the content-zone gutter so the asset
    aligns with the reading column, but shows no chrome at all, even on hover. The
    empty zones carry no icons, so pin them to the standard zone width or the
@@ -1417,13 +1438,15 @@ html.touch {
 .manuscriptwrapper .hr.hr-bare > .hr-spacer-zone {
   flex: 0 0 var(--hr-zone-width);
 }
-.manuscriptwrapper .step.hr:hover > .hr-info-zone p {
+:where(html:not(.touch)) .manuscriptwrapper .step.hr:hover > .hr-info-zone p,
+:where(html.touch) .manuscriptwrapper :where(.manuscript) .step.hr:is(.active, :where(:has(.hr.active, figure.active, .table-wrapper.active))) > .hr-info-zone p {
   color: var(--extra-dark);
   font-weight: var(--weight-semi);
 }
-.manuscriptwrapper .mathblock.hr:hover > .hr-info-zone p,
-.manuscriptwrapper .mathblock.hr:focus > .hr-info-zone p,
-.manuscriptwrapper .paragraph.hr:focus > .hr-content-zone > .mathblock > .hr-info-zone p {
+:where(html:not(.touch)) .manuscriptwrapper .mathblock.hr:is(:hover, :focus) > .hr-info-zone p,
+:where(html:not(.touch)) .manuscriptwrapper .paragraph.hr:focus > .hr-content-zone > .mathblock > .hr-info-zone p,
+:where(html.touch) .manuscriptwrapper :where(.manuscript) .mathblock.hr.active > .hr-info-zone p,
+:where(html.touch) .manuscriptwrapper :where(.manuscript) .paragraph.hr.active > .hr-content-zone > .mathblock > .hr-info-zone p {
   color: var(--extra-dark);
   font-weight: var(--weight-semi);
 }
@@ -1597,14 +1620,14 @@ html.touch {
 /* The content zone no longer has a box to wash, so the row's own box takes
    the wash, with the info zone's rounded corners. The info zone lies over the
    end of the formula and stays clear. */
-.manuscriptwrapper:not([data-selecting]) .calc .step.math-number-under:focus,
-.manuscriptwrapper .calc .step.math-number-under.active {
+.manuscriptwrapper:not(.touch *) .calc .step.math-number-under:focus,
+.manuscriptwrapper .manuscript .calc .step.math-number-under.active {
   background-color: var(--primary-50);
   border-start-end-radius: var(--radius-xl);
   border-end-end-radius: var(--radius-xl);
 }
-.manuscriptwrapper:not([data-selecting]) .calc .step.math-number-under:focus > .hr-info-zone,
-.manuscriptwrapper .calc .step.math-number-under.active > .hr-info-zone {
+.manuscriptwrapper:not(.touch *) .calc .step.math-number-under:focus > .hr-info-zone,
+.manuscriptwrapper .manuscript .calc .step.math-number-under.active > .hr-info-zone {
   background-color: transparent;
 }
 /* Display math that still does not fit shrinks (rsm-cwm.4). mathscroll.js
@@ -1640,9 +1663,16 @@ html.touch {
 /* Deliberately :focus, NOT :focus-visible. Clicking a block to highlight it is
    an intended interaction here, so the highlight must show for mouse clicks as
    well as keyboard focus. Keyboard focus is still always visible (WCAG 2.4.7 is
-   satisfied either way); do not "fix" this to :focus-visible. */
-.manuscriptwrapper .hr.active,
-.manuscriptwrapper:not([data-selecting]) .hr:focus {
+   satisfied either way); do not "fix" this to :focus-visible.
+   On a touch page (html.touch) focus changes no look. handrails.js sets the
+   class active on the block that was tapped or that got keyboard focus, and
+   removes it on a second tap. A second tap cannot remove focus. Only a block
+   in the text gets the look, because a pinned copy or a tooltip can hold a
+   copy of a block that has the class. Both selectors have the same
+   specificity. The nested rules need it to override the touch rules for dots
+   at rest. */
+.manuscriptwrapper .manuscript .hr.active,
+.manuscriptwrapper:not(.touch *) .hr:focus {
   /* reset the default behavior */
   outline: none;
 
@@ -1689,11 +1719,14 @@ html.touch {
   }
 
   /* Colors when hovered */
-  .hr-border-zone .hr-border-dots:hover {
+  :where(html:not(.touch)) & .hr-border-zone .hr-border-dots:hover {
     background: color-mix(in srgb, var(--handrail-active) 70%, white);
   }
 
 }
+/* On a touch page too, the highlight is drawn in place of the browser's
+   focus ring. */
+html.touch .manuscriptwrapper .hr:focus { outline: none; }
 
 
 /* Menu positioning and interaction. The in-zone z-index applies only for the
@@ -1793,8 +1826,8 @@ html.touch {
   }
 }
 .manuscriptwrapper .hr {
-  .hr-border-dots:hover, .hr-collapse:hover {background: var(--surface-hint);}
-  .hr-collapse:hover svg {stroke: var(--extra-dark);}
+  :where(html:not(.touch)) & .hr-border-dots:hover, :where(html:not(.touch)) & .hr-collapse:hover {background: var(--surface-hint);}
+  :where(html:not(.touch)) & .hr-collapse:hover svg {stroke: var(--extra-dark);}
   .hr-menu-item:hover, .hr-menu-item.active {background: var(--surface-hint);}
 }
 .manuscriptwrapper .hr-menu-zone .hr-menu-item {
@@ -2021,20 +2054,19 @@ html.touch {
      content column that the offset steps' tombstones align to. Anchoring to the
      content-zone drops the proof tombstone into the same column as the steps. */
   &.proof > .hr-content-zone {position: relative;}
-  &.proof:hover > .hr-content-zone::after,
-  &.proof:focus > .hr-content-zone::after,
-  &.proof .step:hover::after,
-  &.proof .step:focus::after {
+  :where(html:not(.touch)) &.proof:is(:hover, :focus) > .hr-content-zone::after,
+  :where(html:not(.touch)) &.proof .step:is(:hover, :focus)::after,
+  :where(html.touch) :where(.manuscript) &.proof:is(.active, :where(:has(.hr.active, figure.active, .table-wrapper.active))) > .hr-content-zone::after,
+  :where(html.touch) :where(.manuscript) &.proof .step:is(.active, :where(:has(.hr.active, figure.active, .table-wrapper.active)))::after {
     content: "";
     position: absolute;
     background: var(--text-keyword);
     width: var(--chunk-sixth);
     height: var(--chunk-sixth);
     top: calc(100% - var(--chunk-sixth));
+    left: calc(100% + var(--chunk-sixth));
     border-radius: var(--radius-sm);
   }
-  &.proof:hover > .hr-content-zone::after, &.proof:focus > .hr-content-zone::after,
-  &.proof .step:hover::after, &.proof .step:focus::after {left: calc(100% + var(--chunk-sixth));}
   /* Tombstones ride the same flush right edge as the numbers (see .hr-shift-1),
      so the base rule above positions them at every depth; no per-level offset. */
 
@@ -2055,6 +2087,22 @@ html.touch {
     font-size: var(--text-small);
   }
 
+}
+/* A touch page has no fold arrow, and a tap on the fold label opens the block.
+   The label is the ::after of an element that has other content too. On a
+   touch page pointer events are off for that element and on for its ::after
+   and its children. The target of a tap on the label is then the element
+   itself, and handrails.js opens the block. A tap beside the label lands on
+   the block around it. */
+html.touch .manuscriptwrapper .hr.step.hr-collapsed > .hr-content-zone[data-fold-label],
+html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label] {
+  pointer-events: none;
+}
+html.touch .manuscriptwrapper .hr.step.hr-collapsed > .hr-content-zone[data-fold-label] > *,
+html.touch .manuscriptwrapper .hr.step.hr-collapsed > .hr-content-zone[data-fold-label]::after,
+html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label] > *,
+html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]::after {
+  pointer-events: auto;
 }
 
 
@@ -3550,7 +3598,7 @@ html:not(.touch) {
   color: var(--text-subtle);
   text-align: left; }
 /* The focus wash is too dark behind the subtle colour for AA contrast. */
-.manuscriptwrapper :is(figure, .table-wrapper) > figcaption:is(.active, :focus) > .hr-content-zone {
+.manuscriptwrapper :is(figure, .table-wrapper) > figcaption:is(.active:where(.manuscript *), :focus:where(:not(.touch *))) > .hr-content-zone {
   color: var(--text-body); }
 .manuscriptwrapper :is(figure, .table-wrapper) > figcaption .label {
   display: block;
@@ -3603,8 +3651,9 @@ html:not(.touch) {
   .manuscriptwrapper .manuscript :is(.hr-labeled figure.codeblock, li.item > figure.codeblock) > .hr-bare > :is(.hr-collapse-zone, .hr-border-zone, .hr-spacer-zone) { display: none; }
   :is(.manuscriptwrapper, html.touch .manuscriptwrapper) .manuscript :is(.hr.rsm-cap-linked.hr-offset, li.item > figure.codeblock > .hr.rsm-cap-linked) { padding-left: 0; }
   /* Hovering or focusing the block shows the caption's rail too, so the rail
-     reads as the block's. */
-  .manuscriptwrapper .manuscript :is(figure, .table-wrapper):is(:hover, :focus-within) > .hr.rsm-cap-linked {
+     reads as the block's. On a touch page a tap on the block shows it. */
+  :where(html:not(.touch)) .manuscriptwrapper .manuscript :is(figure, .table-wrapper):is(:hover, :focus-within) > .hr.rsm-cap-linked,
+  :where(html.touch) .manuscriptwrapper .manuscript :is(figure, .table-wrapper):is(.active, :where(:has(.hr.active, figure.active, .table-wrapper.active))) > .hr.rsm-cap-linked {
     & > .hr-border-zone { opacity: 100%; }
     & > .hr-border-zone .hr-border-dots { opacity: 100%; }
   }

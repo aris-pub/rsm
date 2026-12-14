@@ -1316,6 +1316,14 @@ var RSM = (() => {
 
   // rsm/static/touch.js
   var isTouch = () => document.documentElement.classList.contains("touch");
+  var keyLast = false;
+  window.addEventListener("keydown", () => {
+    keyLast = true;
+  }, true);
+  window.addEventListener("pointerdown", () => {
+    keyLast = false;
+  }, true);
+  var lastInputWasKey = () => keyLast;
 
   // rsm/static/asides.js
   var READY_CLASS2 = "has-asides";
@@ -1323,6 +1331,7 @@ var RSM = (() => {
   var LIT = "rsm-aside-lit";
   var MARKERS = ".manuscriptwrapper a.aside-phrase";
   var listening = false;
+  var keyLit = null;
   function asideOf(marker) {
     const id = (marker.getAttribute("href") || "").replace(/^#/, "");
     const el = id && document.getElementById(id);
@@ -1377,9 +1386,20 @@ var RSM = (() => {
   }
   function onClick(ev) {
     const marker = closestMarker(ev.target);
-    if (!marker || !asideOf(marker)) return;
-    ev.preventDefault();
-    if (!marginOn()) toggle(marker);
+    if (marker && asideOf(marker)) {
+      ev.preventDefault();
+      if (!marginOn()) toggle(marker);
+      else if (isTouch()) tapLight(marker, asideOf(marker));
+      return;
+    }
+    if (!isTouch() || !marginOn()) return;
+    if (ev.target.closest("a[href], button")) return;
+    const pair = pairFrom(ev.target);
+    if (pair) tapLight(pair.marker, pair.aside);
+  }
+  function tapLight(marker, aside) {
+    keyLit = null;
+    light(marker, aside, !aside.classList.contains(LIT));
   }
   function onKeydown(ev) {
     if (ev.key !== " " && ev.key !== "Spacebar") return;
@@ -1406,6 +1426,7 @@ var RSM = (() => {
     return m ? { marker: m, aside } : null;
   }
   function onPointer(ev) {
+    if (isTouch()) return;
     const pair = pairFrom(ev.target);
     if (!pair) return;
     const into = pairFrom(ev.relatedTarget);
@@ -1416,7 +1437,13 @@ var RSM = (() => {
     const marker = closestMarker(ev.target);
     if (!marker) return;
     const aside = asideOf(marker);
-    if (aside) light(marker, aside, ev.type === "focusin");
+    if (!aside) return;
+    const on = ev.type === "focusin";
+    if (isTouch()) {
+      if (on ? !lastInputWasKey() : keyLit !== marker) return;
+      keyLit = on ? marker : null;
+    }
+    light(marker, aside, on);
   }
   function openHashTarget() {
     const id = decodeURIComponent((location.hash || "").slice(1));
@@ -2354,6 +2381,75 @@ var RSM = (() => {
   }
   var singletonMenu = null;
   var activeHr = null;
+  var lit = null;
+  function setLit(el) {
+    if (lit === el) return;
+    if (lit) lit.classList.remove("active");
+    lit = el;
+    if (lit) lit.classList.add("active");
+  }
+  var TAP_TARGETS = [
+    "a[href]",
+    "button",
+    "input",
+    "select",
+    "textarea",
+    "label",
+    "summary",
+    "[role='button']",
+    "[contenteditable]",
+    "video",
+    "audio",
+    "iframe",
+    ".rawhtml",
+    ".aside",
+    ".author-name",
+    ".author-names sup"
+  ].join(", ");
+  var FOLD_LABEL = ".hr-collapsed > .hr-content-zone[data-fold-label], .hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]";
+  function isBlock(el) {
+    return el.matches('.manuscript .hr[tabindex="0"]');
+  }
+  function hasCaptionRail(el) {
+    return el.matches(".manuscript figure, .manuscript .table-wrapper") && !!el.querySelector(":scope > figcaption.hr");
+  }
+  function blockAt(el) {
+    for (let n = el; n; n = n.parentElement) {
+      if (isBlock(n) || hasCaptionRail(n)) return n;
+    }
+    return null;
+  }
+  function outsideMenu(target) {
+    if (!target.closest) return true;
+    if (target.closest("#hr-menu-singleton")) return false;
+    const dots = target.closest(".hr-border-dots");
+    const hr = dots && dots.closest(".hr");
+    return !(hr && dotsGroup(hr).includes(activeHr));
+  }
+  var pressStart = 0;
+  var pressHadSelection = false;
+  var pressClosesMenu = false;
+  var LONG_PRESS_MS = 500;
+  function onTap(ev) {
+    const target = ev.target;
+    if (!target.closest) return;
+    if (ev.timeStamp - pressStart > LONG_PRESS_MS) return;
+    const selecting = pressHadSelection || !window.getSelection().isCollapsed;
+    pressHadSelection = false;
+    if (selecting) return;
+    if (target.closest(TAP_TARGETS)) return;
+    if (target.matches(FOLD_LABEL)) {
+      openHandrail(target.closest(".hr"));
+      return;
+    }
+    const block = blockAt(target);
+    setLit(block === lit ? null : block);
+  }
+  function highlightTarget(el) {
+    if (!isTouch()) return;
+    const block = el.matches("table") ? el.closest(".table-wrapper") : el;
+    setLit(block && (isBlock(block) || hasCaptionRail(block)) ? block : null);
+  }
   function hasDots(el) {
     return el.classList.contains("hr") && !el.matches(".calc .step, .calc .step *") && !!el.querySelector(":scope > .hr-border-zone > .hr-border-dots");
   }
@@ -2469,14 +2565,45 @@ var RSM = (() => {
         else if (role2 === "deplens-up") triggerDeplens(activeHr, "up");
         else if (role2 === "deplens-down") triggerDeplens(activeHr, "down");
         else if (role2 === "pin") pinBlock(activeHr);
+        if (isTouch() && activeHr) hideMenu();
         return;
       }
+      if (ev.target.closest("#hr-menu-singleton")) return;
       const collapseBtn = ev.target.closest(".hr-collapse");
       if (collapseBtn && collapseBtn.closest(".hr-collapse-zone")) {
         toggleHandrail(ev.target);
         return;
       }
+      if (isTouch()) onTap(ev);
     });
+    window.addEventListener("pointerdown", function(ev) {
+      if (!isTouch()) return;
+      pressStart = ev.timeStamp;
+      pressHadSelection = !window.getSelection().isCollapsed;
+      pressClosesMenu = !!activeHr && outsideMenu(ev.target);
+      if (pressClosesMenu) ev.stopPropagation();
+    }, true);
+    window.addEventListener("pointercancel", function() {
+      pressClosesMenu = false;
+    }, true);
+    window.addEventListener("mousedown", function(ev) {
+      if (pressClosesMenu) ev.preventDefault();
+    }, true);
+    window.addEventListener("click", function(ev) {
+      if (!pressClosesMenu) return;
+      pressClosesMenu = false;
+      if (!activeHr || lastInputWasKey() || !outsideMenu(ev.target)) return;
+      hideMenu();
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    }, true);
+    document.addEventListener("focusin", function(ev) {
+      if (!isTouch() || !lastInputWasKey()) return;
+      if (ev.target.matches && isBlock(ev.target)) setLit(ev.target);
+    });
+    new MutationObserver(() => {
+      if (!isTouch()) setLit(null);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     document.addEventListener("keydown", function(ev) {
       if (ev.key !== "Enter" && ev.key !== " " && ev.key !== "Spacebar") return;
       const hr = ev.target;
@@ -2504,6 +2631,7 @@ var RSM = (() => {
       const menu = ev.target.closest && ev.target.closest("#hr-menu-singleton .hr-menu");
       if (!menu) return;
       if (ev.relatedTarget && menu.contains(ev.relatedTarget)) return;
+      if (isTouch()) return;
       if (awaitEnter) return;
       if (treeOpen) {
         clearTimeout(leaveTimer);
@@ -2540,6 +2668,7 @@ var RSM = (() => {
       }
     });
     document.addEventListener("pointerdown", function(ev) {
+      if (isTouch()) return;
       if (!activeHr || !awaitEnter || !ev.target.closest) return;
       if (ev.target.closest("#hr-menu-singleton, .hr-border-dots")) return;
       if (soonAfterPick()) return;
@@ -4447,14 +4576,14 @@ var RSM = (() => {
     const stepsOf2 = (proofEl) => [...proofEl.querySelectorAll(".step")];
     function dimRail(svg, cone) {
       for (const n of svg.querySelectorAll(".toc-node")) {
-        const lit = cone.has(n.dataset.idx);
-        n.classList.toggle("focus-lit", lit);
-        n.classList.toggle("focus-faded", !lit);
+        const lit2 = cone.has(n.dataset.idx);
+        n.classList.toggle("focus-lit", lit2);
+        n.classList.toggle("focus-faded", !lit2);
       }
       for (const e of svg.querySelectorAll(".toc-edge")) {
-        const lit = !e.classList.contains("fwd") && cone.has(e.dataset.from) && cone.has(e.dataset.to);
-        e.classList.toggle("focus-lit", lit);
-        e.classList.toggle("focus-faded", !lit);
+        const lit2 = !e.classList.contains("fwd") && cone.has(e.dataset.from) && cone.has(e.dataset.to);
+        e.classList.toggle("focus-lit", lit2);
+        e.classList.toggle("focus-faded", !lit2);
       }
     }
     const undimRail = (svg) => svg.querySelectorAll(".focus-faded, .focus-lit").forEach((x) => x.classList.remove("focus-faded", "focus-lit"));
@@ -5980,6 +6109,7 @@ var RSM = (() => {
     const opened = expandAncestorsTo(el);
     const switched = selectTabsTo(el);
     el.focus({ preventScroll: true });
+    highlightTarget(el);
     if (opened || switched) el.scrollIntoView({ block: "center" });
     return el;
   }
