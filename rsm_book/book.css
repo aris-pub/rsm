@@ -3972,6 +3972,11 @@ html:not(.touch) {
   outline: var(--border-thin) solid var(--border-action);
   outline-offset: 1px; }
 
+/* On a touch page a long press on one of these icons shows its name
+   (uitip.js). iOS would open its own menu for a link on top of the name.
+   Other phones send an event before they open theirs, and uitip.js stops it. */
+html.touch .manuscriptwrapper .author-contact { -webkit-touch-callout: none; }
+
 .manuscriptwrapper .author-names .icon {
   display: inline-flex;
   margin-left: var(--chunk-twelfth);
