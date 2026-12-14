@@ -319,6 +319,39 @@ class TestUnpin:
         # The preview of the unpinned block offers Pin again.
         expect(_pin_button(page, "#thm-x")).to_have_attribute("aria-pressed", "false")
 
+    # tooltipster takes a closed tooltip out of the document.
+    TIP_GONE = (
+        "(href) => !document.querySelector("
+        '`.tooltipster-base .ref-pin[data-pin-target="${href}"]`)'
+    )
+
+    def test_tooltip_closed_at_unpin_offers_pin_again(
+        self, page: Page, interactive_server: str
+    ):
+        """A block that is unpinned while its tooltip is closed has the Pin
+        state in its tooltip the next time the tooltip opens (rsm-caqe)."""
+        _load(page, interactive_server)
+        _pin(page, "#thm-x")
+        _shown_copy(page, "#thm-x").hover()
+        page.wait_for_function(self.TIP_GONE, arg="#thm-x")
+        self._icon(page, "#thm-x").click()
+        expect(page.locator(PINS)).to_have_count(0)
+        expect(_pin_button(page, "#thm-x")).to_have_attribute("aria-pressed", "false")
+
+    def test_tooltip_closed_at_pin_shows_pinned(
+        self, page: Page, interactive_server: str
+    ):
+        """A block that is pinned from its menu while its tooltip is closed
+        has the pinned state in its tooltip the next time the tooltip opens
+        (rsm-caqe)."""
+        _load(page, interactive_server)
+        expect(_pin_button(page, "#thm-x")).to_have_attribute("aria-pressed", "false")
+        _open_menu(page, page.locator(".manuscript #thm-x"))
+        page.wait_for_function(self.TIP_GONE, arg="#thm-x")
+        page.locator('#hr-menu-singleton [data-role="pin"]').click()
+        expect(page.locator(PINS)).to_have_count(1)
+        expect(_pin_button(page, "#thm-x")).to_have_attribute("aria-pressed", "true")
+
     def test_menu_in_text_says_unpin_and_unpins(
         self, page: Page, interactive_server: str
     ):
