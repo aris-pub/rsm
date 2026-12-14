@@ -227,10 +227,19 @@ jobs:
       image: mcr.microsoft.com/playwright/python:v1.58.0-noble
     timeout-minutes: 30
 
+    # Two shards side by side, so that this job takes less than the 10 minutes
+    # that one full run may take.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+
     env:
       PYTEST_ADDOPTS: "--color=yes"
       CC: /opt/zcc/cc
       UV_PYTHON_PREFERENCE: only-managed
+      RSM_TEST_SHARDS: 2
+      RSM_TEST_SHARD: ${{ matrix.shard }}
 
     steps:
     - name: Checkout the repository and submodules
@@ -262,7 +271,7 @@ jobs:
       if: failure()
       uses: actions/upload-artifact@v4
       with:
-        name: visual-test-diffs
+        name: visual-test-diffs-${{ matrix.shard }}
         path: tests/visual/snapshot_tests_failures/
         retention-days: 7
 
@@ -275,7 +284,8 @@ jobs:
       image: mcr.microsoft.com/playwright/python:v1.58.0-noble
     timeout-minutes: 20
 
-    # Four shards side by side keep this job well under the 10-minute run.
+    # Four shards side by side, each with four tests at a time, so that this
+    # job takes less than the 10 minutes that one full run may take.
     strategy:
       fail-fast: false
       matrix:
@@ -309,7 +319,7 @@ jobs:
       run: uv sync --python 3.12
 
     - name: Run interactive tests
-      run: uv run pytest tests/interactive/ -vv --browser chromium --timeout=60
+      run: uv run pytest tests/interactive/ -vv --browser chromium --timeout=60 -n 4
 
   docs-build:
     runs-on: ubuntu-latest
