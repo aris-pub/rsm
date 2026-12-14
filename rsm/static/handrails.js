@@ -6,7 +6,7 @@
 import * as tocarcs from './tocarcs.js';
 import { lensConeSizes } from './deplens.js';
 import { pinTarget, unpinTarget, isPinned } from './tooltips.js';
-import { isTouch } from './touch.js';
+import { isTouch, lastInputWasKey } from './touch.js';
 import { authorBlockOf, isOpen as authorsOpen, setOpen as setAuthorsOpen } from './authors.js';
 
 // Blocks a reader can keep open in the sidebar's Pinned view.
@@ -41,6 +41,111 @@ function pinHrefOf(hr) {
 
 let singletonMenu = null;
 let activeHr = null;
+
+// The highlight of a touch page (isTouch). There a tap on a block highlights
+// it, a second tap removes the highlight, and a tap on another block moves it.
+// The highlight is the class "active" on one element at a time: braiid.css
+// gives a block with the class the look that focus gives a block on a
+// computer. On a touch page focus paints nothing, because a tap moves focus
+// too and a second tap could not take it away again.
+let lit = null;
+
+function setLit(el) {
+  if (lit === el) return;
+  if (lit) lit.classList.remove("active");
+  lit = el;
+  if (lit) lit.classList.add("active");
+}
+
+// A tap on one of these acts on it only: it does not set, move or remove the
+// highlight. A notation symbol is not listed: notation.js stops its click, so
+// that click never gets here.
+const TAP_TARGETS = [
+  "a[href]", "button", "input", "select", "textarea", "label", "summary",
+  "[role='button']", "[contenteditable]", "video", "audio", "iframe",
+  ".rawhtml", ".aside", ".author-name", ".author-names sup",
+].join(", ");
+
+// The fold label of a folded block ("8 steps hidden"). CSS draws it in ::after,
+// and on a touch page only that ::after takes taps in these elements
+// (braiid.css), so a tap whose target is one of them is a tap on the label.
+const FOLD_LABEL =
+  ".hr-collapsed > .hr-content-zone[data-fold-label], " +
+  ".hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]";
+
+// A block that can have the highlight: one with a handrail in the text. A
+// pinned copy and the content of a tooltip are outside .manuscript.
+function isBlock(el) {
+  return el.matches('.manuscript .hr[tabindex="0"]');
+}
+
+// A figure or table that has a caption with a handrail. A tap on its body
+// marks the figure or table itself, and braiid.css then shows the rail and
+// dots of its caption.
+function hasCaptionRail(el) {
+  return el.matches(".manuscript figure, .manuscript .table-wrapper") &&
+    !!el.querySelector(":scope > figcaption.hr");
+}
+
+// The block that a tap on el highlights: the innermost one around el.
+function blockAt(el) {
+  for (let n = el; n; n = n.parentElement) {
+    if (isBlock(n) || hasCaptionRail(n)) return n;
+  }
+  return null;
+}
+
+// Whether a press on target is outside the open menu and the dots that close
+// it.
+function outsideMenu(target) {
+  if (!target.closest) return true;
+  if (target.closest("#hr-menu-singleton")) return false;
+  const dots = target.closest(".hr-border-dots");
+  const hr = dots && dots.closest(".hr");
+  return !(hr && dotsGroup(hr).includes(activeHr));
+}
+
+// State of the current press on a touch page, set when the pointer goes down.
+let pressStart = 0;
+let pressHadSelection = false;
+let pressClosesMenu = false;
+
+// A press that lasts longer than this is a long press, which selects text on
+// a phone. It is not a tap, also where the browser sends a click after it.
+const LONG_PRESS_MS = 500;
+
+// A tap on a touch page that is not on a menu or on dots.
+function onTap(ev) {
+  const target = ev.target;
+  if (!target.closest) return;
+  // Only a tap in the text column changes the highlight. A tap on the
+  // sidebar, the minimap, a pinned copy, a tooltip or any other part of the
+  // interface leaves it where it is.
+  if (!target.closest(".manuscript")) return;
+  if (ev.timeStamp - pressStart > LONG_PRESS_MS) return;
+  // A tap made while text is selected only clears the selection. The browser
+  // may have cleared it before the click, so the press recorded it. A double
+  // click selects a word between the press and the click.
+  const selecting = pressHadSelection || !window.getSelection().isCollapsed;
+  pressHadSelection = false;
+  if (selecting) return;
+  if (target.closest(TAP_TARGETS)) return;
+  if (target.matches(FOLD_LABEL)) {
+    openHandrail(target.closest(".hr"));
+    return;
+  }
+  const block = blockAt(target);
+  setLit(block === lit ? null : block);
+}
+
+// The block where a jump lands gets the highlight. On a computer the focus
+// that onload.js moves there paints it. A jump to a figure or table shows the
+// rail of its caption, as focus inside it does on a computer.
+export function highlightTarget(el) {
+  if (!isTouch()) return;
+  const block = el.matches("table") ? el.closest(".table-wrapper") : el;
+  setLit(block && (isBlock(block) || hasCaptionRail(block)) ? block : null);
+}
 
 
 // Blocks that share one set of dots (rsm-xvv0). A block shares its dots with
@@ -196,8 +301,12 @@ export function setup() {
       else if (role === "deplens-up") triggerDeplens(activeHr, "up");
       else if (role === "deplens-down") triggerDeplens(activeHr, "down");
       else if (role === "pin") pinBlock(activeHr);
+      // With a mouse the menu closes when the pointer leaves it. A finger
+      // does not leave, so on a touch page every pick closes the menu.
+      if (isTouch() && activeHr) hideMenu();
       return;
     }
+    if (ev.target.closest("#hr-menu-singleton")) return;
 
     // Collapse zone click (left-side toggle)
     const collapseBtn = ev.target.closest(".hr-collapse");
@@ -205,7 +314,54 @@ export function setup() {
       toggleHandrail(ev.target);
       return;
     }
+
+    if (isTouch()) onTap(ev);
   });
+
+  // On a touch page the menu closes on a tap outside it, and that tap does
+  // nothing else, wherever it lands. These listeners are on window, in the
+  // capture phase, so they run before every other handler of the tap. The
+  // press is stopped too: the minimap acts on presses, not on clicks. A press
+  // that becomes a scroll ends without a click and leaves the menu open.
+  window.addEventListener("pointerdown", function (ev) {
+    if (!isTouch()) return;
+    pressStart = ev.timeStamp;
+    pressHadSelection = !window.getSelection().isCollapsed;
+    pressClosesMenu = !!activeHr && outsideMenu(ev.target);
+    if (pressClosesMenu) ev.stopPropagation();
+  }, true);
+  window.addEventListener("pointercancel", function () {
+    pressClosesMenu = false;
+  }, true);
+  // Without this the press would also move focus to the element under it.
+  window.addEventListener("mousedown", function (ev) {
+    if (pressClosesMenu) ev.preventDefault();
+  }, true);
+  window.addEventListener("click", function (ev) {
+    if (!pressClosesMenu) return;
+    pressClosesMenu = false;
+    // A press that ended without a click leaves the flag set. A later click
+    // that a key made, or one inside the menu, is not that press.
+    if (!activeHr || lastInputWasKey() || !outsideMenu(ev.target)) return;
+    hideMenu();
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+  }, true);
+
+  // On a touch page keyboard focus and the tap highlight are one mark: a
+  // block that gets focus from the keyboard gets the highlight, and a later
+  // tap moves it or removes it.
+  document.addEventListener("focusin", function (ev) {
+    if (!isTouch() || !lastInputWasKey()) return;
+    if (ev.target.matches && isBlock(ev.target)) setLit(ev.target);
+  });
+
+  // The docs' Mouse / Touch switch changes the class on an open page. Without
+  // html.touch focus paints the highlight again, so a block that kept the
+  // class would be a second mark.
+  new MutationObserver(() => {
+    if (!isTouch()) setLit(null);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
   // Open a folded block from the keyboard. This lives here, not in keyboard.js,
   // so it works on a page that loads onload with keys:false too (Studio does,
@@ -265,6 +421,9 @@ export function setup() {
     const menu = ev.target.closest && ev.target.closest("#hr-menu-singleton .hr-menu");
     if (!menu) return;
     if (ev.relatedTarget && menu.contains(ev.relatedTarget)) return;
+    // A tap elsewhere sends this event too. On a touch page only a tap closes
+    // the menu (see the click listener on window).
+    if (isTouch()) return;
     if (awaitEnter) return;
     if (treeOpen) {
       clearTimeout(leaveTimer);
@@ -306,6 +465,7 @@ export function setup() {
   // (see awaitEnter). A press right after a pick is the second click of a
   // double click on a row, and does nothing.
   document.addEventListener("pointerdown", function (ev) {
+    if (isTouch()) return;
     if (!activeHr || !awaitEnter || !ev.target.closest) return;
     if (ev.target.closest("#hr-menu-singleton, .hr-border-dots")) return;
     if (soonAfterPick()) return;

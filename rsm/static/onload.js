@@ -426,6 +426,7 @@ function revealHashTarget(id) {
   const switched = selectTabsTo(el);
   // Native hash navigation restores scroll but NOT focus, so move focus here.
   el.focus({ preventScroll: true });
+  handrails.highlightTarget(el);
   // When we had to expand a fold or select a tab, the native jump scrolled while
   // the target was still hidden, so its position is stale: reposition it into view.
   if (opened || switched) el.scrollIntoView({ block: "center" });

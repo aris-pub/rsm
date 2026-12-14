@@ -1,0 +1,183 @@
+# Touch highlight
+
+:author: {
+  :name: Ada Example
+  :affiliation: Example University
+}
+::
+
+:notation:
+  \eig $\lambda$ general eigenvalue
+::
+
+## First section
+  {:label: sec-one}
+
+:paragraph: {:label: par-one} A first paragraph with a :ref:thm-a,reference::,
+a footnote :note:fn-a:: and an :url:https://example.org, external link::. It runs
+on for a few more words so that it wraps onto a second line on a phone.
+
+:note: {:label: fn-a} The footnote text. ::
+
+:paragraph: {:label: par-two} A second paragraph, with plain words only, long
+enough to give a finger a clear place to land that is not a link.
+
+$$
+{:label: eq-one}
+x^2 + y^2 = z^2
+$$
+
+:paragraph: {:label: par-sym} A paragraph with the symbol $\eig$ in it and an
+aside on :aside:a-one,a few words:: of its text, then more plain words.
+
+:aside: {:label: a-one} The aside text. ::
+
+:theorem: {:label: thm-a}
+
+  :paragraph: {:label: par-thm} The statement of the theorem, in a paragraph
+  of its own.
+
+::
+
+:proof: {:label: pf-a}
+
+  :step: {:label: stp-one}
+
+    :claim: The first step has a claim. ::
+
+    :pf:
+
+      :paragraph: {:label: par-step} A paragraph in the proof of the first
+      step.
+
+      :step: {:label: stp-inner} An inner step. ::
+
+    ::
+
+  ::
+
+  :step: {:label: stp-two} The second step. ::
+
+  :step: {:label: stp-fold, :collapsed:}
+
+    :claim: The third step starts folded. ::
+
+    :pf:
+
+      :step: {:label: stp-fold-a} A hidden step. ::
+
+      :step: {:label: stp-fold-b} Another hidden step. ::
+
+    ::
+
+  ::
+
+::
+
+:proof: {:label: pf-folded, :collapsed:}
+
+  :step: {:label: stp-folded-a} A step in a folded proof. ::
+
+  :step: {:label: stp-folded-b} Another step in a folded proof. ::
+
+::
+
+## Second section
+  {:label: sec-two}
+
+:figure: {
+  :label: fig-a
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: A figure caption.
+::
+
+:table: {
+  :label: tab-a
+}
+
+:tbody:
+
+:tr: :td:one:: :td:two:: :td:three:: ::
+
+:tr: :td:four:: :td:five:: :td:six:: ::
+
+::
+
+:caption: A table caption.
+
+::
+
+:figure: {
+  :label: wid-a
+  :alt: A widget.
+}
+
+:htmlblock:
+<div class="live-widget" style="width:200px;height:60px;background:#406;color:#fff">widget <button type="button" id="wid-btn">press</button> <input id="wid-input" size="4"></div>
+::
+
+:caption: A widget caption.
+
+::
+
+:tabs: {:label: tabs-a}
+
+  :tab: {:title: First}
+
+    :paragraph: {:label: par-tab} A paragraph in the first tab.
+
+  ::
+
+  :tab: {:title: Second}
+
+    A paragraph in the second tab.
+
+  ::
+
+::
+
+:calc: {:label: calc-a}
+
+  :step: $a = b$
+
+    :pf: Because the first reason holds. ::
+
+  ::
+
+  :step: $= c$
+
+    :pf: Because the second reason holds. ::
+
+  ::
+
+::
+
+:paragraph: {:label: par-cite} This paragraph cites :cite:knuth:: and ends the
+text. It has enough words to wrap onto a second line on a phone, and one
+:aside:a-two,aside::.
+
+:aside: {:label: a-two} The text of the second aside. ::
+
+Filler one. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Filler two. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris
+nisi ut aliquip ex ea commodo consequat.
+
+Filler three. Duis aute irure dolor in reprehenderit in voluptate velit esse
+cillum dolore eu fugiat nulla pariatur.
+
+Filler four. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui
+officia deserunt mollit anim id est laborum.
+
+:references:
+  @book{knuth,
+    title={Art of computer programming},
+    author={Knuth, Donald E},
+    year={2014},
+    publisher={Addison-Wesley Professional},
+    doi={10.5555/270146}
+  }
+::

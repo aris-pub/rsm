@@ -91,13 +91,30 @@ Proofs have more items, described in :ref:`reading-proofs`.
 On a touch screen
 -----------------
 
-On a phone or a tablet, which has no pointer to hover with, the handrails
-change:
+On a phone or a tablet, which has no pointer to hover with, a tap does what
+pointing does on a computer:
 
-- the dots show on every block all the time, with a larger area to tap,
-- the arrow is gone, and the menu has **Collapse** and **Expand** in its
-  place,
-- the menu opens to the right of the dots.
+- A tap on a block selects it: the block is tinted, and its handrail and
+  dots show. A second tap on the block takes the selection away, and a tap
+  on another block moves the selection there. Scrolling leaves it where it
+  is, and so does a tap outside the text, such as on the sidebar or the
+  minimap.
+- A tap on a link, a reference, a footnote number, a button or another
+  control does what that control does, and leaves the selection as it is.
+- A long press selects text, as on any page.
+- A tap on a figure or a table shows the handrail and dots of its caption.
+
+The handrails change too:
+
+- The dots of sections, theorems, proofs and steps show all the time.
+  Paragraphs, equations, captions and bibliography entries show their dots
+  while they are selected. Dots have a larger area to tap.
+- The arrow is gone, and the menu has **Collapse** and **Expand** in its
+  place. A tap on the line of a folded block that says how much it hides,
+  such as "3 steps hidden", opens the block.
+- The menu opens to the right of the dots. It closes when you choose an
+  item, on a second tap on the dots, and on a tap anywhere outside it. A tap
+  that closes the menu does nothing else.
 
 
 The authors

@@ -757,8 +757,7 @@ def test_folded_block_shows_its_fold_arrow_at_rest(browser, folder_build, theme)
 def test_block_with_focus_shows_its_dots_and_fold_arrow(browser, folder_build, theme):
     """A block that has focus shows its own dots and fold arrow, with the
     pointer away from it. The blocks inside it do not. A paragraph has a
-    hidden handrail, and focus shows its dots too. Nothing shows on focus
-    while the page has data-selecting."""
+    hidden handrail, and focus shows its dots too."""
     ctx, page = _theme_page(browser, folder_build, theme, "nested_menus")
     proof = ".manuscript .proof.hr"
     step = "#stp-parts"
@@ -778,13 +777,6 @@ def test_block_with_focus_shows_its_dots_and_fold_arrow(browser, folder_build, t
     page.locator(para).first.focus()
     assert hidden(para + DOTS) == []
     assert hidden(proof + DOTS) != []
-
-    page.evaluate(
-        "() => document.querySelector('.manuscriptwrapper').setAttribute('data-selecting', '')"
-    )
-    page.locator(proof).first.focus()
-    assert hidden(proof + DOTS) != []
-    assert hidden(proof + CHEVRON) != []
     ctx.close()
 
 

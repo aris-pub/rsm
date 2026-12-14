@@ -51,8 +51,17 @@ class TestFigureToggle:
         page.wait_for_function(RSM_READY, timeout=10_000)
 
         figure = page.locator("figure").last
-        caption_dots = figure.locator("figcaption .hr-border-dots")
-        caption_dots.click()
+        caption = figure.locator("figcaption > .hr-content-zone")
+        # On a touch page a caption shows its dots, and they take a tap, only
+        # while the caption is highlighted. A tap on it highlights it, and a
+        # second tap after the pick removes the highlight again.
+        touch = page.evaluate("() => document.documentElement.classList.contains('touch')")
+        if touch:
+            caption.tap()
+        figure.locator("figcaption .hr-border-dots").click()
         page.locator('#hr-menu-singleton [data-role="static-toggle"]').click()
+        if touch:
+            caption.tap()
+            assert page.locator(".manuscript .hr.active").count() == 0
 
         assert_snapshot(figure.screenshot())

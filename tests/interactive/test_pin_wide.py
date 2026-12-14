@@ -74,12 +74,20 @@ def _handrail(page, ref):
     return page.locator(f".manuscript {ref}.hr")
 
 
+def _show_dots(hr):
+    """On a phone a block that hides its rail shows its dots after a tap
+    highlights it."""
+    if "hr-hidden" in hr.get_attribute("class"):
+        hr.locator(":scope > .hr-content-zone").tap()
+
+
 def _pin(page, ref, how, phone):
     if how == "menu":
         hr = _handrail(page, ref)
         hr.scroll_into_view_if_needed()
         dots = hr.locator(":scope > .hr-border-zone .hr-border-dots")
         if phone:
+            _show_dots(hr)
             dots.tap()
         else:
             hr.hover()
@@ -234,6 +242,7 @@ def _pin_block(page, block, how, phone):
     hr.scroll_into_view_if_needed()
     dots = hr.locator(":scope > .hr-border-zone .hr-border-dots")
     if phone:
+        _show_dots(hr)
         dots.tap()
     else:
         hr.hover()
