@@ -2347,18 +2347,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     text-decoration: none;
   }
 
-  .toc-tree .toc-hover-label rect {
-    fill: var(--white, #fff);
-    stroke: var(--gray-300, #d4dae3);
-    stroke-width: 1.2;
-  }
-
-  .toc-tree .toc-hover-label text {
-    font-size: var(--toc-hover-px, 13px);
-    font-weight: 600;
-    fill: var(--text-body);
-  }
-
   .toc-tree .toc-edge {
     fill: none;
     stroke: var(--primary-700);
@@ -3150,10 +3138,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     transform-origin: center;
     transform-box: fill-box;
   }
-
-  /* Hover tooltip type bumped to match the nodes; the JS sizes its background
-     box from getBBox, so the box re-fits the larger text automatically. */
-  .proof-rail svg.toc-tree .toc-hover-label text { font-size: var(--toc-hover-px, 13px); }
 
   /* State view: live hypotheses and current goal, cloned from the body.
      One grid sets two columns for every band: the step numbers, as wide as

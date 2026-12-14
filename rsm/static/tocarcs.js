@@ -11,7 +11,6 @@
 // graph is squeezed. Counter-scale: font-size(user units) = TARGET_PX divided by
 // (renderedWidth / viewBoxWidth), exposed as a CSS var the type rules read.
 const LABEL_TARGET_PX = 13.5;
-const HOVER_TARGET_PX = 13;
 
 // Directed adjacency over an svg's non-forward edges. An edge from X to Y (a
 // containment-up or a backward reference, never a forward pointer) means "read Y
@@ -54,7 +53,6 @@ function stabilizeLabels(svg) {
   if (!vb || !vb.width || !w) return; // not laid out or hidden; observer retries
   const perUnit = w / vb.width;
   svg.style.setProperty("--toc-label-px", (LABEL_TARGET_PX / perUnit).toFixed(2) + "px");
-  svg.style.setProperty("--toc-hover-px", (HOVER_TARGET_PX / perUnit).toFixed(2) + "px");
   // The label font-size is in user units and grows when the graph is squeezed to
   // fit, so a build-time rect width (a character-count estimate) can be too
   // narrow and the text spills past the box. The root marker ("Top") is the
