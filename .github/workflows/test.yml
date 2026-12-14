@@ -284,18 +284,19 @@ jobs:
       image: mcr.microsoft.com/playwright/python:v1.58.0-noble
     timeout-minutes: 20
 
-    # Four shards side by side, each with four tests at a time, so that this
-    # job takes less than the 10 minutes that one full run may take.
+    # Eight shards side by side, so that this job takes less than the 10
+    # minutes that one full run may take. Each shard runs one test at a time:
+    # with four at a time, tests that depend on timing failed.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
 
     env:
       PYTEST_ADDOPTS: "--color=yes"
       CC: /opt/zcc/cc
       UV_PYTHON_PREFERENCE: only-managed
-      RSM_TEST_SHARDS: 4
+      RSM_TEST_SHARDS: 8
       RSM_TEST_SHARD: ${{ matrix.shard }}
 
     steps:
@@ -319,7 +320,7 @@ jobs:
       run: uv sync --python 3.12
 
     - name: Run interactive tests
-      run: uv run pytest tests/interactive/ -vv --browser chromium --timeout=60 -n 4
+      run: uv run pytest tests/interactive/ -vv --browser chromium --timeout=60
 
   docs-build:
     runs-on: ubuntu-latest
