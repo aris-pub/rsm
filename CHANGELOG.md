@@ -40,7 +40,7 @@
 - A highlighted block on a touch page has its bold step or equation number and its end mark, and so have the steps and the proof around it. A tap on a figure or a table shows the handrail and dots of its caption.
 - On a touch page, the menu of a block closes on a tap outside it, and that tap does nothing else. It also closes after any item is chosen, Copy link, Source, Collapse and the view switches included. Scrolling leaves it open.
 - On a touch page, a tap on the fold label of a folded block, such as "3 steps hidden", opens the block. A tap elsewhere on a folded block highlights it.
-- On a touch page with a margin column, a tap on the phrase of an aside or on the aside tints both, and a second tap takes the tint away. One pair is tinted at a time, so a tap on another pair moves the tint to it. The tap does not highlight the paragraph.
+- On a touch page with a margin column, a tap on the phrase of an aside or on the aside tints both, and a second tap takes the tint away. One pair is tinted at a time, so a tap on another pair moves the tint to it. The tap does not highlight the paragraph. Without a margin column, the tap that opens an aside below its paragraph tints both until the aside is closed.
 
 ### Fixed
 

@@ -1030,14 +1030,21 @@ class TestAsides:
         assert _lit(page) == ["a-two", "call-a-two"]
 
     @on("braiid-phone", "book-phone")
-    def test_on_a_phone_the_phrase_opens_the_aside_and_nothing_is_lit(
+    def test_on_a_phone_the_pair_is_lit_while_the_aside_is_open(
         self, reader: Reader
     ):
         page = reader.page
         assert not _margin_on(page)
         reader.tap("#call-a-one")
         assert page.locator("#a-one.rsm-aside-open").count() == 1
-        assert _lit(page) == []
+        assert _lit(page) == ["a-one", "call-a-one"]
+        # A tap on the open aside changes nothing.
         reader.tap("#a-one")
-        assert _lit(page) == []
+        assert _lit(page) == ["a-one", "call-a-one"]
         assert reader.marks() == []
+        # The light is on the aside that was opened last.
+        reader.tap("#call-a-two")
+        assert _lit(page) == ["a-two", "call-a-two"]
+        reader.tap("#call-a-two")
+        assert page.locator("#a-two.rsm-aside-open").count() == 0
+        assert _lit(page) == []

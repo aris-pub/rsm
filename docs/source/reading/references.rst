@@ -98,8 +98,9 @@ An aside is a short remark about a phrase, which is underlined with dots.
 
 Pointing at the phrase or at the aside tints both, so that it is clear which
 phrase an aside is about. On a touch screen, a tap on the phrase or on an
-aside in the margin tints both, and a second tap takes the tint away. One
-pair is tinted at a time.
+aside in the margin tints both, and a second tap takes the tint away. A tap
+that opens an aside below its paragraph tints both until the aside is closed.
+One pair is tinted at a time.
 
 
 The margin

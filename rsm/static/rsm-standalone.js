@@ -1388,8 +1388,17 @@ var RSM = (() => {
     const marker = closestMarker(ev.target);
     if (marker && asideOf(marker)) {
       ev.preventDefault();
-      if (!marginOn()) toggle(marker);
-      else if (isTouch()) tapLight(marker, asideOf(marker));
+      const aside = asideOf(marker);
+      if (marginOn()) {
+        if (isTouch()) tapLight(marker, aside);
+        return;
+      }
+      toggle(marker);
+      if (isTouch()) {
+        keyLit = null;
+        if (aside.classList.contains(OPEN)) lightOnly(marker, aside);
+        else light(marker, aside, false);
+      }
       return;
     }
     if (!isTouch() || !marginOn()) return;

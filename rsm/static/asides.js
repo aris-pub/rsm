@@ -99,8 +99,21 @@ function onClick(ev) {
     // The aside is right beside the phrase or opens below its block, so the
     // link's jump would only move the reader away from the text.
     ev.preventDefault();
-    if (!marginOn()) toggle(marker);
-    else if (isTouch()) tapLight(marker, asideOf(marker));
+    const aside = asideOf(marker);
+    if (marginOn()) {
+      if (isTouch()) tapLight(marker, aside);
+      return;
+    }
+    toggle(marker);
+    // With a mouse, focus lights the phrase of the aside that a click opens
+    // below its block. On a touch page focus lights nothing, so the tap
+    // lights the pair while the aside is open. A block can have several open
+    // asides, and the light is on the one that was opened last.
+    if (isTouch()) {
+      keyLit = null;
+      if (aside.classList.contains(OPEN)) lightOnly(marker, aside);
+      else light(marker, aside, false);
+    }
     return;
   }
   if (!isTouch() || !marginOn()) return;
