@@ -227,9 +227,10 @@ export function setup(root = document) {
     enterFocus(railItem, proofEl, startIdx);
   });
 
-  // Secondary trigger: a click on the step's node in the rail's Proof map.
+  // Secondary trigger: a click on the step's node in the rail's Proof map. The
+  // first tap on a node only shows its tooltip (tapToPreview in tooltips.js).
   rail.addEventListener("click", (ev) => {
-    if (!focusEnabled()) return;
+    if (!focusEnabled() || ev.defaultPrevented) return;
     const node = ev.target.closest(".toc-node");
     if (!node) return;
     const railItem = node.closest(".proof-rail-item");

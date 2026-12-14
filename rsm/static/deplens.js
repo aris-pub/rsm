@@ -20,6 +20,7 @@
 // identical for both, so steps and results get the same treatment.
 
 import { coneOver } from "./tocarcs.js";
+import { closesOnTapOutside } from "./touch.js";
 
 // Steps inside a :calc: chain read as one step and are not DAG nodes (mirrors
 // reorder.js / proof.py).
@@ -399,21 +400,24 @@ export function setup(root = document) {
     if (ev.key === "Escape") exit();
   }
 
-  function onClickAway(ev) {
-    if (!active) return;
-    const t = ev.target;
-    if (!t.closest) return;
-    if (
+  // Whether t is outside the lens: its bar, the sidebar that has its graph,
+  // the block menu that adds a direction, and the blocks that it marks.
+  function outsideLens(t) {
+    return !(
       t.closest(".deplens-bar") ||
       t.closest(".proof-rail") ||
       t.closest("#hr-menu-singleton") ||
       active.anchorEl.contains(t) ||
       active.model.units.some((u) => u.bodyEl.contains(t))
-    ) {
-      return;
-    }
-    exit();
+    );
   }
+
+  function onClickAway(ev) {
+    if (active && ev.target.closest && outsideLens(ev.target)) exit();
+  }
+
+  // On a touch page the tap that clears the lens does nothing else (touch.js).
+  closesOnTapOutside((target) => (active && outsideLens(target) ? exit : null));
 
   function toggleDir(dir) {
     if (!active) return;

@@ -393,10 +393,11 @@ export function setup(root = document) {
     }
   });
   // A proof picked from the empty panel's list: open it if collapsed, follow it
-  // in the panel, and jump to it by hash (so Back returns the reader).
+  // in the panel, and jump to it by hash (so Back returns the reader). The
+  // first tap on an entry only shows its tooltip (tapToPreview in tooltips.js).
   rail.addEventListener("click", (ev) => {
     const link = ev.target.closest(".rail-proof-link");
-    if (!link) return;
+    if (!link || ev.defaultPrevented) return;
     const el = proofElFor(link.dataset.proof);
     if (!el) return;
     ev.preventDefault();

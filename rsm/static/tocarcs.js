@@ -5,6 +5,8 @@
 // static SVG. This module only adds hover focus: dim unrelated nodes/edges and
 // reveal the hovered section's full title. No layout runs in the browser.
 
+import { isTouch } from "./touch.js";
+
 // Node/label type must be a constant on-screen size no matter how the SVG is
 // scaled to fit its container. The graph geometry is in user units, so a fixed
 // user-unit font grows when a small graph renders large and shrinks when a big
@@ -109,19 +111,27 @@ export function wireTree(svg) {
   }
   svg.__applyCone = applyCone;
 
+  // A tap sends these events too, and the path would stay lit after it. On a
+  // touch page a node has its lit path while its tooltip is open (tooltips.js).
   nodes.forEach((node) => {
-    const idx = node.getAttribute("data-idx");
     node.addEventListener("mouseenter", () => {
-      applyCone(idx);
+      if (!isTouch()) lightPath(node, true);
     });
     node.addEventListener("mouseleave", () => {
-      // Revert to the pinned "current path" the tree rests in (or clear).
-      applyCone(svg.__pinnedIdx != null ? svg.__pinnedIdx : null);
+      if (!isTouch()) lightPath(node, false);
     });
   });
 
   // A pin requested before this tree was wired takes effect now.
   if (svg.__pinnedIdx != null) applyCone(svg.__pinnedIdx);
+}
+
+// Light the path of a node, or go back to the pinned "current path" that the
+// tree rests in (or to no path).
+export function lightPath(node, on) {
+  const svg = node.ownerSVGElement;
+  if (!svg || !svg.__applyCone) return;
+  svg.__applyCone(on ? node.getAttribute("data-idx") : svg.__pinnedIdx ?? null);
 }
 
 // Persistently highlight a node's prerequisite cone: the "current path" the
