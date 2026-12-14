@@ -100,7 +100,9 @@ With the sidebar, the menu of a step has two more items:
 
 Both can be on at once. A bar at the bottom of the window says how many steps
 are marked, and has a button to add the other direction. Press ``Escape``,
-click **Clear**, or click outside the marked steps to turn the marks off.
+click **Clear**, or click outside the marked steps to turn the marks off. On
+a touch screen, the tap outside the marked steps that turns the marks off
+does nothing else.
 Theorems, lemmas, propositions and corollaries with a label have the same two
 items, for the results that they use and that use them.
 
@@ -114,6 +116,8 @@ With the sidebar, two views follow the proof that you last clicked in:
    A graph of the steps of the proof, with an arrow from each step to the
    steps it uses. The step that you clicked is filled, and the steps it
    depends on are lit. Point at a step to read it, and click it to go there.
+   On a touch screen, the first tap on a step shows it in a tooltip and
+   lights the steps that it depends on, and a second tap goes there.
 
 **Proof state**
    For the step that you clicked: what is left to **Prove** there, what is

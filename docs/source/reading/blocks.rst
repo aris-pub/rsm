@@ -101,6 +101,10 @@ pointing does on a computer:
   minimap.
 - A tap on a link, a reference, a footnote number, a button or another
   control does what that control does, and leaves the selection as it is.
+- While a tooltip, the name of a button, or the marks of **Depends on** and
+  **Used by** show, a tap outside them closes them and does nothing else. See
+  :ref:`reading-references`, :ref:`reading-sidebar` and
+  :ref:`reading-proofs`.
 - A long press selects text, as on any page.
 - A tap on a figure or a table shows the handrail and dots of its caption.
 
@@ -124,7 +128,8 @@ When the list of authors has more than names, it starts folded: the names,
 and a line at the foot of the block that counts the affiliations, emails,
 ORCID iDs and notes. Click the arrow, the line or the "N more" button to open
 it, and the arrow or "Show fewer" to fold it again. Point at a name, or tap
-it, to see that author's affiliation and note. See
+it, to see that author's affiliation and note. Point at a mail or ORCID
+icon to see its name, or press it for half a second on a touch screen. See
 :ref:`multi-author-guide`.
 
 
