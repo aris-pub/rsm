@@ -1,0 +1,116 @@
+# Touch tooltips
+
+:author: {
+  :name: Ada Example
+  :affiliation: Example University
+  :email: ada@example.org
+  :orcid: 0000-0002-1825-0097
+} ::
+
+:author: {
+  :name: Bo Other
+  :affiliation: Other Institute
+} ::
+
+## First section
+  {:label: sec-one}
+
+:paragraph: {:label: par-one} A first paragraph with a :ref:thm-a,reference::,
+a footnote :note:fn-a:: and an :url:https://example.org, external link::. It runs
+on for a few more words so that it wraps onto a second line on a phone.
+
+:note: {:label: fn-a} The footnote text. ::
+
+:paragraph: {:label: par-two} A second paragraph, with plain words only, long
+enough to give a finger a clear place to land that is not a link.
+
+:theorem: {:label: thm-a}
+
+  :paragraph: {:label: par-thm} The statement of the theorem, with a
+  :ref:par-two,link to the second paragraph:: in it.
+
+::
+
+:proof: {:label: pf-a}
+
+  :step: {:label: stp-one} The first step stands alone. ::
+
+  :step: {:label: stp-two} The second step uses :ref:stp-one,the first step::. ::
+
+  :step: {:label: stp-three} The third step uses :ref:stp-two,the second step::. ::
+
+  :step: {:label: stp-four} The fourth step uses nothing. ::
+
+::
+
+## Second section
+  {:label: sec-two}
+
+:paragraph: {:label: par-three} This paragraph goes back to
+:ref:sec-one,the first section::, so the second section depends on it.
+
+:theorem: {:label: thm-b}
+
+  The statement of the second theorem.
+
+::
+
+:proof: {:label: pf-b}
+
+  :step: {:label: stp-b-one} The only step of the second proof. ::
+
+::
+
+## Third section
+  {:label: sec-three}
+
+:paragraph: {:label: par-four} A paragraph in a section that no other section
+uses, with enough plain words for a finger to land on.
+
+Filler one. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Filler two. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris
+nisi ut aliquip ex ea commodo consequat.
+
+Filler three. Duis aute irure dolor in reprehenderit in voluptate velit esse
+cillum dolore eu fugiat nulla pariatur.
+
+Filler four. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui
+officia deserunt mollit anim id est laborum.
+
+Filler five. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Filler six. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris
+nisi ut aliquip ex ea commodo consequat.
+
+Filler seven. Duis aute irure dolor in reprehenderit in voluptate velit esse
+cillum dolore eu fugiat nulla pariatur.
+
+Filler eight. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui
+officia deserunt mollit anim id est laborum.
+
+Filler nine. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Filler ten. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris
+nisi ut aliquip ex ea commodo consequat.
+
+Filler eleven. Duis aute irure dolor in reprehenderit in voluptate velit esse
+cillum dolore eu fugiat nulla pariatur.
+
+Filler twelve. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui
+officia deserunt mollit anim id est laborum.
+
+Filler thirteen. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed
+do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Filler fourteen. Ut enim ad minim veniam, quis nostrud exercitation ullamco
+laboris nisi ut aliquip ex ea commodo consequat.
+
+Filler fifteen. Duis aute irure dolor in reprehenderit in voluptate velit esse
+cillum dolore eu fugiat nulla pariatur.
+
+Filler sixteen. Excepteur sint occaecat cupidatat non proident, sunt in culpa
+qui officia deserunt mollit anim id est laborum.

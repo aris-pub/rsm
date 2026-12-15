@@ -136,6 +136,7 @@ reader first opens the page, and the page remembers the reader's choice.
   affiliation and note in a tooltip. Pointing at an affiliation number shows
   that affiliation.
 - The mail and ORCID icons next to a name link to the author's address and
-  ORCID record.
+  ORCID record. Pointing at an icon, or pressing it for half a second on a
+  phone, shows its name.
 
 Readers without JavaScript see every name and all the details.

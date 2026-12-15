@@ -22,6 +22,24 @@ The page remembers which view you opened last. The panel always starts
 closed.
 
 
+On a touch screen
+-----------------
+
+A phone or a tablet has no pointer, so taps do what pointing does on a
+computer:
+
+- In the graph of the Contents view and of the Proof steps view, the first
+  tap on a section or a step shows its tooltip and lights the sections or
+  steps that it depends on. A second tap goes there. An entry of the Contents
+  list takes two taps too, and so does an entry of the list of proofs, which
+  is in the Proof view when no proof is selected.
+- A tap outside an open tooltip closes it and does nothing else.
+- Press an icon button for half a second to see its name. Lifting the finger
+  then does not press the button. A tap on a button that is disabled shows
+  why it is disabled. The name goes away on the next tap, which does nothing
+  else, or after three seconds.
+
+
 Contents
 --------
 

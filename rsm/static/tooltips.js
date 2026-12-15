@@ -6,7 +6,8 @@
 import { typesetMath } from "./libraries.js";
 import { previewWanted } from "./asides.js";
 import { cloneWithoutRawHtml, withoutRawHtml } from "./rawhtml.js";
-import { isTouch } from "./touch.js";
+import { isTouch, closesOnTapOutside } from "./touch.js";
+import { lightPath } from "./tocarcs.js";
 import * as mathscroll from "./mathscroll.js";
 
 // Like $el.clone(), but an :html: or :htmlblock: in the copy shows its fallback (rawhtml.js).
@@ -474,9 +475,16 @@ function closePreviewOf(btn) {
   }
 }
 
-// The reference preview, also used by footnote markers. Touch opens it through
+// When the tooltip of a link opens and closes. Touch opens it through
 // tapToPreview, not tooltipster's touchstart, so the tap does not also follow
 // the link.
+const LINK_TRIGGERS = {
+  trigger: 'custom',
+  triggerOpen: { mouseenter: true },
+  triggerClose: { click: true, mouseleave: true, originClick: true, tap: true },
+};
+
+// The reference preview, also used by footnote markers.
 const PREVIEW_OPTIONS = {
   theme: ['tooltipster-shadow', 'tooltipster-shadow-rsm'],
   delay: 200,
@@ -485,9 +493,7 @@ const PREVIEW_OPTIONS = {
   // Interactive so the reader can move into the preview to click its pin
   // button without it closing on the way.
   interactive: true,
-  trigger: 'custom',
-  triggerOpen: { mouseenter: true },
-  triggerClose: { click: true, mouseleave: true, originClick: true, tap: true },
+  ...LINK_TRIGGERS,
   functionInit: function (instance, helper) {
     const rawHref = $(helper.origin).attr("href");
     const { content, error } = buildExcerpt(rawHref);
@@ -533,7 +539,9 @@ function excerptReady(instance, helper) {
 // tap anywhere else closes the preview (tooltipster's tap close). On a touch
 // page (isTouch) a mouse click counts as a tap. Elsewhere a mouse click, and
 // Enter on any page, still follow the link at once. `el` must already have its
-// tooltip. A WeakSet, not a data attribute, marks bound links: the sidebar
+// tooltip. The first tap is marked with preventDefault, and a script that
+// follows the link itself (prooftree.js, focusmode.js) leaves such a click
+// alone. A WeakSet, not a data attribute, marks bound links: the sidebar
 // clones references (prooftree.js) and a copied attribute would leave the clone
 // unbound.
 const tapBound = new WeakSet();
@@ -575,6 +583,29 @@ function closeOnEarlyTap(el) {
   }, 0);
 }
 
+// On a touch page a tap outside an open tooltip, and outside the element that
+// opened it, only closes the tooltip (touch.js). A tooltip that the pointer
+// cannot enter lets a tap through to what is under it, and that tap is
+// outside.
+let tapOutsideSet = false;
+function closeOnTapOutside() {
+  if (tapOutsideSet) return;
+  tapOutsideSet = true;
+  closesOnTapOutside((target) => {
+    if (!document.querySelector(".tooltipster-base")) return null;
+    const open = $.tooltipster.instances().filter((instance) => {
+      const state = instance.status().state;
+      if (state !== "appearing" && state !== "stable") return false;
+      return !instance.elementOrigin().contains(target) &&
+        !instance.elementTooltip().contains(target);
+    });
+    if (!open.length) return null;
+    return () => open.forEach((instance) => {
+      if (!instance.status().destroyed) instance.close();
+    });
+  });
+}
+
 // On a phone tooltipster ignores the mouseenter that a tap fires, so pointing
 // opens no tooltip. Do the same for a mouse on a touch page.
 let pointingStopped = false;
@@ -589,6 +620,7 @@ function stopPointingOnTouchPages() {
 export function createTooltips() {
   setupPinDelegation();
   stopPointingOnTouchPages();
+  closeOnTapOutside();
   // Footnote markers get the same preview as references, and both open it on a
   // tap through tapToPreview. Aside phrases are set up below.
   const $previewed = $(
@@ -598,12 +630,14 @@ export function createTooltips() {
   $previewed.tooltipster(PREVIEW_OPTIONS);
   $previewed.each((_, el) => tapToPreview(el));
 
-  // The Proof panel's list of proofs previews each proof on hover. A tap goes
-  // straight to the proof, so touch gets no preview.
-  $(".proof-rail a.rail-proof-link:not(.tooltipstered)").tooltipster({
+  // The Proof panel's list of proofs previews each proof, and an entry takes
+  // two taps as a reference does.
+  const $proofLinks = $(".proof-rail a.rail-proof-link:not(.tooltipstered)");
+  $proofLinks.tooltipster({
     ...PREVIEW_OPTIONS,
     side: "right",
   });
+  $proofLinks.each((_, el) => tapToPreview(el));
 
   // Aside phrases get the same preview, but only while the aside is closed
   // below its block on a page without html.touch (asides.js says when). A tap or click
@@ -664,12 +698,25 @@ export function createTooltips() {
   // DAG nodes: show the link target's rendered excerpt (math and all), the same
   // way reference tooltips do, so the graph is not the odd one out. Falls back to
   // the plain-text statement in data-tooltip when the target cannot be excerpted.
-  $(".proof-rail a.toc-node:not(.tooltipstered), .manuscriptwrapper a.toc-node:not(.tooltipstered)").tooltipster({
+  // A node takes two taps as a reference does.
+  const $nodes = $(
+    ".proof-rail a.toc-node:not(.tooltipstered), .manuscriptwrapper a.toc-node:not(.tooltipstered)"
+  );
+  $nodes.tooltipster({
     theme: ['tooltipster-shadow', 'tooltipster-shadow-rsm'],
     delay: 200,
     maxWidth: 360,
     side: 'bottom',
+    ...LINK_TRIGGERS,
     functionInit: function (instance, helper) {
+      // A pointer that rests on a node lights its path (tocarcs.js). A touch
+      // page has no pointer, so there the path is lit while the tooltip is
+      // open. A tooltip that closes passes through "disappearing".
+      instance.on("state", (ev) => {
+        if (!isTouch()) return;
+        if (ev.state === "appearing") lightPath(helper.origin, true);
+        else if (ev.state === "disappearing") lightPath(helper.origin, false);
+      });
       const rawHref = $(helper.origin).attr("href");
       const { content } = buildExcerpt(rawHref);
       if (content) {
@@ -683,6 +730,7 @@ export function createTooltips() {
     },
     functionReady: excerptReady,
   });
+  $nodes.each((_, el) => tapToPreview(el));
 
   // Sidebar controls carry data-tip and use the interface tooltip (uitip.js),
   // not these reference previews.

@@ -2242,18 +2242,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     text-decoration: none;
   }
 
-  .toc-tree .toc-hover-label rect {
-    fill: var(--white, #fff);
-    stroke: var(--gray-300, #d4dae3);
-    stroke-width: 1.2;
-  }
-
-  .toc-tree .toc-hover-label text {
-    font-size: var(--toc-hover-px, 13px);
-    font-weight: 600;
-    fill: var(--text-body);
-  }
-
   .toc-tree .toc-edge {
     fill: none;
     stroke: var(--primary-700);
@@ -3045,10 +3033,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     transform-origin: center;
     transform-box: fill-box;
   }
-
-  /* Hover tooltip type bumped to match the nodes; the JS sizes its background
-     box from getBBox, so the box re-fits the larger text automatically. */
-  .proof-rail svg.toc-tree .toc-hover-label text { font-size: var(--toc-hover-px, 13px); }
 
   /* State view: live hypotheses and current goal, cloned from the body.
      One grid sets two columns for every band: the step numbers, as wide as
@@ -3881,6 +3865,11 @@ html:not(.touch) {
 .manuscriptwrapper .author-contact:focus-visible {
   outline: var(--border-thin) solid var(--border-action);
   outline-offset: 1px; }
+
+/* On a touch page a long press on one of these icons shows its name
+   (uitip.js). iOS would open its own menu for a link on top of the name.
+   Other phones send an event before they open theirs, and uitip.js stops it. */
+html.touch .manuscriptwrapper .author-contact { -webkit-touch-callout: none; }
 
 .manuscriptwrapper .author-names .icon {
   display: inline-flex;

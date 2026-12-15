@@ -53,7 +53,10 @@ into the tooltip to read all of it, and away to close it. The tooltip shows:
 - for a footnote: the text of the note.
 
 On a touch screen, the first tap on a reference shows the tooltip, and a
-second tap follows the link. A tap anywhere else closes the tooltip.
+second tap follows the link. Inside the tooltip, a tap on a link follows it,
+and a tap on the pin button pins the block. A tap anywhere else closes the
+tooltip and does nothing else, so it selects no block, follows no link and
+opens no menu.
 
 
 Follow a reference and come back

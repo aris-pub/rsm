@@ -9,6 +9,16 @@
 // The label shows after a short hover-intent delay, or at once on keyboard
 // focus, and is linked to its control with aria-describedby. Strip buttons and
 // the panel's list/graph buttons that are pressed need no label.
+//
+// A touch page (touch.js) has no pointer to rest on a control. There a press
+// of LONG_PRESS_MS on a control shows its label and does not press the
+// control, and a tap on a disabled control shows its label, which says why it
+// is disabled. Such a label closes on the next tap, which does nothing else,
+// or after SHOWN_MS, as the label of a minimap mark does.
+
+import {
+  isTouch, lastInputWasKey, LONG_PRESS_MS, closesOnTapOutside, spendPress,
+} from "./touch.js";
 
 const SCOPE = [
   ".rail-strip [data-tip]",
@@ -16,6 +26,8 @@ const SCOPE = [
   ".tooltipster-content .ref-pin[data-tip]",
   ".author-contact[data-tip]",
 ].join(", ");
+
+const SHOWN_MS = 3000;
 
 let wired = false;
 
@@ -34,6 +46,12 @@ export function setup() {
 
   let timer = null;
   let owner = null;
+  // Whether a press or a tap opened the label that shows.
+  let byFinger = false;
+  let holdTimer = null;
+  let shownTimer = null;
+  // The control that a finger is on, on a touch page.
+  let pressed = null;
 
   function place(el) {
     const b = el.getBoundingClientRect();
@@ -60,27 +78,39 @@ export function setup() {
     tip.style.top = y + "px";
   }
 
+  function reveal(el) {
+    const text = el.dataset.tip;
+    if (!text || !el.isConnected) return;
+    tip.textContent = text;
+    owner = el;
+    el.setAttribute("aria-describedby", tip.id);
+    place(el);
+  }
+
   function show(el, now) {
     clearTimeout(timer);
-    timer = setTimeout(
-      () => {
-        const text = el.dataset.tip;
-        if (!text || !el.isConnected) return;
-        tip.textContent = text;
-        owner = el;
-        el.setAttribute("aria-describedby", tip.id);
-        place(el);
-      },
-      now ? 0 : 350,
-    );
+    timer = setTimeout(() => reveal(el), now ? 0 : 350);
   }
 
   function hide() {
     clearTimeout(timer);
+    clearTimeout(shownTimer);
+    byFinger = false;
     tip.classList.remove("on");
     tip.hidden = true;
     if (owner) owner.removeAttribute("aria-describedby");
     owner = null;
+  }
+
+  function showByFinger(el) {
+    hide();
+    reveal(el);
+    byFinger = owner === el;
+  }
+
+  function hideSoon() {
+    clearTimeout(shownTimer);
+    shownTimer = setTimeout(hide, SHOWN_MS);
   }
 
   const eligible = (el) =>
@@ -91,6 +121,8 @@ export function setup() {
     );
 
   document.addEventListener("mouseover", (ev) => {
+    // A tap sends this event too.
+    if (isTouch()) return;
     const el = ev.target.closest && ev.target.closest(SCOPE);
     if (el && eligible(el)) {
       show(el, false);
@@ -104,15 +136,57 @@ export function setup() {
       clearTimeout(timer);
     }
   });
+  // A press moves focus too, and that must not close the label that the press
+  // opened.
   document.addEventListener("focusin", (ev) => {
+    if (byFinger) return;
     const el = ev.target.closest && ev.target.closest(SCOPE);
     if (el && eligible(el) && el.matches(":focus-visible")) show(el, true);
     else hide();
   });
-  document.addEventListener("focusout", hide);
+  document.addEventListener("focusout", () => {
+    if (!byFinger) hide();
+  });
   document.addEventListener("click", hide, true);
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") hide();
   });
   window.addEventListener("scroll", hide, { passive: true });
+
+  // touch.js stops a press that only closes something, so that press never
+  // gets here and shows no label.
+  document.addEventListener("pointerdown", (ev) => {
+    clearTimeout(holdTimer);
+    pressed = null;
+    if (!isTouch()) return;
+    const el = ev.target.closest && ev.target.closest(SCOPE);
+    if (!el || !eligible(el)) return;
+    if (ev.pointerType === "touch") pressed = el;
+    holdTimer = setTimeout(() => {
+      spendPress();
+      showByFinger(el);
+    }, LONG_PRESS_MS);
+  });
+  // A press that becomes a scroll ends in pointercancel.
+  for (const type of ["pointerup", "pointercancel"]) {
+    window.addEventListener(type, () => {
+      clearTimeout(holdTimer);
+      pressed = null;
+      if (byFinger) hideSoon();
+    }, true);
+  }
+  // A long press on a link opens the phone's own menu for links, which would
+  // cover the label. iOS sends no event for its menu: braiid.css turns it off.
+  document.addEventListener("contextmenu", (ev) => {
+    if (pressed && pressed.matches("a[href]") && pressed.contains(ev.target)) ev.preventDefault();
+  });
+  // This runs after the listener above that hides the label on every click.
+  document.addEventListener("click", (ev) => {
+    if (!isTouch() || lastInputWasKey()) return;
+    const el = ev.target.closest && ev.target.closest(SCOPE);
+    if (!el || !eligible(el) || el.getAttribute("aria-disabled") !== "true") return;
+    showByFinger(el);
+    hideSoon();
+  });
+  closesOnTapOutside(() => (byFinger ? hide : null));
 }

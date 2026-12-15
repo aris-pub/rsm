@@ -1,0 +1,10 @@
+# Touch tooltips without proofs
+
+## Only section
+  {:label: sec-only}
+
+:paragraph: {:label: par-plain} A paragraph with plain words only, long enough
+to give a finger a clear place to land that is not a link.
+
+Filler one. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+eiusmod tempor incididunt ut labore et dolore magna aliqua.

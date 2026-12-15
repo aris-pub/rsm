@@ -733,9 +733,54 @@ var RSM = (() => {
     return pseudocodeLoadPromise;
   }
 
+  // rsm/static/touch.js
+  var isTouch = () => document.documentElement.classList.contains("touch");
+  var LONG_PRESS_MS = 500;
+  var keyLast = false;
+  window.addEventListener("keydown", () => {
+    keyLast = true;
+  }, true);
+  var lastInputWasKey = () => keyLast;
+  var pressStart = 0;
+  var wasLongPress = (click) => click.timeStamp - pressStart > LONG_PRESS_MS;
+  var closers = [];
+  function closesOnTapOutside(closer) {
+    closers.push(closer);
+  }
+  var toClose = [];
+  var spent = false;
+  function spendPress() {
+    spent = true;
+  }
+  window.addEventListener("pointerdown", (ev) => {
+    keyLast = false;
+    pressStart = ev.timeStamp;
+    spent = false;
+    toClose = [];
+    if (!isTouch() || !ev.target.closest) return;
+    toClose = closers.map((closer) => closer(ev.target)).filter(Boolean);
+    if (toClose.length) ev.stopPropagation();
+  }, true);
+  window.addEventListener("pointercancel", () => {
+    toClose = [];
+    spent = false;
+  }, true);
+  window.addEventListener("mousedown", (ev) => {
+    if (toClose.length) ev.preventDefault();
+  }, true);
+  window.addEventListener("click", (ev) => {
+    const closing = toClose;
+    const stop = spent || closing.length > 0;
+    toClose = [];
+    spent = false;
+    if (!stop || keyLast) return;
+    for (const close of closing) close();
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+  }, true);
+
   // rsm/static/tocarcs.js
   var LABEL_TARGET_PX = 13.5;
-  var HOVER_TARGET_PX = 13;
   function buildAdj(svg, dir = "up") {
     const adj = /* @__PURE__ */ new Map();
     for (const e of svg.querySelectorAll(".toc-edge")) {
@@ -768,7 +813,6 @@ var RSM = (() => {
     if (!vb || !vb.width || !w) return;
     const perUnit = w / vb.width;
     svg.style.setProperty("--toc-label-px", (LABEL_TARGET_PX / perUnit).toFixed(2) + "px");
-    svg.style.setProperty("--toc-hover-px", (HOVER_TARGET_PX / perUnit).toFixed(2) + "px");
     const padXU = 5 / perUnit;
     for (const node of svg.querySelectorAll(".toc-node")) {
       const rect = node.querySelector("rect");
@@ -808,15 +852,19 @@ var RSM = (() => {
     }
     svg.__applyCone = applyCone;
     nodes.forEach((node) => {
-      const idx = node.getAttribute("data-idx");
       node.addEventListener("mouseenter", () => {
-        applyCone(idx);
+        if (!isTouch()) lightPath(node, true);
       });
       node.addEventListener("mouseleave", () => {
-        applyCone(svg.__pinnedIdx != null ? svg.__pinnedIdx : null);
+        if (!isTouch()) lightPath(node, false);
       });
     });
     if (svg.__pinnedIdx != null) applyCone(svg.__pinnedIdx);
+  }
+  function lightPath(node, on) {
+    const svg = node.ownerSVGElement;
+    if (!svg || !svg.__applyCone) return;
+    svg.__applyCone(on ? node.getAttribute("data-idx") : svg.__pinnedIdx ?? null);
   }
   function pinTreeCurrent(svg, idx) {
     svg.__pinnedIdx = idx;
@@ -1161,15 +1209,13 @@ var RSM = (() => {
     function onKeydown2(ev) {
       if (ev.key === "Escape") exit();
     }
-    function onClickAway(ev) {
-      if (!active) return;
-      const t = ev.target;
-      if (!t.closest) return;
-      if (t.closest(".deplens-bar") || t.closest(".proof-rail") || t.closest("#hr-menu-singleton") || active.anchorEl.contains(t) || active.model.units.some((u) => u.bodyEl.contains(t))) {
-        return;
-      }
-      exit();
+    function outsideLens(t) {
+      return !(t.closest(".deplens-bar") || t.closest(".proof-rail") || t.closest("#hr-menu-singleton") || active.anchorEl.contains(t) || active.model.units.some((u) => u.bodyEl.contains(t)));
     }
+    function onClickAway(ev) {
+      if (active && ev.target.closest && outsideLens(ev.target)) exit();
+    }
+    closesOnTapOutside((target) => active && outsideLens(target) ? exit : null);
     function toggleDir(dir) {
       if (!active) return;
       clearMarks();
@@ -1313,17 +1359,6 @@ var RSM = (() => {
     window.addEventListener("load", schedule);
     schedule();
   }
-
-  // rsm/static/touch.js
-  var isTouch = () => document.documentElement.classList.contains("touch");
-  var keyLast = false;
-  window.addEventListener("keydown", () => {
-    keyLast = true;
-  }, true);
-  window.addEventListener("pointerdown", () => {
-    keyLast = false;
-  }, true);
-  var lastInputWasKey = () => keyLast;
 
   // rsm/static/asides.js
   var READY_CLASS2 = "has-asides";
@@ -2094,6 +2129,11 @@ var RSM = (() => {
       if (hadFocus) instance.elementOrigin().focus({ preventScroll: true });
     }
   }
+  var LINK_TRIGGERS = {
+    trigger: "custom",
+    triggerOpen: { mouseenter: true },
+    triggerClose: { click: true, mouseleave: true, originClick: true, tap: true }
+  };
   var PREVIEW_OPTIONS = {
     theme: ["tooltipster-shadow", "tooltipster-shadow-rsm"],
     delay: 200,
@@ -2102,9 +2142,7 @@ var RSM = (() => {
     // Interactive so the reader can move into the preview to click its pin
     // button without it closing on the way.
     interactive: true,
-    trigger: "custom",
-    triggerOpen: { mouseenter: true },
-    triggerClose: { click: true, mouseleave: true, originClick: true, tap: true },
+    ...LINK_TRIGGERS,
     functionInit: function(instance, helper) {
       const rawHref = $(helper.origin).attr("href");
       const { content, error } = buildExcerpt(rawHref);
@@ -2166,6 +2204,23 @@ var RSM = (() => {
       if (tapped) $(el).tooltipster("close");
     }, 0);
   }
+  var tapOutsideSet = false;
+  function closeOnTapOutside() {
+    if (tapOutsideSet) return;
+    tapOutsideSet = true;
+    closesOnTapOutside((target) => {
+      if (!document.querySelector(".tooltipster-base")) return null;
+      const open = $.tooltipster.instances().filter((instance) => {
+        const state = instance.status().state;
+        if (state !== "appearing" && state !== "stable") return false;
+        return !instance.elementOrigin().contains(target) && !instance.elementTooltip().contains(target);
+      });
+      if (!open.length) return null;
+      return () => open.forEach((instance) => {
+        if (!instance.status().destroyed) instance.close();
+      });
+    });
+  }
   var pointingStopped = false;
   function stopPointingOnTouchPages() {
     if (pointingStopped) return;
@@ -2177,15 +2232,18 @@ var RSM = (() => {
   function createTooltips() {
     setupPinDelegation();
     stopPointingOnTouchPages();
+    closeOnTapOutside();
     const $previewed = $(
       '.manuscriptwrapper a.reference:not(.external):not(.tooltipstered), .manuscriptwrapper a.note-marker[data-note-kind="note"]:not(.tooltipstered)'
     );
     $previewed.tooltipster(PREVIEW_OPTIONS);
     $previewed.each((_, el) => tapToPreview(el));
-    $(".proof-rail a.rail-proof-link:not(.tooltipstered)").tooltipster({
+    const $proofLinks = $(".proof-rail a.rail-proof-link:not(.tooltipstered)");
+    $proofLinks.tooltipster({
       ...PREVIEW_OPTIONS,
       side: "right"
     });
+    $proofLinks.each((_, el) => tapToPreview(el));
     $(".manuscriptwrapper a.aside-phrase:not(.tooltipstered)").tooltipster({
       ...PREVIEW_OPTIONS,
       triggerOpen: { mouseenter: true },
@@ -2233,12 +2291,21 @@ var RSM = (() => {
       functionReady: void 0
     });
     $authorNames.each((_, el) => tapToPreview(el));
-    $(".proof-rail a.toc-node:not(.tooltipstered), .manuscriptwrapper a.toc-node:not(.tooltipstered)").tooltipster({
+    const $nodes = $(
+      ".proof-rail a.toc-node:not(.tooltipstered), .manuscriptwrapper a.toc-node:not(.tooltipstered)"
+    );
+    $nodes.tooltipster({
       theme: ["tooltipster-shadow", "tooltipster-shadow-rsm"],
       delay: 200,
       maxWidth: 360,
       side: "bottom",
+      ...LINK_TRIGGERS,
       functionInit: function(instance, helper) {
+        instance.on("state", (ev) => {
+          if (!isTouch()) return;
+          if (ev.state === "appearing") lightPath(helper.origin, true);
+          else if (ev.state === "disappearing") lightPath(helper.origin, false);
+        });
         const rawHref = $(helper.origin).attr("href");
         const { content } = buildExcerpt(rawHref);
         if (content) {
@@ -2252,6 +2319,7 @@ var RSM = (() => {
       },
       functionReady: excerptReady
     });
+    $nodes.each((_, el) => tapToPreview(el));
     $('#hr-menu-singleton [data-role="deplens-up"]:not(.tooltipstered), #hr-menu-singleton [data-role="deplens-down"]:not(.tooltipstered)').tooltipster({
       theme: ["tooltipster-shadow", "tooltipster-shadow-rsm"],
       delay: 200,
@@ -2444,15 +2512,12 @@ var RSM = (() => {
     const hr = dots && dots.closest(".hr");
     return !(hr && dotsGroup(hr).includes(activeHr));
   }
-  var pressStart = 0;
   var pressHadSelection = false;
-  var pressClosesMenu = false;
-  var LONG_PRESS_MS = 500;
   function onTap(ev) {
     const target = ev.target;
     if (!target.closest) return;
     if (!target.closest(".manuscript")) return;
-    if (ev.timeStamp - pressStart > LONG_PRESS_MS) return;
+    if (wasLongPress(ev)) return;
     const selecting = pressHadSelection || !window.getSelection().isCollapsed;
     pressHadSelection = false;
     if (selecting) return;
@@ -2595,26 +2660,9 @@ var RSM = (() => {
       }
       if (isTouch()) onTap(ev);
     });
-    window.addEventListener("pointerdown", function(ev) {
-      if (!isTouch()) return;
-      pressStart = ev.timeStamp;
+    closesOnTapOutside((target) => activeHr && outsideMenu(target) ? hideMenu : null);
+    window.addEventListener("pointerdown", function() {
       pressHadSelection = !window.getSelection().isCollapsed;
-      pressClosesMenu = !!activeHr && outsideMenu(ev.target);
-      if (pressClosesMenu) ev.stopPropagation();
-    }, true);
-    window.addEventListener("pointercancel", function() {
-      pressClosesMenu = false;
-    }, true);
-    window.addEventListener("mousedown", function(ev) {
-      if (pressClosesMenu) ev.preventDefault();
-    }, true);
-    window.addEventListener("click", function(ev) {
-      if (!pressClosesMenu) return;
-      pressClosesMenu = false;
-      if (!activeHr || lastInputWasKey() || !outsideMenu(ev.target)) return;
-      hideMenu();
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
     }, true);
     document.addEventListener("focusin", function(ev) {
       if (!isTouch() || !lastInputWasKey()) return;
@@ -4291,7 +4339,7 @@ var RSM = (() => {
     });
     rail.addEventListener("click", (ev) => {
       const link = ev.target.closest(".rail-proof-link");
-      if (!link) return;
+      if (!link || ev.defaultPrevented) return;
       const el = proofElFor(link.dataset.proof);
       if (!el) return;
       ev.preventDefault();
@@ -4717,7 +4765,7 @@ var RSM = (() => {
       enterFocus(railItem, proofEl, startIdx);
     });
     rail.addEventListener("click", (ev) => {
-      if (!focusEnabled()) return;
+      if (!focusEnabled() || ev.defaultPrevented) return;
       const node = ev.target.closest(".toc-node");
       if (!node) return;
       const railItem = node.closest(".proof-rail-item");
@@ -5306,6 +5354,7 @@ var RSM = (() => {
     ".tooltipster-content .ref-pin[data-tip]",
     ".author-contact[data-tip]"
   ].join(", ");
+  var SHOWN_MS = 3e3;
   var wired = false;
   function setup13() {
     if (wired) return;
@@ -5319,6 +5368,10 @@ var RSM = (() => {
     document.body.appendChild(tip);
     let timer = null;
     let owner = null;
+    let byFinger = false;
+    let holdTimer = null;
+    let shownTimer = null;
+    let pressed = null;
     function place2(el) {
       const b = el.getBoundingClientRect();
       tip.style.left = "0px";
@@ -5342,29 +5395,39 @@ var RSM = (() => {
       tip.style.left = x + "px";
       tip.style.top = y + "px";
     }
+    function reveal(el) {
+      const text = el.dataset.tip;
+      if (!text || !el.isConnected) return;
+      tip.textContent = text;
+      owner = el;
+      el.setAttribute("aria-describedby", tip.id);
+      place2(el);
+    }
     function show(el, now) {
       clearTimeout(timer);
-      timer = setTimeout(
-        () => {
-          const text = el.dataset.tip;
-          if (!text || !el.isConnected) return;
-          tip.textContent = text;
-          owner = el;
-          el.setAttribute("aria-describedby", tip.id);
-          place2(el);
-        },
-        now ? 0 : 350
-      );
+      timer = setTimeout(() => reveal(el), now ? 0 : 350);
     }
     function hide() {
       clearTimeout(timer);
+      clearTimeout(shownTimer);
+      byFinger = false;
       tip.classList.remove("on");
       tip.hidden = true;
       if (owner) owner.removeAttribute("aria-describedby");
       owner = null;
     }
+    function showByFinger(el) {
+      hide();
+      reveal(el);
+      byFinger = owner === el;
+    }
+    function hideSoon() {
+      clearTimeout(shownTimer);
+      shownTimer = setTimeout(hide, SHOWN_MS);
+    }
     const eligible = (el) => el && !(el.closest(".rail-strip, .rail-toc-switch") && el.getAttribute("aria-pressed") === "true");
     document.addEventListener("mouseover", (ev) => {
+      if (isTouch()) return;
       const el = ev.target.closest && ev.target.closest(SCOPE);
       if (el && eligible(el)) {
         show(el, false);
@@ -5375,16 +5438,49 @@ var RSM = (() => {
       }
     });
     document.addEventListener("focusin", (ev) => {
+      if (byFinger) return;
       const el = ev.target.closest && ev.target.closest(SCOPE);
       if (el && eligible(el) && el.matches(":focus-visible")) show(el, true);
       else hide();
     });
-    document.addEventListener("focusout", hide);
+    document.addEventListener("focusout", () => {
+      if (!byFinger) hide();
+    });
     document.addEventListener("click", hide, true);
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") hide();
     });
     window.addEventListener("scroll", hide, { passive: true });
+    document.addEventListener("pointerdown", (ev) => {
+      clearTimeout(holdTimer);
+      pressed = null;
+      if (!isTouch()) return;
+      const el = ev.target.closest && ev.target.closest(SCOPE);
+      if (!el || !eligible(el)) return;
+      if (ev.pointerType === "touch") pressed = el;
+      holdTimer = setTimeout(() => {
+        spendPress();
+        showByFinger(el);
+      }, LONG_PRESS_MS);
+    });
+    for (const type of ["pointerup", "pointercancel"]) {
+      window.addEventListener(type, () => {
+        clearTimeout(holdTimer);
+        pressed = null;
+        if (byFinger) hideSoon();
+      }, true);
+    }
+    document.addEventListener("contextmenu", (ev) => {
+      if (pressed && pressed.matches("a[href]") && pressed.contains(ev.target)) ev.preventDefault();
+    });
+    document.addEventListener("click", (ev) => {
+      if (!isTouch() || lastInputWasKey()) return;
+      const el = ev.target.closest && ev.target.closest(SCOPE);
+      if (!el || !eligible(el) || el.getAttribute("aria-disabled") !== "true") return;
+      showByFinger(el);
+      hideSoon();
+    });
+    closesOnTapOutside(() => byFinger ? hide : null);
   }
 
   // rsm/static/minimap.js

@@ -6,7 +6,7 @@
 import * as tocarcs from './tocarcs.js';
 import { lensConeSizes } from './deplens.js';
 import { pinTarget, unpinTarget, isPinned } from './tooltips.js';
-import { isTouch, lastInputWasKey } from './touch.js';
+import { isTouch, lastInputWasKey, wasLongPress, closesOnTapOutside } from './touch.js';
 import { authorBlockOf, isOpen as authorsOpen, setOpen as setAuthorsOpen } from './authors.js';
 
 // Blocks a reader can keep open in the sidebar's Pinned view.
@@ -105,14 +105,8 @@ function outsideMenu(target) {
   return !(hr && dotsGroup(hr).includes(activeHr));
 }
 
-// State of the current press on a touch page, set when the pointer goes down.
-let pressStart = 0;
+// Whether text was selected when the current press began.
 let pressHadSelection = false;
-let pressClosesMenu = false;
-
-// A press that lasts longer than this is a long press, which selects text on
-// a phone. It is not a tap, also where the browser sends a click after it.
-const LONG_PRESS_MS = 500;
 
 // A tap on a touch page that is not on a menu or on dots.
 function onTap(ev) {
@@ -122,7 +116,8 @@ function onTap(ev) {
   // sidebar, the minimap, a pinned copy, a tooltip or any other part of the
   // interface leaves it where it is.
   if (!target.closest(".manuscript")) return;
-  if (ev.timeStamp - pressStart > LONG_PRESS_MS) return;
+  // A long press selects text on a phone.
+  if (wasLongPress(ev)) return;
   // A tap made while text is selected only clears the selection. The browser
   // may have cleared it before the click, so the press recorded it. A double
   // click selects a word between the press and the click.
@@ -319,33 +314,13 @@ export function setup() {
   });
 
   // On a touch page the menu closes on a tap outside it, and that tap does
-  // nothing else, wherever it lands. These listeners are on window, in the
-  // capture phase, so they run before every other handler of the tap. The
-  // press is stopped too: the minimap acts on presses, not on clicks. A press
-  // that becomes a scroll ends without a click and leaves the menu open.
-  window.addEventListener("pointerdown", function (ev) {
-    if (!isTouch()) return;
-    pressStart = ev.timeStamp;
+  // nothing else (touch.js).
+  closesOnTapOutside((target) => (activeHr && outsideMenu(target) ? hideMenu : null));
+
+  // On window, in the capture phase, so that a press that touch.js stops is
+  // seen too.
+  window.addEventListener("pointerdown", function () {
     pressHadSelection = !window.getSelection().isCollapsed;
-    pressClosesMenu = !!activeHr && outsideMenu(ev.target);
-    if (pressClosesMenu) ev.stopPropagation();
-  }, true);
-  window.addEventListener("pointercancel", function () {
-    pressClosesMenu = false;
-  }, true);
-  // Without this the press would also move focus to the element under it.
-  window.addEventListener("mousedown", function (ev) {
-    if (pressClosesMenu) ev.preventDefault();
-  }, true);
-  window.addEventListener("click", function (ev) {
-    if (!pressClosesMenu) return;
-    pressClosesMenu = false;
-    // A press that ended without a click leaves the flag set. A later click
-    // that a key made, or one inside the menu, is not that press.
-    if (!activeHr || lastInputWasKey() || !outsideMenu(ev.target)) return;
-    hideMenu();
-    ev.preventDefault();
-    ev.stopImmediatePropagation();
   }, true);
 
   // On a touch page keyboard focus and the tap highlight are one mark: a
