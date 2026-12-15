@@ -5341,8 +5341,24 @@ html:has(> body > main.manuscriptwrapper) {
     padding-bottom: calc(48px + 3 * var(--chunk-sixth) + var(--border-extrathin)
       + var(--rail-sheet-h, 62vh) + var(--chunk-half) + env(safe-area-inset-bottom, 0px));
   }
-  html.has-rail body:has(.rail-strip) :is(.rsm-back-pill, .rsm-shared-pill) {
-    bottom: calc(48px + 2 * var(--chunk-sixth) + var(--chunk-third) + env(safe-area-inset-bottom, 0px));
+  /* The Back pill, the shared view pill and the dependency lens bar float
+     above the bar, and above the sheet while the sheet is open. */
+  html.has-rail body:has(.rail-strip) {
+    --float-bottom: calc(48px + 2 * var(--chunk-sixth) + var(--chunk-third) + env(safe-area-inset-bottom, 0px));
+  }
+  html.has-rail.rail-open body:has(.rail-strip) {
+    --float-bottom: calc(48px + 3 * var(--chunk-sixth) + var(--border-extrathin)
+      + var(--rail-sheet-h, 62vh) + var(--chunk-third) + env(safe-area-inset-bottom, 0px));
+  }
+  html.has-rail body:has(.rail-strip) :is(.rsm-back-pill, .rsm-shared-pill, .deplens-bar) {
+    bottom: var(--float-bottom);
+  }
+  /* A pill that shows while the lens is on is above the lens bar. The sum is
+     the height of the bar (its padding, its border and its Clear button) and
+     a gap of the same size as the bar's padding. */
+  html.has-rail body:has(.rail-strip):has(> .deplens-bar) :is(.rsm-back-pill, .rsm-shared-pill) {
+    bottom: calc(var(--float-bottom) + 3 * var(--chunk-sixth) + 2 * var(--border-thin)
+      + 2 * var(--chunk-twelfth) + 1.2 * var(--text-sm));
   }
 }
 

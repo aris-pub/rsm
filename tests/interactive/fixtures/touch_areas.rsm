@@ -1,0 +1,269 @@
+# Tap targets
+
+:author: {
+  :name: Ada Example
+  :affiliation: Example University
+  :email: ada@example.org
+  :orcid: 0000-0002-1825-0097
+  :author-note: Equal contribution
+} ::
+
+:author: {
+  :name: Bo Other
+  :affiliation: Other Institute
+  :author-note: Equal contribution
+} ::
+
+:notation:
+  \eig $\lambda$ general eigenvalue
+::
+
+## First section
+  {:label: sec-one}
+
+:paragraph: {:label: par-one} A first paragraph with a :ref:thm-a,reference::,
+a footnote :note:fn-a:: and an :url:https://example.org, external link::. It runs
+on for a few more words so that it wraps onto a second line on a phone. It also
+points to :ref:fig-a::, :ref:eq-one::, :ref:tab-a:: and :ref:sec-two::.
+
+:note: {:label: fn-a} The footnote text. ::
+
+:paragraph: {:label: par-two} A second paragraph, with plain words only, long
+enough to give a finger a clear place to land that is not a link.
+
+$$
+{:label: eq-one}
+x^2 + y^2 = z^2
+$$
+
+:paragraph: {:label: par-sym} A paragraph with the symbol $\eig$ in it and an
+aside on :aside:a-one,a few words:: of its text, then more plain words.
+
+:aside: {:label: a-one} The aside text. ::
+
+:paragraph: {:label: par-eq-end} A paragraph that ends with a display equation:
+$$ {:label: eq-par-end}
+a = b
+$$
+
+:paragraph: {:label: par-eq-in} A paragraph with a display equation inside it:
+$$ {:label: eq-par-in}
+c = d
+$$
+and then more words after the equation.
+
+:theorem: {:label: thm-a}
+
+  :paragraph: {:label: par-thm} The statement of the theorem, in a paragraph
+  of its own.
+
+::
+
+:proof: {:label: pf-a}
+
+  :step: {:label: stp-one}
+
+    :claim: The first step has a claim. ::
+
+    :pf:
+
+      :paragraph: {:label: par-step} A paragraph in the proof of the first
+      step.
+
+      :step: {:label: stp-inner} An inner step. ::
+
+    ::
+
+  ::
+
+  :step: {:label: stp-two} The second step uses :ref:stp-one,the first step::. ::
+
+  :step: {:label: stp-first-child}
+
+    :claim: A step with sub-steps. ::
+
+    :pf:
+
+      :step: {:label: stp-child} A sub-step that is the first child. ::
+
+      :step: {:label: stp-child-b} A second sub-step. ::
+
+    ::
+
+  ::
+
+  :step: {:label: stp-list}
+
+    :claim: A step whose proof starts with a one-item list. ::
+
+    :pf:
+
+      :itemize: {:label: lst-one}
+
+        :-: {:label: itm-one} One item.
+
+      ::
+
+      :paragraph: {:label: par-short} Short block.
+
+    ::
+
+  ::
+
+  :step: {:label: stp-claim-eq}
+
+  $$ {:label: eq-isclaim, :isclaim:}
+  e = f
+  $$
+
+  ::
+
+  :step: {:label: stp-eq-text} A step with text before its equation:
+  $$ {:label: eq-after-text}
+  g = h
+  $$
+
+  ::
+
+  :step: {:label: stp-fold, :collapsed:}
+
+    :claim: This step starts folded. ::
+
+    :pf:
+
+      :step: {:label: stp-fold-a} A hidden step. ::
+
+      :step: {:label: stp-fold-b} Another hidden step. ::
+
+    ::
+
+  ::
+
+::
+
+:proof: {:label: pf-folded, :collapsed:}
+
+  :step: {:label: stp-folded-a} A step in a folded proof. ::
+
+  :step: {:label: stp-folded-b} Another step in a folded proof. ::
+
+::
+
+## Second section
+  {:label: sec-two}
+
+:figure: {
+  :label: fig-a
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: A figure caption.
+::
+
+:table: {
+  :label: tab-a
+}
+
+:tbody:
+
+:tr: :td:one:: :td:two:: :td:three:: ::
+
+:tr: :td:four:: :td:five:: :td:six:: ::
+
+::
+
+:caption: A table caption.
+
+::
+
+:codeblock: {:lang: python, :label: code-sort}
+def sort(xs):
+    for i in range(1, len(xs)):
+        j = i
+:caption: Insertion sort.
+::
+
+:tabs: {:label: tabs-a}
+
+  :tab: {:title: First}
+
+    :paragraph: {:label: par-tab} A paragraph in the first tab.
+
+  ::
+
+  :tab: {:title: Second}
+
+    A paragraph in the second tab.
+
+  ::
+
+::
+
+:calc: {:label: calc-a}
+
+  :step: $a = b$
+
+    :pf: Because the first reason holds. ::
+
+  ::
+
+  :step: $= c$
+
+    :pf: Because the second reason holds. ::
+
+  ::
+
+::
+
+:paragraph: {:label: par-cite} This paragraph cites :cite:knuth:: and :cite:knuth,euler:: and ends the
+text. It has enough words to wrap onto a second line on a phone, and one
+:aside:a-two,aside::.
+
+:aside: {:label: a-two} The text of the second aside. ::
+
+## Third section
+  {:label: sec-three}
+
+:paragraph: {:label: par-three} This paragraph goes back to
+:ref:sec-one,the first section::, so the third section depends on it.
+
+Filler one. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Filler two. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris
+nisi ut aliquip ex ea commodo consequat.
+
+Filler three. Duis aute irure dolor in reprehenderit in voluptate velit esse
+cillum dolore eu fugiat nulla pariatur.
+
+Filler four. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui
+officia deserunt mollit anim id est laborum.
+
+Filler five. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Filler six. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris
+nisi ut aliquip ex ea commodo consequat.
+
+Filler seven. Duis aute irure dolor in reprehenderit in voluptate velit esse
+cillum dolore eu fugiat nulla pariatur.
+
+Filler eight. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui
+officia deserunt mollit anim id est laborum.
+
+:references:
+  @book{knuth,
+    title={Art of computer programming},
+    author={Knuth, Donald E},
+    year={2014},
+    publisher={Addison-Wesley Professional},
+    doi={10.5555/270146}
+  }
+  @book{euler,
+    title={Introductio in analysin infinitorum},
+    author={Euler, Leonhard},
+    year={1748},
+    publisher={Bousquet},
+    url={https://example.org/euler}
+  }
+::
