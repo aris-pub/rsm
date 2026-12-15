@@ -95,12 +95,27 @@ function blockAt(el) {
   return null;
 }
 
-// Whether a press on target is outside the open menu and the dots that close
-// it.
-function outsideMenu(target) {
-  if (!target.closest) return true;
-  if (target.closest("#hr-menu-singleton")) return false;
-  const dots = target.closest(".hr-border-dots");
+// The dots that a press or a click is on. On a touch page dots take taps on an
+// unseen area that is larger than their drawn box (braiid.css), and the area
+// of one block's dots can lie over the drawn box of another block's dots. A
+// tap on a drawn box is for those dots.
+function dotsAt(ev) {
+  const dots = ev.target.closest ? ev.target.closest(".hr-border-dots") : null;
+  if (!dots || !isTouch()) return dots;
+  const { clientX: x, clientY: y } = ev;
+  const drawn = document.elementsFromPoint(x, y).find((el) => {
+    if (!el.matches(".hr-border-dots")) return false;
+    const box = el.getBoundingClientRect();
+    return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+  });
+  return drawn || dots;
+}
+
+// Whether a press is outside the open menu and the dots that close it.
+function outsideMenu(ev) {
+  if (!ev.target.closest) return true;
+  if (ev.target.closest("#hr-menu-singleton")) return false;
+  const dots = dotsAt(ev);
   const hr = dots && dots.closest(".hr");
   return !(hr && dotsGroup(hr).includes(activeHr));
 }
@@ -245,7 +260,7 @@ export function setup() {
 
   // Dots click → show singleton menu
   document.addEventListener("click", function (ev) {
-    const dots = ev.target.closest(".hr-border-dots");
+    const dots = dotsAt(ev);
     if (dots && dots.closest(".hr")) {
       // Shared dots open the menu of the outermost block, and close the menu
       // of any block that shares them.
@@ -315,7 +330,7 @@ export function setup() {
 
   // On a touch page the menu closes on a tap outside it, and that tap does
   // nothing else (touch.js).
-  closesOnTapOutside((target) => (activeHr && outsideMenu(target) ? hideMenu : null));
+  closesOnTapOutside((target, press) => (activeHr && outsideMenu(press) ? hideMenu : null));
 
   // On window, in the capture phase, so that a press that touch.js stops is
   // seen too.

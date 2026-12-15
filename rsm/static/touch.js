@@ -30,9 +30,10 @@ export const wasLongPress = (click) => click.timeStamp - pressStart > LONG_PRESS
 // On a touch page some open things close on a tap outside them, and that tap
 // does nothing else, wherever it lands: the block menu, a tooltip, the
 // dependency lens, the name of a button. Each of them gives closesOnTapOutside
-// a function that is called with the target of every press. It returns null
-// when its thing is not open or the press is inside it, and otherwise the
-// function that closes it. One tap closes every thing that it is outside of.
+// a function that is called with the target of every press, and with the
+// press itself. It returns null when its thing is not open or the press is
+// inside it, and otherwise the function that closes it. One tap closes every
+// thing that it is outside of.
 const closers = [];
 export function closesOnTapOutside(closer) {
   closers.push(closer);
@@ -58,7 +59,7 @@ window.addEventListener("pointerdown", (ev) => {
   spent = false;
   toClose = [];
   if (!isTouch() || !ev.target.closest) return;
-  toClose = closers.map((closer) => closer(ev.target)).filter(Boolean);
+  toClose = closers.map((closer) => closer(ev.target, ev)).filter(Boolean);
   if (toClose.length) ev.stopPropagation();
 }, true);
 window.addEventListener("pointercancel", () => {
