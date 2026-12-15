@@ -58,7 +58,7 @@ LENS_BAR = ".deplens-bar"
 BACK_PILL = ".rsm-back-pill.is-visible"
 SHARED_PILL = ".rsm-shared-pill"
 TIP = ".tooltipster-base"
-MARK = ".author-names sup[data-affiliation]"
+MARK_SUP = ".author-names sup[data-affiliation]"
 STEP_REF = '#stp-two a.reference[href="#stp-one"]'
 
 _OPEN_TIPS = """() => jQuery.tooltipster.instances()
@@ -93,7 +93,9 @@ def site(tmp_path_factory):
         httpd.server_close()
 
 
-def _open(browser: Browser, site: str, run: str, query: str = "", touch: bool | None = None):
+def _open(
+    browser: Browser, site: str, run: str, query: str = "", touch: bool | None = None
+):
     """Open the fixture page for a run such as "braiid-phone"."""
     theme, device = run.split("-", 1)
     ctx = browser.new_context(**DEVICES[device])
@@ -137,7 +139,10 @@ def box(page: Page, selector: str) -> dict:
 
 def overlap(a: dict, b: dict) -> bool:
     return (
-        a["x"] < b["right"] and b["x"] < a["right"] and a["y"] < b["bottom"] and b["y"] < a["bottom"]
+        a["x"] < b["right"]
+        and b["x"] < a["right"]
+        and a["y"] < b["bottom"]
+        and b["y"] < a["bottom"]
     )
 
 
@@ -214,7 +219,9 @@ class TestFloatingBarsOnPhone:
         page = make_page(f"{theme}-phone")
         # The step is put at the top of the window, so that the sheet does not
         # cover it.
-        page.evaluate("() => document.querySelector('#stp-two').scrollIntoView({block: 'start'})")
+        page.evaluate(
+            "() => document.querySelector('#stp-two').scrollIntoView({block: 'start'})"
+        )
         open_sheet(page, "pinned")
         page.locator("#stp-two" + DOTS).tap()
         expect(page.locator("#hr-menu-singleton .hr-menu")).to_be_visible()
@@ -242,12 +249,18 @@ class TestFloatingBarsOnPhone:
         for device in ("tablet", "computer"):
             page = make_page(f"braiid-{device}", SHARED_VIEW)
             height = page.viewport_size["height"]
-            rem = page.evaluate("() => parseFloat(getComputedStyle(document.documentElement).fontSize)")
-            assert height - box(page, SHARED_PILL)["bottom"] == pytest.approx(1.25 * rem, abs=0.5)
+            rem = page.evaluate(
+                "() => parseFloat(getComputedStyle(document.documentElement).fontSize)"
+            )
+            assert height - box(page, SHARED_PILL)["bottom"] == pytest.approx(
+                1.25 * rem, abs=0.5
+            )
             bottom = page.evaluate(
                 "() => getComputedStyle(document.querySelector('.rsm-back-pill')).bottom"
             )
-            assert float(bottom.removesuffix("px")) == pytest.approx(1.25 * rem, abs=0.5)
+            assert float(bottom.removesuffix("px")) == pytest.approx(
+                1.25 * rem, abs=0.5
+            )
 
 
 # ---- 2. The affiliation mark of an author --------------------------------------
@@ -255,15 +268,21 @@ class TestFloatingBarsOnPhone:
 
 class TestAffiliationMark:
     @pytest.mark.parametrize("run", ["braiid-phone", "book-phone", "braiid-computer"])
-    def test_a_tap_shows_the_tooltip_and_the_next_tap_only_closes_it(self, make_page, run: str):
+    def test_a_tap_shows_the_tooltip_and_the_next_tap_only_closes_it(
+        self, make_page, run: str
+    ):
         # The computer run is a page that has html.touch and is used with a
         # mouse, as after the docs' Touch switch.
         mouse = run.endswith("computer")
         page = make_page(run, touch=mouse)
-        press = (lambda sel: page.locator(sel).first.click()) if mouse else (lambda sel: tap(page, sel))
+        press = (
+            (lambda sel: page.locator(sel).first.click())
+            if mouse
+            else (lambda sel: tap(page, sel))
+        )
         if mouse:
             page.mouse.move(1, 1)
-        press(MARK)
+        press(MARK_SUP)
         expect(page.locator(TIP)).to_be_visible()
         assert open_tips(page) == ["sup"]
         expect(page.locator(TIP)).to_contain_text("Example University")
@@ -273,19 +292,506 @@ class TestAffiliationMark:
         press('#par-one a.reference[href="#thm-a"]')
         page.wait_for_function(f"() => ({_OPEN_TIPS})().length === 0", timeout=3000)
         assert page.evaluate("() => location.hash") == ""
-        assert page.evaluate("() => [...document.querySelectorAll('.manuscript .hr.active')].length") == 0
+        assert (
+            page.evaluate(
+                "() => [...document.querySelectorAll('.manuscript .hr.active')].length"
+            )
+            == 0
+        )
 
     def test_a_second_tap_on_the_mark_closes_the_tooltip(self, make_page):
         page = make_page("braiid-phone")
-        tap(page, MARK)
+        tap(page, MARK_SUP)
         expect(page.locator(TIP)).to_be_visible()
-        tap(page, MARK)
+        tap(page, MARK_SUP)
         page.wait_for_function(f"() => ({_OPEN_TIPS})().length === 0", timeout=3000)
 
     def test_pointing_still_shows_the_tooltip_on_a_computer(self, make_page):
         page = make_page("braiid-computer")
-        page.locator(MARK).first.hover()
+        page.locator(MARK_SUP).first.hover()
         expect(page.locator(TIP)).to_be_visible()
         expect(page.locator(TIP)).to_contain_text("Example University")
         page.mouse.move(600, 500)
         page.wait_for_function(f"() => ({_OPEN_TIPS})().length === 0", timeout=3000)
+
+
+# ---- 3 and 4. Tap areas -------------------------------------------------------
+
+# Checks the tap area of controls. Each row is [name, selector, width, height,
+# mode, count]: the first `count` drawn elements that match must take taps on
+# every point of their drawn box, and on a centred area of width x height.
+#
+# A side of the area may be shorter only where the window or the content of a
+# scrolling box ends, or where another control is. In the mode "half" the
+# control must then reach at least to the middle of the space between the two
+# drawn boxes. In the mode "either" any control may take the space between
+# them.
+_CHECK = r"""(rows) => {
+  const BASIC = 'a, button, [role="button"], label, summary, input, select, textarea, '
+    + '.hr-border-dots, .author-name-text, .author-names sup';
+  const controlOf = (el) => {
+    for (let n = el; n && n.closest; n = n.parentElement) {
+      if (n.matches(BASIC) || [...n.classList].some((c) => c.startsWith('nt-'))) return n;
+    }
+    return null;
+  };
+  const desc = (e) => !e ? 'nothing'
+    : e.localName + (e.id ? '#' + e.id : '') + '.' + [...e.classList].slice(0, 3).join('.');
+  const seen = (el) => {
+    if (!el.getClientRects().length) return false;
+    const own = getComputedStyle(el);
+    if (own.visibility !== 'visible' || own.pointerEvents === 'none') return false;
+    for (let n = el; n; n = n.parentElement) {
+      if (Number(getComputedStyle(n).opacity) === 0) return false;
+    }
+    return true;
+  };
+  const boxOf = (el) => el.getClientRects()[0];
+  const inBox = (b, x, y) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+  // Whether the point is outside the window or outside a box that cuts off
+  // what is in it. With `content`, the padding of such a box is outside it:
+  // an area that reached into the padding would add to what the box scrolls.
+  const cutOff = (el, x, y, content) => {
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
+    for (let n = el.parentElement; n; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      const b = n.getBoundingClientRect();
+      const px = (v) => (content ? parseFloat(v) : 0);
+      const inner = {
+        left: b.left + px(s.paddingLeft), right: b.right - px(s.paddingRight),
+        top: b.top + px(s.paddingTop), bottom: b.bottom - px(s.paddingBottom),
+      };
+      if (!inBox(inner, x, y)) return true;
+    }
+    return false;
+  };
+  const failures = [];
+  const sizes = {};
+  for (const [name, selector, width, height, mode, count] of rows) {
+    const els = [...document.querySelectorAll(selector)].filter(seen).slice(0, count);
+    if (!els.length) { failures.push(name + ': nothing is drawn for ' + selector); continue; }
+    for (const el of els) {
+      el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});
+      const r = boxOf(el);
+      const hits = (x, y) => {
+        const at = document.elementFromPoint(x, y);
+        return !!at && (at === el || el.contains(at));
+      };
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const qx = r.width / 4, qy = r.height / 4;
+      const points = [[cx, cy], [r.left + 1, cy], [r.right - 1, cy], [cx, r.top + 1], [cx, r.bottom - 1],
+        [cx - qx, cy - qy], [cx + qx, cy - qy], [cx - qx, cy + qy], [cx + qx, cy + qy]];
+      for (const [x, y] of points) {
+        if (hits(x, y) || cutOff(el, x, y)) continue;
+        const at = document.elementFromPoint(x, y);
+        const other = controlOf(at);
+        // Two drawn boxes that overlap: either control may take the point.
+        if (other && other !== el && inBox(boxOf(other), x, y)) continue;
+        // Under the area of other dots, handrails.js gives the tap to the dots
+        // whose drawn box it is on. TestDrawnBoxTakesTheTap taps such places.
+        if (other && [el, other].every((e) => e.matches('.hr-border-dots'))) continue;
+        failures.push(`${name}: a point of the drawn box (${Math.round(x - r.left)}, `
+          + `${Math.round(y - r.top)} of ${Math.round(r.width)}x${Math.round(r.height)}) goes to ${desc(at)}`);
+      }
+      const sides = {
+        left: [-1, 0, r.left, width - r.width], right: [1, 0, r.right, width - r.width],
+        up: [0, -1, r.top, height - r.height], down: [0, 1, r.bottom, height - r.height],
+      };
+      const reached = {};
+      for (const [side, [dx, dy, edge, extra]] of Object.entries(sides)) {
+        const need = Math.max(0, extra / 2);
+        let reach = 0;
+        let x = cx, y = cy;
+        for (let d = 0.5; d < need; d += 1) {
+          x = dx ? edge + dx * d : cx;
+          y = dy ? edge + dy * d : cy;
+          if (!hits(x, y)) break;
+          reach = d + 0.5;
+        }
+        reached[side] = reach;
+        if (reach >= need - 1 || cutOff(el, x, y, true)) continue;
+        const at = document.elementFromPoint(x, y);
+        // The next control on this side, within the size that is asked for.
+        let other = null;
+        for (let d = reach + 0.5; d < need && !other; d += 1) {
+          const found = controlOf(document.elementFromPoint(dx ? edge + dx * d : cx, dy ? edge + dy * d : cy));
+          if (found && found !== el) other = found;
+        }
+        if (other) {
+          if (mode === 'either') continue;
+          const o = boxOf(other);
+          // The space on this side belongs to the other control only when
+          // its drawn box is on this side.
+          const gap = {
+            left: r.left - o.right, right: o.left - r.right, up: r.top - o.bottom, down: o.top - r.bottom,
+          }[side];
+          if (gap >= -1 && reach >= gap / 2 - 1) continue;
+          failures.push(gap < -1
+            ? `${name}: ${side} reaches ${reach} px of ${need}, then the area of ${desc(other)}, which is not on that side`
+            : `${name}: ${side} reaches ${reach} px, less than half of the ${Math.round(gap)} px to ${desc(other)}`);
+          continue;
+        }
+        failures.push(`${name}: ${side} reaches ${reach} px of ${need}, then ${desc(at)}`);
+      }
+      if (!(name in sizes)) {
+        sizes[name] = [Math.round(r.width + reached.left + reached.right),
+          Math.round(r.height + reached.up + reached.down)];
+      }
+    }
+  }
+  return {failures, sizes};
+}"""
+
+# The fold label is drawn by a ::after, so it is found by the points that go to
+# the element that it belongs to. Returns the height of that run of points for
+# each fold label.
+_FOLD_LABEL_HEIGHTS = """() => [...document.querySelectorAll(
+    '.manuscript .hr.step.hr-collapsed > .hr-content-zone[data-fold-label], '
+    + '.manuscript .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]')]
+  .map((host) => {
+    host.scrollIntoView({block: 'center', behavior: 'instant'});
+    const r = host.getBoundingClientRect();
+    let n = 0;
+    for (let y = r.top - 40; y < r.bottom + 40; y += 1) {
+      if (document.elementFromPoint(r.left + 20, y) === host) n += 1;
+    }
+    return n;
+  })"""
+
+MARK = 24
+ALONE = 44
+
+# Controls in the text. A row with no size is checked for its drawn box only.
+TEXT_ROWS = [
+    ["citation number", ".manuscript a.cite", MARK, MARK, "either", 3],
+    ["footnote marker", ".manuscript a.note-marker", MARK, MARK, "either", 1],
+    ["notation symbol", ".manuscript mjx-mi.nt-eig", MARK, MARK, "either", 1],
+    [
+        "affiliation mark",
+        ".author-names sup[data-affiliation]",
+        MARK,
+        MARK,
+        "either",
+        2,
+    ],
+    ["bibliography DOI", ".manuscript a.bibitem-doi", MARK, MARK, "either", 1],
+    ["bibliography Link", ".manuscript a.bibitem-url", MARK, MARK, "either", 1],
+    ["cited arrow", ".manuscript a.backlink", MARK, MARK, "either", 4],
+    ["author contact icon", ".manuscript a.author-contact", ALONE, ALONE, "half", 2],
+    ["tab label", ".manuscript label.tab-label", ALONE, ALONE, "half", 2],
+    ["block dots", ".manuscript .hr-border-dots", ALONE, ALONE, "either", 30],
+    ["calc reason mark", ".manuscript .calc .hr-collapse", ALONE, ALONE, "either", 2],
+    ["author name", ".manuscript .author-name-text", 0, 0, "either", 2],
+    ["reference", ".manuscript a.reference:not(.cite, .backlink)", 0, 0, "either", 8],
+    ["aside phrase", ".manuscript a.aside-phrase", 0, 0, "either", 2],
+]
+
+STRIP_ROWS = [["strip button", ".rail-strip .rail-strip-btn", ALONE, ALONE, "half", 9]]
+HEAD_ROW = [
+    "Close and switch view",
+    ".rail-head :is(.rail-head-close, .rail-head-views)",
+    ALONE,
+    ALONE,
+    "half",
+    2,
+]
+INFO_ROW = ["info button", ".rail-head-info", ALONE, ALONE, "half", 1]
+SHEET_TAB_ROW = ["sheet tab", ".rail-tab", ALONE, ALONE, "half", 2]
+# The rows of each sidebar view, by the name of the view. The nodes of the two
+# graphs have no larger tap area, so only their drawn boxes are checked.
+VIEW_ROWS = {
+    "contents": [
+        ["list and graph switch", ".toc-switch-btn", ALONE, ALONE, "half", 2],
+        ["Contents graph node", ".rail-doc-map a.toc-node", 0, 0, "either", 4],
+    ],
+    "notation": [
+        ["Notation Rename", ".rail-notation-apply", ALONE, ALONE, "half", 1],
+        ["Notation locate", ".rail-notation-locate", ALONE, ALONE, "half", 1],
+        ["Notation reset", ".rail-notation-reset", ALONE, ALONE, "half", 1],
+    ],
+    "steps": [["Proof graph node", ".rail-map a.toc-node", 0, 0, "either", 14]],
+    "state": [["show more", ".rail-goal-toggle", ALONE, ALONE, "half", 1]],
+    "reading": [["Reading tile", ".reading-opt", ALONE, ALONE, "half", 30]],
+}
+PIN_ROWS = [
+    ["Unpin", ".rail-pinned-body .pin-unpin", ALONE, ALONE, "half", 3],
+    ["Go to", ".rail-pinned-body .pin-goto", ALONE, ALONE, "half", 3],
+]
+TIP_PIN_ROWS = [["tooltip pin button", f"{TIP} .ref-pin", ALONE, ALONE, "half", 1]]
+BACK_PILL_ROWS = [["Back pill", BACK_PILL, ALONE, ALONE, "half", 1]]
+LENS_ROWS = [
+    ["lens bar Also", f"{LENS_BAR} .deplens-add", ALONE, ALONE, "half", 1],
+    ["lens bar Clear", f"{LENS_BAR} .deplens-exit", ALONE, ALONE, "half", 1],
+]
+
+TOUCH_RUNS = ["braiid-phone", "braiid-tablet", "book-phone", "book-tablet"]
+
+# The names of a view on the phone: its button in the bottom bar and its tab in
+# the sheet.
+PHONE_VIEWS = {
+    "contents": ("document", "doc-map"),
+    "notation": ("document", "notation"),
+    "steps": ("proof", "proof-map"),
+    "state": ("proof", "state"),
+    "reading": ("reading", None),
+    "pinned": ("pinned", None),
+}
+
+
+def check(page: Page, rows: list) -> dict:
+    """Check the rows on the page as it is. Returns the size of each tap area."""
+    result = page.evaluate(_CHECK, rows)
+    assert not result["failures"], "\n".join(result["failures"])
+    return result["sizes"]
+
+
+def is_phone(page: Page) -> bool:
+    return page.viewport_size["width"] < 768
+
+
+def panel_open(page: Page) -> bool:
+    return page.evaluate("() => document.documentElement.matches('.rail-open')")
+
+
+def show_view(page: Page, view: str) -> None:
+    """Open a view of the sidebar, from any state."""
+    if is_phone(page):
+        button, tab = PHONE_VIEWS[view]
+        in_bar = page.locator(f'{BAR} .rail-strip-btn[data-view="{button}"]')
+        if in_bar.get_attribute("aria-pressed") != "true":
+            in_bar.tap()
+        if tab:
+            page.locator(f'{SHEET} .rail-tab[data-view="{tab}"]').tap()
+    else:
+        if panel_open(page):
+            page.locator(".rail-head-close").tap()
+        page.locator(f'{BAR} .rail-strip-btn[data-view="{view}"]').tap()
+    expect(page.locator(f"{SHEET}.open")).to_be_visible()
+
+
+def highlight_step(page: Page) -> None:
+    """Tap the first word of a step, so that the Proof views have their content."""
+    words = page.locator("#stp-two .statement p")
+    words.scroll_into_view_if_needed()
+    words.tap(position={"x": 8, "y": 8})
+    assert page.evaluate(
+        "() => !!document.querySelector('#stp-two.active, #stp-two .active')"
+    )
+
+
+def close_panel(page: Page) -> None:
+    if is_phone(page):
+        page.locator(f'{BAR} .rail-strip-btn[data-view][aria-pressed="true"]').tap()
+    else:
+        page.locator(".rail-head-close").tap()
+    assert not panel_open(page)
+
+
+def close_tips(page: Page) -> None:
+    page.evaluate("() => jQuery.tooltipster.instances().forEach((i) => i.close())")
+    page.wait_for_function(
+        "() => jQuery.tooltipster.instances().every((i) => i.status().state === 'closed')",
+        timeout=5000,
+    )
+
+
+def pin_from_tooltip(page: Page, link: str) -> None:
+    tap(page, link)
+    expect(page.locator(f"{TIP} .ref-pin")).to_be_visible()
+    page.locator(f"{TIP} .ref-pin").tap()
+    close_tips(page)
+
+
+@pytest.fixture
+def touch_page(request, make_page) -> Page:
+    page = make_page(request.param)
+    # On a phone the minimap shows for a moment after each scroll, over the
+    # right edge of the text, and these tests scroll to each control.
+    page.add_style_tag(content="nav.rsm-minimap { display: none !important; }")
+    return page
+
+
+@pytest.mark.parametrize("touch_page", TOUCH_RUNS, indirect=True)
+class TestTapAreas:
+    def test_controls_in_the_text(self, touch_page: Page):
+        page = touch_page
+        check(page, TEXT_ROWS)
+        heights = page.evaluate(_FOLD_LABEL_HEIGHTS)
+        assert len(heights) == 2
+        assert min(heights) >= ALONE - 1
+
+    def test_sidebar_views(self, touch_page: Page):
+        page = touch_page
+        highlight_step(page)
+        if not is_phone(page):
+            check(page, STRIP_ROWS)
+        for view, view_rows in VIEW_ROWS.items():
+            show_view(page, view)
+            rows = list(view_rows)
+            if not is_phone(page):
+                rows.append(HEAD_ROW)
+                if page.locator(".rail-head-info").is_visible():
+                    rows.append(INFO_ROW)
+            elif PHONE_VIEWS[view][1]:
+                rows.append(SHEET_TAB_ROW)
+            check(page, rows)
+
+    def test_pins_pills_and_the_lens_bar(self, touch_page: Page):
+        page = touch_page
+        ref = '#par-one a.reference[href="#thm-a"]'
+        tap(page, ref)
+        expect(page.locator(f"{TIP} .ref-pin")).to_be_visible()
+        check(page, TIP_PIN_ROWS)
+        close_tips(page)
+        for link in (
+            ref,
+            '#par-one a.reference[href="#eq-one"]',
+            "#par-one a.note-marker",
+        ):
+            pin_from_tooltip(page, link)
+        show_view(page, "pinned")
+        check(page, PIN_ROWS)
+        close_panel(page)
+
+        start_lens(page)
+        check(page, LENS_ROWS)
+        jump(page)
+        check(page, [*BACK_PILL_ROWS, *LENS_ROWS])
+
+    def test_tap_areas_add_no_sideways_scroll(self, touch_page: Page):
+        page = touch_page
+        highlight_step(page)
+        assert page.evaluate(
+            "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+        )
+        for view in (*VIEW_ROWS, "pinned"):
+            show_view(page, view)
+            scrolls = page.evaluate(
+                """(sheet) => [document.querySelector(sheet), ...document.querySelectorAll(sheet + ' *')]
+                  .filter((e) => e.getClientRects().length
+                    && getComputedStyle(e).overflowX !== 'visible'
+                    && e.scrollWidth > e.clientWidth)
+                  .map((e) => e.className)""",
+                SHEET,
+            )
+            assert scrolls == [], view
+
+
+def test_reading_tiles_keep_their_drawn_size(make_page):
+    # The tiles are drawn larger on a phone than on a tablet, and the tap area
+    # is the same on both.
+    for device, drawn in (("phone", 44), ("tablet", 31.5)):
+        page = make_page(f"braiid-{device}")
+        show_view(page, "reading")
+        tile = box(page, ".reading-opt")
+        assert (tile["w"], tile["h"]) == (drawn, drawn)
+
+
+def test_a_page_without_touch_has_no_larger_tap_areas(make_page):
+    page = make_page("braiid-computer")
+    page.mouse.move(1, 1)
+    for name, selector, *_ in TEXT_ROWS:
+        if name in ("block dots", "calc reason mark"):
+            continue
+        # A point 3 px left of the drawn box is on something else.
+        outside = page.evaluate(
+            """(sel) => {
+              const el = [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length);
+              el.scrollIntoView({block: 'center', behavior: 'instant'});
+              const r = el.getClientRects()[0];
+              const at = document.elementFromPoint(r.left - 3, r.top + r.height / 2);
+              return !at || !(at === el || el.contains(at));
+            }""",
+            selector,
+        )
+        assert outside, name
+
+
+# ---- 3. A tap on a drawn box reaches its control -------------------------------
+
+
+def tap_box(page: Page, selector: str, at: str = "centre") -> None:
+    """Tap a point of the drawn box of a control: its centre, or just inside an edge."""
+    loc = page.locator(selector).first
+    loc.scroll_into_view_if_needed()
+    b = loc.bounding_box()
+    x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+    if at == "top":
+        y = b["y"] + 2
+    elif at == "bottom":
+        y = b["y"] + b["height"] - 2
+    elif at == "right":
+        x = b["x"] + b["width"] - 1
+    page.touchscreen.tap(x, y)
+
+
+def menu_block(page: Page) -> str | None:
+    """The block whose menu is open."""
+    return page.evaluate(
+        "() => { const b = document.querySelector('.manuscript .hr.hr-menu-open'); return b && b.id; }"
+    )
+
+
+def close_menu(page: Page) -> None:
+    page.keyboard.press("Escape")
+    page.wait_for_function(
+        "() => !document.querySelector('.hr-menu-open')", timeout=3000
+    )
+
+
+class TestDrawnBoxTakesTheTap:
+    """Pairs of controls whose tap areas overlap, on a phone."""
+
+    @pytest.fixture
+    def page(self, make_page) -> Page:
+        page = make_page("braiid-phone")
+        page.add_style_tag(content="nav.rsm-minimap { display: none !important; }")
+        return page
+
+    def test_a_step_and_the_equation_that_is_its_claim(self, page: Page):
+        tap(page, "#eq-isclaim mjx-container")
+        assert page.evaluate(
+            "() => document.querySelector('#eq-isclaim').matches('.active')"
+        )
+        tap_box(page, "#stp-claim-eq" + DOTS)
+        assert menu_block(page) == "stp-claim-eq"
+        close_menu(page)
+        tap_box(page, "#eq-isclaim" + DOTS, "bottom")
+        assert menu_block(page) == "eq-isclaim"
+
+    def test_a_proof_and_its_first_step(self, page: Page):
+        tap_box(page, "#pf-a" + DOTS, "bottom")
+        assert menu_block(page) == "pf-a"
+        close_menu(page)
+        tap_box(page, "#stp-one" + DOTS, "top")
+        assert menu_block(page) == "stp-one"
+
+    def test_a_list_and_the_short_paragraph_after_it(self, page: Page):
+        # The paragraph that holds the list has no label, so it gets an id here.
+        page.evaluate(
+            """() => {
+              document.querySelector('#stp-list .subproof .paragraph:has(#lst-one)').id = 'par-list';
+            }"""
+        )
+        tap_box(page, "#par-list" + DOTS, "bottom")
+        assert menu_block(page) == "par-list"
+        close_menu(page)
+        tap_box(page, "#par-short" + DOTS, "top")
+        assert menu_block(page) == "par-short"
+
+    def test_reason_marks_of_two_calc_rows(self, page: Page):
+        rows = "#calc-a > .hr-content-zone > .step"
+        folded = f"() => [...document.querySelectorAll('{rows}')].map((r) => r.matches('.hr-collapsed'))"
+        before = page.evaluate(folded)
+        tap_box(page, f"{rows}:nth-child(1) .hr-collapse", "bottom")
+        assert page.evaluate(folded) == [not before[0], before[1]]
+        tap_box(page, f"{rows}:nth-child(2) .hr-collapse", "top")
+        assert page.evaluate(folded) == [not before[0], not before[1]]
+
+    def test_an_affiliation_mark_and_the_mail_icon_next_to_it(self, page: Page):
+        # The mail icon is not tapped, since that would leave the page. Its
+        # drawn box is checked in TestTapAreas.
+        tap_box(page, MARK_SUP, "right")
+        expect(page.locator(TIP)).to_be_visible()
+        assert open_tips(page) == ["sup"]

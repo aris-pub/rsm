@@ -84,7 +84,7 @@ and then more words after the equation.
 
     :pf:
 
-      :step: {:label: stp-child} A sub-step that is the first child. ::
+      :step: {:label: stp-child} A sub-step that uses :ref:stp-two,the second step::. ::
 
       :step: {:label: stp-child-b} A second sub-step. ::
 

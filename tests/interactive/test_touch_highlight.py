@@ -874,7 +874,9 @@ class TestMenu:
 # ---- F. Folded blocks -------------------------------------------------------------
 
 # A point on the fold label of a folded block. CSS draws the label in ::after
-# of `host`, on a line below the last child of the host that takes space.
+# of `host`, on a line below the last child of the host that takes space. On a
+# touch page the label takes taps above and below its words too, so the point
+# is in the middle of the run of points that go to the host.
 _FOLD_LABEL_POINT = """(sel) => {
   const host = document.querySelector(sel);
   host.scrollIntoView({block: 'center'});
@@ -885,10 +887,12 @@ _FOLD_LABEL_POINT = """(sel) => {
     if (r.height) floor = Math.max(floor, r.bottom);
   }
   const x = box.left + 12;
-  for (let y = floor + 1; y < box.bottom + 16; y += 1) {
-    if (document.elementFromPoint(x, y) === host) return [x, y + 3];
+  const ys = [];
+  for (let y = floor + 1; y < box.bottom + 40; y += 1) {
+    if (document.elementFromPoint(x, y) === host) ys.push(y);
+    else if (ys.length) break;
   }
-  return null;
+  return ys.length ? [x, (ys[0] + ys[ys.length - 1]) / 2] : null;
 }"""
 
 PROOF_LABEL = "#pf-folded > .hr-content-zone > .hr-label"

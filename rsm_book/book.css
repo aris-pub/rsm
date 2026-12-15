@@ -1099,11 +1099,23 @@ body {
   color: var(--extra-dark);
   font-weight: var(--weight-semi);
 }
-/* Touch: give the because-mark a >=44px tap target. */
+/* Touch: the because-mark takes taps on an unseen area of 44px. The row's
+   info zone, its info box and the mark are no stacking contexts here, so the
+   area and the sign are in the layers of the page (see "Tap areas on a touch
+   page"): the area is under the drawn box of every control, and the sign is
+   above every area. */
 html.touch {
+  .manuscriptwrapper .calc .step > .hr-info-zone,
+  .manuscriptwrapper .calc .step > .hr-info-zone .hr-info,
+  .manuscriptwrapper .calc .step > .hr-info-zone .hr-collapse { z-index: auto; }
+  .manuscriptwrapper .calc .step > .hr-info-zone .hr-collapse::before {
+    position: relative;
+    z-index: 5;
+  }
   .manuscriptwrapper .calc .step > .hr-info-zone .hr-collapse::after {
     content: "";
     position: absolute;
+    z-index: 2;
     top: 50%;
     left: 50%;
     width: 44px;
@@ -1496,6 +1508,17 @@ html.touch {
   .manuscriptwrapper .hr.hr-menu-open > .hr-border-zone .hr-border-dots {
     background: var(--surface-hover);
   }
+  /* The dots take taps on an unseen area of 44px. Dots are a stacking context,
+     so the area is in the layer of the dots (see "Tap areas on a touch page"):
+     above the tap areas of the other controls and under their drawn boxes.
+     The area of one block's dots can lie over the drawn box of another
+     block's dots. handrails.js gives a tap on a drawn box to those dots. */
+  .manuscriptwrapper .hr .hr-border-zone .hr-border-dots { z-index: 3; }
+  /* The border zone of a paragraph in a step is a stacking context, and the
+     paragraph's spacer zone comes after it, so the spacer zone would take the
+     taps on the right side of the dots' area. Here a tap on the spacer zone
+     goes to what is under it: that area, or the paragraph. */
+  .manuscriptwrapper .hr.step .hr.paragraph > .hr-spacer-zone { pointer-events: none; }
   .manuscriptwrapper .hr .hr-border-dots::before {
     content: "";
     position: absolute;
@@ -2212,6 +2235,13 @@ html.touch .manuscriptwrapper .hr.step.hr-collapsed > .hr-content-zone[data-fold
 html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label] > *,
 html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]::after {
   pointer-events: auto;
+}
+/* The label takes taps on an area at least 44px tall. Padding above and below
+   an inline box moves no line. It is a whole number of pixels, because a part
+   of a pixel can move the words by one pixel. */
+html.touch .manuscriptwrapper .hr.step.hr-collapsed > .hr-content-zone[data-fold-label]::after,
+html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]::after {
+  padding-block: round(up, 22px - .5em, 1px);
 }
 
 
@@ -4433,13 +4463,10 @@ same tint. */
       /* Touch, with the aside below the paragraph: tapping the phrase opens
          it, so the phrase gets a tap target at least 44px tall. The glyph box
          is always taller than 1em, so 1em plus this padding is enough. Inline
-         padding does not move the lines around it. */
+         padding does not move the lines around it. It reaches into the lines
+         above and below, and the other controls there stay on top of it (see
+         "Tap areas on a touch page"). */
       &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
-      /* That padding reaches into the lines above and below. Any other control
-         there (a footnote marker, a reference) must stay on top of it, or
-         tapping it opens the aside instead. Positioning does not move inline
-         content. */
-      &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
   @container rsm-page not (min-width: 73rem) {
@@ -4447,7 +4474,6 @@ same tint. */
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
       &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
-      &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
   @container rsm-page not (min-width: 76rem) {
@@ -4455,7 +4481,6 @@ same tint. */
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
       &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
-      &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
   @container rsm-page not (min-width: 70rem) {
@@ -4463,7 +4488,6 @@ same tint. */
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
       &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
-      &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
   @container rsm-page not (min-width: 79rem) {
@@ -4471,7 +4495,6 @@ same tint. */
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
       &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
-      &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
   @container rsm-page not (min-width: 82rem) {
@@ -4479,7 +4502,6 @@ same tint. */
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
       &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
-      &.touch .manuscriptwrapper :is(a, button, [role="button"]):not(.aside-phrase) { position: relative; z-index: 1; }
     }
   }
 }
@@ -4870,6 +4892,139 @@ a.reference.external:hover::after {
   .manuscriptwrapper .tabs > :is(.tab-input, .tab-label) { display: none; }
   .manuscriptwrapper .tabs > .tab { display: block; }
   .manuscriptwrapper .tabs > .tab::before { content: none; }
+}
+
+/* Tap areas on a touch page (rsm-p8w3).
+
+   On a touch page a small control takes taps on an unseen area that is larger
+   than its drawn box: at least 24px each way for a mark inside running text,
+   and 44px for a control that stands alone. The area is a pseudo-element of
+   the control, so a tap on it is a tap on the control. Nothing that is drawn
+   changes.
+
+   In the text the areas of two controls can overlap, and an area can reach
+   over the drawn box of another control. A tap on a drawn box must reach that
+   control, so the controls of the text are in layers:
+     2  the tap areas,
+     3  the dots of a block,
+     4  the phrase of an aside, whose padding is its tap area,
+     5  the drawn boxes of all other controls.
+   Layer 1 has the number of a block, which is no control. A control with an
+   area is no stacking context. Its ::after is the area, in layer 2, and its
+   ::before covers its drawn box, in layer 5. Neither is drawn. The dots and
+   the reason mark of a calc row have their own rules. The dots of a
+   paragraph in a step are in the border zone of the paragraph, which is
+   under these layers on every page. */
+html.touch {
+  /* This rule has no specificity, so a control that has a position or a layer
+     of its own, such as the handle that moves a step, keeps it. */
+  :where(& .manuscriptwrapper .manuscript) :where(a, button, [role="button"], .author-name-text) {
+    position: relative;
+    z-index: 5;
+  }
+  .manuscriptwrapper .manuscript a.aside-phrase { z-index: 4; }
+
+  /* The marks inside running text: a citation, a footnote marker, the arrows
+     back to the text, the DOI and the link of a bibliography entry, the mark
+     after an author's name and a notation symbol. The mail and ORCID icons of
+     an author stand between marks, so they are layered in the same way. */
+  .manuscriptwrapper .manuscript :is(
+    a.cite, a.note-marker, a.backlink, a.bibitem-doi, a.bibitem-url, a.author-contact,
+    .author-names sup:is([data-affiliation], [data-note]), [class^="nt-"], [class*=" nt-"]
+  ) {
+    position: relative;
+    z-index: auto;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, (100% - var(--tap-size, 24px)) / 2);
+      z-index: 2;
+    }
+  }
+  .manuscriptwrapper .manuscript a.author-contact { --tap-size: 44px; }
+  /* An author's icons follow the author's mark with no space between them,
+     so on those sides the area of an icon ends at its drawn box. */
+  .manuscriptwrapper .manuscript :is(sup, a.author-contact) + a.author-contact::after { left: 0; }
+  .manuscriptwrapper .manuscript a.author-contact:has(+ a.author-contact)::after { right: 0; }
+
+  /* The label of a tab. Two labels are a half chunk apart, and each area ends
+     at the middle of that space. The label has a border at its bottom only,
+     and the cover and the area take that border in. The rule under the row is
+     drawn over the bottom of the labels. A box with a position is drawn after
+     the boxes with none, so the rule has a position too. */
+  .manuscriptwrapper .manuscript label.tab-label { position: relative; }
+  .manuscriptwrapper .manuscript .tabs > .tab::before { position: relative; }
+  .manuscriptwrapper .manuscript label.tab-label::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--border-thin));
+    z-index: 5;
+  }
+  .manuscriptwrapper .manuscript label.tab-label::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: min(0px, (100% + var(--border-thin) - 44px) / 2);
+    bottom: calc(min(0px, (100% + var(--border-thin) - 44px) / 2) - var(--border-thin));
+    inset-inline: max(var(--chunk-half) / -2, min(0px, (100% - 44px) / 2));
+  }
+
+  /* The controls of the sidebar, of a tooltip and of the floating bars are in
+     fixed places, so their areas are sized to end before the next control, at
+     the middle of the space between the two. */
+  .manuscriptwrapper :is(
+    .rail-strip-btn, .rail-head-info, .toc-switch-btn, .rail-tab, .reading-opt, .pin-unpin, .pin-goto,
+    .rail-notation-apply, .rail-notation-locate, .rail-notation-reset, .rail-goal-toggle
+  ),
+  .deplens-bar :is(.deplens-add, .deplens-exit),
+  .tooltipster-content .ref-pin {
+    position: relative;
+  }
+  .manuscriptwrapper :is(
+    .rail-strip-btn, .rail-head-info, .toc-switch-btn, .rail-tab, .reading-opt, .pin-unpin, .pin-goto,
+    .rail-notation-apply, .rail-notation-locate, .rail-notation-reset, .rail-goal-toggle
+  )::after,
+  :is(.rsm-back-pill, .deplens-add, .deplens-exit)::after,
+  .tooltipster-content .ref-pin::before {
+    content: "";
+    position: absolute;
+    inset: min(0px, (100% - 44px) / 2);
+  }
+  /* The two buttons of the list and graph switch are 2px apart. */
+  .manuscriptwrapper .toc-switch-btn:first-child::after { right: -1px; }
+  .manuscriptwrapper .toc-switch-btn:last-child::after { left: -1px; }
+  /* The Reading tiles of a row are a twelfth chunk apart. */
+  .manuscriptwrapper .reading-opt:not(:first-child)::after { left: calc(var(--chunk-twelfth) / -2); }
+  .manuscriptwrapper .reading-opt:not(:last-child)::after { right: calc(var(--chunk-twelfth) / -2); }
+  /* Unpin is right above Go to. Both are above the cell of the block's
+     number, which is under them, and under the sign of a calc's reason mark. */
+  .manuscriptwrapper :is(.pin-unpin, .pin-goto) { z-index: 3; }
+  .manuscriptwrapper .pin-unpin::after { bottom: 0; }
+  .manuscriptwrapper .pin-goto::after { top: 0; }
+  /* The buttons of a Notation row are a sixth chunk apart and a twelfth chunk
+     under the row's text field. The area of the last row stays inside the
+     padding of the list, or the list would scroll. */
+  .manuscriptwrapper :is(.rail-notation-apply, .rail-notation-locate, .rail-notation-reset)::after {
+    top: calc(var(--chunk-twelfth) / -2);
+    inset-inline: max(var(--chunk-sixth) / -2, min(0px, (100% - 44px) / 2));
+  }
+  .manuscriptwrapper .rail-notation-reset::after { right: min(0px, (100% - 44px) / 2); }
+  .manuscriptwrapper .rail-notation-row:last-child :is(.rail-notation-apply, .rail-notation-locate, .rail-notation-reset)::after {
+    bottom: calc(-1 * var(--chunk-twelfth));
+  }
+}
+/* Beside the text, the panel's Close button follows the switch at the gap of
+   the heading row. */
+@media (min-width: 768px) {
+  html.touch .manuscriptwrapper .rail-head .toc-switch-btn:last-child::after {
+    right: calc(var(--chunk-quarter) / -2);
+  }
 }
 
 /* Print / PDF.
@@ -6101,6 +6256,10 @@ html.touch .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots {
    as in BRAIID. A phone may not keep :hover after a tap. */
 html.touch .manuscriptwrapper .hr.hr-menu-open > .hr-border-zone > .hr-border-dots { background: var(--knob-press); }
 
+/* On a touch page the button is in the layer of the dots (see "Tap areas on a
+   touch page"). */
+html.touch .manuscriptwrapper .hr > .hr-border-zone > .hr-border-dots { z-index: 3; }
+
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse {
   position: absolute;
   top: calc(var(--node-top) - var(--chevron-size) / 2);
@@ -6193,6 +6352,9 @@ html .manuscriptwrapper .hr.hr.hr.hr.hr-hidden:not(.hr-collapsed) > .hr-border-z
 html.touch .manuscriptwrapper .hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]::after {
   flex: 0 0 auto;
   margin-inline-end: 100%;
+  /* The label is a block here, so the padding of its tap area would make it
+     taller. A margin of the same size the other way keeps its height. */
+  margin-block: calc(-1 * round(up, 22px - .5em, 1px));
 }
 .manuscriptwrapper .hr-label span.label {
   color: var(--label-color);
