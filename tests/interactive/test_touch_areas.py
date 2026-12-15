@@ -641,7 +641,12 @@ class TestTapAreas:
         page = touch_page
         ref = '#par-one a.reference[href="#thm-a"]'
         tap(page, ref)
-        expect(page.locator(f"{TIP} .ref-pin")).to_be_visible()
+        # A tooltip fades in from opacity 0, and check() takes a control at
+        # opacity 0 as not drawn.
+        page.wait_for_function(
+            "() => jQuery.tooltipster.instances().some((i) => i.status().state === 'stable')",
+            timeout=5000,
+        )
         check(page, TIP_PIN_ROWS)
         close_tips(page)
         for link in (

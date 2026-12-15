@@ -2133,7 +2133,8 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
    of a pixel can move the words by one pixel. */
 html.touch .manuscriptwrapper .hr.step.hr-collapsed > .hr-content-zone[data-fold-label]::after,
 html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]::after {
-  padding-block: round(up, 22px - .5em, 1px);
+  --fold-tap-pad: round(up, 22px - .5em, 1px);
+  padding-block: var(--fold-tap-pad);
 }
 
 

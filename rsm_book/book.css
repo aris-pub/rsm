@@ -2241,7 +2241,8 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
    of a pixel can move the words by one pixel. */
 html.touch .manuscriptwrapper .hr.step.hr-collapsed > .hr-content-zone[data-fold-label]::after,
 html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]::after {
-  padding-block: round(up, 22px - .5em, 1px);
+  --fold-tap-pad: round(up, 22px - .5em, 1px);
+  padding-block: var(--fold-tap-pad);
 }
 
 
@@ -6354,7 +6355,7 @@ html.touch .manuscriptwrapper .hr-labeled.hr-collapsed > .hr-content-zone > .hr-
   margin-inline-end: 100%;
   /* The label is a block here, so the padding of its tap area would make it
      taller. A margin of the same size the other way keeps its height. */
-  margin-block: calc(-1 * round(up, 22px - .5em, 1px));
+  margin-block: calc(-1 * var(--fold-tap-pad));
 }
 .manuscriptwrapper .hr-label span.label {
   color: var(--label-color);
