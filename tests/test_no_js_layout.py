@@ -42,7 +42,7 @@ ALLOWED = {
     ("minimap.js", "height"): "the minimap's view box is the window's share of the document height",
     ("reorder.js", "transform"): "a short slide while blocks are reordered: animation, not layout",
     ("tocarcs.js", "--toc-label-px"): "label size in the table of contents SVG, converted to the SVG's own units",
-    ("sidebar.js", "--rail-sheet-h"): "height of the phone sheet, until the touch redesign (rsm-p8w3)",
+    ("sidebar.js", "--rail-sheet-h"): "height of the phone sheet, so that the end of the page can scroll above it: CSS cannot read the height of a fixed box (Leo kept it, 2026-12-15)",
     ("mathscroll.js", "name"): "setStyle helper, used only for the unitless --math-fit (a test in test_responsive_math checks no px value)",
 }
 
