@@ -2250,22 +2250,15 @@ var RSM = (() => {
       triggerClose: { click: true, mouseleave: true, originClick: true },
       functionBefore: (instance, helper) => previewWanted(helper.origin)
     });
-    $(".manuscriptwrapper .author-names sup:is([data-affiliation], [data-note]):not(.tooltipstered)").tooltipster({
+    const $authorMarks = $(
+      ".manuscriptwrapper .author-names sup:is([data-affiliation], [data-note]):not(.tooltipstered)"
+    );
+    $authorMarks.tooltipster({
       theme: ["tooltipster-shadow", "tooltipster-shadow-rsm"],
       delay: 200,
       minWidth: 100,
       maxWidth: 500,
-      trigger: "custom",
-      triggerOpen: {
-        mouseenter: true,
-        touchstart: true
-      },
-      triggerClose: {
-        click: true,
-        mouseleave: true,
-        originClick: true,
-        touchleave: true
-      },
+      ...LINK_TRIGGERS,
       functionInit: function(instance, helper) {
         const tip = $("<div></div>");
         for (const key of ["affiliation", "note"]) {
@@ -2274,6 +2267,7 @@ var RSM = (() => {
         instance.content($('<div class="manuscriptwrapper"></div>').append(tip));
       }
     });
+    $authorMarks.each((_, el) => tapToPreview(el));
     const $authorNames = $(
       ".manuscriptwrapper .author-name-text:is([data-affiliation], [data-note]):not(.tooltipstered)"
     );
