@@ -758,7 +758,7 @@ var RSM = (() => {
     spent = false;
     toClose = [];
     if (!isTouch() || !ev.target.closest) return;
-    toClose = closers.map((closer) => closer(ev.target)).filter(Boolean);
+    toClose = closers.map((closer) => closer(ev.target, ev)).filter(Boolean);
     if (toClose.length) ev.stopPropagation();
   }, true);
   window.addEventListener("pointercancel", () => {
@@ -2250,22 +2250,15 @@ var RSM = (() => {
       triggerClose: { click: true, mouseleave: true, originClick: true },
       functionBefore: (instance, helper) => previewWanted(helper.origin)
     });
-    $(".manuscriptwrapper .author-names sup:is([data-affiliation], [data-note]):not(.tooltipstered)").tooltipster({
+    const $authorMarks = $(
+      ".manuscriptwrapper .author-names sup:is([data-affiliation], [data-note]):not(.tooltipstered)"
+    );
+    $authorMarks.tooltipster({
       theme: ["tooltipster-shadow", "tooltipster-shadow-rsm"],
       delay: 200,
       minWidth: 100,
       maxWidth: 500,
-      trigger: "custom",
-      triggerOpen: {
-        mouseenter: true,
-        touchstart: true
-      },
-      triggerClose: {
-        click: true,
-        mouseleave: true,
-        originClick: true,
-        touchleave: true
-      },
+      ...LINK_TRIGGERS,
       functionInit: function(instance, helper) {
         const tip = $("<div></div>");
         for (const key of ["affiliation", "note"]) {
@@ -2274,6 +2267,7 @@ var RSM = (() => {
         instance.content($('<div class="manuscriptwrapper"></div>').append(tip));
       }
     });
+    $authorMarks.each((_, el) => tapToPreview(el));
     const $authorNames = $(
       ".manuscriptwrapper .author-name-text:is([data-affiliation], [data-note]):not(.tooltipstered)"
     );
@@ -2505,10 +2499,21 @@ var RSM = (() => {
     }
     return null;
   }
-  function outsideMenu(target) {
-    if (!target.closest) return true;
-    if (target.closest("#hr-menu-singleton")) return false;
-    const dots = target.closest(".hr-border-dots");
+  function dotsAt(ev) {
+    const dots = ev.target.closest ? ev.target.closest(".hr-border-dots") : null;
+    if (!dots || !isTouch()) return dots;
+    const { clientX: x, clientY: y } = ev;
+    const drawn = document.elementsFromPoint(x, y).find((el) => {
+      if (!el.matches(".hr-border-dots")) return false;
+      const box = el.getBoundingClientRect();
+      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+    });
+    return drawn || dots;
+  }
+  function outsideMenu(ev) {
+    if (!ev.target.closest) return true;
+    if (ev.target.closest("#hr-menu-singleton")) return false;
+    const dots = dotsAt(ev);
     const hr = dots && dots.closest(".hr");
     return !(hr && dotsGroup(hr).includes(activeHr));
   }
@@ -2602,7 +2607,7 @@ var RSM = (() => {
     if (delegationAttached) return;
     delegationAttached = true;
     document.addEventListener("click", function(ev) {
-      const dots = ev.target.closest(".hr-border-dots");
+      const dots = dotsAt(ev);
       if (dots && dots.closest(".hr")) {
         const group = dotsGroup(dots.closest(".hr"));
         if (group.includes(activeHr)) {
@@ -2660,7 +2665,7 @@ var RSM = (() => {
       }
       if (isTouch()) onTap(ev);
     });
-    closesOnTapOutside((target) => activeHr && outsideMenu(target) ? hideMenu : null);
+    closesOnTapOutside((target, press) => activeHr && outsideMenu(press) ? hideMenu : null);
     window.addEventListener("pointerdown", function() {
       pressHadSelection = !window.getSelection().isCollapsed;
     }, true);

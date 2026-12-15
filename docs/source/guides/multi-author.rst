@@ -133,8 +133,8 @@ reader first opens the page, and the page remembers the reader's choice.
   foot open the block. The arrow and the "Show fewer" button close it. A block
   with nothing to open has no arrow.
 - Pointing at an author's name, or tapping it on a phone, shows that author's
-  affiliation and note in a tooltip. Pointing at an affiliation number shows
-  that affiliation.
+  affiliation and note in a tooltip. Pointing at an affiliation number, or
+  tapping it on a phone, shows that affiliation.
 - The mail and ORCID icons next to a name link to the author's address and
   ORCID record. Pointing at an icon, or pressing it for half a second on a
   phone, shows its name.

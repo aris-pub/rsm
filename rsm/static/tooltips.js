@@ -649,22 +649,17 @@ export function createTooltips() {
     functionBefore: (instance, helper) => previewWanted(helper.origin),
   });
 
-  $(".manuscriptwrapper .author-names sup:is([data-affiliation], [data-note]):not(.tooltipstered)").tooltipster({
+  // The mark after an author's name shows the affiliation or the note that it
+  // stands for. Touch opens it through tapToPreview, as for references.
+  const $authorMarks = $(
+    ".manuscriptwrapper .author-names sup:is([data-affiliation], [data-note]):not(.tooltipstered)"
+  );
+  $authorMarks.tooltipster({
     theme: ['tooltipster-shadow', 'tooltipster-shadow-rsm'],
     delay: 200,
     minWidth: 100,
     maxWidth: 500,
-    trigger: 'custom',
-    triggerOpen: {
-      mouseenter: true,
-      touchstart: true
-    },
-    triggerClose: {
-      click: true,
-      mouseleave: true,
-      originClick: true,
-      touchleave: true
-    },
+    ...LINK_TRIGGERS,
     functionInit: function (instance, helper) {
       const tip = $("<div></div>");
       for (const key of ["affiliation", "note"]) {
@@ -673,6 +668,7 @@ export function createTooltips() {
       instance.content($('<div class="manuscriptwrapper"></div>').append(tip));
     },
   });
+  $authorMarks.each((_, el) => tapToPreview(el));
 
   // An author's name shows that author's affiliation and note. Touch opens it
   // through tapToPreview, as for references.
