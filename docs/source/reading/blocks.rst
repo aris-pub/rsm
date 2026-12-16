@@ -92,7 +92,10 @@ On a touch screen
 -----------------
 
 On a phone or a tablet, which has no pointer to hover with, a tap does what
-pointing does on a computer:
+pointing does on a computer. A page acts as on a touch screen after a tap of
+a finger or a pen, and as on a computer after the mouse moves or clicks, so a
+laptop with a touch screen and a tablet with a mouse work both ways. On a
+touch screen:
 
 - A tap on a block selects it: the block is tinted, and its handrail and
   dots show. A second tap on the block takes the selection away, and a tap
