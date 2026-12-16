@@ -433,6 +433,9 @@ export function setup() {
     const head = ev.target.closest(".hr-menu-label.hr-menu-trigger");
     if (head) {
       clearTimeout(treeCloseTimer);
+      // In the touch set a tap opens the box. A menu that opens under a
+      // resting mouse cursor gets a mouseover there too, with no move.
+      if (isTouch()) return;
       if (!treeOpen && !noRest && !restTimer) {
         restTimer = setTimeout(() => { restTimer = null; openTree(); }, TREE_DELAY);
       }

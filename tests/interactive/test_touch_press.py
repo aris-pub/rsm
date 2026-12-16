@@ -681,3 +681,20 @@ class TestNothingIsStuckAfterAChange:
         expect(proof).not_to_have_class(re.compile(r"\breorder-active\b"))
         expect(page.locator(".reorder-handle")).to_have_count(0)
         assert page.evaluate(steps) == order
+
+    def test_a_resting_mouse_cursor_opens_no_box_in_the_touch_set(self, open_page):
+        """A menu that opens under the cursor gets a mouseover that no move made."""
+        page = open_page("laptop")
+        tap(page, PLAIN)
+        x, y = centre(page, "#thm-a" + DOTS)
+        # Where the heading of the menu will be. This move puts the page in the
+        # mouse set, and the tap after it puts it back in the touch set.
+        page.mouse.move(x + 70, y)
+        tap(page, PLAIN)
+        assert in_touch(page)
+        tap(page, "#thm-a" + DOTS)
+        heading = page.locator("#hr-menu-singleton .hr-menu-label").bounding_box()
+        assert heading["x"] < x + 70 < heading["x"] + heading["width"]
+        page.wait_for_timeout(1000)
+        expect(page.locator("#hr-menu-singleton .hr-menu-tree")).to_be_hidden()
+        assert in_touch(page)

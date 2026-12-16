@@ -2750,6 +2750,7 @@ var RSM = (() => {
       const head = ev.target.closest(".hr-menu-label.hr-menu-trigger");
       if (head) {
         clearTimeout(treeCloseTimer);
+        if (isTouch()) return;
         if (!treeOpen && !noRest && !restTimer) {
           restTimer = setTimeout(() => {
             restTimer = null;
