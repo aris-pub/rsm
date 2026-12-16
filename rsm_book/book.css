@@ -48,6 +48,7 @@ body {
   --chunk-2: 6rem;            /* chunk × 2 */
   --chunk-3: 9rem;            /* chunk × 3 */
   --chunk-20: 60rem;          /* chunk × 20 - max manuscript width */
+  --rail-icon: 1.25rem;       /* icons of the sidebar, its Reading tiles and a pin's Unpin and Go to */
 
   /* Handrail spacing (scales with viewport: below 1024px and desktop) */
   --hr-zone-width: var(--chunk-third);      /* 14px/16px - width of each zone */
@@ -2495,7 +2496,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     font-family: var(--font-body);
     cursor: pointer;
   }
-  .rail-strip-btn svg { width: 1.25rem; height: 1.25rem; }
+  .rail-strip-btn svg { width: var(--rail-icon); height: var(--rail-icon); }
   .rail-strip-btn:hover { color: var(--primary-700); background: var(--surface-hover); }
   /* A view this document cannot show (no structured proofs). Its tooltip says why. */
   .rail-strip-btn[aria-disabled="true"],
@@ -2552,7 +2553,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     color: var(--text-subtle);
     cursor: pointer;
   }
-  .rail-head-info svg { width: 1.25rem; height: 1.25rem; }
+  .rail-head-info svg { width: var(--rail-icon); height: var(--rail-icon); }
   .rail-head-info:hover { color: var(--primary-700); }
   .rail-head-info[hidden],
   .proof-rail.scope-pinned.has-pin .rail-head-info { display: none; }
@@ -2716,7 +2717,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     line-height: 1;
     cursor: pointer;
   }
-  .reading-opt svg { width: 1.25rem; height: 1.25rem; }
+  .reading-opt svg { width: var(--rail-icon); height: var(--rail-icon); }
   .reading-opt:hover { color: var(--text-body); background: var(--surface-hover); }
   .reading-opt.active {
     color: var(--primary-800);
@@ -2896,11 +2897,11 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
      box hangs that far below the baseline. The button's padding holds that
      part, so a number in the info zone starts on the next line, below the
      icon. */
-  :is(.pin-unpin, .pin-goto) { padding-bottom: calc(2rem / 24); }
+  :is(.pin-unpin, .pin-goto) { padding-bottom: calc(var(--rail-icon) * 2 / 24); }
   :is(.pin-unpin, .pin-goto) svg {
-    width: 1rem;
-    height: 1rem;
-    margin-bottom: calc(-2rem / 24);
+    width: var(--rail-icon);
+    height: var(--rail-icon);
+    margin-bottom: calc(var(--rail-icon) * -2 / 24);
     vertical-align: baseline;
     stroke: currentColor;
   }
@@ -2937,8 +2938,8 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     content: "";
     display: inline-block;
     width: 1px;
-    height: calc(2rem + 2rem / 24);
-    vertical-align: calc(-1rem - 2rem / 24);
+    height: calc(var(--rail-icon) * (2 + 2 / 24));
+    vertical-align: calc(var(--rail-icon) * -1 * (1 + 2 / 24));
   }
   /* Every number in a pin's info zones is centred in its cell, as the icons
      and the reason marks are, so all of them sit on one vertical line. In the

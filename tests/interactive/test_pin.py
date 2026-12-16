@@ -262,6 +262,27 @@ class TestUnpin:
         expect(icon).to_have_css("opacity", "1")
         expect(self._icon(page, "#st-1")).to_have_css("opacity", "0")
 
+    def test_unpin_and_go_to_icons_have_the_size_of_the_sidebar_icons(
+        self, page: Page, interactive_server: str
+    ):
+        # The computed size, not the drawn one: a desktop pin is drawn at 0.8
+        # scale as a whole, and its icons with it.
+        _load(page, interactive_server)
+        _pin(page, "#thm-x")
+        copy = _shown_copy(page, "#thm-x")
+        sizes = copy.evaluate(
+            """b => {
+            const size = e => { const s = getComputedStyle(e);
+                                return [parseFloat(s.width), parseFloat(s.height)]; };
+            return {unpin: size(b.querySelector('.pin-unpin svg')),
+                    goto: size(b.querySelector('.pin-goto svg')),
+                    strip: size(document.querySelector('.rail-strip-btn svg'))};
+        }"""
+        )
+        # Zoom rounds a computed length by a few thousandths of a pixel.
+        assert sizes["unpin"] == pytest.approx(sizes["strip"], abs=0.05), sizes
+        assert sizes["goto"] == pytest.approx(sizes["strip"], abs=0.05), sizes
+
     @pytest.mark.parametrize("href", ["#thm-x", "#st-1", "paragraph"])
     def test_unpin_icon_bottom_on_first_baseline(
         self, page: Page, interactive_server: str, href: str

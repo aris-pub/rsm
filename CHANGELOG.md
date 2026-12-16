@@ -14,6 +14,7 @@
 
 ### Changed
 
+- The Unpin and Go to icons of a pinned card are 1.25rem, the size of the sidebar's other icons, in place of 1rem. A new token, `--rail-icon`, sets the size of all of them.
 - A figure with `:as-paragraph:` has the handrail menu of a paragraph, with Pin, and the label "Paragraph". It shows Static only when it has a still image.
 - A page has `data-accent` only when the document sets `:accent:`, so each design system keeps its own default accent. BRAIID pages without an accent stay blue.
 - Punctuation is in elements of its own in the HTML: the colon or period of a block label, the period after a section or contents number, and the brackets and commas of numeric citations. Section numbers and titles, and contents numbers and titles, are in spans of their own. A step number is also written at the start of the step's first line, and the table of contents has a Graph switch for Book. BRAIID pages look as before.
