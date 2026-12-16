@@ -1,7 +1,9 @@
-"""Visual regression for the floating bars on a phone (rsm-p8w3).
+"""Visual regression for the floating bars and the rows on a phone (rsm-p8w3).
 
 On a phone the dependency lens bar is above the bottom bar, and the Back pill
-is above the sheet while the sheet is open. Light and dark.
+is above the sheet while the sheet is open. The rows of the block menu, of
+the block tree and of the Contents list are two thirds of a chunk high. Light
+and dark.
 
 Baselines are generated on Linux CI (run with --update-snapshots there).
 """
@@ -85,5 +87,33 @@ def test_back_pill_above_the_open_sheet(
     page.wait_for_selector(".rsm-back-pill.is-visible", timeout=3000)
     page.locator('.rail-strip-btn[data-view="document"]').tap()
     page.wait_for_selector(".proof-rail.open")
+    page.wait_for_timeout(500)
+    assert_snapshot(page.screenshot(animations="disabled"))
+
+
+@pytest.mark.visual
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_block_menu_with_its_tree(
+    serve_rsm_html, page: Page, assert_snapshot, theme: str
+) -> None:
+    _load(serve_rsm_html, page, theme)
+    page.locator("#stp-two" + DOTS).tap()
+    page.wait_for_selector("#hr-menu-singleton .hr-menu", state="visible")
+    page.locator("#hr-menu-singleton .hr-menu-label.hr-menu-trigger").tap()
+    page.wait_for_selector("#hr-menu-singleton .hr-menu-tree", state="visible")
+    page.wait_for_timeout(500)
+    assert_snapshot(page.screenshot(animations="disabled"))
+
+
+@pytest.mark.visual
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_contents_list_in_the_sheet(
+    serve_rsm_html, page: Page, assert_snapshot, theme: str
+) -> None:
+    _load(serve_rsm_html, page, theme)
+    page.locator('.rail-strip-btn[data-view="document"]').tap()
+    page.wait_for_selector(".proof-rail.open")
+    page.locator('.rail-toc-switch .toc-switch-btn[data-toc-view="list"]').tap()
+    page.wait_for_selector(".rail-doc-map ul.contents a", state="visible")
     page.wait_for_timeout(500)
     assert_snapshot(page.screenshot(animations="disabled"))

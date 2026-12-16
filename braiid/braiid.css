@@ -4893,6 +4893,23 @@ html.touch {
   }
 }
 
+/* Rows on a touch page (rsm-p8w3).
+
+   A finger needs more room than a pointer to pick one row of a list. On a
+   touch page the rows of the block menu, of the block tree, of the Contents
+   list and of the Proof list are at least two thirds of a chunk high. */
+html.touch {
+  #hr-menu-singleton .hr-menu > :is(.hr-menu-item, .hr-menu-label),
+  #hr-menu-singleton .hr-menu-tree-row {
+    min-height: calc(2 * var(--chunk-third));
+  }
+  .rail-doc-map ul.contents a,
+  .rail-proof-link {
+    min-height: calc(2 * var(--chunk-third));
+    box-sizing: border-box;
+  }
+}
+
 /* Print / PDF.
 
    Browsers export PDF with JavaScript ON, so the JS-off <noscript> path never

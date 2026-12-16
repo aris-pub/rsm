@@ -12,6 +12,8 @@ used with a mouse after the docs' Touch switch has set the class.
   two thirds of a chunk for a mark inside running text and one chunk for a
   control that stands alone. Two controls that are closer than that share the
   space between them.
+- The rows of the block menu, of the block tree, of the Contents list and of
+  the Proof list are two thirds of a chunk high.
 
 The tap areas do not change the look of the page, so these tests read boxes
 and ask the browser which element is at a point.
@@ -760,6 +762,89 @@ def test_a_page_without_touch_has_no_larger_tap_areas(make_page):
             selector,
         )
         assert outside, name
+
+
+# ---- 5. The height of the rows of the menu and of the lists --------------------
+
+MENU_ROWS = "#hr-menu-singleton .hr-menu > :is(.hr-menu-item, .hr-menu-label)"
+TREE_ROWS = "#hr-menu-singleton .hr-menu-tree-row"
+CONTENTS_ROWS = ".rail-doc-map ul.contents a"
+PROOF_ROWS = ".rail-proof-link"
+
+# For each drawn row: its height, its minimum height, and the space above and
+# below the words of the row.
+_ROWS = """(selector) => [...document.querySelectorAll(selector)]
+  .filter((row) => row.getClientRects().length)
+  .map((row) => {
+    const box = row.getBoundingClientRect();
+    const words = document.createRange();
+    words.selectNodeContents(row.querySelector('.hr-menu-item-text') || row);
+    const text = words.getBoundingClientRect();
+    return {
+      height: box.height, min: getComputedStyle(row).minHeight,
+      above: text.top - box.top, below: box.bottom - text.bottom,
+    };
+  })"""
+
+
+def measure_rows(page: Page, press) -> dict:
+    """Open the block menu with its tree, the Contents list and the Proof list.
+
+    `press` taps or clicks the first element that matches a selector. Returns
+    the rows of each of the four, as _ROWS gives them.
+    """
+    rows = {}
+    press("#par-thm p")
+    press("#par-thm" + DOTS)
+    expect(page.locator("#hr-menu-singleton .hr-menu")).to_be_visible()
+    press("#hr-menu-singleton .hr-menu-label.hr-menu-trigger")
+    expect(page.locator("#hr-menu-singleton .hr-menu-tree")).to_be_visible()
+    rows["menu"] = page.evaluate(_ROWS, MENU_ROWS)
+    rows["tree"] = page.evaluate(_ROWS, TREE_ROWS)
+    page.keyboard.press("Escape")
+    close_menu(page)
+
+    # With no proof on screen the Proof view lists the proofs.
+    page.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)")
+    phone = is_phone(page)
+    press(f'{BAR} .rail-strip-btn[data-view="{"document" if phone else "contents"}"]')
+    press('.rail-toc-switch .toc-switch-btn[data-toc-view="list"]')
+    rows["contents"] = page.evaluate(_ROWS, CONTENTS_ROWS)
+    if not phone:
+        press(".rail-head-close")
+    press(f'{BAR} .rail-strip-btn[data-view="{"proof" if phone else "steps"}"]')
+    expect(page.locator(PROOF_ROWS).first).to_be_visible()
+    rows["proof"] = page.evaluate(_ROWS, PROOF_ROWS)
+    assert all(rows.values()), rows
+    return rows
+
+
+class TestRowHeights:
+    @pytest.mark.parametrize("touch_page", TOUCH_RUNS, indirect=True)
+    def test_rows_are_two_thirds_of_a_chunk_high_on_a_touch_page(
+        self, touch_page: Page
+    ):
+        page = touch_page
+        rows = measure_rows(page, lambda selector: tap(page, selector))
+        for name, found in rows.items():
+            # Every row of the fixture has one line of words.
+            assert [row["height"] for row in found] == pytest.approx(
+                [TWO_THIRDS] * len(found), abs=0.1
+            ), name
+        for name in ("menu", "tree"):
+            for row in rows[name]:
+                assert row["above"] == pytest.approx(row["below"], abs=1.5), name
+
+    @pytest.mark.parametrize("theme", THEMES)
+    def test_rows_have_no_minimum_height_on_a_computer(self, make_page, theme: str):
+        page = make_page(f"{theme}-computer")
+        rows = measure_rows(page, lambda selector: page.locator(selector).first.click())
+        # A chunk is 48 px on a computer. Each row is as high as its one line
+        # of words, which is less than two thirds of a chunk.
+        for name, found in rows.items():
+            for row in found:
+                assert row["min"] in ("auto", "0px"), name
+                assert row["height"] < 32, name
 
 
 # ---- 3. A tap on a drawn box reaches its control -------------------------------
