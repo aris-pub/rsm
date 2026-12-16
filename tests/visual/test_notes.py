@@ -14,6 +14,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import move_mouse_away
+
 RSM_READY = "() => window.__rsmShown === true"
 FIXTURE = Path(__file__).parent / "fixtures" / "notes.rsm"
 
@@ -42,7 +44,7 @@ class TestNoteMarkers:
         page.set_viewport_size({"width": width, "height": height})
         serve_rsm_html(FIXTURE.read_text(), dark_theme=theme == "dark")
         page.wait_for_function(RSM_READY, timeout=10_000)
-        page.mouse.move(0, 0)
+        move_mouse_away(page)
         assert_snapshot(page.locator(".manuscript").screenshot())
 
     @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -78,7 +80,7 @@ class TestNotesList:
         page.set_viewport_size({"width": width, "height": height})
         serve_rsm_html(FIXTURE.read_text(), dark_theme=theme == "dark")
         page.wait_for_function(RSM_READY, timeout=10_000)
-        page.mouse.move(0, 0)
+        move_mouse_away(page)
         assert_snapshot(_notes_section(page).screenshot())
 
 

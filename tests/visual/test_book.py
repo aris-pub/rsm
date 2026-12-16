@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import move_mouse_away
+
 RSM_READY = "() => window.__rsmShown === true"
 FIXTURES = Path(__file__).parent / "fixtures"
 FIXTURE = FIXTURES / "book.rsm"
@@ -26,7 +28,7 @@ def _load(serve_rsm_html, page: Page, width: int, height: int, theme: str) -> No
     page.add_style_tag(
         content="main.manuscriptwrapper { transition: none !important; }"
     )
-    page.mouse.move(0, 0)
+    move_mouse_away(page)
 
 
 def _settle(page: Page) -> None:
@@ -73,8 +75,12 @@ class TestBook:
         """The Graph switch on: the graph beside the list, or under it on a
         phone."""
         _load(serve_rsm_html, page, width, height, "light")
-        page.locator("nav.toc .toc-graph-toggle").click()
-        page.mouse.move(0, 0)
+        toggle = page.locator("nav.toc .toc-graph-toggle")
+        if viewport_name == "phone":
+            toggle.tap()
+        else:
+            toggle.click()
+        move_mouse_away(page)
         _settle(page)
         assert_snapshot(page.locator("nav.toc").screenshot(animations="disabled"))
 
@@ -206,7 +212,7 @@ def _controls_page(serve_rsm_html, page: Page, phone: bool, theme: str) -> None:
     serve_rsm_html(MENU_SRC, image_dir=MENU_FIXTURES, dark_theme=theme == "dark", sidebar=True)
     page.wait_for_function(RSM_READY, timeout=10_000)
     page.add_style_tag(content="* { transition: none !important; }")
-    page.mouse.move(0, 0)
+    move_mouse_away(page)
 
 
 def _to_top(page: Page, selector: str) -> None:

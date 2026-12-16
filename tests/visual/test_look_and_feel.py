@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import move_mouse_away
+
 RSM_READY = "() => window.__rsmShown === true"
 FIXTURE = Path(__file__).parents[1] / "interactive" / "fixtures" / "look_and_feel.rsm"
 
@@ -20,7 +22,7 @@ def _load(serve_rsm_html, page: Page, width: int, height: int, theme: str) -> No
     page.add_style_tag(
         content="main.manuscriptwrapper { transition: none !important; }"
     )
-    page.mouse.move(0, 0)
+    move_mouse_away(page)
 
 
 def _settle(page: Page) -> None:
@@ -39,7 +41,7 @@ def _shot(page: Page, selector: str, also: str = "", below: int = 0) -> bytes:
     CSS and has no element of its own)."""
     element = page.locator(selector).first
     element.scroll_into_view_if_needed()
-    page.mouse.move(0, 0)
+    move_mouse_away(page)
     _settle(page)
     box = page.evaluate(
         """([sel, also]) => {
@@ -138,7 +140,7 @@ class TestLookAndFeel:
             page.locator("#thm-lf").click(position={"x": 200, "y": 10})
         section = page.locator("#sec-lf-intro")
         section.scroll_into_view_if_needed()
-        page.mouse.move(0, 0)
+        move_mouse_away(page)
         _settle(page)
         box = page.locator("#thm-lf").bounding_box()
         head = page.locator("#sec-lf-intro > .heading.hr").bounding_box()

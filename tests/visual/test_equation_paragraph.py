@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import move_mouse_away
+
 RSM_READY = "() => window.__rsmShown === true"
 FIXTURE = Path(__file__).parent / "fixtures" / "equation-paragraph.rsm"
 
@@ -42,7 +44,7 @@ class TestEquationParagraph:
         elif hovered:
             equation.hover()
         else:
-            page.mouse.move(0, 0)
+            move_mouse_away(page)
         # The handrail dots fade in.
         page.wait_for_timeout(400)
         # The handrails are left of the section, so the shot is of the page.

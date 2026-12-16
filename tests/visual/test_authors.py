@@ -15,6 +15,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page
 
+from .conftest import move_mouse_away
+
 FIXTURE = Path(__file__).parent / "fixtures" / "authors.rsm"
 BLOCK = ".author-block"
 
@@ -24,15 +26,20 @@ SIZES = [("desktop", 1280, 720), ("phone", 375, 667)]
 def _load(serve_rsm_html, page: Page, width: int, height: int, dark: bool = False):
     page.set_viewport_size({"width": width, "height": height})
     serve_rsm_html(FIXTURE.read_text(), dark_theme=dark)
-    page.mouse.move(1, 1)
+    move_mouse_away(page, 1, 1)
     page.wait_for_timeout(300)
     state = page.get_attribute(BLOCK, "data-authors")
     assert state == "closed", state
 
 
 def _open(page: Page):
-    page.click(f"{BLOCK} .author-summary")
-    page.mouse.move(1, 1)
+    summary = page.locator(f"{BLOCK} .author-summary")
+    # A mouse takes a phone page out of the touch set.
+    if page.evaluate("() => document.documentElement.classList.contains('touch')"):
+        summary.tap()
+    else:
+        summary.click()
+    move_mouse_away(page, 1, 1)
     page.wait_for_timeout(300)
 
 

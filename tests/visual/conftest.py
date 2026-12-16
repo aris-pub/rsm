@@ -336,3 +336,10 @@ def page(
     p = ctx.new_page()
     yield p
     ctx.close()
+
+
+def move_mouse_away(page: Any, x: float = 0, y: float = 0) -> None:
+    """Move the mouse out of the picture. A phone run has no mouse, since a
+    mouse takes the page out of the touch set (touch.js)."""
+    if not page.evaluate("() => document.documentElement.classList.contains('touch')"):
+        page.mouse.move(x, y)

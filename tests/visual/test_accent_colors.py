@@ -8,6 +8,16 @@ from playwright.sync_api import Page
 from .conftest import VIEWPORTS
 
 
+def _press(page: Page, viewport_name: str) -> None:
+    """Highlight the first block. A phone run taps, since a mouse would take the
+    page out of the touch set."""
+    handrail = page.locator(".hr").first
+    if viewport_name == "phone":
+        handrail.tap()
+    else:
+        handrail.click()
+
+
 @pytest.mark.visual
 class TestAccentColors:
     """Tests for accent color rendering across all 8 colors."""
@@ -50,8 +60,7 @@ class TestAccentColors:
         serve_rsm_html(rsm_source, dark_theme=False)
 
         # Activate a handrail by clicking on it to show the accent color
-        handrail = page.locator(".hr").first
-        handrail.click()
+        _press(page, viewport_name)
 
         # Wait for CSS transitions
         page.wait_for_timeout(300)
@@ -100,8 +109,7 @@ class TestAccentColors:
         serve_rsm_html(rsm_source, dark_theme=True)
 
         # Activate a handrail to show the accent color
-        handrail = page.locator(".hr").first
-        handrail.click()
+        _press(page, viewport_name)
         page.wait_for_timeout(300)
 
         # potf-4em: raise the per-pixel threshold so borderline text-edge pixels

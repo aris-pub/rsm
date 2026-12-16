@@ -17,6 +17,8 @@ from playwright.sync_api import Page
 
 import rsm
 
+from .conftest import move_mouse_away
+
 FIXTURES = Path(__file__).parents[1] / "interactive" / "fixtures"
 SRC = (FIXTURES / "asides.rsm").read_text()
 
@@ -39,18 +41,26 @@ def _open(page: Page, serve_rsm_html, width: int, scheme: str):
     page.set_viewport_size({"width": width, "height": 900})
     page.emulate_media(color_scheme=scheme)
     serve_rsm_html(SRC, image_dir=FIXTURES, sidebar=True)
-    page.mouse.move(1, 1)
+    move_mouse_away(page, 1, 1)
+
+
+def _press(page: Page, name: str, selector: str) -> None:
+    """A phone run taps, since a mouse takes the page out of the touch set."""
+    if name.startswith("phone"):
+        page.tap(selector)
+    else:
+        page.click(selector)
 
 
 def _shot(page: Page) -> bytes:
-    page.mouse.move(1, 1)
+    move_mouse_away(page, 1, 1)
     page.wait_for_timeout(300)
     return page.screenshot(full_page=True, animations="disabled")
 
 
 def _top_shot(page: Page) -> bytes:
     page.evaluate("() => scrollTo(0, 0)")
-    page.mouse.move(1, 1)
+    move_mouse_away(page, 1, 1)
     page.wait_for_timeout(300)
     return page.screenshot(animations="disabled")
 
@@ -101,7 +111,7 @@ class TestAsides:
             "a-pair-2",
             "a-pair-1",
         ]:
-            page.click(f"#call-{i}")
+            _press(page, name, f"#call-{i}")
         _settle(page)
         assert_snapshot(_shot(page))
 
@@ -113,7 +123,7 @@ class TestAsides:
         """One aside open and its phrase focused: both lit, the paragraph's
         rail running down past the aside."""
         _open(page, serve_rsm_html, width, scheme)
-        page.click("#call-a-two")
+        _press(page, name, "#call-a-two")
         page.focus("#call-a-two")
         _settle(page)
         assert_snapshot(page.screenshot(animations="disabled"))

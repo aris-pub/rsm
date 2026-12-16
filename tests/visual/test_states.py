@@ -81,7 +81,11 @@ class TestHandrailStates:
 
         # Focus the first theorem using click (more reliable than .focus())
         theorem = page.locator(".theorem.hr").first
-        theorem.click()
+        if viewport_name == "phone":
+            # A mouse takes a touch page out of the touch set.
+            theorem.tap()
+        else:
+            theorem.click()
         assert_snapshot(theorem.screenshot())
 
     @pytest.mark.parametrize("viewport_name,width,height", VIEWPORTS)
@@ -106,8 +110,8 @@ class TestHandrailStates:
         proof = page.locator(".proof.hr").first
         if viewport_name == "phone":
             # Touch has no chevron: folding is an item in the dots menu.
-            proof.locator(":scope > .hr-border-zone .hr-border-dots").click()
-            page.locator('#hr-menu-singleton [data-role="collapse"]').click()
+            proof.locator(":scope > .hr-border-zone .hr-border-dots").tap()
+            page.locator('#hr-menu-singleton [data-role="collapse"]').tap()
         else:
             # Click collapse button (force=True bypasses visibility checks)
             proof.locator(".hr-collapse").first.click(force=True)
@@ -138,13 +142,15 @@ class TestHandrailStates:
         fixture = Path(__file__).parent / "fixtures" / "interactive-states.rsm"
         serve_rsm_html(fixture.read_text())
 
-        # Hover over theorem to show handrail controls
+        # Hover over theorem to show handrail controls. A touch page shows
+        # them at rest, and a mouse would take it out of the touch set.
         theorem = page.locator(".theorem.hr").first
-        theorem.hover()
+        if viewport_name != "phone":
+            theorem.hover()
 
-        # Hover over the three-dot menu button to show menu
-        menu_dots = theorem.locator(".hr-border-dots").first
-        menu_dots.hover()
+            # Hover over the three-dot menu button to show menu
+            menu_dots = theorem.locator(".hr-border-dots").first
+            menu_dots.hover()
 
         # Wait a bit for menu to appear
         page.wait_for_timeout(100)
