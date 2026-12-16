@@ -4897,16 +4897,26 @@ html.touch {
 
    A finger needs more room than a pointer to pick one row of a list. On a
    touch page the rows of the block menu, of the block tree, of the Contents
-   list and of the Proof list are at least two thirds of a chunk high. */
+   list and of the Proof list are at least two thirds of a chunk high, and
+   the words of a row are in the middle of it. */
 html.touch {
   #hr-menu-singleton .hr-menu > :is(.hr-menu-item, .hr-menu-label),
   #hr-menu-singleton .hr-menu-tree-row {
     min-height: calc(2 * var(--chunk-third));
   }
-  .rail-doc-map ul.contents a,
+  /* A Contents entry is always one line, and as a flex box it would lose its
+     ellipsis. Padding fills the row above and below the line. The line is as
+     high as its letters: in a taller line the browser rounds the space above
+     the letters down to a whole pixel, so the letters can be one pixel above
+     the middle. */
+  .rail-doc-map ul.contents a {
+    line-height: normal;
+    padding-block: calc((2 * var(--chunk-third) - 1lh) / 2);
+  }
   .rail-proof-link {
     min-height: calc(2 * var(--chunk-third));
     box-sizing: border-box;
+    align-items: center;
   }
 }
 

@@ -778,7 +778,7 @@ _ROWS = """(selector) => [...document.querySelectorAll(selector)]
   .map((row) => {
     const box = row.getBoundingClientRect();
     const words = document.createRange();
-    words.selectNodeContents(row.querySelector('.hr-menu-item-text') || row);
+    words.selectNodeContents(row.querySelector('.hr-menu-item-text, .rail-proof-name') || row);
     const text = words.getBoundingClientRect();
     return {
       height: box.height, min: getComputedStyle(row).minHeight,
@@ -831,9 +831,12 @@ class TestRowHeights:
             assert [row["height"] for row in found] == pytest.approx(
                 [TWO_THIRDS] * len(found), abs=0.1
             ), name
-        for name in ("menu", "tree"):
-            for row in rows[name]:
-                assert row["above"] == pytest.approx(row["below"], abs=1.5), name
+            # The words are in the middle of the row. In the menu and the tree
+            # the browser puts a line of text on a whole pixel, so the two
+            # spaces can differ by one.
+            near = 0.5 if name in ("contents", "proof") else 1.5
+            for row in found:
+                assert row["above"] == pytest.approx(row["below"], abs=near), name
 
     @pytest.mark.parametrize("theme", THEMES)
     def test_rows_have_no_minimum_height_on_a_computer(self, make_page, theme: str):
