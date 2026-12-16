@@ -490,6 +490,7 @@ function showMenuFor(hr) {
   if (zone) {
     zone.appendChild(singletonMenu);
     singletonMenu.hidden = false;
+    placeMenu();
     portalMenuToBody();
   }
 }
@@ -881,6 +882,25 @@ function triggerDeplens(hr, direction) {
   hr.dispatchEvent(
     new CustomEvent("deplens:show", { bubbles: true, detail: { direction } })
   );
+}
+
+
+// The menu opens upward from its dots when it would pass the bottom of the
+// visible page, unless it would then pass the top of the window. On a phone
+// the bottom bar covers the foot of the window. Only a class is set here:
+// braiid.css places the menu.
+function placeMenu() {
+  const popup = menuPopup();
+  if (!popup) return;
+  popup.classList.remove("hr-menu-up");
+  const bar = document.documentElement.classList.contains("rail-phone")
+    ? document.querySelector(".rail-strip")
+    : null;
+  const barBox = bar && bar.getBoundingClientRect();
+  const floor = barBox && barBox.height ? barBox.top : window.innerHeight;
+  if (popup.getBoundingClientRect().bottom <= floor) return;
+  popup.classList.add("hr-menu-up");
+  if (popup.getBoundingClientRect().top < 0) popup.classList.remove("hr-menu-up");
 }
 
 

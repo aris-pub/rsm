@@ -1869,11 +1869,22 @@ html.touch .manuscriptwrapper .hr:focus { outline: none; }
   left: var(--hr-zone-width);
   translate: -100% 0;
   z-index: 1;
+  /* On <body> the menu has the line height of <body>. With the same line
+     height here, the menu is as high before the portal as after it, so a
+     menu that opens upward keeps its bottom. */
+  line-height: normal;
 }
 .manuscriptwrapper .hr.hr-offset .hr-menu-zone .hr-menu {
   position: relative;
   left: 0;
   translate: -100% 0;
+}
+/* A menu that opens upward (handrails.js) ends as far below the dots as a
+   menu that opens downward starts above them. The dots are a sixth of a
+   chunk below the top of the block and two thirds of a chunk high. A
+   transform adds to the translate of each case above. */
+.manuscriptwrapper .hr .hr-menu-zone .hr-menu.hr-menu-up {
+  transform: translateY(calc(var(--chunk) - 100%));
 }
 
 /* The open menu is portaled to <body> (handrails.js) to escape ancestor stacking
@@ -5976,6 +5987,9 @@ html.rsm-revealing .manuscript .rsm-loading-spinner ~ * {
 
   /* Part 2: menu button and fold chevron */
   --knob-size: 1.25rem;
+  /* A heading's button is in the middle of the heading, so its node top is
+     50%. A menu that opens upward reaches as far as a paragraph's. */
+  --menu-up-reach: calc(2 * var(--node-top));
   --knob-ring: 1.5px;
   --knob-rest: 0.4;
   --knob-surface: var(--surface-page);
@@ -6310,6 +6324,12 @@ html .manuscriptwrapper .hr:is(:hover, .active, .hr-collapsed) > .hr-collapse-zo
 html .manuscriptwrapper .hr:focus > .hr-collapse-zone > .hr-collapse,
 html .manuscriptwrapper .hr > .hr-collapse-zone > .hr-collapse:focus-visible { opacity: 1; }
 html .manuscriptwrapper .author-block > .hr > .hr-collapse-zone > .hr-collapse { display: none; }
+
+/* A menu that opens upward ends as far below the button as a menu that
+   opens downward starts above it. */
+.manuscriptwrapper .hr .hr-menu-zone .hr-menu.hr-menu-up {
+  transform: translateY(calc(var(--menu-up-reach) - 100%));
+}
 
 /* BRAIID shows a paragraph's or an equation's bar on hover, which marks how
    far the block reaches. Here that bar lies on the thread of the block around

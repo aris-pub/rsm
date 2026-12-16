@@ -2758,6 +2758,7 @@ var RSM = (() => {
     if (zone) {
       zone.appendChild(singletonMenu);
       singletonMenu.hidden = false;
+      placeMenu();
       portalMenuToBody();
     }
   }
@@ -3030,6 +3031,17 @@ var RSM = (() => {
     hr.dispatchEvent(
       new CustomEvent("deplens:show", { bubbles: true, detail: { direction } })
     );
+  }
+  function placeMenu() {
+    const popup = menuPopup();
+    if (!popup) return;
+    popup.classList.remove("hr-menu-up");
+    const bar = document.documentElement.classList.contains("rail-phone") ? document.querySelector(".rail-strip") : null;
+    const barBox = bar && bar.getBoundingClientRect();
+    const floor2 = barBox && barBox.height ? barBox.top : window.innerHeight;
+    if (popup.getBoundingClientRect().bottom <= floor2) return;
+    popup.classList.add("hr-menu-up");
+    if (popup.getBoundingClientRect().top < 0) popup.classList.remove("hr-menu-up");
   }
   function menuPopup() {
     return singletonMenu && singletonMenu.querySelector(".hr-menu");

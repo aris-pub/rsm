@@ -937,3 +937,133 @@ class TestDrawnBoxTakesTheTap:
         tap_box(page, MARK_SUP, "right")
         expect(page.locator(TIP)).to_be_visible()
         assert open_tips(page) == ["sup"]
+
+
+# ---- 6. The block menu opens upward when it does not fit below ----------------
+
+MENU = "#hr-menu-singleton .hr-menu"
+TREE = "#hr-menu-singleton .hr-menu-tree"
+SMALL_PHONE = {"width": 375, "height": 667}
+
+# The boxes of the block, its dots and its menu, and the bottom of the
+# visible page: the top of the bottom bar on a phone, else the bottom of the
+# window.
+_MENU_PLACE = """(id) => {
+  const r = (el) => { const b = el.getBoundingClientRect(); return {top: b.top, bottom: b.bottom, left: b.left, right: b.right}; };
+  const hr = document.getElementById(id);
+  const menu = document.querySelector('#hr-menu-singleton .hr-menu');
+  const bar = document.querySelector('.rail-strip');
+  const phone = document.documentElement.classList.contains('rail-phone');
+  return {
+    block: r(hr), dots: r(hr.querySelector(':scope > .hr-border-zone > .hr-border-dots')),
+    menu: r(menu), up: menu.classList.contains('hr-menu-up'),
+    floor: phone ? bar.getBoundingClientRect().top : innerHeight,
+  };
+}"""
+
+
+def put_dots_at(page: Page, block: str, y: float) -> None:
+    """Scroll the page so that the top of the block's dots is y px below the top of the window."""
+    page.evaluate(
+        """([sel, y]) => {
+          const dots = document.querySelector(sel);
+          window.scrollBy({top: dots.getBoundingClientRect().top - y, behavior: 'instant'});
+        }""",
+        [f"#{block}{DOTS}", y],
+    )
+    assert box(page, f"#{block}{DOTS}")["y"] == pytest.approx(y, abs=1)
+
+
+def open_menu_at(page: Page, block: str, y: float) -> dict:
+    """Open the menu of a block whose dots are y px below the top of the window."""
+    put_dots_at(page, block, y)
+    dots = box(page, f"#{block}{DOTS}")
+    x, y = dots["x"] + dots["w"] / 2, dots["y"] + dots["h"] / 2
+    if page.evaluate("() => document.documentElement.matches('.touch')"):
+        page.touchscreen.tap(x, y)
+    else:
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.up()
+    expect(page.locator(MENU)).to_be_visible()
+    assert menu_block(page) == block
+    return page.evaluate(_MENU_PLACE, block)
+
+
+def check_opens_upward(place: dict) -> None:
+    """The menu is above the bottom of the visible page, and as far below
+    the dots as a menu that opens downward is above them."""
+    assert place["up"]
+    assert place["menu"]["bottom"] <= place["floor"] + 0.5
+    assert place["menu"]["top"] >= 0
+    gap = place["dots"]["top"] - place["block"]["top"]
+    assert place["menu"]["bottom"] - place["dots"]["bottom"] == pytest.approx(gap, abs=0.5)
+
+
+def check_opens_downward(place: dict) -> None:
+    assert not place["up"]
+    assert place["menu"]["top"] == pytest.approx(place["block"]["top"], abs=0.5)
+
+
+def next_to(tree: dict, menu: dict) -> bool:
+    """The tree is beside the menu, on one side or the other, and level with part of it."""
+    beside = abs(tree["x"] - menu["right"]) <= 1 or abs(tree["right"] - menu["x"]) <= 1
+    return beside and tree["y"] < menu["bottom"] and menu["y"] < tree["bottom"]
+
+
+@pytest.mark.parametrize("theme", THEMES)
+class TestMenuOpensUpward:
+    def test_a_step_near_the_bottom_bar_of_a_phone(self, make_page, theme: str):
+        page = make_page(f"{theme}-phone")
+        page.set_viewport_size(SMALL_PHONE)
+        # Placed as before, the menu would end 13px past the bottom of the
+        # window.
+        place = open_menu_at(page, "stp-two", 450)
+        check_opens_upward(place)
+        # A scroll does not move the menu again.
+        page.evaluate("() => window.scrollBy({top: 100, behavior: 'instant'})")
+        assert box(page, MENU)["bottom"] == pytest.approx(place["menu"]["bottom"] - 100, abs=1)
+
+    def test_a_menu_with_room_below_opens_downward(self, make_page, theme: str):
+        page = make_page(f"{theme}-phone")
+        page.set_viewport_size(SMALL_PHONE)
+        check_opens_downward(open_menu_at(page, "stp-two", 150))
+
+    def test_a_menu_with_room_on_neither_side_opens_downward(
+        self, make_page, theme: str
+    ):
+        page = make_page(f"{theme}-phone")
+        page.set_viewport_size({"width": 375, "height": 420})
+        place = open_menu_at(page, "stp-two", 120)
+        assert place["menu"]["bottom"] > place["floor"]
+        check_opens_downward(place)
+
+    def test_a_tablet(self, make_page, theme: str):
+        page = make_page(f"{theme}-tablet")
+        check_opens_upward(open_menu_at(page, "stp-two", 900))
+
+    def test_the_tree_beside_a_menu_that_opened_upward(self, make_page, theme: str):
+        page = make_page(f"{theme}-phone")
+        page.set_viewport_size(SMALL_PHONE)
+        check_opens_upward(open_menu_at(page, "stp-two", 450))
+        page.locator("#hr-menu-singleton .hr-menu-label.hr-menu-trigger").tap()
+        expect(page.locator(TREE)).to_be_visible()
+        tree, menu = box(page, TREE), box(page, MENU)
+        assert next_to(tree, menu)
+        assert 0 <= tree["y"] and tree["bottom"] <= SMALL_PHONE["height"]
+
+    def test_a_computer_with_a_mouse(self, make_page, theme: str):
+        page = make_page(f"{theme}-computer")
+        place = open_menu_at(page, "stp-two", 700)
+        check_opens_upward(place)
+        # The pointer goes from the dots into the menu, and rests on its
+        # heading, which opens the tree.
+        dots, head = box(page, "#stp-two" + DOTS), box(page, "#hr-menu-singleton .hr-menu-label")
+        page.mouse.move(dots["x"] + dots["w"] / 2, dots["y"] + dots["h"] / 2)
+        page.mouse.move(head["x"] + head["w"] / 2, head["y"] + head["h"] / 2, steps=12)
+        expect(page.locator(TREE)).to_be_visible()
+        assert menu_block(page) == "stp-two"
+        tree, menu = box(page, TREE), box(page, MENU)
+        assert next_to(tree, menu)
+        # The tree goes up, as before, when it would pass the bottom of the window.
+        assert tree["bottom"] <= 800

@@ -1761,11 +1761,22 @@ html.touch .manuscriptwrapper .hr:focus { outline: none; }
   left: var(--hr-zone-width);
   translate: -100% 0;
   z-index: 1;
+  /* On <body> the menu has the line height of <body>. With the same line
+     height here, the menu is as high before the portal as after it, so a
+     menu that opens upward keeps its bottom. */
+  line-height: normal;
 }
 .manuscriptwrapper .hr.hr-offset .hr-menu-zone .hr-menu {
   position: relative;
   left: 0;
   translate: -100% 0;
+}
+/* A menu that opens upward (handrails.js) ends as far below the dots as a
+   menu that opens downward starts above them. The dots are a sixth of a
+   chunk below the top of the block and two thirds of a chunk high. A
+   transform adds to the translate of each case above. */
+.manuscriptwrapper .hr .hr-menu-zone .hr-menu.hr-menu-up {
+  transform: translateY(calc(var(--chunk) - 100%));
 }
 
 /* The open menu is portaled to <body> (handrails.js) to escape ancestor stacking
