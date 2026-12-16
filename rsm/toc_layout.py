@@ -241,6 +241,38 @@ def _anchor(
     return a["x"], acy, b["x"] + b["w"], bcy
 
 
+def tap_cells(
+    boxes: list[tuple[float, float, float, float]],
+    bounds: tuple[float, float, float, float],
+) -> list[tuple[float, float, float, float]]:
+    """The part of the drawing that takes the taps of each node on a touch page.
+
+    Each box is (left, top, right, bottom). Two nodes are apart along the axis
+    with the larger gap between them, and the cell of each reaches halfway
+    across that gap, so cells never overlap and a tap on a drawn node is for
+    that node. A side with no node beyond it reaches the edge of the drawing.
+    """
+    cells = []
+    for i, (l, t, r, b) in enumerate(boxes):
+        cell = list(bounds)
+        for j, (ol, ot, or_, ob) in enumerate(boxes):
+            if i == j:
+                continue
+            gx = max(ol - r, l - or_)
+            gy = max(ot - b, t - ob)
+            if gx >= gy:
+                if ol >= r:
+                    cell[2] = min(cell[2], r + gx / 2)
+                elif or_ <= l:
+                    cell[0] = max(cell[0], l - gx / 2)
+            elif ot >= b:
+                cell[3] = min(cell[3], b + gy / 2)
+            elif ob <= t:
+                cell[1] = max(cell[1], t - gy / 2)
+        cells.append(tuple(cell))
+    return cells
+
+
 class _View:
     def __init__(self, w: int, h: int) -> None:
         self.w = w

@@ -522,19 +522,18 @@ HEAD_ROW = [
 ]
 INFO_ROW = ["info button", ".rail-head-info", ALONE, ALONE, "half", 1]
 SHEET_TAB_ROW = ["sheet tab", ".rail-tab", ALONE, ALONE, "half", 2]
-# The rows of each sidebar view, by the name of the view. The nodes of the two
-# graphs have no larger tap area, so only their drawn boxes are checked.
+# The rows of each sidebar view, by the name of the view.
 VIEW_ROWS = {
     "contents": [
         ["list and graph switch", ".toc-switch-btn", ALONE, ALONE, "half", 2],
-        ["Contents graph node", ".rail-doc-map a.toc-node", 0, 0, "either", 4],
+        ["Contents graph node", ".rail-doc-map a.toc-node", ALONE, ALONE, "half", 4],
     ],
     "notation": [
         ["Notation Rename", ".rail-notation-apply", ALONE, ALONE, "half", 1],
         ["Notation locate", ".rail-notation-locate", ALONE, ALONE, "half", 1],
         ["Notation reset", ".rail-notation-reset", ALONE, ALONE, "half", 1],
     ],
-    "steps": [["Proof graph node", ".rail-map a.toc-node", 0, 0, "either", 14]],
+    "steps": [["Proof graph node", ".rail-map a.toc-node", ALONE, ALONE, "half", 14]],
     "state": [["show more", ".rail-goal-toggle", ALONE, ALONE, "half", 1]],
     "reading": [["Reading tile", ".reading-opt", ALONE, ALONE, "half", 30]],
 }
@@ -732,6 +731,48 @@ class TestTapAreas:
                 SHEET,
             )
             assert scrolls == [], view
+
+
+# The box of a graph node is the box of what is drawn for it: its tooltip is
+# placed from that box.
+_NODE_BOXES = """(sel) => [...document.querySelectorAll(sel)]
+  .filter((a) => a.getClientRects().length)
+  .map((a) => {
+    const own = a.getBoundingClientRect();
+    const parts = [...a.querySelectorAll('rect, circle, text')].map((e) => e.getBoundingClientRect());
+    const union = [Math.min(...parts.map((r) => r.left)), Math.min(...parts.map((r) => r.top)),
+      Math.max(...parts.map((r) => r.right)), Math.max(...parts.map((r) => r.bottom))];
+    return [[own.left, own.top, own.right, own.bottom], union];
+  })"""
+
+
+@pytest.mark.parametrize("touch_page", TOUCH_RUNS, indirect=True)
+def test_a_graph_node_keeps_the_box_of_its_drawing(touch_page: Page):
+    page = touch_page
+    # The Proof graph shows the proof of the highlighted step.
+    highlight_step(page)
+    for view, selector in (("contents", ".rail-doc-map a.toc-node"), ("steps", ".rail-map a.toc-node")):
+        show_view(page, view)
+        boxes = page.evaluate(_NODE_BOXES, selector)
+        assert boxes, view
+        for own, union in boxes:
+            assert own == pytest.approx(union, abs=0.5), view
+
+
+def test_graph_nodes_have_no_larger_tap_area_without_touch(make_page):
+    page = make_page("braiid-computer")
+    page.locator(f'{BAR} .rail-strip-btn[data-view="contents"]').click()
+    expect(page.locator(f"{SHEET}.open")).to_be_visible()
+    outside = page.evaluate(
+        """() => [...document.querySelectorAll('.rail-doc-map a.toc-node')]
+          .filter((a) => a.getClientRects().length)
+          .map((a) => {
+            const r = a.querySelector('rect, circle').getBoundingClientRect();
+            const at = document.elementFromPoint(r.left - 3, r.top + r.height / 2);
+            return !a.contains(at);
+          })"""
+    )
+    assert outside and all(outside)
 
 
 def test_reading_tiles_keep_their_drawn_size(make_page):

@@ -2223,7 +2223,7 @@ class Translator:
         """
         from html import escape
 
-        from .toc_layout import ROOT_DOT_R, layout_tree
+        from .toc_layout import ROOT_DOT_R, layout_tree, tap_cells
 
         secs = tree_nodes
         if not secs:
@@ -2291,10 +2291,39 @@ class Translator:
                 f'data-to="{e["dst"]}"{marker}></path>'
             )
         parts.append('</g><g class="toc-nodes-layer">')
+        # The drawn shape of each node: the root of the Contents graph is a dot
+        # on the face of its slot that points into the graph.
+        drawn = []
         for n in layout["nodes"]:
+            if n["depth"] == 0 and not root_label:
+                if horizontal:
+                    dx, dy = n["x"] + n["w"], n["y"] + n["h"] / 2
+                else:
+                    dx, dy = n["x"] + n["w"] / 2, n["y"] + n["h"]
+                drawn.append((dx - ROOT_DOT_R, dy - ROOT_DOT_R, dx + ROOT_DOT_R, dy + ROOT_DOT_R))
+            else:
+                drawn.append((n["x"], n["y"], n["x"] + n["w"], n["y"] + n["h"]))
+        # On a touch page a node takes taps on a square of one chunk around its
+        # middle (braiid.css), cut to the node's cell so that it never reaches
+        # another node. The ids name the graph, as a page has several.
+        self._tree_svg_count = getattr(self, "_tree_svg_count", 0) + 1
+        cell_id = f"tree{self._tree_svg_count}-cell"
+        cells = tap_cells(drawn, (-pad_x, -pad, w - pad_x, h - pad))
+        clips = "".join(
+            f'<clipPath id="{cell_id}{k}"><rect x="{c[0]:.2f}" y="{c[1]:.2f}" '
+            f'width="{c[2] - c[0]:.2f}" height="{c[3] - c[1]:.2f}"></rect></clipPath>'
+            for k, c in enumerate(cells)
+        )
+        parts.insert(2, f"<defs>{clips}</defs>")
+        for k, n in enumerate(layout["nodes"]):
             href = f"#{_tree_node_anchor(n)}" if n["depth"] else "#"
             cx = n["x"] + n["w"] / 2
             cy = n["y"] + n["h"] / 2
+            box = drawn[k]
+            hit = (
+                f'<path class="toc-hit" d="M {(box[0] + box[2]) / 2:.2f} '
+                f'{(box[1] + box[3]) / 2:.2f} h 0" clip-path="url(#{cell_id}{k})"></path>'
+            )
             full = f"{n['num']}. {n['title']}" if n["num"] else n["title"]
             ncls = "toc-node level-{}".format(n["depth"])
             if n.get("type") == "result":
@@ -2319,7 +2348,7 @@ class Translator:
                 else:
                     dx, dy = cx, n["y"] + n["h"]
                 parts.append(
-                    f'{open_a}<circle class="toc-root-dot" cx="{dx:.1f}" '
+                    f'{open_a}{hit}<circle class="toc-root-dot" cx="{dx:.1f}" '
                     f'cy="{dy:.1f}" r="{ROOT_DOT_R:.0f}"></circle></a>'
                 )
                 continue
@@ -2334,7 +2363,7 @@ class Translator:
             else:
                 inner = escape(n["title"])
             parts.append(
-                f"{open_a}"
+                f"{open_a}{hit}"
                 f'<rect x="{n["x"]:.1f}" y="{n["y"]:.1f}" width="{n["w"]}" '
                 f'height="{n["h"]}" rx="6"></rect>'
                 f'<text class="toc-secnum" x="{cx:.1f}" y="{cy:.1f}" '

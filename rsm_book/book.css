@@ -5032,6 +5032,18 @@ html.touch {
     bottom: calc(-1 * var(--chunk-twelfth));
   }
 }
+/* A node of a graph takes taps on a stroke one chunk wide around a path of no
+   length in its middle. The stroke is cut to the node's cell (translator.py),
+   so it never reaches another node, and its width is in pixels of the screen
+   however the graph is scaled to fit. The path has no size of its own, so the
+   box of the node, from which its tooltip is placed, does not grow. */
+.toc-tree .toc-hit { fill: none; stroke: none; pointer-events: none; }
+html.touch .toc-tree .toc-hit {
+  stroke-width: var(--chunk);
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+}
 /* Beside the text, the panel's Close button follows the switch at the gap of
    the heading row. */
 @media (min-width: 768px) {

@@ -135,7 +135,8 @@ def test_horizontal_root_dot_sits_where_edges_meet():
             ends.add((float(nums[-2]), float(nums[-1])))
     assert ends == {_root_dot(h)}
     # The root leads at the left: no node lies to its left.
-    xs = [float(x) for x in re.findall(r'<rect x="([\d.-]+)"', h)]
+    nodes = h.split('class="toc-nodes-layer"', 1)[1]
+    xs = [float(x) for x in re.findall(r'<rect x="([\d.-]+)"', nodes)]
     assert _root_dot(h)[0] <= min(xs)
 
 
