@@ -284,7 +284,7 @@ TABLET = {
 }
 
 # How far the Pinned body can scroll sideways. It counts the parts of a pin
-# that cannot be seen, such as the 44 px tap area of a reason mark on touch.
+# that cannot be seen, such as the tap area of a reason mark on touch.
 SIDEWAYS = """(pin) => {
   const body = pin.closest('.rail-pinned-body');
   return body.scrollWidth - body.clientWidth;

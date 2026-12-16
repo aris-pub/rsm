@@ -683,7 +683,7 @@ def test_phrase_look(page: Page, interactive_server: str, width, theme):
     )
 
 
-def test_tap_target_is_44px_tall_on_touch(browser, interactive_server: str):
+def test_tap_target_is_one_chunk_tall_on_touch(browser, interactive_server: str):
     ctx = browser.new_context(
         viewport={"width": 375, "height": 800}, has_touch=True, is_mobile=True
     )
@@ -694,9 +694,19 @@ def test_tap_target_is_44px_tall_on_touch(browser, interactive_server: str):
     coarse = page.evaluate(
         "() => matchMedia('(hover: none) and (pointer: coarse)').matches"
     )
+    # A chunk is 3rem, which is 42 px on a phone.
+    chunk = page.evaluate(
+        "() => 3 * parseFloat(getComputedStyle(document.documentElement).fontSize)"
+    )
     heights = page.evaluate(
         "() => [...document.querySelectorAll('a.aside-phrase')]"
         ".map(a => [...a.getClientRects()].map(r => r.height))"
+    )
+    # The padding above the words and half the height of the letters.
+    paddings = page.evaluate(
+        "() => [...document.querySelectorAll('a.aside-phrase')].map(a => {"
+        " const s = getComputedStyle(a);"
+        " return parseFloat(s.paddingTop) + parseFloat(s.fontSize) / 2; })"
     )
     page.tap("#call-a-two")
     page.wait_for_timeout(200)
@@ -705,13 +715,15 @@ def test_tap_target_is_44px_tall_on_touch(browser, interactive_server: str):
     )
     ctx.close()
     assert coarse
+    assert chunk == 42
     for rects in heights:
-        assert rects and all(h >= 44 for h in rects), heights
+        assert rects and all(h >= chunk for h in rects), heights
+    assert paddings == pytest.approx([chunk / 2] * len(paddings), abs=0.01)
     assert opened
 
 
 def test_phrase_tap_area_does_not_cover_other_links(browser, interactive_server: str):
-    """The phrase's 44px tap area reaches into the lines around it. Every other
+    """The phrase's tap area reaches into the lines around it. Every other
     link in the text must still take a tap at its own centre (a footnote marker
     on the line above a phrase used to open the aside instead)."""
     ctx = browser.new_context(

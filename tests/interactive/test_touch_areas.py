@@ -460,6 +460,16 @@ _FOLD_LABEL_HEIGHTS = """() => [...document.querySelectorAll(
     return n;
   })"""
 
+# For each fold label: the padding above its words and half the height of its
+# letters. The padding is rounded up to a whole pixel.
+_FOLD_LABEL_PADS = """() => [...document.querySelectorAll(
+    '.manuscript .hr.step.hr-collapsed > .hr-content-zone[data-fold-label], '
+    + '.manuscript .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]')]
+  .map((host) => {
+    const label = getComputedStyle(host, '::after');
+    return parseFloat(label.paddingTop) + parseFloat(label.fontSize) / 2;
+  })"""
+
 # A chunk is 3rem, and the root font size is 14 px on a phone and on a tablet.
 CHUNK = 3 * 14
 TWO_THIRDS = 2 * CHUNK // 3
@@ -651,6 +661,8 @@ class TestTapAreas:
         heights = page.evaluate(_FOLD_LABEL_HEIGHTS)
         assert len(heights) == 2
         assert min(heights) >= ALONE - 1
+        for pad in page.evaluate(_FOLD_LABEL_PADS):
+            assert ALONE / 2 <= pad < ALONE / 2 + 1
 
     def test_sidebar_views(self, touch_page: Page):
         page = touch_page

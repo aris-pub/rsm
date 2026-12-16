@@ -31,7 +31,7 @@ DEVICES = {
 }
 
 # For each dot in a pin: whether it can be seen, and whether a tap at its
-# centre or anywhere in its 44 px tap area would land on a dot.
+# centre or anywhere in its tap area of one chunk would land on a dot.
 _DOTS = """() => [...document.querySelectorAll('.rail-pinned-body .hr-border-dots')].map(e => {
   const s = getComputedStyle(e);
   const r = e.getBoundingClientRect();
@@ -98,7 +98,7 @@ def _pin_from_tooltip(page: Page, href: str) -> None:
     # The Pinned view slides in and moves the title on a tablet. A tap at a
     # point measured during the slide can land on the panel and close it, so
     # the locator's own tap is used: it waits until the title stops moving.
-    # The point is past the 44 px tap area of the heading's dots.
+    # The point is past the tap area of the heading's dots, which is one chunk.
     title = page.locator(".manuscript h1").first
     at = {"x": 60, "y": title.bounding_box()["height"] / 2}
     if _touch(page):

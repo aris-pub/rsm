@@ -2236,12 +2236,12 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
 html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]::after {
   pointer-events: auto;
 }
-/* The label takes taps on an area at least 44px tall. Padding above and below
-   an inline box moves no line. It is a whole number of pixels, because a part
-   of a pixel can move the words by one pixel. */
+/* The label takes taps on an area at least one chunk tall. Padding above and
+   below an inline box moves no line. It is a whole number of pixels, because
+   a part of a pixel can move the words by one pixel. */
 html.touch .manuscriptwrapper .hr.step.hr-collapsed > .hr-content-zone[data-fold-label]::after,
 html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]::after {
-  --fold-tap-pad: round(up, 22px - .5em, 1px);
+  --fold-tap-pad: round(up, var(--chunk-half) - .5em, 1px);
   padding-block: var(--fold-tap-pad);
 }
 
@@ -4462,47 +4462,47 @@ same tint. */
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
       /* Touch, with the aside below the paragraph: tapping the phrase opens
-         it, so the phrase gets a tap target at least 44px tall. The glyph box
-         is always taller than 1em, so 1em plus this padding is enough. Inline
-         padding does not move the lines around it. It reaches into the lines
-         above and below, and the other controls there stay on top of it (see
-         "Tap areas on a touch page"). */
-      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
+         it, so the phrase gets a tap target at least one chunk tall. The glyph
+         box is always taller than 1em, so 1em plus this padding is enough.
+         Inline padding does not move the lines around it. It reaches into the
+         lines above and below, and the other controls there stay on top of it
+         (see "Tap areas on a touch page"). */
+      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(var(--chunk-half) - .5em)); }
     }
   }
   @container rsm-page not (min-width: 73rem) {
     html.has-asides:where(:not(.rail-open, [data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
-      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
+      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(var(--chunk-half) - .5em)); }
     }
   }
   @container rsm-page not (min-width: 76rem) {
     html.has-asides:where(:not(.rail-open)[data-reading-measure="wide"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
-      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
+      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(var(--chunk-half) - .5em)); }
     }
   }
   @container rsm-page not (min-width: 70rem) {
     html.has-asides:where(.rail-open[data-reading-measure="narrow"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
-      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
+      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(var(--chunk-half) - .5em)); }
     }
   }
   @container rsm-page not (min-width: 79rem) {
     html.has-asides:where(.rail-open:not([data-reading-measure="narrow"], [data-reading-measure="wide"])) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
-      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
+      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(var(--chunk-half) - .5em)); }
     }
   }
   @container rsm-page not (min-width: 82rem) {
     html.has-asides:where(.rail-open[data-reading-measure="wide"]) {
       & .manuscriptwrapper .aside:not(.rsm-aside-open) { display: none; }
       & .manuscriptwrapper a.aside-phrase { cursor: pointer; }
-      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(22px - .5em)); }
+      &.touch .manuscriptwrapper a.aside-phrase { padding-block: max(.15em, calc(var(--chunk-half) - .5em)); }
     }
   }
 }

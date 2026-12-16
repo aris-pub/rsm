@@ -605,7 +605,8 @@ def test_book_button_stays_while_its_menu_is_open(browser, folder_build):
 
 def test_book_phone_shows_buttons_at_rest_with_a_big_tap_area(browser, folder_build):
     """BRAIID's touch behaviour: no hover, so the controls show at rest, the
-    chevron moves into the menu, and each button has a 44px tap area."""
+    chevron moves into the menu, and each button has a tap area of one chunk,
+    which is 42 px on a phone."""
     ctx, page = _book_page(browser, folder_build, True)
     for sel in (".manuscript .theorem.hr", ".manuscript .proof.hr", "#stp-parts"):
         state = page.evaluate(_CONTROLS, sel)
@@ -617,7 +618,7 @@ def test_book_phone_shows_buttons_at_rest_with_a_big_tap_area(browser, folder_bu
             document.querySelector('.manuscript .theorem.hr > .hr-border-zone > .hr-border-dots'), '::before');
           return [parseFloat(s.width), parseFloat(s.height)]; }"""
     )
-    assert min(area) >= 44
+    assert area == [42, 42]
     ctx.close()
 
 
@@ -816,7 +817,7 @@ SETTLED = (
 def test_pinned_calc_on_a_touch_page_does_not_scroll_the_pinned_panel_sideways(
     browser, folder_build, theme
 ):
-    """On touch, the 44px tap area of a calc's reason mark reaches past the
+    """On touch, the tap area of a calc's reason mark reaches past the
     right edge of the pin. The pin clips it, so the Pinned panel does not
     scroll sideways (rsm-t7l4)."""
     ctx, page = _theme_page(
