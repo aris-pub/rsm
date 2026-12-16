@@ -4944,12 +4944,17 @@ var RSM = (() => {
       else deactivate(proof);
     });
     root2.addEventListener("keydown", (ev) => {
-      if (ev.key !== "Escape") return;
-      for (const proof of document.querySelectorAll(".proof.reorder-active")) {
-        proof.classList.remove("reorder-active");
-        deactivate(proof);
-      }
+      if (ev.key === "Escape") endAll();
     });
+    onSetChange((touch) => {
+      if (touch) endAll();
+    });
+  }
+  function endAll() {
+    for (const proof of document.querySelectorAll(".proof.reorder-active")) {
+      proof.classList.remove("reorder-active");
+      deactivate(proof);
+    }
   }
   function railItemFor(proof) {
     const id = proof.dataset.nodeid;

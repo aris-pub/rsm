@@ -90,10 +90,12 @@ _LIT_ASIDES = (
 
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
-    """The tooltips page and the highlight page (which has asides), served over HTTP."""
+    """The tooltips page, the highlight page (which has asides) and the reorder
+    page, served over HTTP."""
     folder = tmp_path_factory.mktemp("touch_press")
     shutil.copy(FIXTURES / "figure-light.png", folder / "figure-light.png")
-    for name, fixture in (("full", "touch_tooltips"), ("asides", "touch_highlight")):
+    pages = (("full", "touch_tooltips"), ("asides", "touch_highlight"), ("reorder", "reorder"))
+    for name, fixture in pages:
         with _chdir(folder):
             rsm.build(
                 source=(FIXTURES / f"{fixture}.rsm").read_text(),
@@ -660,3 +662,22 @@ class TestNothingIsStuckAfterAChange:
         tap(page, button)
         expect(sheet).to_be_hidden()
         assert in_touch(page)
+
+    def test_reorder_mode_ends_in_the_touch_set(self, open_page):
+        """The touch set has no reorder, so its menu item cannot end the mode."""
+        page = open_page("laptop", "reorder")
+        proof = page.locator(".proof.hr").first
+        steps = "() => [...document.querySelectorAll('.proof.hr .step')].map((s) => s.id)"
+        order = page.evaluate(steps)
+        proof.hover()
+        click(page, ".proof.hr .hr-border-dots")
+        click(page, '#hr-menu-singleton [data-role="reorder"]')
+        expect(proof).to_have_class(re.compile(r"\breorder-active\b"))
+        expect(page.locator(".reorder-handle").first).to_be_attached()
+
+        # The empty margin right of the text.
+        page.touchscreen.tap(1300, 850)
+        assert in_touch(page)
+        expect(proof).not_to_have_class(re.compile(r"\breorder-active\b"))
+        expect(page.locator(".reorder-handle")).to_have_count(0)
+        assert page.evaluate(steps) == order

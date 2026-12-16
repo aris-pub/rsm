@@ -24,6 +24,7 @@
 // the validity check would miss the constraints it imposes.
 
 import { pinTreeCurrent } from "./tocarcs.js";
+import { onSetChange } from "./touch.js";
 
 // Steps inside a :calc: chain read as one step and are not DAG nodes (mirrors
 // proof.py, which drops steps under a Calc).
@@ -222,12 +223,20 @@ export function setup(root = document) {
   });
   // Esc cancels reorder mode on every active proof.
   root.addEventListener("keydown", (ev) => {
-    if (ev.key !== "Escape") return;
-    for (const proof of document.querySelectorAll(".proof.reorder-active")) {
-      proof.classList.remove("reorder-active");
-      deactivate(proof);
-    }
+    if (ev.key === "Escape") endAll();
   });
+  // The touch set has no reorder: its menu shows the item disabled, so it
+  // could not end the mode.
+  onSetChange((touch) => {
+    if (touch) endAll();
+  });
+}
+
+function endAll() {
+  for (const proof of document.querySelectorAll(".proof.reorder-active")) {
+    proof.classList.remove("reorder-active");
+    deactivate(proof);
+  }
 }
 
 function railItemFor(proof) {
