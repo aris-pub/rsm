@@ -97,7 +97,9 @@ def test_block_menu_with_its_tree(
     serve_rsm_html, page: Page, assert_snapshot, theme: str
 ) -> None:
     _load(serve_rsm_html, page, theme)
-    page.locator("#stp-two" + DOTS).tap()
+    # The menu of the theorem ends above the bottom bar. The menu of a step is
+    # longer, and here it would go past the bottom of the window.
+    page.locator("#thm-a" + DOTS).tap()
     page.wait_for_selector("#hr-menu-singleton .hr-menu", state="visible")
     page.locator("#hr-menu-singleton .hr-menu-label.hr-menu-trigger").tap()
     page.wait_for_selector("#hr-menu-singleton .hr-menu-tree", state="visible")
