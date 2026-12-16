@@ -113,8 +113,9 @@ js-bundle:
 # Rebuild all compiled artifacts (JS bundle + tree-sitter grammar)
 build: js-bundle grammar
 
-# Generate a CHANGELOG entry for the given version and prepend to CHANGELOG.md.
-# If no version is given, uses "Unreleased".
+# Give CHANGELOG.md a section for the given version. An Unreleased section
+# written by hand is renamed to it. Otherwise an entry is generated from the
+# commits and prepended. If no version is given, uses "Unreleased".
 changelog version="Unreleased":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -123,9 +124,15 @@ changelog version="Unreleased":
         echo "error: CHANGELOG.md already has a section for $VERSION. Edit that section instead of generating a new one." >&2
         exit 1
     fi
+    DATE=$(date +%Y-%m-%d)
+    # A section written by hand during the work becomes the release's section.
+    if [ "$VERSION" != "Unreleased" ] && [ -f CHANGELOG.md ] && grep -qx '## \[Unreleased\]' CHANGELOG.md; then
+        awk -v h="## [$VERSION] - $DATE" '!done && $0 == "## [Unreleased]" { print h; done = 1; next } { print }' CHANGELOG.md > CHANGELOG.tmp && mv CHANGELOG.tmp CHANGELOG.md
+        echo "==> CHANGELOG.md: the Unreleased section is now $VERSION"
+        exit 0
+    fi
     LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
     if [ -z "$LAST_TAG" ]; then COMMITS=$(git log --oneline --no-merges); else COMMITS=$(git log --oneline --no-merges "${LAST_TAG}..HEAD"); fi
-    DATE=$(date +%Y-%m-%d)
     PROMPT="Generate a CHANGELOG entry for version $VERSION (date: $DATE). Commits since last tag: $COMMITS. Rules: Skip ci/test/chore/docs commits and submodule updates. Group into Keep-a-Changelog sections: Added (feat:), Fixed (fix:), Changed (other). Rewrite as user-friendly prose. Omit empty sections. If no user-visible changes output: _No user-visible changes._ Output only raw markdown (no preamble, no code fences): ## [$VERSION] - $DATE, then ### Added, ### Fixed, ### Changed sections as needed. Your reply must contain nothing but this section. It must start with the ## line and end with the last entry. Do not write any sentence before or after the section, and do not explain how you sorted the commits."
     # --safe-mode skips the user's hooks, settings and CLAUDE.md, which can change the reply.
     entry=$(claude --print --safe-mode "$PROMPT" < /dev/null)
