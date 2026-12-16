@@ -9,11 +9,14 @@ used with a mouse after the docs' Touch switch has set the class.
 - A tap on the drawn box of a control reaches that control, also where the
   unseen tap area of another control covers it.
 - Small controls have an unseen tap area that is larger than their drawn box:
-  24 px for a mark inside running text and 44 px for a control that stands
-  alone. Two controls that are closer than that share the space between them.
+  two thirds of a chunk for a mark inside running text and one chunk for a
+  control that stands alone. Two controls that are closer than that share the
+  space between them.
+- The rows of the block menu, of the block tree, of the Contents list and of
+  the Proof list are two thirds of a chunk high.
 
-The look of the page does not change, so these tests read boxes and ask the
-browser which element is at a point.
+The tap areas do not change the look of the page, so these tests read boxes
+and ask the browser which element is at a point.
 """
 
 import functools
@@ -459,8 +462,29 @@ _FOLD_LABEL_HEIGHTS = """() => [...document.querySelectorAll(
     return n;
   })"""
 
-MARK = 24
-ALONE = 44
+# For each fold label: the padding above its words and half the height of its
+# letters. The padding is rounded up to a whole pixel.
+_FOLD_LABEL_PADS = """() => [...document.querySelectorAll(
+    '.manuscript .hr.step.hr-collapsed > .hr-content-zone[data-fold-label], '
+    + '.manuscript .hr.hr-labeled.hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]')]
+  .map((host) => {
+    const label = getComputedStyle(host, '::after');
+    return parseFloat(label.paddingTop) + parseFloat(label.fontSize) / 2;
+  })"""
+
+# A chunk is 3rem, and the root font size is 14 px on a phone and on a tablet.
+CHUNK = 3 * 14
+TWO_THIRDS = 2 * CHUNK // 3
+MARK = TWO_THIRDS
+ALONE = CHUNK
+
+# The unseen area of a control is a pseudo-element. Returns its width and its
+# height for the first drawn element that matches.
+_AREA = """([selector, pseudo]) => {
+  const el = [...document.querySelectorAll(selector)].find((e) => e.getClientRects().length);
+  const area = getComputedStyle(el, pseudo);
+  return [parseFloat(area.width), parseFloat(area.height)];
+}"""
 
 # Controls in the text. A row with no size is checked for its drawn box only.
 TEXT_ROWS = [
@@ -617,15 +641,42 @@ class TestTapAreas:
     def test_controls_in_the_text(self, touch_page: Page):
         page = touch_page
         check(page, TEXT_ROWS)
+        # check() only finds an area that is too small. These areas have no
+        # control near them, so they are a chunk, or two thirds of one, and
+        # no more.
+        assert (
+            page.evaluate("() => getComputedStyle(document.documentElement).fontSize")
+            == f"{CHUNK // 3}px"
+        )
+        for selector, pseudo, size in (
+            (".manuscript .hr-border-dots", "::before", ALONE),
+            (".manuscript .calc .hr-collapse", "::after", ALONE),
+            (".manuscript a.cite", "::after", MARK),
+        ):
+            assert page.evaluate(_AREA, [selector, pseudo]) == pytest.approx(
+                [size, size], abs=0.5
+            ), selector
+        for selector in (".manuscript a.author-contact", ".manuscript label.tab-label"):
+            assert page.evaluate(_AREA, [selector, "::after"])[1] == pytest.approx(
+                ALONE, abs=0.5
+            ), selector
         heights = page.evaluate(_FOLD_LABEL_HEIGHTS)
         assert len(heights) == 2
         assert min(heights) >= ALONE - 1
+        for pad in page.evaluate(_FOLD_LABEL_PADS):
+            assert ALONE / 2 <= pad < ALONE / 2 + 1
 
     def test_sidebar_views(self, touch_page: Page):
         page = touch_page
         highlight_step(page)
         if not is_phone(page):
             check(page, STRIP_ROWS)
+            # A button of the strip is drawn one chunk wide and high, so its
+            # area is its drawn box.
+            button = box(page, f"{BAR} .rail-strip-btn")
+            assert page.evaluate(
+                _AREA, [f"{BAR} .rail-strip-btn", "::after"]
+            ) == pytest.approx([button["w"], button["h"]], abs=0.5)
         for view, view_rows in VIEW_ROWS.items():
             show_view(page, view)
             rows = list(view_rows)
@@ -711,6 +762,92 @@ def test_a_page_without_touch_has_no_larger_tap_areas(make_page):
             selector,
         )
         assert outside, name
+
+
+# ---- 5. The height of the rows of the menu and of the lists --------------------
+
+MENU_ROWS = "#hr-menu-singleton .hr-menu > :is(.hr-menu-item, .hr-menu-label)"
+TREE_ROWS = "#hr-menu-singleton .hr-menu-tree-row"
+CONTENTS_ROWS = ".rail-doc-map ul.contents a"
+PROOF_ROWS = ".rail-proof-link"
+
+# For each drawn row: its height, its minimum height, and the space above and
+# below the words of the row.
+_ROWS = """(selector) => [...document.querySelectorAll(selector)]
+  .filter((row) => row.getClientRects().length)
+  .map((row) => {
+    const box = row.getBoundingClientRect();
+    const words = document.createRange();
+    words.selectNodeContents(row.querySelector('.hr-menu-item-text, .rail-proof-name') || row);
+    const text = words.getBoundingClientRect();
+    return {
+      height: box.height, min: getComputedStyle(row).minHeight,
+      above: text.top - box.top, below: box.bottom - text.bottom,
+    };
+  })"""
+
+
+def measure_rows(page: Page, press) -> dict:
+    """Open the block menu with its tree, the Contents list and the Proof list.
+
+    `press` taps or clicks the first element that matches a selector. Returns
+    the rows of each of the four, as _ROWS gives them.
+    """
+    rows = {}
+    press("#par-thm p")
+    press("#par-thm" + DOTS)
+    expect(page.locator("#hr-menu-singleton .hr-menu")).to_be_visible()
+    press("#hr-menu-singleton .hr-menu-label.hr-menu-trigger")
+    expect(page.locator("#hr-menu-singleton .hr-menu-tree")).to_be_visible()
+    rows["menu"] = page.evaluate(_ROWS, MENU_ROWS)
+    rows["tree"] = page.evaluate(_ROWS, TREE_ROWS)
+    page.keyboard.press("Escape")
+    close_menu(page)
+
+    # With no proof on screen the Proof view lists the proofs.
+    page.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)")
+    phone = is_phone(page)
+    press(f'{BAR} .rail-strip-btn[data-view="{"document" if phone else "contents"}"]')
+    press('.rail-toc-switch .toc-switch-btn[data-toc-view="list"]')
+    rows["contents"] = page.evaluate(_ROWS, CONTENTS_ROWS)
+    if not phone:
+        press(".rail-head-close")
+    press(f'{BAR} .rail-strip-btn[data-view="{"proof" if phone else "steps"}"]')
+    expect(page.locator(PROOF_ROWS).first).to_be_visible()
+    rows["proof"] = page.evaluate(_ROWS, PROOF_ROWS)
+    assert all(rows.values()), rows
+    return rows
+
+
+class TestRowHeights:
+    @pytest.mark.parametrize("touch_page", TOUCH_RUNS, indirect=True)
+    def test_rows_are_two_thirds_of_a_chunk_high_on_a_touch_page(
+        self, touch_page: Page
+    ):
+        page = touch_page
+        rows = measure_rows(page, lambda selector: tap(page, selector))
+        for name, found in rows.items():
+            # Every row of the fixture has one line of words.
+            assert [row["height"] for row in found] == pytest.approx(
+                [TWO_THIRDS] * len(found), abs=0.1
+            ), name
+            # The words are in the middle of the row. In the menu and the tree
+            # the browser puts a line of text on a whole pixel, so the two
+            # spaces can differ by one.
+            near = 0.5 if name in ("contents", "proof") else 1.5
+            for row in found:
+                assert row["above"] == pytest.approx(row["below"], abs=near), name
+
+    @pytest.mark.parametrize("theme", THEMES)
+    def test_rows_have_no_minimum_height_on_a_computer(self, make_page, theme: str):
+        page = make_page(f"{theme}-computer")
+        rows = measure_rows(page, lambda selector: page.locator(selector).first.click())
+        # A chunk is 48 px on a computer. Each row is as high as its one line
+        # of words, which is less than two thirds of a chunk.
+        for name, found in rows.items():
+            for row in found:
+                assert row["min"] in ("auto", "0px"), name
+                assert row["height"] < 32, name
 
 
 # ---- 3. A tap on a drawn box reaches its control -------------------------------
@@ -800,3 +937,133 @@ class TestDrawnBoxTakesTheTap:
         tap_box(page, MARK_SUP, "right")
         expect(page.locator(TIP)).to_be_visible()
         assert open_tips(page) == ["sup"]
+
+
+# ---- 6. The block menu opens upward when it does not fit below ----------------
+
+MENU = "#hr-menu-singleton .hr-menu"
+TREE = "#hr-menu-singleton .hr-menu-tree"
+SMALL_PHONE = {"width": 375, "height": 667}
+
+# The boxes of the block, its dots and its menu, and the bottom of the
+# visible page: the top of the bottom bar on a phone, else the bottom of the
+# window.
+_MENU_PLACE = """(id) => {
+  const r = (el) => { const b = el.getBoundingClientRect(); return {top: b.top, bottom: b.bottom, left: b.left, right: b.right}; };
+  const hr = document.getElementById(id);
+  const menu = document.querySelector('#hr-menu-singleton .hr-menu');
+  const bar = document.querySelector('.rail-strip');
+  const phone = document.documentElement.classList.contains('rail-phone');
+  return {
+    block: r(hr), dots: r(hr.querySelector(':scope > .hr-border-zone > .hr-border-dots')),
+    menu: r(menu), up: menu.classList.contains('hr-menu-up'),
+    floor: phone ? bar.getBoundingClientRect().top : innerHeight,
+  };
+}"""
+
+
+def put_dots_at(page: Page, block: str, y: float) -> None:
+    """Scroll the page so that the top of the block's dots is y px below the top of the window."""
+    page.evaluate(
+        """([sel, y]) => {
+          const dots = document.querySelector(sel);
+          window.scrollBy({top: dots.getBoundingClientRect().top - y, behavior: 'instant'});
+        }""",
+        [f"#{block}{DOTS}", y],
+    )
+    assert box(page, f"#{block}{DOTS}")["y"] == pytest.approx(y, abs=1)
+
+
+def open_menu_at(page: Page, block: str, y: float) -> dict:
+    """Open the menu of a block whose dots are y px below the top of the window."""
+    put_dots_at(page, block, y)
+    dots = box(page, f"#{block}{DOTS}")
+    x, y = dots["x"] + dots["w"] / 2, dots["y"] + dots["h"] / 2
+    if page.evaluate("() => document.documentElement.matches('.touch')"):
+        page.touchscreen.tap(x, y)
+    else:
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.up()
+    expect(page.locator(MENU)).to_be_visible()
+    assert menu_block(page) == block
+    return page.evaluate(_MENU_PLACE, block)
+
+
+def check_opens_upward(place: dict) -> None:
+    """The menu is above the bottom of the visible page, and as far below
+    the dots as a menu that opens downward is above them."""
+    assert place["up"]
+    assert place["menu"]["bottom"] <= place["floor"] + 0.5
+    assert place["menu"]["top"] >= 0
+    gap = place["dots"]["top"] - place["block"]["top"]
+    assert place["menu"]["bottom"] - place["dots"]["bottom"] == pytest.approx(gap, abs=0.5)
+
+
+def check_opens_downward(place: dict) -> None:
+    assert not place["up"]
+    assert place["menu"]["top"] == pytest.approx(place["block"]["top"], abs=0.5)
+
+
+def next_to(tree: dict, menu: dict) -> bool:
+    """The tree is beside the menu, on one side or the other, and level with part of it."""
+    beside = abs(tree["x"] - menu["right"]) <= 1 or abs(tree["right"] - menu["x"]) <= 1
+    return beside and tree["y"] < menu["bottom"] and menu["y"] < tree["bottom"]
+
+
+@pytest.mark.parametrize("theme", THEMES)
+class TestMenuOpensUpward:
+    def test_a_step_near_the_bottom_bar_of_a_phone(self, make_page, theme: str):
+        page = make_page(f"{theme}-phone")
+        page.set_viewport_size(SMALL_PHONE)
+        # Placed as before, the menu would end 13px past the bottom of the
+        # window.
+        place = open_menu_at(page, "stp-two", 450)
+        check_opens_upward(place)
+        # A scroll does not move the menu again.
+        page.evaluate("() => window.scrollBy({top: 100, behavior: 'instant'})")
+        assert box(page, MENU)["bottom"] == pytest.approx(place["menu"]["bottom"] - 100, abs=1)
+
+    def test_a_menu_with_room_below_opens_downward(self, make_page, theme: str):
+        page = make_page(f"{theme}-phone")
+        page.set_viewport_size(SMALL_PHONE)
+        check_opens_downward(open_menu_at(page, "stp-two", 150))
+
+    def test_a_menu_with_room_on_neither_side_opens_downward(
+        self, make_page, theme: str
+    ):
+        page = make_page(f"{theme}-phone")
+        page.set_viewport_size({"width": 375, "height": 420})
+        place = open_menu_at(page, "stp-two", 120)
+        assert place["menu"]["bottom"] > place["floor"]
+        check_opens_downward(place)
+
+    def test_a_tablet(self, make_page, theme: str):
+        page = make_page(f"{theme}-tablet")
+        check_opens_upward(open_menu_at(page, "stp-two", 900))
+
+    def test_the_tree_beside_a_menu_that_opened_upward(self, make_page, theme: str):
+        page = make_page(f"{theme}-phone")
+        page.set_viewport_size(SMALL_PHONE)
+        check_opens_upward(open_menu_at(page, "stp-two", 450))
+        page.locator("#hr-menu-singleton .hr-menu-label.hr-menu-trigger").tap()
+        expect(page.locator(TREE)).to_be_visible()
+        tree, menu = box(page, TREE), box(page, MENU)
+        assert next_to(tree, menu)
+        assert 0 <= tree["y"] and tree["bottom"] <= SMALL_PHONE["height"]
+
+    def test_a_computer_with_a_mouse(self, make_page, theme: str):
+        page = make_page(f"{theme}-computer")
+        place = open_menu_at(page, "stp-two", 700)
+        check_opens_upward(place)
+        # The pointer goes from the dots into the menu, and rests on its
+        # heading, which opens the tree.
+        dots, head = box(page, "#stp-two" + DOTS), box(page, "#hr-menu-singleton .hr-menu-label")
+        page.mouse.move(dots["x"] + dots["w"] / 2, dots["y"] + dots["h"] / 2)
+        page.mouse.move(head["x"] + head["w"] / 2, head["y"] + head["h"] / 2, steps=12)
+        expect(page.locator(TREE)).to_be_visible()
+        assert menu_block(page) == "stp-two"
+        tree, menu = box(page, TREE), box(page, MENU)
+        assert next_to(tree, menu)
+        # The tree goes up, as before, when it would pass the bottom of the window.
+        assert tree["bottom"] <= 800
