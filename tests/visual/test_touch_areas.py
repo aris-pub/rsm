@@ -2,8 +2,8 @@
 
 On a phone the dependency lens bar is above the bottom bar, and the Back pill
 is above the sheet while the sheet is open. The rows of the block menu, of
-the block tree and of the Contents list are two thirds of a chunk high. Light
-and dark.
+the block tree and of the Contents list are two thirds of a chunk high. A
+step's menu that would pass the bottom bar opens upward. Light and dark.
 
 Baselines are generated on Linux CI (run with --update-snapshots there).
 """
@@ -117,5 +117,19 @@ def test_contents_list_in_the_sheet(
     page.wait_for_selector(".proof-rail.open")
     page.locator('.rail-toc-switch .toc-switch-btn[data-toc-view="list"]').tap()
     page.wait_for_selector(".rail-doc-map ul.contents a", state="visible")
+    page.wait_for_timeout(500)
+    assert_snapshot(page.screenshot(animations="disabled"))
+
+
+@pytest.mark.visual
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_step_menu_that_opens_upward(
+    serve_rsm_html, page: Page, assert_snapshot, theme: str
+) -> None:
+    _load(serve_rsm_html, page, theme)
+    # Opened downward, the menu of this step would go past the bottom of the
+    # window.
+    page.locator("#stp-two" + DOTS).tap()
+    page.wait_for_selector("#hr-menu-singleton .hr-menu.hr-menu-up", state="visible")
     page.wait_for_timeout(500)
     assert_snapshot(page.screenshot(animations="disabled"))
