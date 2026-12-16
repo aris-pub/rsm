@@ -262,7 +262,7 @@ class TestUnpin:
         expect(icon).to_have_css("opacity", "1")
         expect(self._icon(page, "#st-1")).to_have_css("opacity", "0")
 
-    def test_unpin_and_go_to_icons_have_the_size_of_the_sidebar_icons(
+    def test_unpin_and_go_to_icons_are_squares_of_half_a_chunk(
         self, page: Page, interactive_server: str
     ):
         # The computed size, not the drawn one: a desktop pin is drawn at 0.8
@@ -274,17 +274,18 @@ class TestUnpin:
             """b => {
             const size = e => { const s = getComputedStyle(e);
                                 return [parseFloat(s.width), parseFloat(s.height)]; };
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
             return {unpin: size(b.querySelector('.pin-unpin svg')),
                     goto: size(b.querySelector('.pin-goto svg')),
-                    strip: size(document.querySelector('.rail-strip-btn svg'))};
+                    half: [1.5 * rem, 1.5 * rem]};
         }"""
         )
         # Zoom rounds a computed length by a few thousandths of a pixel.
-        assert sizes["unpin"] == pytest.approx(sizes["strip"], abs=0.05), sizes
-        assert sizes["goto"] == pytest.approx(sizes["strip"], abs=0.05), sizes
+        assert sizes["unpin"] == pytest.approx(sizes["half"], abs=0.05), sizes
+        assert sizes["goto"] == pytest.approx(sizes["half"], abs=0.05), sizes
 
     @pytest.mark.parametrize("href", ["#thm-x", "#st-1", "paragraph"])
-    def test_unpin_icon_bottom_on_first_baseline(
+    def test_unpin_icon_at_the_top_of_the_info_zone_under_the_close_icon(
         self, page: Page, interactive_server: str, href: str
     ):
         _load(page, interactive_server)
@@ -299,32 +300,49 @@ class TestUnpin:
         page.wait_for_timeout(300)
         geom = copy.evaluate(
             """b => {
-            const zone = b.querySelector(':scope > .hr-content-zone');
-            // The first text that is drawn: a step also holds its number,
-            // which BRAIID hides, at the start of its first line.
-            const w = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT,
-              {acceptNode: n => n.textContent.trim()
-                && n.parentElement.getClientRects().length ? 1 : 3});
-            const first = w.nextNode();
-            const probe = document.createElement('span');
-            probe.style.cssText = 'display:inline-block;width:0;height:0';
-            first.parentNode.insertBefore(probe, first);
-            const baseline = probe.getBoundingClientRect().bottom;
-            probe.remove();
             const svg = b.querySelector(':scope > .hr-info-zone .pin-unpin svg')
               .getBoundingClientRect();
             const info = b.querySelector(':scope > .hr-info-zone').getBoundingClientRect();
-            // The drawn glyph ends 2 units above the bottom of its 24-unit box.
-            const glyphBottom = svg.bottom - svg.height * 2 / 24;
-            return {baseline, bottom: glyphBottom, left: svg.left, right: svg.right,
-                    infoLeft: info.left, infoRight: info.right};
+            const close = document.querySelector('.rail-head-close svg').getBoundingClientRect();
+            return {top: svg.top, infoTop: info.top, left: svg.left, right: svg.right,
+                    infoLeft: info.left, infoRight: info.right,
+                    centre: (svg.left + svg.right) / 2,
+                    closeCentre: (close.left + close.right) / 2};
         }"""
         )
-        assert abs(geom["bottom"] - geom["baseline"]) <= 1.5, geom
+        assert abs(geom["top"] - geom["infoTop"]) <= 0.5, geom
         assert (
             geom["infoLeft"] - 0.5 <= geom["left"]
             and geom["right"] <= geom["infoRight"] + 0.5
         ), geom
+        assert abs(geom["centre"] - geom["closeCentre"]) <= 0.5, geom
+
+    def test_icons_are_under_the_close_icon_on_a_tablet(
+        self, playwright, browser, interactive_server: str
+    ):
+        ctx = browser.new_context(**playwright.devices["iPad Pro 11 landscape"])
+        page = ctx.new_page()
+        try:
+            page.goto(f"{interactive_server}/sidebar.html")
+            page.wait_for_function(RSM_READY, timeout=10_000)
+            theorem = page.locator(".manuscript .theorem").first
+            theorem.scroll_into_view_if_needed()
+            theorem.locator(":scope > .hr-border-zone .hr-border-dots").click()
+            page.locator('#hr-menu-singleton [data-role="pin"]').click()
+            expect(page.locator(PINS)).to_be_visible()
+            page.wait_for_timeout(300)
+            geom = page.evaluate(
+                """() => {
+                const cx = e => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; };
+                return {close: cx(document.querySelector('.rail-head-close svg')),
+                        unpin: cx(document.querySelector('.rail-pinned-body .pin-unpin svg')),
+                        goto: cx(document.querySelector('.rail-pinned-body .pin-goto svg'))};
+            }"""
+            )
+            assert abs(geom["unpin"] - geom["close"]) <= 0.5, geom
+            assert abs(geom["goto"] - geom["close"]) <= 0.5, geom
+        finally:
+            ctx.close()
 
     def test_unpin_icon_removes_that_pin_only(
         self, page: Page, interactive_server: str

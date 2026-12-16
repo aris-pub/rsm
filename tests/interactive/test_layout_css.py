@@ -485,7 +485,8 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
     # view name, at --h5-size, is 1/4 chunk after the button and does not
     # stretch. A view with a hint shows no hint line, but an info button 1/4
     # chunk after the name, whose tooltip is the hint. The Close button, a strip
-    # button, ends the row, 1/4 chunk after what comes before it.
+    # button, ends the row, 1/4 chunk after what comes before it, and reaches
+    # past the row's end by the amount that centres it over a pin's icons.
     for view in ("contents", "notation", "steps", "state", "pinned", "reading"):
         if view != "contents":
             page.locator(HEAD_BTN).click()
@@ -518,8 +519,11 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
         c = g["close"]
         assert c["label"] == "Close" and c["tip"] == "Close", where_g
         assert abs(c["w"] - 3 * rem) < 0.1 and abs(c["h"] - 3 * rem) < 0.1, where_g
+        # Close reaches past the row's end, so that its cross is centred over
+        # the icons of a pin, whose info zone is drawn at 0.8 scale.
+        past = 3 * rem / 2 - 0.8 * (rem / 2 + 16)
         assert (
-            abs(c["r"] - g["headRight"]) < 0.6 and abs(c["t"] - g["headTop"]) < 0.1
+            abs(c["r"] - g["headRight"] - past) < 0.6 and abs(c["t"] - g["headTop"]) < 0.1
         ), where_g
         assert (
             abs(c["l"] - g["beforeClose"] - q) < 0.6 or c["l"] - g["beforeClose"] > q

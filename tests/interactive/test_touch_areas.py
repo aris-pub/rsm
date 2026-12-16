@@ -365,7 +365,9 @@ _CHECK = r"""(rows) => {
         left: b.left + px(s.paddingLeft), right: b.right - px(s.paddingRight),
         top: b.top + px(s.paddingTop), bottom: b.bottom - px(s.paddingBottom),
       };
-      if (!inBox(inner, x, y)) return true;
+      // A point on the edge is already outside: the hit test gives it to
+      // what is behind the box.
+      if (!(x > inner.left && x < inner.right && y > inner.top && y < inner.bottom)) return true;
     }
     return false;
   };
