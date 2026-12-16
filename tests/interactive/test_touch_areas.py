@@ -9,11 +9,12 @@ used with a mouse after the docs' Touch switch has set the class.
 - A tap on the drawn box of a control reaches that control, also where the
   unseen tap area of another control covers it.
 - Small controls have an unseen tap area that is larger than their drawn box:
-  24 px for a mark inside running text and 44 px for a control that stands
-  alone. Two controls that are closer than that share the space between them.
+  two thirds of a chunk for a mark inside running text and one chunk for a
+  control that stands alone. Two controls that are closer than that share the
+  space between them.
 
-The look of the page does not change, so these tests read boxes and ask the
-browser which element is at a point.
+The tap areas do not change the look of the page, so these tests read boxes
+and ask the browser which element is at a point.
 """
 
 import functools
@@ -459,8 +460,19 @@ _FOLD_LABEL_HEIGHTS = """() => [...document.querySelectorAll(
     return n;
   })"""
 
-MARK = 24
-ALONE = 44
+# A chunk is 3rem, and the root font size is 14 px on a phone and on a tablet.
+CHUNK = 3 * 14
+TWO_THIRDS = 2 * CHUNK // 3
+MARK = TWO_THIRDS
+ALONE = CHUNK
+
+# The unseen area of a control is a pseudo-element. Returns its width and its
+# height for the first drawn element that matches.
+_AREA = """([selector, pseudo]) => {
+  const el = [...document.querySelectorAll(selector)].find((e) => e.getClientRects().length);
+  const area = getComputedStyle(el, pseudo);
+  return [parseFloat(area.width), parseFloat(area.height)];
+}"""
 
 # Controls in the text. A row with no size is checked for its drawn box only.
 TEXT_ROWS = [
@@ -617,6 +629,25 @@ class TestTapAreas:
     def test_controls_in_the_text(self, touch_page: Page):
         page = touch_page
         check(page, TEXT_ROWS)
+        # check() only finds an area that is too small. These areas have no
+        # control near them, so they are a chunk, or two thirds of one, and
+        # no more.
+        assert (
+            page.evaluate("() => getComputedStyle(document.documentElement).fontSize")
+            == f"{CHUNK // 3}px"
+        )
+        for selector, pseudo, size in (
+            (".manuscript .hr-border-dots", "::before", ALONE),
+            (".manuscript .calc .hr-collapse", "::after", ALONE),
+            (".manuscript a.cite", "::after", MARK),
+        ):
+            assert page.evaluate(_AREA, [selector, pseudo]) == pytest.approx(
+                [size, size], abs=0.5
+            ), selector
+        for selector in (".manuscript a.author-contact", ".manuscript label.tab-label"):
+            assert page.evaluate(_AREA, [selector, "::after"])[1] == pytest.approx(
+                ALONE, abs=0.5
+            ), selector
         heights = page.evaluate(_FOLD_LABEL_HEIGHTS)
         assert len(heights) == 2
         assert min(heights) >= ALONE - 1
@@ -626,6 +657,12 @@ class TestTapAreas:
         highlight_step(page)
         if not is_phone(page):
             check(page, STRIP_ROWS)
+            # A button of the strip is drawn one chunk wide and high, so its
+            # area is its drawn box.
+            button = box(page, f"{BAR} .rail-strip-btn")
+            assert page.evaluate(
+                _AREA, [f"{BAR} .rail-strip-btn", "::after"]
+            ) == pytest.approx([button["w"], button["h"]], abs=0.5)
         for view, view_rows in VIEW_ROWS.items():
             show_view(page, view)
             rows = list(view_rows)

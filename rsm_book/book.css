@@ -1099,7 +1099,7 @@ body {
   color: var(--extra-dark);
   font-weight: var(--weight-semi);
 }
-/* Touch: the because-mark takes taps on an unseen area of 44px. The row's
+/* Touch: the because-mark takes taps on an unseen area of one chunk. The row's
    info zone, its info box and the mark are no stacking contexts here, so the
    area and the sign are in the layers of the page (see "Tap areas on a touch
    page"): the area is under the drawn box of every control, and the sign is
@@ -1118,8 +1118,8 @@ html.touch {
     z-index: 2;
     top: 50%;
     left: 50%;
-    width: 44px;
-    height: 44px;
+    width: var(--chunk);
+    height: var(--chunk);
     transform: translate(-50%, -50%);
   }
 }
@@ -1483,7 +1483,7 @@ html.touch {
    control: drop the per-block collapse chevron (collapse/expand moves into the
    dots menu) and reveal the menu-dots at rest. The dots carry a page-coloured
    background so they BREAK the vertical rule instead of sitting on top of it,
-   and a >=44px invisible ::before is the tap target (the glyph stays small).
+   and an invisible ::before of one chunk is the tap target (the glyph stays small).
    Desktop keeps the chevron and the hover reveal above. */
 html.touch {
   .manuscriptwrapper .hr > .hr-collapse-zone .hr-collapse { display: none; }
@@ -1508,7 +1508,7 @@ html.touch {
   .manuscriptwrapper .hr.hr-menu-open > .hr-border-zone .hr-border-dots {
     background: var(--surface-hover);
   }
-  /* The dots take taps on an unseen area of 44px. Dots are a stacking context,
+  /* The dots take taps on an unseen area of one chunk. Dots are a stacking context,
      so the area is in the layer of the dots (see "Tap areas on a touch page"):
      above the tap areas of the other controls and under their drawn boxes.
      The area of one block's dots can lie over the drawn box of another
@@ -1524,8 +1524,8 @@ html.touch {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 44px;
-    height: 44px;
+    width: var(--chunk);
+    height: var(--chunk);
     transform: translate(-50%, -50%);
   }
   /* The dots sit near the left edge, so the menu opens to the RIGHT, flush to
@@ -2853,8 +2853,8 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   .rail-pinned .hr-border-dots { visibility: hidden; }
 
   /* Nothing in a pin reaches past the right edge of the Pinned panel. On
-     touch, the 44 px tap area of a calc's reason mark reaches 6 px past the
-     pin's right edge, and the panel would scroll sideways by that much
+     touch, the tap area of a calc's reason mark reaches past the pin's
+     right edge, and the panel would scroll sideways by that much
      (rsm-t7l4). Clip, unlike hidden, also stops the pin from scrolling. */
   .rail-pinned-body > [data-pin-target] { overflow-x: clip; }
 
@@ -4898,10 +4898,11 @@ a.reference.external:hover::after {
 /* Tap areas on a touch page (rsm-p8w3).
 
    On a touch page a small control takes taps on an unseen area that is larger
-   than its drawn box: at least 24px each way for a mark inside running text,
-   and 44px for a control that stands alone. The area is a pseudo-element of
-   the control, so a tap on it is a tap on the control. Nothing that is drawn
-   changes.
+   than its drawn box: at least two thirds of a chunk each way for a mark
+   inside running text, and one chunk for a control that stands alone. A
+   chunk is 3rem, so the areas are larger where the root font size is larger.
+   The area is a pseudo-element of the control, so a tap on it is a tap on
+   the control. Nothing that is drawn changes.
 
    In the text the areas of two controls can overlap, and an area can reach
    over the drawn box of another control. A tap on a drawn box must reach that
@@ -4944,11 +4945,11 @@ html.touch {
     &::after {
       content: "";
       position: absolute;
-      inset: min(0px, (100% - var(--tap-size, 24px)) / 2);
+      inset: min(0px, (100% - var(--tap-size, calc(2 * var(--chunk-third)))) / 2);
       z-index: 2;
     }
   }
-  .manuscriptwrapper .manuscript a.author-contact { --tap-size: 44px; }
+  .manuscriptwrapper .manuscript a.author-contact { --tap-size: var(--chunk); }
   /* An author's icons follow the author's mark with no space between them,
      so on those sides the area of an icon ends at its drawn box. */
   .manuscriptwrapper .manuscript :is(sup, a.author-contact) + a.author-contact::after { left: 0; }
@@ -4971,9 +4972,9 @@ html.touch {
     content: "";
     position: absolute;
     z-index: 2;
-    top: min(0px, (100% + var(--border-thin) - 44px) / 2);
-    bottom: calc(min(0px, (100% + var(--border-thin) - 44px) / 2) - var(--border-thin));
-    inset-inline: max(var(--chunk-half) / -2, min(0px, (100% - 44px) / 2));
+    top: min(0px, (100% + var(--border-thin) - var(--chunk)) / 2);
+    bottom: calc(min(0px, (100% + var(--border-thin) - var(--chunk)) / 2) - var(--border-thin));
+    inset-inline: max(var(--chunk-half) / -2, min(0px, (100% - var(--chunk)) / 2));
   }
 
   /* The controls of the sidebar, of a tooltip and of the floating bars are in
@@ -4995,7 +4996,7 @@ html.touch {
   .tooltipster-content .ref-pin::before {
     content: "";
     position: absolute;
-    inset: min(0px, (100% - 44px) / 2);
+    inset: min(0px, (100% - var(--chunk)) / 2);
   }
   /* The two buttons of the list and graph switch are 2px apart. */
   .manuscriptwrapper .toc-switch-btn:first-child::after { right: -1px; }
@@ -5013,9 +5014,9 @@ html.touch {
      padding of the list, or the list would scroll. */
   .manuscriptwrapper :is(.rail-notation-apply, .rail-notation-locate, .rail-notation-reset)::after {
     top: calc(var(--chunk-twelfth) / -2);
-    inset-inline: max(var(--chunk-sixth) / -2, min(0px, (100% - 44px) / 2));
+    inset-inline: max(var(--chunk-sixth) / -2, min(0px, (100% - var(--chunk)) / 2));
   }
-  .manuscriptwrapper .rail-notation-reset::after { right: min(0px, (100% - 44px) / 2); }
+  .manuscriptwrapper .rail-notation-reset::after { right: min(0px, (100% - var(--chunk)) / 2); }
   .manuscriptwrapper .rail-notation-row:last-child :is(.rail-notation-apply, .rail-notation-locate, .rail-notation-reset)::after {
     bottom: calc(-1 * var(--chunk-twelfth));
   }
