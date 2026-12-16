@@ -103,7 +103,13 @@ def _open(
     page.goto(f"{site}/{theme}.html{query}")
     page.wait_for_function(RSM_READY, timeout=10_000)
     if touch:
-        page.evaluate("() => document.documentElement.classList.add('touch')")
+        # As on an example page of the docs after its Touch switch.
+        page.evaluate(
+            """() => {
+              document.documentElement.setAttribute('data-touch-fixed', '');
+              document.documentElement.classList.add('touch');
+            }"""
+        )
     page.add_style_tag(content="* { transition: none !important; }")
     return ctx, page
 

@@ -10,7 +10,7 @@ and a conclusion that uses both, so exactly the middle pair is interchangeable.
 import re
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Browser, Page, expect
 
 from .conftest import RSM_READY
 
@@ -234,30 +234,29 @@ class TestReorderTouch:
     """Reorder needs a pointer and the wide dependency rail, so on coarse-pointer
     touch devices the menu item is shown disabled and labeled, not offered."""
 
-    # A touch device is marked by the touch class on <html>, which the
-    # builder's pre-paint script sets on a no-hover, coarse-pointer device
-    # (Playwright cannot emulate those media features). showMenuFor reads the
-    # class when the menu opens, so setting it before the click exercises the
-    # real path.
-    _STUB = "() => document.documentElement.classList.add('touch')"
-
     def test_touch_disables_and_relabels_reorder(
-        self, page: Page, interactive_server: str
+        self, browser: Browser, interactive_server: str
     ):
-        _load(page, interactive_server)
-        page.evaluate(self._STUB)
-        proof = page.locator(".proof.hr").first
-        proof.hover()
-        proof.locator(".hr-border-dots").first.click()
-        item = page.locator('#hr-menu-singleton [data-role="reorder"]')
-        expect(item).to_be_visible()
-        expect(item).to_have_class(re.compile(r"\bdisabled\b"))
-        expect(item).to_have_attribute("aria-disabled", "true")
-        expect(item).to_contain_text("desktop only")
-        # force=True: a real user can tap a greyed item, so bypass Playwright's
-        # actionability gate to prove the click handler still refuses it.
-        item.click(force=True)
-        expect(proof).not_to_have_class(re.compile(r"\breorder-active\b"))
+        ctx = browser.new_context(
+            has_touch=True, is_mobile=True, viewport={"width": 1400, "height": 900}
+        )
+        page = ctx.new_page()
+        try:
+            _load(page, interactive_server)
+            assert page.evaluate("() => document.documentElement.matches('.touch')")
+            proof = page.locator(".proof.hr").first
+            proof.locator(".hr-border-dots").first.tap()
+            item = page.locator('#hr-menu-singleton [data-role="reorder"]')
+            expect(item).to_be_visible()
+            expect(item).to_have_class(re.compile(r"\bdisabled\b"))
+            expect(item).to_have_attribute("aria-disabled", "true")
+            expect(item).to_contain_text("desktop only")
+            # force=True: a real user can tap a greyed item, so bypass Playwright's
+            # actionability gate to prove the click handler still refuses it.
+            item.tap(force=True)
+            expect(proof).not_to_have_class(re.compile(r"\breorder-active\b"))
+        finally:
+            ctx.close()
 
 
 class TestRejectionReason:

@@ -4,8 +4,9 @@ The builder's pre-paint script sets html.touch on a device with no hover and a
 coarse pointer, and the docs' Touch switch sets it on a page shown on a
 computer. Tooltips, asides, bibliography entries and the minimap read the
 class, not the device, so with the class set a mouse gets what a finger gets
-(rsm-k4fz). Each behavior is also checked on an emulated phone, which must keep
-its behavior.
+(rsm-k4fz). The docs' switch also sets html[data-touch-fixed], which keeps the
+class when a mouse presses or moves (rsm-p8w3), and so do these tests. Each
+behavior is also checked on an emulated phone, which must keep its behavior.
 """
 
 import pytest
@@ -18,7 +19,11 @@ pytestmark = pytest.mark.interactive
 ASIDES_READY = (
     f"{RSM_READY} && !!document.querySelector('a.aside-phrase[aria-controls]')"
 )
-SET_TOUCH = "() => document.documentElement.classList.add('touch')"
+# As the docs' Touch switch does on an example page.
+SET_TOUCH = """() => {
+  document.documentElement.setAttribute('data-touch-fixed', '');
+  document.documentElement.classList.add('touch');
+}"""
 PREVIEW = ".tooltipster-base"
 REF = 'a.reference[href="#thm-x"]'
 PHONE = {"width": 390, "height": 844}

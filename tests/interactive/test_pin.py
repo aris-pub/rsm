@@ -435,12 +435,12 @@ class TestUnpinClosesThePanel:
             page.wait_for_function(RSM_READY, timeout=10_000)
             theorem = page.locator(".manuscript .theorem").first
             theorem.scroll_into_view_if_needed()
-            theorem.locator(":scope > .hr-border-zone .hr-border-dots").click()
-            page.locator('#hr-menu-singleton [data-role="pin"]').click()
+            theorem.locator(":scope > .hr-border-zone .hr-border-dots").tap()
+            page.locator('#hr-menu-singleton [data-role="pin"]').tap()
             page.wait_for_function(
                 "() => document.documentElement.classList.contains('rail-open')"
             )
-            page.locator(f"{PINS} .pin-unpin").click()
+            page.locator(f"{PINS} .pin-unpin").tap()
             page.wait_for_function(
                 "() => !document.documentElement.classList.contains('rail-open')",
                 timeout=3000,
@@ -520,8 +520,8 @@ class TestTouch:
             page.wait_for_function(RSM_READY, timeout=10_000)
             theorem = page.locator(".manuscript .theorem").first
             theorem.scroll_into_view_if_needed()
-            theorem.locator(":scope > .hr-border-zone .hr-border-dots").click()
-            page.locator('#hr-menu-singleton [data-role="pin"]').click()
+            theorem.locator(":scope > .hr-border-zone .hr-border-dots").tap()
+            page.locator('#hr-menu-singleton [data-role="pin"]').tap()
             icon = page.locator(f"{PINS} > .hr-info-zone .pin-unpin")
             expect(icon).to_have_css("opacity", "1")
         finally:
@@ -951,8 +951,8 @@ class TestFocusAfterUnpin:
             page.wait_for_function(RSM_READY, timeout=10_000)
             theorem = page.locator(".manuscript .theorem").first
             theorem.scroll_into_view_if_needed()
-            theorem.locator(":scope > .hr-border-zone .hr-border-dots").click()
-            page.locator('#hr-menu-singleton [data-role="pin"]').click()
+            theorem.locator(":scope > .hr-border-zone .hr-border-dots").tap()
+            page.locator('#hr-menu-singleton [data-role="pin"]').tap()
             page.wait_for_function(
                 "() => document.documentElement.classList.contains('rail-open')"
             )
@@ -1240,8 +1240,8 @@ class TestGoToOnTouch:
             page.wait_for_function(RSM_READY, timeout=10_000)
             theorem = page.locator(".manuscript .theorem").first
             theorem.scroll_into_view_if_needed()
-            theorem.locator(":scope > .hr-border-zone .hr-border-dots").click()
-            page.locator('#hr-menu-singleton [data-role="pin"]').click()
+            theorem.locator(":scope > .hr-border-zone .hr-border-dots").tap()
+            page.locator('#hr-menu-singleton [data-role="pin"]').tap()
             expect(page.locator(f"{PINS} > .hr-info-zone .pin-goto")).to_have_css(
                 "opacity", "1"
             )

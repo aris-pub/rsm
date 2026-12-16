@@ -41,7 +41,14 @@ def _load(page: Page, server: str, name: str = "author_states", touch=False):
     page.goto(f"{server}/{name}.html")
     page.wait_for_function(RSM_READY, timeout=10_000)
     if touch:
-        page.evaluate("() => document.documentElement.classList.add('touch')")
+        # As on an example page of the docs after its Touch switch: the page
+        # stays in the touch set while a mouse is used on it.
+        page.evaluate(
+            """() => {
+              document.documentElement.setAttribute('data-touch-fixed', '');
+              document.documentElement.classList.add('touch');
+            }"""
+        )
 
 
 def _state(page: Page) -> str | None:

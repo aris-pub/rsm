@@ -1,7 +1,8 @@
 """Interactive tests: what a tap does on a touch page (rsm-p8w3).
 
-A touch page is a page with html.touch: a phone, a tablet, or a page that is
-used with a mouse after the docs' Touch switch has set the class. On such a
+A touch page is a page with html.touch: a page that a finger pressed last, or
+an example page of the docs that is used with a mouse after the docs' Touch
+switch has set the class (such a page has html[data-touch-fixed]). On such a
 page a tap on a block highlights it, a second tap removes the highlight, and a
 tap on another block moves it. The highlight is the look that a click or
 keyboard focus gives on a computer. handrails.js sets it as the class
@@ -152,8 +153,15 @@ class Reader:
         page.goto(url)
         page.wait_for_function(ready, timeout=10_000)
         if not self.finger:
-            if touch:
-                page.evaluate("() => document.documentElement.classList.add('touch')")
+            # An example page of the docs: the set is the one that the docs'
+            # switch shows, whatever the reader presses with.
+            page.evaluate(
+                """(touch) => {
+                  document.documentElement.setAttribute('data-touch-fixed', '');
+                  document.documentElement.classList.toggle('touch', touch);
+                }""",
+                touch,
+            )
             page.mouse.move(1, 1)
         assert page.evaluate("() => document.documentElement.matches('.touch')") == touch
         page.add_style_tag(content="* { transition: none !important; }")
