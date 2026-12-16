@@ -207,6 +207,11 @@ class RSMDirective(Directive):
             source_file = self.state.document.current_source
             raise type(e)(f"Error in {source_file}:\n{e}") from e
         html_output = html_output.replace('class="manuscriptwrapper"', 'class="manuscriptwrapper embedded"')
+        # An RSM page follows each press: a finger gets the touch set and a
+        # mouse gets the mouse set (touch.js). An example page stays in the set
+        # that the Mouse / Touch switch shows, so that a reader with a mouse
+        # can try the touch set.
+        html_output = html_output.replace("<html", "<html data-touch-fixed", 1)
         # The example's base size is the docs' own text size (see braiid.css).
         html_output = html_output.replace(
             "</head>",

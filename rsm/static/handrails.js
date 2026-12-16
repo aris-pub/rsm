@@ -6,7 +6,7 @@
 import * as tocarcs from './tocarcs.js';
 import { lensConeSizes } from './deplens.js';
 import { pinTarget, unpinTarget, isPinned } from './tooltips.js';
-import { isTouch, lastInputWasKey, wasLongPress, closesOnTapOutside } from './touch.js';
+import { isTouch, lastInputWasKey, wasLongPress, closesOnTapOutside, onSetChange } from './touch.js';
 import { authorBlockOf, isOpen as authorsOpen, setOpen as setAuthorsOpen } from './authors.js';
 
 // Blocks a reader can keep open in the sidebar's Pinned view.
@@ -346,12 +346,11 @@ export function setup() {
     if (ev.target.matches && isBlock(ev.target)) setLit(ev.target);
   });
 
-  // The docs' Mouse / Touch switch changes the class on an open page. Without
-  // html.touch focus paints the highlight again, so a block that kept the
-  // class would be a second mark.
-  new MutationObserver(() => {
-    if (!isTouch()) setLit(null);
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  // In the mouse set focus paints the highlight again, so a block that kept
+  // the class would be a second mark.
+  onSetChange((touch) => {
+    if (!touch) setLit(null);
+  });
 
   // Open a folded block from the keyboard. This lives here, not in keyboard.js,
   // so it works on a page that loads onload with keys:false too (Studio does,

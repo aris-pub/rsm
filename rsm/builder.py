@@ -345,9 +345,11 @@ class HTMLBuilder(BaseBuilder):
 
     def _touch_preload_script(self) -> str:
         """A pre-paint script that marks a touch device (no hover, coarse
-        pointer) with html.touch, which braiid.css and handrails.js key the
-        touch look on. A page that shows RSM in a frame can set the class
-        itself, to show the touch look on any device."""
+        pointer) with html.touch, which braiid.css and the reader scripts key
+        the touch look and behaviour on. This is the first value only: touch.js
+        then sets the class on a press of a finger or a pen and removes it on a
+        press of a mouse. A page that shows RSM in a frame can set the class
+        itself and keep it with html[data-touch-fixed]."""
         return (
             "\n  <script>\n"
             "    if (window.matchMedia('(hover: none) and (pointer: coarse)').matches)\n"

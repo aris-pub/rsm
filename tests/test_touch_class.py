@@ -1,6 +1,10 @@
 """Touch styles and behavior key on a `touch` class on <html>, set before first
 paint on a touch device, so that a page can also be shown as on a touch device
-(the docs' Mouse / Touch switch sets the class). Leo approved this 2026-11-24."""
+(the docs' Mouse / Touch switch sets the class). Leo approved this 2026-11-24.
+
+After first paint touch.js keeps the class in step with the reader's last
+press: a finger or a pen sets it and a mouse removes it. The class is the one
+test for touch in the scripts. Leo decided this on 2026-12-16."""
 
 import re
 from pathlib import Path
@@ -42,6 +46,22 @@ def test_scripts_read_touch_from_the_class_not_the_device(name):
     assert 'from "./touch.js"' in src or "from './touch.js'" in src
     assert TOUCH_QUERY not in src
     assert "(hover: hover)" not in src
+
+
+def test_only_touch_js_asks_a_press_which_pointer_made_it():
+    """Every other script reads the class. uitip.js asks one press for another
+    reason, which its comment gives: the browser's own menu for links."""
+    vendored = {"jquery-3.6.0.js", "tooltipster.bundle.js", "rsm-standalone.js"}
+    asking = {
+        path.name
+        for path in STATIC.glob("*.js")
+        if path.name not in vendored and "pointerType" in path.read_text()
+    }
+    assert asking == {"touch.js", "uitip.js"}
+
+
+def test_touch_js_leaves_the_class_of_a_fixed_page():
+    assert 'hasAttribute("data-touch-fixed")' in TOUCH_JS
 
 
 def test_braiid_has_no_hover_media_query():

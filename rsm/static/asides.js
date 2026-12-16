@@ -20,7 +20,7 @@
 // and a second tap ends it, and only keyboard focus lights by focus.
 
 import { addMarginItem, marginOn } from "./margin.js";
-import { isTouch, lastInputWasKey } from "./touch.js";
+import { isTouch, lastInputWasKey, onSetChange } from "./touch.js";
 
 export const READY_CLASS = "has-asides";
 const OPEN = "rsm-aside-open";
@@ -65,6 +65,12 @@ export function setup(root = document) {
   // and off with the window width too, not only with a class, and margin.js
   // lays out after every such change.
   document.addEventListener("rsm:margin-layout", syncExpanded);
+  // A pair that a tap lit has no second tap in the mouse set, and a pair that
+  // the pointer lit has no pointer to leave it in the touch set.
+  onSetChange(() => {
+    keyLit = null;
+    for (const el of document.querySelectorAll("." + LIT)) el.classList.remove(LIT);
+  });
 }
 
 function syncExpanded() {

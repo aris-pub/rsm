@@ -428,8 +428,8 @@ var RSM = (() => {
         typeset: false,
         ready() {
           const MJ = window.MathJax;
-          const html = MJ._?.input?.tex?.MapHandler?.MapHandler?.getMap("html_macros");
-          for (const name of UNTRUSTED_HTML_MACROS) html?.remove(name);
+          const html2 = MJ._?.input?.tex?.MapHandler?.MapHandler?.getMap("html_macros");
+          for (const name of UNTRUSTED_HTML_MACROS) html2?.remove(name);
           MJ.startup.defaultReady();
           if (typeof window.__rsmMathJax === "function") trimStandaloneMenu(MJ);
           MJ.startup.promise.then(resolve, reject);
@@ -734,7 +734,26 @@ var RSM = (() => {
   }
 
   // rsm/static/touch.js
-  var isTouch = () => document.documentElement.classList.contains("touch");
+  var html = document.documentElement;
+  var isTouch = () => html.classList.contains("touch");
+  function follow(ev) {
+    const touch = ev.pointerType === "touch" || ev.pointerType === "pen";
+    if (!touch && ev.pointerType !== "mouse") return;
+    if (touch === isTouch() || html.hasAttribute("data-touch-fixed")) return;
+    html.classList.toggle("touch", touch);
+  }
+  window.addEventListener("pointermove", follow, true);
+  var onChange = [];
+  function onSetChange(fn) {
+    onChange.push(fn);
+  }
+  var was = isTouch();
+  new MutationObserver(() => {
+    const now = isTouch();
+    if (now === was) return;
+    was = now;
+    for (const fn of onChange) fn(now);
+  }).observe(html, { attributes: true, attributeFilter: ["class"] });
   var LONG_PRESS_MS = 500;
   var keyLast = false;
   window.addEventListener("keydown", () => {
@@ -753,6 +772,7 @@ var RSM = (() => {
     spent = true;
   }
   window.addEventListener("pointerdown", (ev) => {
+    follow(ev);
     keyLast = false;
     pressStart = ev.timeStamp;
     spent = false;
@@ -866,6 +886,11 @@ var RSM = (() => {
     if (!svg || !svg.__applyCone) return;
     svg.__applyCone(on ? node.getAttribute("data-idx") : svg.__pinnedIdx ?? null);
   }
+  onSetChange(() => {
+    for (const svg of document.querySelectorAll("svg.toc-tree")) {
+      if (svg.__applyCone) svg.__applyCone(svg.__pinnedIdx ?? null);
+    }
+  });
   function pinTreeCurrent(svg, idx) {
     svg.__pinnedIdx = idx;
     if (svg.__applyCone) svg.__applyCone(idx);
@@ -1321,9 +1346,9 @@ var RSM = (() => {
   function setup3() {
     if (ready) return;
     ready = true;
-    const html = document.documentElement;
-    html.classList.add(READY_CLASS);
-    new MutationObserver(schedule).observe(html, {
+    const html2 = document.documentElement;
+    html2.classList.add(READY_CLASS);
+    new MutationObserver(schedule).observe(html2, {
       attributes: true,
       attributeFilter: ["class", "data-reading-measure"]
     });
@@ -1337,15 +1362,15 @@ var RSM = (() => {
       for (const m of document.querySelectorAll(".manuscript")) resizeObs.observe(m);
     }
     let sliding = 0;
-    const follow = () => {
+    const follow2 = () => {
       layoutMargin();
-      if (sliding) frame = requestAnimationFrame(follow);
+      if (sliding) frame = requestAnimationFrame(follow2);
     };
     document.addEventListener("transitionrun", (ev) => {
       if (!ev.target.matches || !ev.target.matches("main.manuscriptwrapper")) return;
       if (!sliding++) {
         cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(follow);
+        frame = requestAnimationFrame(follow2);
       }
     });
     const stop = (ev) => {
@@ -1395,6 +1420,10 @@ var RSM = (() => {
     window.addEventListener("hashchange", openHashTarget);
     openHashTarget();
     document.addEventListener("rsm:margin-layout", syncExpanded);
+    onSetChange(() => {
+      keyLit = null;
+      for (const el of document.querySelectorAll("." + LIT)) el.classList.remove(LIT);
+    });
   }
   function syncExpanded() {
     const toggles = !marginOn();
@@ -1528,10 +1557,10 @@ var RSM = (() => {
       el.setAttribute("data-fallback", "");
     }
   }
-  function withoutRawHtml(html) {
-    if (!html || !html.includes("rawhtml")) return html;
+  function withoutRawHtml(html2) {
+    if (!html2 || !html2.includes("rawhtml")) return html2;
     const t = document.createElement("template");
-    t.innerHTML = html;
+    t.innerHTML = html2;
     swapIn(t.content);
     return t.innerHTML;
   }
@@ -1902,12 +1931,12 @@ var RSM = (() => {
     content = withoutRawHtml(content);
     return { content: content || "", error: content ? null : "unsupported" };
   }
-  function withWidgetStills(html) {
-    if (!html || !html.includes("html")) return html;
+  function withWidgetStills(html2) {
+    if (!html2 || !html2.includes("html")) return html2;
     const t = document.createElement("template");
-    t.innerHTML = html;
+    t.innerHTML = html2;
     const widgets = t.content.querySelectorAll("figure.html");
-    if (!widgets.length) return html;
+    if (!widgets.length) return html2;
     for (const fig of widgets) fig.replaceWith(widgetStill(fig));
     return t.innerHTML;
   }
@@ -1917,12 +1946,12 @@ var RSM = (() => {
     img.alt = fig.getAttribute("data-alt") || "";
     return img;
   }
-  function withVideoStills(html) {
-    if (!html || !html.includes("<video")) return html;
+  function withVideoStills(html2) {
+    if (!html2 || !html2.includes("<video")) return html2;
     const t = document.createElement("template");
-    t.innerHTML = html;
+    t.innerHTML = html2;
     const figs = t.content.querySelectorAll("figure.video");
-    if (!figs.length) return html;
+    if (!figs.length) return html2;
     for (const fig of figs) {
       for (const video of fig.querySelectorAll("video")) {
         if (fig.getAttribute("data-static")) video.replaceWith(videoStill(fig));
@@ -2181,7 +2210,7 @@ var RSM = (() => {
     tapBound.add(el);
     let touched = false;
     el.addEventListener("pointerdown", (ev) => {
-      touched = ev.pointerType === "touch" || isTouch();
+      touched = isTouch();
     });
     el.addEventListener("click", (ev) => {
       if (!touched) return;
@@ -2314,21 +2343,21 @@ var RSM = (() => {
       functionReady: excerptReady
     });
     $nodes.each((_, el) => tapToPreview(el));
-    $('#hr-menu-singleton [data-role="deplens-up"]:not(.tooltipstered), #hr-menu-singleton [data-role="deplens-down"]:not(.tooltipstered)').tooltipster({
+    const $lensItems = $('#hr-menu-singleton [data-role="deplens-up"]:not(.tooltipstered), #hr-menu-singleton [data-role="deplens-down"]:not(.tooltipstered)');
+    $lensItems.tooltipster({
       theme: ["tooltipster-shadow", "tooltipster-shadow-rsm"],
       delay: 200,
       minWidth: 100,
       maxWidth: 280,
       side: ["right", "bottom", "top"],
-      trigger: "custom",
-      triggerOpen: { mouseenter: true, touchstart: true },
-      triggerClose: { click: true, mouseleave: true, originClick: true, touchleave: true },
+      ...LINK_TRIGGERS,
       functionBefore: function(instance, helper) {
         const text = $(helper.origin).attr("data-tooltip");
         if (!text) return false;
         instance.content($(`<div class="rail-tip">${text}</div>`));
       }
     });
+    $lensItems.each((_, el) => tapToPreview(el));
   }
   function calcPreview($calc) {
     const clone = copyOf($calc);
@@ -2673,9 +2702,9 @@ var RSM = (() => {
       if (!isTouch() || !lastInputWasKey()) return;
       if (ev.target.matches && isBlock(ev.target)) setLit(ev.target);
     });
-    new MutationObserver(() => {
-      if (!isTouch()) setLit(null);
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    onSetChange((touch) => {
+      if (!touch) setLit(null);
+    });
     document.addEventListener("keydown", function(ev) {
       if (ev.key !== "Enter" && ev.key !== " " && ev.key !== "Spacebar") return;
       const hr = ev.target;
@@ -3834,9 +3863,9 @@ var RSM = (() => {
     reading: ["reading", null]
   };
   function setupStrip(strip, rail, api) {
-    const html = document.documentElement;
+    const html2 = document.documentElement;
     const mql = window.matchMedia(PHONE);
-    html.classList.add("has-rail");
+    html2.classList.add("has-rail");
     let view = null;
     let open = false;
     const buttons = () => [...strip.querySelectorAll(".rail-strip-btn[data-view]")];
@@ -3941,17 +3970,17 @@ var RSM = (() => {
       step();
     }
     new ResizeObserver(() => {
-      html.style.setProperty("--rail-sheet-h", rail.offsetHeight + "px");
+      html2.style.setProperty("--rail-sheet-h", rail.offsetHeight + "px");
     }).observe(rail);
     function unfold(on) {
-      html.classList.toggle("rail-strip-unfolded", on);
+      html2.classList.toggle("rail-strip-unfolded", on);
       if (unfoldBtn) unfoldBtn.setAttribute("aria-expanded", String(on));
     }
     function setOpen2(on, { persist = true } = {}) {
       const anchor = !isPhone() && on !== open ? anchorTop() : null;
       if (!on) unfold(false);
       open = on;
-      html.classList.toggle("rail-open", on);
+      html2.classList.toggle("rail-open", on);
       rail.classList.toggle("open", on);
       paintStrip();
       holdAnchor(anchor);
@@ -3992,7 +4021,7 @@ var RSM = (() => {
       }
     });
     document.addEventListener("click", (ev) => {
-      if (!html.classList.contains("rail-strip-unfolded")) return;
+      if (!html2.classList.contains("rail-strip-unfolded")) return;
       if (strip.contains(ev.target) || unfoldBtn && unfoldBtn.contains(ev.target)) return;
       unfold(false);
     });
@@ -4038,7 +4067,7 @@ var RSM = (() => {
       requestAnimationFrame(() => openView("pinned", { toggle: false, persist }));
     });
     function arrange() {
-      html.classList.toggle("rail-phone", isPhone());
+      html2.classList.toggle("rail-phone", isPhone());
       view = translate(view);
       if (isPhone() && open) setOpen2(false, { persist: false });
       paintHead();
@@ -4046,14 +4075,14 @@ var RSM = (() => {
     }
     mql.addEventListener("change", arrange);
     const saved = api.savedLayout() || {};
-    html.classList.toggle("rail-phone", isPhone());
+    html2.classList.toggle("rail-phone", isPhone());
     const first = buttons().find(visible);
     const restore = saved.view && VIEWS[translate(saved.view)] && has(translate(saved.view)) ? translate(saved.view) : first && first.dataset.view;
     if (restore) select(restore);
     paintHead();
     paintStrip();
     requestAnimationFrame(
-      () => requestAnimationFrame(() => html.classList.add("rail-ready"))
+      () => requestAnimationFrame(() => html2.classList.add("rail-ready"))
     );
     return { open: (id) => openView(id, { toggle: false }), close: () => setOpen2(false) };
   }
@@ -5462,7 +5491,7 @@ var RSM = (() => {
       if (!isTouch()) return;
       const el = ev.target.closest && ev.target.closest(SCOPE);
       if (!el || !eligible(el)) return;
-      if (ev.pointerType === "touch") pressed = el;
+      if (ev.pointerType !== "mouse") pressed = el;
       holdTimer = setTimeout(() => {
         spendPress();
         showByFinger(el);
@@ -5486,6 +5515,7 @@ var RSM = (() => {
       hideSoon();
     });
     closesOnTapOutside(() => byFinger ? hide : null);
+    onSetChange(hide);
   }
 
   // rsm/static/minimap.js
@@ -5602,7 +5632,7 @@ var RSM = (() => {
     mm = null;
   }
   function build(main) {
-    const html = document.documentElement;
+    const html2 = document.documentElement;
     const phoneMql = window.matchMedia(PHONE2);
     const motionMql = window.matchMedia(REDUCED_MOTION);
     const nav = document.createElement("nav");
@@ -5684,7 +5714,7 @@ var RSM = (() => {
     }
     function updateViewport() {
       frame2 = 0;
-      const sh = html.scrollHeight || 1;
+      const sh = html2.scrollHeight || 1;
       box.style.top = window.scrollY / sh * 100 + "%";
       box.style.height = Math.min(1, window.innerHeight / sh) * 100 + "%";
     }
@@ -5745,7 +5775,7 @@ var RSM = (() => {
     function scrollToY(y, how) {
       const h = trackRect().height || 1;
       const f = Math.max(0, Math.min(1, y / h));
-      window.scrollTo({ top: f * html.scrollHeight - window.innerHeight / 2, behavior: how });
+      window.scrollTo({ top: f * html2.scrollHeight - window.innerHeight / 2, behavior: how });
     }
     function jumpTo2(i) {
       const m = marks[i];
@@ -5753,9 +5783,6 @@ var RSM = (() => {
       const top = m.el.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({ top: top - window.innerHeight / 2, behavior: behavior() });
       lastJumped = m.el;
-    }
-    function fingerLike(ev) {
-      return ev.pointerType !== "mouse" || isTouch();
     }
     function localY(ev) {
       return ev.clientY - trackRect().top;
@@ -5768,10 +5795,10 @@ var RSM = (() => {
       } catch (e) {
       }
       const y = localY(ev);
-      drag = { startY: y, moved: false, touch: fingerLike(ev) };
+      drag = { startY: y, moved: false };
       nav.classList.add("is-touching");
       if (phoneMql.matches) wake();
-      if (drag.touch) setHovered(nearest(y, TOUCH_HOVER_PX));
+      if (isTouch()) setHovered(nearest(y, TOUCH_HOVER_PX));
     }
     function onPointerMove(ev) {
       const y = localY(ev);
@@ -5784,7 +5811,7 @@ var RSM = (() => {
         if (drag.moved) scrollToY(y, "instant");
         return;
       }
-      setHovered(nearest(y, fingerLike(ev) ? TOUCH_HOVER_PX : HOVER_PX));
+      setHovered(nearest(y, isTouch() ? TOUCH_HOVER_PX : HOVER_PX));
     }
     function endDrag() {
       drag = null;
@@ -5796,8 +5823,8 @@ var RSM = (() => {
       const d = drag;
       const y = localY(ev);
       if (!d.moved) {
-        const i = nearest(y, d.touch ? TOUCH_HOVER_PX : HOVER_PX);
-        if (d.touch && i >= 0 && i !== armed) {
+        const i = nearest(y, isTouch() ? TOUCH_HOVER_PX : HOVER_PX);
+        if (isTouch() && i >= 0 && i !== armed) {
           armed = i;
           setHovered(i);
           endDrag();
@@ -5815,7 +5842,7 @@ var RSM = (() => {
         armed = -1;
       }
       endDrag();
-      if (d.touch) {
+      if (isTouch()) {
         clearTimeout(tipTimer);
         tipTimer = setTimeout(() => setHovered(-1), 900);
       }
@@ -5909,7 +5936,7 @@ var RSM = (() => {
     if (ro) ro.observe(main);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => mm && scheduleCompute());
     compute();
-    html.classList.add("rsm-minimap-on");
+    html2.classList.add("rsm-minimap-on");
     window.dispatchEvent(new Event("resize"));
     function teardown() {
       clearTimeout(sleepTimer);
@@ -5922,7 +5949,7 @@ var RSM = (() => {
       document.removeEventListener("rsm:handrail-toggle", scheduleCompute);
       if (ro) ro.disconnect();
       nav.remove();
-      html.classList.remove("rsm-minimap-on");
+      html2.classList.remove("rsm-minimap-on");
       window.dispatchEvent(new Event("resize"));
     }
     return { nav, teardown, compute };

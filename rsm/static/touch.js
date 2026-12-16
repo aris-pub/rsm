@@ -1,12 +1,56 @@
 // touch.js
 //
-// A touch page: html.touch, which the builder's pre-paint script sets on a
-// device with no hover and a coarse pointer, and which a page that shows RSM in
-// a frame can set too (the docs' Touch switch). Code that must act as on a
-// phone reads this class, not the device, so a mouse on a touch page gets what
-// a finger gets. Read at each use, since the class can change.
+// A page has two sets of behaviour, the touch set and the mouse set. It is in
+// the touch set while html has the class "touch". The builder's pre-paint
+// script sets the class on a device with no hover and a coarse pointer. From
+// then on the class follows the reader: a press or a move of a finger or a pen
+// sets it, and a press or a move of a mouse removes it. So a laptop with a
+// touch screen gets both sets, and so does a tablet with a mouse.
+//
+// A page that shows RSM in a frame can set the class itself and keep it: with
+// html[data-touch-fixed] the class follows no press. The docs' Mouse / Touch
+// switch does this, so that a mouse on an example page gets the touch set.
+//
+// Every script and every rule of braiid.css reads the class, and no script
+// asks a press whether a finger made it. Read at each use, since the class
+// changes.
 
-export const isTouch = () => document.documentElement.classList.contains("touch");
+const html = document.documentElement;
+
+export const isTouch = () => html.classList.contains("touch");
+
+// A pen on the screen counts as a finger. A press that names no pointer (one
+// that a script made) changes nothing.
+function follow(ev) {
+  const touch = ev.pointerType === "touch" || ev.pointerType === "pen";
+  if (!touch && ev.pointerType !== "mouse") return;
+  if (touch === isTouch() || html.hasAttribute("data-touch-fixed")) return;
+  html.classList.toggle("touch", touch);
+}
+
+// A mouse that points at the page moves, and a finger that lands presses. The
+// browser sends no pointer event of a mouse for the mouse events that it makes
+// up after a tap.
+window.addEventListener("pointermove", follow, true);
+
+// What is open or lit by the rules of one set, and that the other set would
+// leave as it is, is put right when the set changes. Each function given here
+// is called with whether the page is now in the touch set. An observer, since
+// the docs' switch changes the class from outside. It runs right after the
+// handler below of the press that changed the set, before any handler of
+// another script.
+const onChange = [];
+export function onSetChange(fn) {
+  onChange.push(fn);
+}
+
+let was = isTouch();
+new MutationObserver(() => {
+  const now = isTouch();
+  if (now === was) return;
+  was = now;
+  for (const fn of onChange) fn(now);
+}).observe(html, { attributes: true, attributeFilter: ["class"] });
 
 // A press that lasts longer than this is a long press. It is not a tap, also
 // where the browser sends a click after it.
@@ -52,8 +96,10 @@ export function spendPress() {
 // These listeners are on window, in the capture phase, so they run before
 // every other handler of the tap. The press is stopped too: the minimap acts
 // on presses, not on clicks. A press that becomes a scroll ends without a
-// click and closes nothing.
+// click and closes nothing. The press sets the class first, so that it is
+// already handled by the rules of its own set.
 window.addEventListener("pointerdown", (ev) => {
+  follow(ev);
   keyLast = false;
   pressStart = ev.timeStamp;
   spent = false;

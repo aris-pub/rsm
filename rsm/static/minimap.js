@@ -356,11 +356,6 @@ function build(main) {
     lastJumped = m.el;
   }
 
-  // On a touch page a mouse acts as a finger.
-  function fingerLike(ev) {
-    return ev.pointerType !== "mouse" || isTouch();
-  }
-
   function localY(ev) {
     return ev.clientY - trackRect().top;
   }
@@ -374,10 +369,10 @@ function build(main) {
       /* capture is best effort */
     }
     const y = localY(ev);
-    drag = { startY: y, moved: false, touch: fingerLike(ev) };
+    drag = { startY: y, moved: false };
     nav.classList.add("is-touching");
     if (phoneMql.matches) wake();
-    if (drag.touch) setHovered(nearest(y, TOUCH_HOVER_PX));
+    if (isTouch()) setHovered(nearest(y, TOUCH_HOVER_PX));
   }
 
   function onPointerMove(ev) {
@@ -391,7 +386,7 @@ function build(main) {
       if (drag.moved) scrollToY(y, "instant");
       return;
     }
-    setHovered(nearest(y, fingerLike(ev) ? TOUCH_HOVER_PX : HOVER_PX));
+    setHovered(nearest(y, isTouch() ? TOUCH_HOVER_PX : HOVER_PX));
   }
 
   function endDrag() {
@@ -405,8 +400,8 @@ function build(main) {
     const d = drag;
     const y = localY(ev);
     if (!d.moved) {
-      const i = nearest(y, d.touch ? TOUCH_HOVER_PX : HOVER_PX);
-      if (d.touch && i >= 0 && i !== armed) {
+      const i = nearest(y, isTouch() ? TOUCH_HOVER_PX : HOVER_PX);
+      if (isTouch() && i >= 0 && i !== armed) {
         armed = i;
         setHovered(i);
         endDrag();
@@ -421,7 +416,7 @@ function build(main) {
       armed = -1;
     }
     endDrag();
-    if (d.touch) {
+    if (isTouch()) {
       clearTimeout(tipTimer);
       tipTimer = setTimeout(() => setHovered(-1), 900);
     }

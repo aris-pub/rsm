@@ -18,6 +18,7 @@
 
 import {
   isTouch, lastInputWasKey, LONG_PRESS_MS, closesOnTapOutside, spendPress,
+  onSetChange,
 } from "./touch.js";
 
 const SCOPE = [
@@ -161,7 +162,11 @@ export function setup() {
     if (!isTouch()) return;
     const el = ev.target.closest && ev.target.closest(SCOPE);
     if (!el || !eligible(el)) return;
-    if (ev.pointerType === "touch") pressed = el;
+    // The press itself is asked here, not the set: only a finger or a pen
+    // that is held makes the browser open its menu for links. A mouse opens
+    // that menu with its right button, also on a page that the docs' switch
+    // keeps in the touch set, and that must stay.
+    if (ev.pointerType !== "mouse") pressed = el;
     holdTimer = setTimeout(() => {
       spendPress();
       showByFinger(el);
@@ -189,4 +194,7 @@ export function setup() {
     hideSoon();
   });
   closesOnTapOutside(() => (byFinger ? hide : null));
+  // A name that the pointer opened has no pointer to leave it in the touch
+  // set, and a name that a held finger opened waits for a tap.
+  onSetChange(hide);
 }

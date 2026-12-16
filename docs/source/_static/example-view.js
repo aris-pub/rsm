@@ -6,7 +6,9 @@
 // a page that is already under its source to a phone's width.
 //
 // Mouse / Touch: Touch sets the touch class on the page in the frame, which
-// gives it the touch look (braiid.css, handrails.js). A page taller than a
+// gives it the touch look and behaviour (braiid.css, touch.js). An example
+// page has html[data-touch-fixed] (rsm_directive.py), so the class stays as
+// this switch sets it, whatever the reader presses with. A page taller than a
 // phone's or a tablet's screen then gets a frame of that screen's height and
 // scrolls inside it, as on the device. A shorter page keeps its own height.
 const NARROW_BELOW = 768;

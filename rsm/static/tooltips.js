@@ -475,9 +475,11 @@ function closePreviewOf(btn) {
   }
 }
 
-// When the tooltip of a link opens and closes. Touch opens it through
-// tapToPreview, not tooltipster's touchstart, so the tap does not also follow
-// the link.
+// When the tooltip of a link opens and closes. In the touch set it opens
+// through tapToPreview, not tooltipster's touchstart, so the tap does not also
+// follow the link. Tooltipster's "tap" is no test for the touch set: it is how
+// tooltipster closes on the second tap of a finger, since it leaves out the
+// click that the browser sends after a touch.
 const LINK_TRIGGERS = {
   trigger: 'custom',
   triggerOpen: { mouseenter: true },
@@ -534,11 +536,11 @@ function excerptReady(instance, helper) {
   mathscroll.setup(el);
 }
 
-// On touch, the first tap on `el` opens its preview instead of following the
-// link, and a second tap on it while the preview is open follows the link. A
-// tap anywhere else closes the preview (tooltipster's tap close). On a touch
-// page (isTouch) a mouse click counts as a tap. Elsewhere a mouse click, and
-// Enter on any page, still follow the link at once. `el` must already have its
+// In the touch set (isTouch), the first tap on `el` opens its preview instead
+// of following the link, and a second tap on it while the preview is open
+// follows the link. A tap anywhere else closes the preview. In the mouse set
+// a click, and Enter in both sets, follow the link at once: a click that a key
+// makes has no press before it. `el` must already have its
 // tooltip. The first tap is marked with preventDefault, and a script that
 // follows the link itself (prooftree.js, focusmode.js) leaves such a click
 // alone. A WeakSet, not a data attribute, marks bound links: the sidebar
@@ -550,7 +552,7 @@ export function tapToPreview(el) {
   tapBound.add(el);
   let touched = false;
   el.addEventListener("pointerdown", (ev) => {
-    touched = ev.pointerType === "touch" || isTouch();
+    touched = isTouch();
   });
   el.addEventListener("click", (ev) => {
     if (!touched) return;
@@ -606,8 +608,8 @@ function closeOnTapOutside() {
   });
 }
 
-// On a phone tooltipster ignores the mouseenter that a tap fires, so pointing
-// opens no tooltip. Do the same for a mouse on a touch page.
+// In the touch set pointing opens no tooltip. A tap sends mouseenter too, and
+// so does a mouse on a page that the docs' switch keeps in the touch set.
 let pointingStopped = false;
 function stopPointingOnTouchPages() {
   if (pointingStopped) return;
@@ -736,22 +738,24 @@ export function createTooltips() {
   // to <body> on open), so bind them by role -- they exist at load even before a
   // reason is set -- and read the reason dynamically each open: an ENABLED item
   // carries no data-tooltip, so functionBefore returns false and shows nothing.
-  $('#hr-menu-singleton [data-role="deplens-up"]:not(.tooltipstered), '
-    + '#hr-menu-singleton [data-role="deplens-down"]:not(.tooltipstered)').tooltipster({
+  // In the touch set a tap on a disabled item shows the reason, as a tap on a
+  // disabled button does (uitip.js).
+  const $lensItems = $('#hr-menu-singleton [data-role="deplens-up"]:not(.tooltipstered), '
+    + '#hr-menu-singleton [data-role="deplens-down"]:not(.tooltipstered)');
+  $lensItems.tooltipster({
     theme: ['tooltipster-shadow', 'tooltipster-shadow-rsm'],
     delay: 200,
     minWidth: 100,
     maxWidth: 280,
     side: ['right', 'bottom', 'top'],
-    trigger: 'custom',
-    triggerOpen: { mouseenter: true, touchstart: true },
-    triggerClose: { click: true, mouseleave: true, originClick: true, touchleave: true },
+    ...LINK_TRIGGERS,
     functionBefore: function (instance, helper) {
       const text = $(helper.origin).attr("data-tooltip");
       if (!text) return false; // enabled item: no hint
       instance.content($(`<div class="rail-tip">${text}</div>`));
     },
   });
+  $lensItems.each((_, el) => tapToPreview(el));
 }
 
 

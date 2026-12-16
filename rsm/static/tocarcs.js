@@ -5,7 +5,7 @@
 // static SVG. This module only adds hover focus: dim unrelated nodes/edges and
 // reveal the hovered section's full title. No layout runs in the browser.
 
-import { isTouch } from "./touch.js";
+import { isTouch, onSetChange } from "./touch.js";
 
 // Node/label type must be a constant on-screen size no matter how the SVG is
 // scaled to fit its container. The graph geometry is in user units, so a fixed
@@ -133,6 +133,15 @@ export function lightPath(node, on) {
   if (!svg || !svg.__applyCone) return;
   svg.__applyCone(on ? node.getAttribute("data-idx") : svg.__pinnedIdx ?? null);
 }
+
+// A path that the pointer lit has no pointer to leave it in the touch set, and
+// a path that a tooltip lit stays when that tooltip closes in the mouse set.
+// So when the set changes, every graph goes back to the path that it rests in.
+onSetChange(() => {
+  for (const svg of document.querySelectorAll("svg.toc-tree")) {
+    if (svg.__applyCone) svg.__applyCone(svg.__pinnedIdx ?? null);
+  }
+});
 
 // Persistently highlight a node's prerequisite cone: the "current path" the
 // tree rests in between hovers. Pass null to clear. Safe to call before wiring.
