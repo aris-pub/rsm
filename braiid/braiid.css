@@ -2573,61 +2573,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   .rail-toc-switch { margin-left: auto; }
   .proof-rail:not(.scope-document.doc-view-map) .rail-toc-switch { display: none; }
 
-  /* Reading: every option is a small preview tile. In the narrow desktop
-     panel each label sits above its tiles; the phone sheet puts them side by
-     side. */
-  .rail-reading-panel {
-    display: flex;
-    flex-direction: column;
-    gap: var(--chunk-quarter);
-    padding: var(--chunk-sixth) var(--chunk-twelfth);
-    overflow-y: auto;
-  }
-  .reading-row {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--chunk-twelfth);
-  }
-  .reading-label {
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semi);
-    letter-spacing: var(--letter-spacing-wide);
-    text-transform: uppercase;
-    color: var(--text-subtle);
-  }
-  .reading-opts { display: flex; flex-wrap: nowrap; gap: var(--chunk-twelfth); }
-  .reading-opt {
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    padding: 0;
-    border: var(--border-extrathin) solid var(--border-primary);
-    border-radius: var(--radius-lg);
-    background: none;
-    color: var(--text-subtle);
-    font-family: var(--font-body);
-    line-height: 1;
-    cursor: pointer;
-  }
-  .reading-opt svg { width: 1.25rem; height: 1.25rem; }
-  .reading-opt:hover { color: var(--text-body); background: var(--surface-hover); }
-  .reading-opt.active {
-    color: var(--primary-800);
-    background: var(--primary-50);
-    border-color: var(--primary-700);
-    box-shadow: inset 0 0 0 var(--border-extrathin) var(--primary-700);
-  }
-  .reading-opt:focus-visible { outline-offset: 1px; }
-  .reading-ag { font-size: var(--text-base); }
-  .reading-ag[data-face="sans"] { font-family: 'Source Sans 3', sans-serif; }
-  .reading-ag[data-face="serif"] { font-family: 'Source Serif 4', serif; }
-  .reading-ag[data-face="legible"] { font-family: 'Atkinson Hyperlegible', 'Source Sans 3', sans-serif; }
-  .reading-a[data-size="1"] { font-size: var(--reading-preview-1); }
-  .reading-a[data-size="2"] { font-size: var(--reading-preview-2); }
-  .reading-a[data-size="3"] { font-size: var(--reading-preview-3); }
-  .reading-a[data-size="4"] { font-size: var(--reading-preview-4); }
 
   /* Scope routing: show only the active scope's sub-tabs and section. */
   .proof-rail.scope-document .rail-subtabs-proof,
@@ -3446,6 +3391,67 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     padding-inline-start: 1rem;
   }
 
+}
+
+/* The sidebar's Reading panel. Its rules sit outside .manuscriptwrapper, so
+   a page that shows the panel elsewhere, such as Studio's settings with the
+   markup from rsm.reading_panel(), gets the same look. */
+.rail-reading {
+  /* Reading: every option is a small preview tile. In the narrow desktop
+     panel each label sits above its tiles; the phone sheet puts them side by
+     side. */
+  .rail-reading-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--chunk-quarter);
+    padding: var(--chunk-sixth) var(--chunk-twelfth);
+    overflow-y: auto;
+  }
+  .reading-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--chunk-twelfth);
+  }
+  .reading-label {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--letter-spacing-wide);
+    text-transform: uppercase;
+    color: var(--text-subtle);
+  }
+  .reading-opts { display: flex; flex-wrap: nowrap; gap: var(--chunk-twelfth); }
+  .reading-opt {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: var(--border-extrathin) solid var(--border-primary);
+    border-radius: var(--radius-lg);
+    background: none;
+    color: var(--text-subtle);
+    font-family: var(--font-body);
+    line-height: 1;
+    cursor: pointer;
+  }
+  .reading-opt svg { width: 1.25rem; height: 1.25rem; }
+  .reading-opt:hover { color: var(--text-body); background: var(--surface-hover); }
+  .reading-opt.active {
+    color: var(--primary-800);
+    background: var(--primary-50);
+    border-color: var(--primary-700);
+    box-shadow: inset 0 0 0 var(--border-extrathin) var(--primary-700);
+  }
+  .reading-opt:focus-visible { outline-offset: 1px; }
+  .reading-ag { font-size: var(--text-base); }
+  .reading-ag[data-face="sans"] { font-family: 'Source Sans 3', sans-serif; }
+  .reading-ag[data-face="serif"] { font-family: 'Source Serif 4', serif; }
+  .reading-ag[data-face="legible"] { font-family: 'Atkinson Hyperlegible', 'Source Sans 3', sans-serif; }
+  .reading-a[data-size="1"] { font-size: var(--reading-preview-1); }
+  .reading-a[data-size="2"] { font-size: var(--reading-preview-2); }
+  .reading-a[data-size="3"] { font-size: var(--reading-preview-3); }
+  .reading-a[data-size="4"] { font-size: var(--reading-preview-4); }
 }
 
 
@@ -4859,17 +4865,19 @@ html.touch {
      fixed places, so their areas are sized to end before the next control, at
      the middle of the space between the two. */
   .manuscriptwrapper :is(
-    .rail-strip-btn, .rail-head-info, .toc-switch-btn, .rail-tab, .reading-opt, .pin-unpin, .pin-goto,
+    .rail-strip-btn, .rail-head-info, .toc-switch-btn, .rail-tab, .pin-unpin, .pin-goto,
     .rail-notation-apply, .rail-notation-locate, .rail-notation-reset, .rail-goal-toggle
   ),
+  .rail-reading .reading-opt,
   .deplens-bar :is(.deplens-add, .deplens-exit),
   .tooltipster-content .ref-pin {
     position: relative;
   }
   .manuscriptwrapper :is(
-    .rail-strip-btn, .rail-head-info, .toc-switch-btn, .rail-tab, .reading-opt, .pin-unpin, .pin-goto,
+    .rail-strip-btn, .rail-head-info, .toc-switch-btn, .rail-tab, .pin-unpin, .pin-goto,
     .rail-notation-apply, .rail-notation-locate, .rail-notation-reset, .rail-goal-toggle
   )::after,
+  .rail-reading .reading-opt::after,
   :is(.rsm-back-pill, .deplens-add, .deplens-exit)::after,
   .tooltipster-content .ref-pin::before {
     content: "";
@@ -4880,8 +4888,8 @@ html.touch {
   .manuscriptwrapper .toc-switch-btn:first-child::after { right: -1px; }
   .manuscriptwrapper .toc-switch-btn:last-child::after { left: -1px; }
   /* The Reading tiles of a row are a twelfth chunk apart. */
-  .manuscriptwrapper .reading-opt:not(:first-child)::after { left: calc(var(--chunk-twelfth) / -2); }
-  .manuscriptwrapper .reading-opt:not(:last-child)::after { right: calc(var(--chunk-twelfth) / -2); }
+  .rail-reading .reading-opt:not(:first-child)::after { left: calc(var(--chunk-twelfth) / -2); }
+  .rail-reading .reading-opt:not(:last-child)::after { right: calc(var(--chunk-twelfth) / -2); }
   /* Unpin is right above Go to. Both are above the cell of the block's
      number, which is under them, and under the sign of a calc's reason mark. */
   .manuscriptwrapper :is(.pin-unpin, .pin-goto) { z-index: 3; }

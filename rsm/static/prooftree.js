@@ -18,6 +18,7 @@ import { reRenderAll } from "./notation.js";
 import { typesetMath } from "./libraries.js";
 import { setupStrip } from "./sidebar.js";
 import { cloneWithoutRawHtml } from "./rawhtml.js";
+import { wireReadingPanel } from "./reading.js";
 
 export function setup(root = document) {
   const rail = root.querySelector(".proof-rail");
@@ -185,82 +186,9 @@ export function setup(root = document) {
     rail.classList.toggle("has-pin", ev.detail.remaining > 0);
   });
 
-  // ---- reading controls (typeface, size, line height, width, theme) ----
-  // Each button sets a root data-reading-* attribute (or the theme class) and
-  // persists it; the inline boot script pre-applies them before first paint.
-  const READING_KEY = "rsm-reading";
-  function readReadingPrefs() {
-    try {
-      return JSON.parse(localStorage.getItem(READING_KEY) || "{}") || {};
-    } catch (e) {
-      return {};
-    }
-  }
-  function applyReading(control, value) {
-    const el = document.documentElement;
-    if (control === "theme") {
-      // Light or Dark forces the color-scheme with one class; System clears
-      // both, so the page follows the operating system again.
-      el.classList.toggle("dark-theme", value === "dark");
-      el.classList.toggle("light-theme", value === "light");
-    } else el.setAttribute("data-reading-" + control, value);
-  }
-  function syncReadingRow(row, value) {
-    for (const o of row.querySelectorAll(".reading-opt")) {
-      const on = o.dataset.value === value;
-      o.classList.toggle("active", on);
-      o.setAttribute("aria-pressed", String(on));
-    }
-  }
+  // ---- reading controls (typeface, size, line height, width, theme, map) ----
   const readingPanel = rail.querySelector(".rail-reading");
-  if (readingPanel) {
-    readingPanel.addEventListener("click", (ev) => {
-      const btn = ev.target.closest(".reading-opt");
-      if (!btn) return;
-      const row = btn.closest(".reading-row");
-      const control = row.dataset.control;
-      syncReadingRow(row, btn.dataset.value);
-      applyReading(control, btn.dataset.value);
-      const prefs = readReadingPrefs();
-      prefs[control] = btn.dataset.value;
-      try {
-        localStorage.setItem(READING_KEY, JSON.stringify(prefs));
-      } catch (e) {
-        /* localStorage unavailable; preference stays session-only */
-      }
-    });
-    // Apply saved prefs (idempotent with the boot script) and show the reader's
-    // real choice. The theme also honours the older rsm-theme key, and with no
-    // stored choice at all it is System.
-    const prefs = readReadingPrefs();
-    if (!prefs.theme) {
-      let legacy = null;
-      try {
-        legacy = localStorage.getItem("rsm-theme");
-      } catch (e) {
-        /* ignore */
-      }
-      if (legacy === "light" || legacy === "dark") prefs.theme = legacy;
-    }
-    // With no stored typeface choice, rest on the manuscript's built-in default
-    // (the body carries it as data-typography) so the pressed tile matches what
-    // the document actually renders, with no flash of the wrong tile.
-    // Book's text face is a serif whatever :typography: says.
-    if (!prefs.typeface) {
-      const book = document.documentElement.getAttribute("data-theme") === "book";
-      prefs.typeface =
-        book ||
-        (document.body && document.body.getAttribute("data-typography") === "serif")
-          ? "serif"
-          : "sans";
-    }
-    for (const row of readingPanel.querySelectorAll(".reading-row")) {
-      const value = prefs[row.dataset.control];
-      if (!value || !row.querySelector(`.reading-opt[data-value="${value}"]`)) continue;
-      applyReading(row.dataset.control, value);
-      syncReadingRow(row, value);
-    }
-  }
+  if (readingPanel) wireReadingPanel(readingPanel);
 
   // Restore the reader's last views.
   try {
