@@ -1,8 +1,9 @@
 """Tests for the theme_toggle parameter.
 
-theme_toggle controls whether the pre-paint boot script is emitted, the one
-that applies the reader's saved theme and type preferences (from the
-``rsm-reading`` localStorage key) before first paint. The interactive light/dark
+theme_toggle controls whether static/prepaint.js applies the reader's saved
+theme and type preferences (from the ``rsm-reading`` localStorage key) before
+first paint. The builder turns that part on with a data-reading attribute on
+the script's tag. The interactive light/dark
 control, along with the type controls, now lives in the sidebar's Reading tab,
 so there is no longer a standalone chrome toggle button.
 """
@@ -16,13 +17,12 @@ class TestThemeToggleParameter:
     def test_theme_toggle_true_emits_boot_script(self):
         source = "Hello world.\n\n"
         result = rsm.build(source, handrails=False, lint=False, theme_toggle=True)
-        assert "localStorage.getItem" in result
-        assert "rsm-reading" in result
+        assert "data-reading" in result
 
     def test_theme_toggle_false_omits_boot_script(self):
         source = "Hello world.\n\n"
         result = rsm.build(source, handrails=False, lint=False, theme_toggle=False)
-        assert "localStorage.getItem" not in result
+        assert "data-reading" not in result
 
     def test_no_standalone_chrome_toggle_button(self):
         """Light/dark moved to the sidebar Reading tab; no chrome button is injected."""
@@ -34,7 +34,7 @@ class TestThemeToggleParameter:
     def test_theme_toggle_default_is_true(self):
         source = "Hello world.\n\n"
         result = rsm.build(source, handrails=False, lint=False)
-        assert "localStorage.getItem" in result
+        assert "data-reading" in result
 
     def test_theme_toggle_works_with_standalone(self):
         source = "Hello world.\n\n"
@@ -58,7 +58,7 @@ class TestThemeToggleBuilder:
         body = '<body><div class="manuscript">Test</div></body>'
         web = builder.build(body, src=tmp_path / "test.rsm")
         html = web.readtext("index.html")
-        assert "localStorage.getItem" not in html
+        assert "data-reading" not in html
 
     def test_builder_theme_toggle_default_is_true(self, tmp_path):
         from rsm.builder import FolderBuilder
@@ -67,4 +67,4 @@ class TestThemeToggleBuilder:
         body = '<body><div class="manuscript">Test</div></body>'
         web = builder.build(body, src=tmp_path / "test.rsm")
         html = web.readtext("index.html")
-        assert "localStorage.getItem" in html
+        assert "data-reading" in html

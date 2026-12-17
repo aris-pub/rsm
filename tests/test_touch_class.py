@@ -20,9 +20,10 @@ TOUCH_QUERY = "(hover: none) and (pointer: coarse)"
 def test_built_page_marks_touch_devices_before_first_paint():
     html = rsm.build(source="# T\n\nText.\n", standalone=False)
     head = html.split("</head>")[0]
-    script = re.search(r"<script>[^<]*classList\.add\('touch'\)[^<]*</script>", head)
-    assert script, "no pre-paint script that adds the touch class"
-    assert TOUCH_QUERY in script.group(0)
+    assert re.search(r'<script src="static/prepaint\.js" data-rsm-prepaint\b[^>]*></script>', head)
+    prepaint = (STATIC / "prepaint.js").read_text()
+    assert TOUCH_QUERY in prepaint
+    assert "root.classList.add('touch')" in prepaint
 
 
 def test_braiid_touch_rules_key_on_the_touch_class():
