@@ -481,9 +481,8 @@ class TestMakePythonAPINoFileOutput:
         # Should NOT contain theme toggle button
         assert 'class="rsm-theme-toggle"' not in html_content
 
-        # Should NOT contain localStorage script
-        assert "localStorage.getItem" not in html_content
-        assert "rsm-theme" not in html_content
+        # prepaint.js should not apply saved reading choices
+        assert "data-reading" not in html_content
 
     @pytest.mark.slow
     def test_make_cli_default_includes_theme_toggle(self, tmp_path):
@@ -507,9 +506,9 @@ class TestMakePythonAPINoFileOutput:
         html_content = output_html.read_text()
 
         # Light/dark moved to the sidebar Reading tab: no chrome toggle button,
-        # but the pre-paint boot script still applies saved preferences.
+        # but prepaint.js still applies saved preferences.
         assert 'class="rsm-theme-toggle"' not in html_content
-        assert "localStorage.getItem" in html_content
+        assert "data-reading" in html_content
 
     @pytest.mark.slow
     def test_make_cli_no_theme_toggle_with_standalone(self, tmp_path):

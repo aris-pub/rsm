@@ -85,12 +85,13 @@ def _build(tmp_path, src):
 
 def test_prepaint_script_marks_pages_with_the_switch(tmp_path):
     html = _build(tmp_path, LIST_SRC)
-    assert "classList.add('has-toc-switch')" in html[: html.index("</head>")]
+    head = html[: html.index("</head>")]
+    assert re.search(r"<script\b[^>]*\bdata-rsm-prepaint\b[^>]*\bdata-toc-switch\b", head)
 
 
 def test_no_prepaint_script_without_a_toc(tmp_path):
     html = _build(tmp_path, "## One\n\nText.\n")
-    assert "has-toc-switch" not in html[: html.index("</head>")]
+    assert "data-toc-switch" not in html[: html.index("</head>")]
 
 
 # ---- the sidebar's Contents view ----

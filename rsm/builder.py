@@ -328,102 +328,24 @@ class HTMLBuilder(BaseBuilder):
         standalone chrome button. Kept so existing call sites stay valid."""
         return body
 
-    def _sidebar_preload_script(self) -> str:
-        """A pre-paint script that reserves the sidebar's column space, for pages
-        built with the sidebar only. sidebar.js sets html.has-rail on load, but
-        that is after first paint, so the reserved margin would appear late and
-        shift the column. Setting it here, before paint, keeps the column in
-        place. With scripting off it never runs, so nothing is reserved and the
-        strip stays hidden (braiid.css keys both on has-rail)."""
-        if 'class="rail-strip"' not in (self.body or ""):
-            return ""
-        return (
-            "\n  <script>\n"
-            "    document.documentElement.classList.add('has-rail');\n"
-            "  </script>\n"
-        )
+    def _prepaint_attrs(self) -> str:
+        """The data attributes that tell static/prepaint.js which of its parts
+        apply to this page (see that file)."""
+        body = self.body or ""
+        parts = [
+            ("rail", 'class="rail-strip"' in body),
+            ("asides", 'data-note-kind="aside"' in body),
+            ("toc-switch", 'class="toc-switch"' in body),
+            ("reading", self.theme_toggle),
+            ("loading", 'class="rsm-loading-spinner"' in body),
+        ]
+        return "data-rsm-prepaint" + "".join(f" data-{name}" for name, on in parts if on)
 
-    def _touch_preload_script(self) -> str:
-        """A pre-paint script that marks a touch device (no hover, coarse
-        pointer) with html.touch, which braiid.css and handrails.js key the
-        touch look on. A page that shows RSM in a frame can set the class
-        itself, to show the touch look on any device."""
-        return (
-            "\n  <script>\n"
-            "    if (window.matchMedia('(hover: none) and (pointer: coarse)').matches)\n"
-            "      document.documentElement.classList.add('touch');\n"
-            "  </script>\n"
-        )
-
-    def _asides_preload_script(self) -> str:
-        """A pre-paint script that marks a page with asides, so braiid.css hands
-        them to asides.js (closed on narrow screens, in the margin on wide ones)
-        from the first paint, with no jump. With scripting off it never runs and
-        every aside stays open below its paragraph."""
-        if 'data-note-kind="aside"' not in (self.body or ""):
-            return ""
-        return (
-            "\n  <script>\n"
-            "    document.documentElement.classList.add('has-asides');\n"
-            "  </script>\n"
-        )
-
-    def _loading_preload_script(self) -> str:
-        """A pre-paint script that hides the page below its title, author block
-        and abstract until onload.js has laid it out (rsm-hc8). onload.js calls
-        __rsmReveal when the layout has settled; the timeout shows the page if
-        that never happens. Before the timeout shows the page, it calls
-        __rsmPlace, which onload.js defines, to scroll to the link's target
-        (rsm-y87). With scripting off it never runs and nothing is hidden."""
-        if 'class="rsm-loading-spinner"' not in (self.body or ""):
-            return ""
-        return (
-            "\n  <script>\n"
-            "    (function() {\n"
-            "      var root = document.documentElement;\n"
-            "      root.classList.add('rsm-loading');\n"
-            "      window.__rsmReveal = function() {\n"
-            "        if (!root.classList.contains('rsm-loading')) return;\n"
-            "        root.classList.remove('rsm-loading');\n"
-            "        root.classList.add('rsm-revealing');\n"
-            "        setTimeout(function() {\n"
-            "          root.classList.remove('rsm-revealing');\n"
-            "          window.__rsmShown = true;\n"
-            "        }, 400);\n"
-            "      };\n"
-            "      setTimeout(function() {\n"
-            "        if (!root.classList.contains('rsm-loading')) return;\n"
-            "        if (window.__rsmPlace) window.__rsmPlace();\n"
-            "        window.__rsmReveal();\n"
-            "      }, 3000);\n"
-            "    })();\n"
-            "  </script>\n"
-        )
-
-    def _margin_preload_script(self) -> str:
-        """A pre-paint script that sets html.has-margin. braiid.css gives a page
-        without the sidebar the margin column only while that class is set,
-        because margin.js places the items in it. With scripting off it never
-        runs, so the text stays centered and every aside and caption stays
-        under its block."""
-        return (
-            "\n  <script>\n"
-            "    document.documentElement.classList.add('has-margin');\n"
-            "  </script>\n"
-        )
-
-    def _toc_switch_preload_script(self) -> str:
-        """A pre-paint script that shows the table of contents' list/graph
-        buttons from the first paint. tocarcs.js also sets html.has-toc-switch
-        when it wires them. With scripting off it never runs and braiid.css
-        keeps the buttons hidden, since they cannot work."""
-        if 'class="toc-switch"' not in (self.body or ""):
-            return ""
-        return (
-            "\n  <script>\n"
-            "    document.documentElement.classList.add('has-toc-switch');\n"
-            "  </script>\n"
-        )
+    def _prepaint_script(self) -> str:
+        """The pre-paint script, loaded from static/ without defer, so it runs
+        before the first paint. A page that injects RSM's head, such as Studio,
+        loads files but not inline scripts, so the script is a file."""
+        return f'\n          <script src="static/prepaint.js" {self._prepaint_attrs()}></script>'
 
     def _google_fonts_links(self) -> str:
         """Links that load the Google Fonts named by the @imports of the page's
@@ -470,40 +392,6 @@ class HTMLBuilder(BaseBuilder):
           </style>
         """)
 
-        dark_mode_script = ""
-        if self.theme_toggle:
-            dark_mode_script = dedent("""\
-
-          <script>
-            // Apply saved reading preferences before first paint (typeface,
-            // size, line height, width, and light/dark). The interactive
-            // controls live in the sidebar's Reading tab. With no stored value
-            // for a control we set nothing, so the document keeps its built-in
-            // default (typeface comes from the body's data-typography).
-            (function() {
-              var prefs = {};
-              try { prefs = JSON.parse(localStorage.getItem('rsm-reading') || '{}') || {}; } catch (e) {}
-              var root = document.documentElement;
-              ['typeface', 'size', 'leading', 'measure'].forEach(function(c) {
-                if (prefs[c]) root.setAttribute('data-reading-' + c, prefs[c]);
-              });
-              var theme = prefs.theme || localStorage.getItem('rsm-theme');
-              // No stored choice: follow the OS via CSS color-scheme, no class.
-              if (theme === 'dark') root.classList.add('dark-theme');
-              else if (theme === 'light') root.classList.add('light-theme');
-            })();
-          </script>
-        """)
-
-        sidebar_preload = (
-            self._sidebar_preload_script()
-            + self._touch_preload_script()
-            + self._asides_preload_script()
-            + self._margin_preload_script()
-            + self._toc_switch_preload_script()
-            + self._loading_preload_script()
-        )
-
         header = dedent(
             f"""\
         <head>
@@ -520,7 +408,7 @@ class HTMLBuilder(BaseBuilder):
           <script type="module">
             import {{ onload }} from './static/onload.js';
             window.addEventListener('load', (ev) => {{window.lsp_ws = onload();}});
-          </script>{dark_mode_script}{sidebar_preload}
+          </script>{self._prepaint_script()}
 
           <title>__TITLE_PLACEHOLDER__</title>
         </head>
@@ -658,38 +546,6 @@ class StandaloneBuilder(HTMLBuilder):
   </style>
 """
 
-        dark_mode_script = ""
-        if self.theme_toggle:
-            dark_mode_script = """
-  <script>
-    // Apply saved reading preferences before first paint; controls live in the
-    // sidebar's Reading tab. With no stored value for a control we set nothing,
-    // so the document keeps its built-in default (typeface comes from the
-    // body's data-typography).
-    (function() {
-      var prefs = {};
-      try { prefs = JSON.parse(localStorage.getItem('rsm-reading') || '{}') || {}; } catch (e) {}
-      var root = document.documentElement;
-      ['typeface', 'size', 'leading', 'measure'].forEach(function(c) {
-        if (prefs[c]) root.setAttribute('data-reading-' + c, prefs[c]);
-      });
-      var theme = prefs.theme || localStorage.getItem('rsm-theme');
-      // No stored choice: follow the OS via CSS color-scheme, no class.
-      if (theme === 'dark') root.classList.add('dark-theme');
-      else if (theme === 'light') root.classList.add('light-theme');
-    })();
-  </script>
-"""
-
-        sidebar_preload = (
-            self._sidebar_preload_script()
-            + self._touch_preload_script()
-            + self._asides_preload_script()
-            + self._margin_preload_script()
-            + self._toc_switch_preload_script()
-            + self._loading_preload_script()
-        )
-
         header = f"""\
 <head>
   <meta charset="utf-8" />
@@ -709,7 +565,10 @@ class StandaloneBuilder(HTMLBuilder):
   </script>
   <script>
     window.addEventListener('load', function() {{ RSM.onload(null); }});
-  </script>{dark_mode_script}{sidebar_preload}
+  </script>
+  <script {self._prepaint_attrs()}>
+{self._read_static('prepaint.js')}
+  </script>
 
   <title>__TITLE_PLACEHOLDER__</title>
 </head>

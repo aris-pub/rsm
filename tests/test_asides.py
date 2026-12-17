@@ -471,7 +471,7 @@ def build_html(src: str, tmp_path, **kw) -> str:
 def test_prepaint_script_marks_pages_with_asides(tmp_path, standalone):
     html = build_html(ONE, tmp_path, standalone=standalone)
     head = html[: html.index("</head>")]
-    assert "classList.add('has-asides')" in head
+    assert re.search(r"<script\b[^>]*\bdata-rsm-prepaint\b[^>]*\bdata-asides\b", head)
 
 
 def test_no_prepaint_script_without_asides(tmp_path):
@@ -483,7 +483,7 @@ def test_no_prepaint_script_without_asides(tmp_path):
         """,
         tmp_path,
     )
-    assert "has-asides" not in html[: html.index("</head>")]
+    assert "data-asides" not in html[: html.index("</head>")]
 
 
 def test_step_summary_in_the_sidebar_leaves_out_the_aside(tmp_path):

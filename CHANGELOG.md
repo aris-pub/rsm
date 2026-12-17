@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- The scripts that set up a page before it is first drawn (the touch look, the sidebar column, asides, the table of contents' buttons, the loading screen and the reader's saved choices) are now one file, `static/prepaint.js`, loaded in the page head. A page that puts an RSM page inside its own, such as Studio, gets them by loading that file. A standalone page includes the same file inline.
+
 ## [2.1.0] - 2026-12-16
 
 ### Added
