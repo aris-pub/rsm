@@ -4070,6 +4070,65 @@ var RSM = (() => {
     return { open: (id) => openView(id, { toggle: false }), close: () => setOpen2(false) };
   }
 
+  // rsm/static/reading.js
+  var READING_KEY = "rsm-reading";
+  function readReadingPrefs() {
+    try {
+      return JSON.parse(localStorage.getItem(READING_KEY) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function applyReading(control, value) {
+    const el = document.documentElement;
+    if (control === "theme") {
+      el.classList.toggle("dark-theme", value === "dark");
+      el.classList.toggle("light-theme", value === "light");
+    } else el.setAttribute("data-reading-" + control, value);
+  }
+  function syncReadingRow(row, value) {
+    for (const o of row.querySelectorAll(".reading-opt")) {
+      const on = o.dataset.value === value;
+      o.classList.toggle("active", on);
+      o.setAttribute("aria-pressed", String(on));
+    }
+  }
+  function wireReadingPanel(panel) {
+    panel.addEventListener("click", (ev) => {
+      const btn = ev.target.closest(".reading-opt");
+      if (!btn) return;
+      const row = btn.closest(".reading-row");
+      const control = row.dataset.control;
+      syncReadingRow(row, btn.dataset.value);
+      applyReading(control, btn.dataset.value);
+      const prefs2 = readReadingPrefs();
+      prefs2[control] = btn.dataset.value;
+      try {
+        localStorage.setItem(READING_KEY, JSON.stringify(prefs2));
+      } catch (e) {
+      }
+    });
+    const prefs = readReadingPrefs();
+    if (!prefs.theme) {
+      let legacy = null;
+      try {
+        legacy = localStorage.getItem("rsm-theme");
+      } catch (e) {
+      }
+      if (legacy === "light" || legacy === "dark") prefs.theme = legacy;
+    }
+    if (!prefs.typeface) {
+      const book = document.documentElement.getAttribute("data-theme") === "book";
+      prefs.typeface = book || document.body && document.body.getAttribute("data-typography") === "serif" ? "serif" : "sans";
+    }
+    for (const row of panel.querySelectorAll(".reading-row")) {
+      const value = prefs[row.dataset.control];
+      if (!value || !row.querySelector(`.reading-opt[data-value="${value}"]`)) continue;
+      applyReading(row.dataset.control, value);
+      syncReadingRow(row, value);
+    }
+  }
+
   // rsm/static/prooftree.js
   function setup9(root2 = document) {
     const rail = root2.querySelector(".proof-rail");
@@ -4204,64 +4263,8 @@ var RSM = (() => {
       }
       rail.classList.toggle("has-pin", ev.detail.remaining > 0);
     });
-    const READING_KEY2 = "rsm-reading";
-    function readReadingPrefs() {
-      try {
-        return JSON.parse(localStorage.getItem(READING_KEY2) || "{}") || {};
-      } catch (e) {
-        return {};
-      }
-    }
-    function applyReading(control, value) {
-      const el = document.documentElement;
-      if (control === "theme") {
-        el.classList.toggle("dark-theme", value === "dark");
-        el.classList.toggle("light-theme", value === "light");
-      } else el.setAttribute("data-reading-" + control, value);
-    }
-    function syncReadingRow(row, value) {
-      for (const o of row.querySelectorAll(".reading-opt")) {
-        const on = o.dataset.value === value;
-        o.classList.toggle("active", on);
-        o.setAttribute("aria-pressed", String(on));
-      }
-    }
     const readingPanel = rail.querySelector(".rail-reading");
-    if (readingPanel) {
-      readingPanel.addEventListener("click", (ev) => {
-        const btn = ev.target.closest(".reading-opt");
-        if (!btn) return;
-        const row = btn.closest(".reading-row");
-        const control = row.dataset.control;
-        syncReadingRow(row, btn.dataset.value);
-        applyReading(control, btn.dataset.value);
-        const prefs2 = readReadingPrefs();
-        prefs2[control] = btn.dataset.value;
-        try {
-          localStorage.setItem(READING_KEY2, JSON.stringify(prefs2));
-        } catch (e) {
-        }
-      });
-      const prefs = readReadingPrefs();
-      if (!prefs.theme) {
-        let legacy = null;
-        try {
-          legacy = localStorage.getItem("rsm-theme");
-        } catch (e) {
-        }
-        if (legacy === "light" || legacy === "dark") prefs.theme = legacy;
-      }
-      if (!prefs.typeface) {
-        const book = document.documentElement.getAttribute("data-theme") === "book";
-        prefs.typeface = book || document.body && document.body.getAttribute("data-typography") === "serif" ? "serif" : "sans";
-      }
-      for (const row of readingPanel.querySelectorAll(".reading-row")) {
-        const value = prefs[row.dataset.control];
-        if (!value || !row.querySelector(`.reading-opt[data-value="${value}"]`)) continue;
-        applyReading(row.dataset.control, value);
-        syncReadingRow(row, value);
-      }
-    }
+    if (readingPanel) wireReadingPanel(readingPanel);
     try {
       const saved = JSON.parse(localStorage.getItem(lsKey) || "null");
       if (saved) {
@@ -5509,7 +5512,7 @@ var RSM = (() => {
   var DRAG_PX = 3;
   var FADE_MS = 1200;
   var DEBOUNCE_MS = 100;
-  var READING_KEY = "rsm-reading";
+  var READING_KEY2 = "rsm-reading";
   var mm = null;
   var switchObserver = null;
   function setup14(root2 = document) {
@@ -5523,7 +5526,7 @@ var RSM = (() => {
     const attr = document.documentElement.getAttribute("data-reading-minimap");
     if (attr) return attr === "off";
     try {
-      const prefs = JSON.parse(localStorage.getItem(READING_KEY) || "{}") || {};
+      const prefs = JSON.parse(localStorage.getItem(READING_KEY2) || "{}") || {};
       return prefs.minimap === "off";
     } catch (e) {
       return false;

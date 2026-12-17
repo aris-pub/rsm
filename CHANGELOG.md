@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- The sidebar's Reading panel can be shown outside an RSM page, as Studio shows it in its settings. `rsm.reading_panel()` returns the panel's markup, `static/reading.js` exports `wireReadingPanel`, which makes the panel's tiles work, and `braiid.css` and `book.css` style the panel wherever it is on the page. The tiles save the same choices under the same browser key as the sidebar's tiles.
+
 ## [2.1.1] - 2026-12-17
 
 ### Changed

@@ -354,9 +354,18 @@ def minimap_enabled(tree: Any) -> bool:
     return not getattr(tree, "no_minimap", False)
 
 
-def _make_reading_panel(
+def reading_panel(
     typeface_default: str = "sans", minimap: bool = True, standalone: bool = False
 ) -> str:
+    """The markup of the sidebar's Reading panel. A page that shows the panel
+    outside an RSM page, such as Studio's settings, loads braiid.css for its
+    look and calls wireReadingPanel from static/reading.js on the
+    .rail-reading element.
+
+    typeface_default is the tile that rests pressed when the reader has saved
+    no typeface: the document's own typography. minimap leaves out the Map row
+    when False. standalone leaves out the Legible typeface, whose font a
+    standalone page does not have."""
     from html import escape
 
     rows = []
@@ -4654,7 +4663,7 @@ class HandrailsTranslator(Translator):
             + document_section
             + proof_section
             + pinned_section
-            + _make_reading_panel(
+            + reading_panel(
                 "serif"
                 if getattr(self.tree, "typography", "sans-serif") == "serif"
                 else "sans",
