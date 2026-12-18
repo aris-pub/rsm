@@ -4,12 +4,17 @@
 // right edge of the viewport with a mark per section and figure and a box over
 // the part of the document on screen. It works as a scrollbar (click or drag to
 // scroll) and as a map (hover a mark to see its label, click it to go there).
-// Ported from Studio's ScrollbarMinimap.vue, which scrolls an inner pane; here
-// the document itself scrolls.
+// Any element with a data-minimap-mark attribute also gets a mark (a dot) that
+// carries the attribute's value as data-mark, so that a page can style it.
+//
+// A page that puts the paper into an element that scrolls, as Studio does,
+// passes that element to onload as `scroller`. The strip then follows and
+// scrolls that element, and is placed by CSS against the nearest box with
+// layout containment.
 //
 // The native scrollbar is hidden only once the strip has mounted (the
-// rsm-minimap-on class on <html>), so with scripting off, or if mounting fails,
-// the reader keeps the native scrollbar.
+// rsm-minimap-on class on <html>, or on the scroller), so with scripting off,
+// or if mounting fails, the reader keeps the native scrollbar.
 //
 // Off switches: the author's :config: { :no-minimap: } (body[data-minimap])
 // and the reader's Reading view toggle (html[data-reading-minimap], persisted in
@@ -29,12 +34,17 @@ const READING_KEY = "rsm-reading";
 
 let mm = null;
 let switchObserver = null;
+let place = null;
 
-export function setup(root = document) {
-  // Studio mounts RSM into its own scrolling pane and draws its own minimap.
-  if (root !== document) return;
+export function setup(root = document, { scroller = null } = {}) {
+  // A paper inside an element needs to be told which element scrolls.
+  if (root !== document && !scroller) return;
   if (!document.body || document.body.getAttribute("data-minimap") === "false") return;
-  if (!document.querySelector("main.manuscriptwrapper")) return;
+  const main = root.querySelector("main.manuscriptwrapper");
+  if (!main) return;
+  // A later onload call brings new HTML: the strip of the old HTML goes.
+  if (mm && (mm.main !== main || mm.scroller !== scroller)) unmount();
+  place = { main, scroller };
   watchReaderSwitch();
   if (!readerTurnedOff()) mount();
 }
@@ -104,12 +114,52 @@ function laidOut(el) {
   return el.getClientRects().length > 0;
 }
 
-function collectMarks(main) {
-  const sh = document.documentElement.scrollHeight || 1;
-  const fraction = (el) => {
-    const top = el.getBoundingClientRect().top + window.scrollY;
-    return Math.max(0, Math.min(1, top / sh));
+// What scrolls: the window, or the element given as `scroller`.
+function viewOf(scroller) {
+  if (!scroller) {
+    const html = document.documentElement;
+    return {
+      events: window,
+      classed: html,
+      scrollTop: () => window.scrollY,
+      clientHeight: () => window.innerHeight,
+      scrollHeight: () => html.scrollHeight || 1,
+      offset: (el) => el.getBoundingClientRect().top + window.scrollY,
+      scrollTo: (opts) => window.scrollTo(opts),
+    };
+  }
+  return {
+    events: scroller,
+    classed: scroller,
+    scrollTop: () => scroller.scrollTop,
+    clientHeight: () => scroller.clientHeight,
+    scrollHeight: () => scroller.scrollHeight || 1,
+    offset: (el) =>
+      el.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top -
+      scroller.clientTop +
+      scroller.scrollTop,
+    scrollTo: (opts) => scroller.scrollTo(opts),
   };
+}
+
+function fractionOf(view) {
+  const sh = view.scrollHeight();
+  return (el) => Math.max(0, Math.min(1, view.offset(el) / sh));
+}
+
+function collectDots(main, view) {
+  const fraction = fractionOf(view);
+  const out = [];
+  for (const el of main.querySelectorAll("[data-minimap-mark]")) {
+    if (inChrome(el) || !laidOut(el)) continue;
+    out.push({ mark: el.getAttribute("data-minimap-mark"), pos: fraction(el) });
+  }
+  return out;
+}
+
+function collectMarks(main, view) {
+  const fraction = fractionOf(view);
   const out = [];
 
   // The manuscript itself is the outermost section (level-1): it starts at the
@@ -150,16 +200,15 @@ function collectMarks(main) {
 // Mount / unmount
 
 function mount() {
-  if (mm) return;
-  const main = document.querySelector("main.manuscriptwrapper");
-  if (!main) return;
+  if (mm || !place || !place.main.isConnected) return;
+  const { main, scroller } = place;
   try {
-    mm = build(main);
+    mm = build(main, scroller);
   } catch (err) {
     console.error("Mounting the minimap FAILED!", err);
-    document.querySelectorAll(".rsm-minimap").forEach((n) => n.remove());
+    main.querySelectorAll(".rsm-minimap").forEach((n) => n.remove());
     mm = null;
-    document.documentElement.classList.remove("rsm-minimap-on");
+    viewOf(scroller).classed.classList.remove("rsm-minimap-on");
   }
 }
 
@@ -169,8 +218,8 @@ function unmount() {
   mm = null;
 }
 
-function build(main) {
-  const html = document.documentElement;
+function build(main, scroller) {
+  const view = viewOf(scroller);
   const motionMql = window.matchMedia(REDUCED_MOTION);
 
   const nav = document.createElement("nav");
@@ -180,12 +229,14 @@ function build(main) {
     '<div class="rsm-minimap-track" aria-hidden="true">' +
     '<div class="rsm-minimap-box"></div>' +
     '<div class="rsm-minimap-marks"></div>' +
+    '<div class="rsm-minimap-dots"></div>' +
     '<div class="rsm-minimap-tip"></div>' +
     "</div>" +
     '<ul class="rsm-minimap-links"></ul>';
   const track = nav.querySelector(".rsm-minimap-track");
   const box = nav.querySelector(".rsm-minimap-box");
   const marksEl = nav.querySelector(".rsm-minimap-marks");
+  const dotsEl = nav.querySelector(".rsm-minimap-dots");
   const tip = nav.querySelector(".rsm-minimap-tip");
   const list = nav.querySelector(".rsm-minimap-links");
 
@@ -263,8 +314,20 @@ function build(main) {
     paintHover();
   }
 
+  function renderDots(dots) {
+    dotsEl.textContent = "";
+    for (const d of dots) {
+      const node = document.createElement("div");
+      node.className = "rsm-minimap-mark mm-dot";
+      node.dataset.mark = d.mark;
+      node.style.top = d.pos * 100 + "%";
+      dotsEl.appendChild(node);
+    }
+  }
+
   function compute() {
-    render(collectMarks(main));
+    render(collectMarks(main, view));
+    renderDots(collectDots(main, view));
     updateViewport();
   }
 
@@ -275,9 +338,9 @@ function build(main) {
 
   function updateViewport() {
     frame = 0;
-    const sh = html.scrollHeight || 1;
-    box.style.top = (window.scrollY / sh) * 100 + "%";
-    box.style.height = Math.min(1, window.innerHeight / sh) * 100 + "%";
+    const sh = view.scrollHeight();
+    box.style.top = (view.scrollTop() / sh) * 100 + "%";
+    box.style.height = Math.min(1, view.clientHeight() / sh) * 100 + "%";
   }
 
   function onScroll() {
@@ -346,14 +409,13 @@ function build(main) {
   function scrollToY(y, how) {
     const h = trackRect().height || 1;
     const f = Math.max(0, Math.min(1, y / h));
-    window.scrollTo({ top: f * html.scrollHeight - window.innerHeight / 2, behavior: how });
+    view.scrollTo({ top: f * view.scrollHeight() - view.clientHeight() / 2, behavior: how });
   }
 
   function jumpTo(i) {
     const m = marks[i];
     if (!m) return;
-    const top = m.el.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top - window.innerHeight / 2, behavior: behavior() });
+    view.scrollTo({ top: view.offset(m.el) - view.clientHeight() / 2, behavior: behavior() });
     lastJumped = m.el;
   }
 
@@ -523,16 +585,27 @@ function build(main) {
   nav.addEventListener("focusin", onFocusIn);
   nav.addEventListener("focusout", onFocusOut);
   list.addEventListener("click", onLinkClick);
-  window.addEventListener("scroll", onScroll, { passive: true });
+  view.events.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", scheduleCompute);
   window.addEventListener("load", scheduleCompute);
   document.addEventListener("rsm:handrail-toggle", scheduleCompute);
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleCompute) : null;
   if (ro) ro.observe(main);
+  // Elements that gain or lose data-minimap-mark, or are added with it, such as
+  // search matches. Changes inside the strip itself are left out.
+  const mo = new MutationObserver((records) => {
+    if (records.some((r) => !nav.contains(r.target))) scheduleCompute();
+  });
+  mo.observe(main, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["data-minimap-mark"],
+  });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => mm && scheduleCompute());
 
   compute();
-  html.classList.add("rsm-minimap-on");
+  view.classed.classList.add("rsm-minimap-on");
   // Hiding the scrollbar widens the viewport, and the sidebar places the column
   // from the viewport width on resize.
   window.dispatchEvent(new Event("resize"));
@@ -542,16 +615,17 @@ function build(main) {
     clearTimeout(tipTimer);
     clearTimeout(computeTimer);
     if (frame) cancelAnimationFrame(frame);
-    window.removeEventListener("scroll", onScroll);
+    view.events.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", scheduleCompute);
     window.removeEventListener("load", scheduleCompute);
     document.removeEventListener("rsm:handrail-toggle", scheduleCompute);
     if (ro) ro.disconnect();
+    mo.disconnect();
     phoneWatch.disconnect();
     nav.remove();
-    html.classList.remove("rsm-minimap-on");
+    view.classed.classList.remove("rsm-minimap-on");
     window.dispatchEvent(new Event("resize"));
   }
 
-  return { nav, teardown, compute };
+  return { nav, main, scroller, teardown, compute };
 }

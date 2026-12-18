@@ -54,7 +54,7 @@ export function onload(root = null, options = {}) {
 
 let pageReady = false;
 
-async function load(root, { keys = true } = {}) {
+async function load(root, { keys = true, scroller = null } = {}) {
   const first = !pageReady;
   pageReady = true;
 
@@ -248,7 +248,7 @@ async function load(root, { keys = true } = {}) {
     // Document minimap. Mounted after the first typeset so the marks are
     // measured against rendered math.
     try {
-      minimap.setup(root);
+      minimap.setup(root, { scroller });
     } catch (err) {
       console.error("Loading minimap.js FAILED!", err);
     }
