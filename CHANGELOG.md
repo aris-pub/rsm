@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.3] - 2026-12-18
+
+### Changed
+
+- The phone layout is now chosen based on the width of the page's own container rather than the browser window, so documents shown in narrow panels or embedded views get the compact layout even when the window itself is wide.
+
 ## [2.1.2] - 2026-12-17
 
 ### Added
