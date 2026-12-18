@@ -141,8 +141,8 @@ sections refer to which. The tag holds no content, and ends with ``::``.
 
 ``:orientation:``
    ``vertical`` or ``horizontal``, the direction of the graph. A horizontal
-   graph is shown only on screens at least 768 pixels wide, and a vertical one
-   on smaller screens. The default is ``vertical``.
+   graph is shown only on pages at least 768 pixels wide, and a vertical one
+   on narrower pages. The default is ``vertical``.
 
 The ``:toc-depth:`` key of the ``:config:`` block sets how many heading levels
 the list and the graph show: ``1`` shows sections only, ``2`` adds

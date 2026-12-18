@@ -12,14 +12,14 @@
 // html.rail-strip-unfolded). The strip folds again from its first button, when
 // a view or Copy link is chosen in it, or on a click outside it.
 //
-// Phones (below 768px): the strip becomes a bottom bar with one labelled button
-// per scope (Document, Proof, Pinned, Reading, Copy link), and a view opens as
-// a sheet above it; a scope with two views switches between them with text
-// tabs at the top of the sheet.
+// Phones (a page box below 768px, see phone.js): the strip becomes a bottom
+// bar with one labelled button per scope (Document, Proof, Pinned, Reading,
+// Copy link), and a view opens as a sheet above it; a scope with two views
+// switches between them with text tabs at the top of the sheet.
 //
 // prooftree.js owns the panel's content and calls setupStrip with its view API.
 
-const PHONE = "(max-width: 767px)";
+import { isPhone, watchPhone } from "./phone.js";
 
 // Each strip button's view: [scope, sub-view] (sub-view null: the scope's own
 // current one, or none).
@@ -36,7 +36,6 @@ const VIEWS = {
 
 export function setupStrip(strip, rail, api) {
   const html = document.documentElement;
-  const mql = window.matchMedia(PHONE);
   html.classList.add("has-rail");
 
   let view = null; // the open (or last) view id
@@ -45,8 +44,8 @@ export function setupStrip(strip, rail, api) {
   const buttons = () => [...strip.querySelectorAll(".rail-strip-btn[data-view]")];
   const unfoldBtn = rail.querySelector(".rail-head-views");
   const foldBtn = strip.querySelector(".rail-strip-fold");
-  const isPhone = () => mql.matches;
-  const mode = () => (isPhone() ? "grouped" : "split");
+  let phone = isPhone(strip);
+  const mode = () => (phone ? "grouped" : "split");
   const visible = (b) => b.dataset.mode === "both" || b.dataset.mode === mode();
   const has = (id) => buttons().some((b) => b.dataset.view === id && visible(b));
 
@@ -64,7 +63,7 @@ export function setupStrip(strip, rail, api) {
   // Contents or Notation (whichever is showing), and back.
   function translate(id) {
     if (!id) return id;
-    if (isPhone()) {
+    if (phone) {
       if (id === "contents" || id === "notation") return "document";
       if (id === "steps" || id === "state") return "proof";
       return id;
@@ -87,7 +86,7 @@ export function setupStrip(strip, rail, api) {
     const sub = subviewNow(scope);
     // On phones a scope with two views shows text tabs instead of the title.
     const row = rail.querySelector(".rail-subtabs-" + scope);
-    rail.classList.toggle("has-tabs", !!row && isPhone());
+    rail.classList.toggle("has-tabs", !!row && phone);
     let name = "";
     let text = "";
     const btn = buttons().find((b) => b.dataset.view === view && visible(b));
@@ -98,7 +97,7 @@ export function setupStrip(strip, rail, api) {
         (b) => b.dataset.mode === "split" && VIEWS[b.dataset.view][1] === sub,
       );
       text = (tab && tab.dataset.hint) || (split && split.dataset.hint) || "";
-      if (split && isPhone() && !row) name = split.getAttribute("aria-label") || name;
+      if (split && phone && !row) name = split.getAttribute("aria-label") || name;
     } else if (btn) {
       text = btn.dataset.hint || "";
     }
@@ -170,14 +169,14 @@ export function setupStrip(strip, rail, api) {
   }
 
   function setOpen(on, { persist = true } = {}) {
-    const anchor = !isPhone() && on !== open ? anchorTop() : null;
+    const anchor = !phone && on !== open ? anchorTop() : null;
     if (!on) unfold(false);
     open = on;
     html.classList.toggle("rail-open", on);
     rail.classList.toggle("open", on);
     paintStrip();
     holdAnchor(anchor);
-    if (persist && !isPhone()) api.saveLayout({ view: view });
+    if (persist && !phone) api.saveLayout({ view: view });
   }
 
   function select(id) {
@@ -199,7 +198,7 @@ export function setupStrip(strip, rail, api) {
     }
     select(id);
     setOpen(true, { persist });
-    if (isPhone()) rail.scrollTop = 0;
+    if (phone) rail.scrollTop = 0;
   }
 
   strip.addEventListener("click", (ev) => {
@@ -208,7 +207,7 @@ export function setupStrip(strip, rail, api) {
       // shareview.js copies the link. The strip folds as for a view.
       const inStrip = strip.contains(document.activeElement);
       unfold(false);
-      if (open && !isPhone() && unfoldBtn && inStrip) unfoldBtn.focus();
+      if (open && !phone && unfoldBtn && inStrip) unfoldBtn.focus();
       return;
     }
     if (!b || !b.dataset.view) return;
@@ -216,7 +215,7 @@ export function setupStrip(strip, rail, api) {
     openView(b.dataset.view);
     // With the panel open the strip is hidden, and the button that was clicked
     // with it, so keyboard focus goes to the button that unfolds the strip.
-    if (open && !isPhone() && unfoldBtn && strip.contains(document.activeElement)) {
+    if (open && !phone && unfoldBtn && strip.contains(document.activeElement)) {
       unfoldBtn.focus();
     }
   });
@@ -292,18 +291,19 @@ export function setupStrip(strip, rail, api) {
 
   // Crossing the phone breakpoint switches arrangement; the open view (if any)
   // is carried over, but a sheet never opens by itself.
-  function arrange() {
-    html.classList.toggle("rail-phone", isPhone());
+  function arrange(now) {
+    phone = now;
+    html.classList.toggle("rail-phone", phone);
     view = translate(view);
-    if (isPhone() && open) setOpen(false, { persist: false });
+    if (phone && open) setOpen(false, { persist: false });
     paintHead();
     paintStrip();
   }
-  mql.addEventListener("change", arrange);
+  watchPhone(strip, arrange);
 
   // Start: the first view, or the reader's last one (re-opened on desktop).
   const saved = api.savedLayout() || {};
-  html.classList.toggle("rail-phone", isPhone());
+  html.classList.toggle("rail-phone", phone);
   const first = buttons().find(visible);
   const restore = saved.view && VIEWS[translate(saved.view)] && has(translate(saved.view))
     ? translate(saved.view)

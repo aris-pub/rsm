@@ -2233,7 +2233,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     display: none;
   }
 
-  @media (min-width: 768px) {
+  @container rsm-page (width >= 768px) {
     .toc.tree svg.toc-tree-h {
       display: block;
     }
@@ -2424,7 +2424,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
      edge and a sixth chunk and a border from its top. Phones keep their bottom bar. */
   .rail-strip-fold,
   .rail-strip-fold + .rail-strip-sep { display: none; }
-  @media (min-width: 768px) {
+  @container rsm-page (width >= 768px) {
     html.rail-open & .rail-strip { display: none; }
     html.rail-open.rail-strip-unfolded & .rail-strip {
       display: flex;
@@ -2466,7 +2466,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   .rail-proof-where { display: none; }
   /* Desktop: the heading row is exactly 1 chunk tall, as tall as its button.
      A hint, when there is one, goes a panel gap below the row. */
-  @media (min-width: 768px) {
+  @container rsm-page (width >= 768px) {
     .proof-rail .rail-head {
       min-height: var(--chunk);
       row-gap: 0;
@@ -2627,7 +2627,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
      so it has no collapse zone and its menu dots are hidden, though they keep
      their space so that nested lines stay in place. Its own handrail line and
      those of nested blocks stay. */
-  @media (min-width: 768px) {
+  @container rsm-page (width >= 768px) {
     .proof-rail.scope-pinned.has-pin .rail-head { display: flex; }
     .proof-rail.scope-pinned.has-pin .rail-hint { display: none; }
     .proof-rail.active.open.scope-pinned.has-pin { gap: 0; }
@@ -3516,7 +3516,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
 .bib-cited a.backlink + a.backlink {margin-left: .15em;}
 /* On a narrow screen the right-hand spots crowd long author lists, so the DOI
    and the back links share one row at the end of the entry. */
-@media (max-width: 600px) {
+@container rsm-page (width <= 600px) {
   .bib-body {display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.1em;}
   .bib-body > .bib-line {display: contents;}
   .bib-body > .bib-line > :first-child,
@@ -4501,17 +4501,23 @@ a.reference.external:hover::after {
 /* Responsive: mobile-first scaling (Tailwind-inspired breakpoints) */
 /* The root is 14px below 1024px (set on :root above). */
 
-@media (min-width: 640px) {
+@container rsm-page (width >= 640px) {
   /* sm: Small tablets and up */
-  :root {
+  .manuscriptwrapper {
     --side-padding: 3rem;
   }
 }
 
+/* The root's font size is the one window check left: the root is outside the
+   page box, and rem everywhere follows it. */
 @media (min-width: 1024px) {
   /* lg: Desktop and up */
   :root {
     font-size: var(--embedded-font-size, 16px);  /* 114% of phones and tablets */
+  }
+}
+@container rsm-page (width >= 1024px) {
+  .manuscriptwrapper {
     --side-padding: 6.5rem;
   }
 }
@@ -4921,7 +4927,7 @@ html.touch .toc-tree .toc-hit {
 }
 /* Beside the text, the panel's Close button follows the switch at the gap of
    the heading row. */
-@media (min-width: 768px) {
+@container rsm-page (width >= 768px) {
   html.touch .manuscriptwrapper .rail-head .toc-switch-btn:last-child::after {
     right: calc(var(--chunk-quarter) / -2);
   }
@@ -5271,7 +5277,7 @@ html:has(> body > main.manuscriptwrapper) {
    overflows. Percentages and cqw here are of the body, the page width.
    With scripting off html.has-rail and html.has-margin are never set, so the
    text is dead centre with no strip and no margin column. */
-@media (min-width: 768px) {
+@container rsm-page (width >= 768px) {
   main.manuscriptwrapper:not(.embedded) {
     --side-padding: 2rem;
     --rsm-side: calc((100cqw - var(--rsm-text-max)) / 2);
@@ -5312,7 +5318,10 @@ html:has(> body > main.manuscriptwrapper) {
 
 /* Phones: the strip is a bottom bar of labelled buttons, one per scope, and a
    view opens as a sheet above it. */
-@media (max-width: 767px) {
+@container rsm-page (width < 768px) {
+  /* phone.js reads this to tell the scripts that the page is in its
+     phone layout. */
+  .manuscriptwrapper { --rsm-phone: 1; }
   .manuscriptwrapper .rail-strip {
     top: auto;
     left: 0;
@@ -5409,31 +5418,15 @@ html:has(> body > main.manuscriptwrapper) {
   .manuscriptwrapper .proof-rail .reading-opt { width: 44px; height: 44px; }
   .manuscriptwrapper .proof-rail .reading-row[data-control="measure"] { display: none; }
 
-  /* Keep the end of the manuscript, and the transient pills, clear of the bar.
-     Only when the bar is live (has-rail): with scripting off there is no bar,
-     so no space is reserved at the bottom. */
-  html.has-rail body:has(.rail-strip) {
-    padding-bottom: calc(48px + 2 * var(--chunk-sixth) + var(--chunk-half) + env(safe-area-inset-bottom, 0px));
-  }
-  html.has-rail:has(.rail-strip) { scroll-padding-bottom: calc(48px + 2 * var(--chunk-sixth) + var(--chunk-half)); }
-  /* With a sheet open, the end of the manuscript must be able to scroll above
-     the sheet too, so leave room for the sheet (above the bar). sidebar.js
-     sets --rail-sheet-h to the sheet's height; the sheet is at most 62vh. */
-  html.has-rail.rail-open body:has(.rail-strip) {
-    padding-bottom: calc(48px + 3 * var(--chunk-sixth) + var(--border-extrathin)
-      + var(--rail-sheet-h, 62vh) + var(--chunk-half) + env(safe-area-inset-bottom, 0px));
-  }
   /* The Back pill, the shared view pill and the dependency lens bar float
      above the bar, and above the sheet while the sheet is open. */
-  html.has-rail body:has(.rail-strip) {
+  html.has-rail body:has(.rail-strip) :is(.rsm-back-pill, .rsm-shared-pill, .deplens-bar) {
     --float-bottom: calc(48px + 2 * var(--chunk-sixth) + var(--chunk-third) + env(safe-area-inset-bottom, 0px));
+    bottom: var(--float-bottom);
   }
-  html.has-rail.rail-open body:has(.rail-strip) {
+  html.has-rail.rail-open body:has(.rail-strip) :is(.rsm-back-pill, .rsm-shared-pill, .deplens-bar) {
     --float-bottom: calc(48px + 3 * var(--chunk-sixth) + var(--border-extrathin)
       + var(--rail-sheet-h, 62vh) + var(--chunk-third) + env(safe-area-inset-bottom, 0px));
-  }
-  html.has-rail body:has(.rail-strip) :is(.rsm-back-pill, .rsm-shared-pill, .deplens-bar) {
-    bottom: var(--float-bottom);
   }
   /* A pill that shows while the lens is on is above the lens bar. The sum is
      the height of the bar (its padding, its border and its Clear button) and
@@ -5443,6 +5436,25 @@ html:has(> body > main.manuscriptwrapper) {
       + 2 * var(--chunk-twelfth) + 1.2 * var(--text-sm));
   }
 }
+/* Keep the end of the manuscript clear of the bar. The body and the root are
+   the page box and its parent, so no container query can reach them: these
+   rules read html.rail-phone, which sidebar.js sets from the container query
+   above (through phone.js). With scripting off there is no bar and no class,
+   so no space is reserved. They apply only where the body is the page box: a
+   host page that shows RSM in a box of its own leaves room for the bar
+   itself. */
+html.has-rail.rail-phone body:has(> main.manuscriptwrapper > .rail-strip) {
+  padding-bottom: calc(48px + 2 * var(--chunk-sixth) + var(--chunk-half) + env(safe-area-inset-bottom, 0px));
+}
+html.has-rail.rail-phone:has(> body > main.manuscriptwrapper > .rail-strip) { scroll-padding-bottom: calc(48px + 2 * var(--chunk-sixth) + var(--chunk-half)); }
+/* With a sheet open, the end of the manuscript must be able to scroll above
+   the sheet too, so leave room for the sheet (above the bar). sidebar.js
+   sets --rail-sheet-h to the sheet's height; the sheet is at most 62vh. */
+html.has-rail.rail-phone.rail-open body:has(> main.manuscriptwrapper > .rail-strip) {
+  padding-bottom: calc(48px + 3 * var(--chunk-sixth) + var(--border-extrathin)
+    + var(--rail-sheet-h, 62vh) + var(--chunk-half) + env(safe-area-inset-bottom, 0px));
+}
+
 
 /* Interface tooltip (uitip.js): a small label for the reader interface's
    controls, deliberately unlike the previews of manuscript content. */
@@ -5693,7 +5705,7 @@ html.rsm-minimap-on::-webkit-scrollbar { display: none; }
 /* Phones: drawn 16px wide with a 24px hit area (8px over the text). The strip
    shows only while the page scrolls, is touched, or holds focus, and takes
    pointer events only while it shows, so a tap on the text is never caught. */
-@media (max-width: 767px) {
+@container rsm-page (width < 768px) {
   .rsm-minimap {
     --mm-draw: 16px;
     --mm-box-inset: 4px;

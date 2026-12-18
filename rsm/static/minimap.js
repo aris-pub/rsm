@@ -16,8 +16,8 @@
 // the rsm-reading localStorage object by prooftree.js).
 
 import { isTouch } from "./touch.js";
+import { isPhone, watchPhone } from "./phone.js";
 
-const PHONE = "(max-width: 767px)";
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const HOVER_PX = 12;
 const TOUCH_HOVER_PX = 24;
@@ -171,7 +171,6 @@ function unmount() {
 
 function build(main) {
   const html = document.documentElement;
-  const phoneMql = window.matchMedia(PHONE);
   const motionMql = window.matchMedia(REDUCED_MOTION);
 
   const nav = document.createElement("nav");
@@ -197,6 +196,8 @@ function build(main) {
   if (railStrip) railStrip.after(nav);
   else main.prepend(nav);
 
+  let phone = isPhone(nav);
+  const phoneWatch = watchPhone(nav, (now) => { phone = now; });
   let marks = [];
   let hovered = -1;
   let focused = -1;
@@ -281,7 +282,7 @@ function build(main) {
 
   function onScroll() {
     if (!frame) frame = requestAnimationFrame(updateViewport);
-    if (phoneMql.matches) wake();
+    if (phone) wake();
   }
 
   // ---- phones: the strip shows only while the page scrolls or is touched ----
@@ -376,7 +377,7 @@ function build(main) {
     const y = localY(ev);
     drag = { startY: y, moved: false, touch: fingerLike(ev) };
     nav.classList.add("is-touching");
-    if (phoneMql.matches) wake();
+    if (phone) wake();
     if (drag.touch) setHovered(nearest(y, TOUCH_HOVER_PX));
   }
 
@@ -397,7 +398,7 @@ function build(main) {
   function endDrag() {
     drag = null;
     nav.classList.remove("is-touching", "is-dragging");
-    if (phoneMql.matches) wake();
+    if (phone) wake();
   }
 
   function onPointerUp(ev) {
@@ -546,6 +547,7 @@ function build(main) {
     window.removeEventListener("load", scheduleCompute);
     document.removeEventListener("rsm:handrail-toggle", scheduleCompute);
     if (ro) ro.disconnect();
+    phoneWatch.disconnect();
     nav.remove();
     html.classList.remove("rsm-minimap-on");
     window.dispatchEvent(new Event("resize"));
