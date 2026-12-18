@@ -3833,8 +3833,25 @@ var RSM = (() => {
     });
   }
 
+  // rsm/static/phone.js
+  function isPhone(el) {
+    return getComputedStyle(el).getPropertyValue("--rsm-phone").trim() === "1";
+  }
+  function watchPhone(el, callback) {
+    const main = el.closest(".manuscriptwrapper") || el;
+    let now = isPhone(el);
+    const observer2 = new ResizeObserver(() => {
+      const next = isPhone(el);
+      if (next === now) return;
+      now = next;
+      callback(next);
+    });
+    observer2.observe(main);
+    if (main.parentElement) observer2.observe(main.parentElement);
+    return observer2;
+  }
+
   // rsm/static/sidebar.js
-  var PHONE = "(max-width: 767px)";
   var VIEWS = {
     contents: ["document", "doc-map"],
     notation: ["document", "notation"],
@@ -3847,15 +3864,14 @@ var RSM = (() => {
   };
   function setupStrip(strip, rail, api) {
     const html = document.documentElement;
-    const mql = window.matchMedia(PHONE);
     html.classList.add("has-rail");
     let view = null;
     let open = false;
     const buttons = () => [...strip.querySelectorAll(".rail-strip-btn[data-view]")];
     const unfoldBtn = rail.querySelector(".rail-head-views");
     const foldBtn = strip.querySelector(".rail-strip-fold");
-    const isPhone = () => mql.matches;
-    const mode = () => isPhone() ? "grouped" : "split";
+    let phone = isPhone(strip);
+    const mode = () => phone ? "grouped" : "split";
     const visible = (b) => b.dataset.mode === "both" || b.dataset.mode === mode();
     const has = (id) => buttons().some((b) => b.dataset.view === id && visible(b));
     function subviewNow(scope) {
@@ -3869,7 +3885,7 @@ var RSM = (() => {
     }
     function translate(id) {
       if (!id) return id;
-      if (isPhone()) {
+      if (phone) {
         if (id === "contents" || id === "notation") return "document";
         if (id === "steps" || id === "state") return "proof";
         return id;
@@ -3889,7 +3905,7 @@ var RSM = (() => {
       const scope = api.currentScope();
       const sub = subviewNow(scope);
       const row = rail.querySelector(".rail-subtabs-" + scope);
-      rail.classList.toggle("has-tabs", !!row && isPhone());
+      rail.classList.toggle("has-tabs", !!row && phone);
       let name = "";
       let text = "";
       const btn = buttons().find((b) => b.dataset.view === view && visible(b));
@@ -3900,7 +3916,7 @@ var RSM = (() => {
           (b) => b.dataset.mode === "split" && VIEWS[b.dataset.view][1] === sub
         );
         text = tab && tab.dataset.hint || split && split.dataset.hint || "";
-        if (split && isPhone() && !row) name = split.getAttribute("aria-label") || name;
+        if (split && phone && !row) name = split.getAttribute("aria-label") || name;
       } else if (btn) {
         text = btn.dataset.hint || "";
       }
@@ -3960,14 +3976,14 @@ var RSM = (() => {
       if (unfoldBtn) unfoldBtn.setAttribute("aria-expanded", String(on));
     }
     function setOpen2(on, { persist = true } = {}) {
-      const anchor = !isPhone() && on !== open ? anchorTop() : null;
+      const anchor = !phone && on !== open ? anchorTop() : null;
       if (!on) unfold(false);
       open = on;
       html.classList.toggle("rail-open", on);
       rail.classList.toggle("open", on);
       paintStrip();
       holdAnchor(anchor);
-      if (persist && !isPhone()) api.saveLayout({ view });
+      if (persist && !phone) api.saveLayout({ view });
     }
     function select(id) {
       const [scope, sub] = VIEWS[id];
@@ -3986,20 +4002,20 @@ var RSM = (() => {
       }
       select(id);
       setOpen2(true, { persist });
-      if (isPhone()) rail.scrollTop = 0;
+      if (phone) rail.scrollTop = 0;
     }
     strip.addEventListener("click", (ev) => {
       const b = ev.target.closest(".rail-strip-btn");
       if (b && b.classList.contains("rail-share-view")) {
         const inStrip = strip.contains(document.activeElement);
         unfold(false);
-        if (open && !isPhone() && unfoldBtn && inStrip) unfoldBtn.focus();
+        if (open && !phone && unfoldBtn && inStrip) unfoldBtn.focus();
         return;
       }
       if (!b || !b.dataset.view) return;
       unfold(false);
       openView(b.dataset.view);
-      if (open && !isPhone() && unfoldBtn && strip.contains(document.activeElement)) {
+      if (open && !phone && unfoldBtn && strip.contains(document.activeElement)) {
         unfoldBtn.focus();
       }
     });
@@ -4049,16 +4065,17 @@ var RSM = (() => {
       const persist = !(ev.detail && ev.detail.transient);
       requestAnimationFrame(() => openView("pinned", { toggle: false, persist }));
     });
-    function arrange() {
-      html.classList.toggle("rail-phone", isPhone());
+    function arrange(now) {
+      phone = now;
+      html.classList.toggle("rail-phone", phone);
       view = translate(view);
-      if (isPhone() && open) setOpen2(false, { persist: false });
+      if (phone && open) setOpen2(false, { persist: false });
       paintHead();
       paintStrip();
     }
-    mql.addEventListener("change", arrange);
+    watchPhone(strip, arrange);
     const saved = api.savedLayout() || {};
-    html.classList.toggle("rail-phone", isPhone());
+    html.classList.toggle("rail-phone", phone);
     const first = buttons().find(visible);
     const restore = saved.view && VIEWS[translate(saved.view)] && has(translate(saved.view)) ? translate(saved.view) : first && first.dataset.view;
     if (restore) select(restore);
@@ -5504,7 +5521,6 @@ var RSM = (() => {
   }
 
   // rsm/static/minimap.js
-  var PHONE2 = "(max-width: 767px)";
   var REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
   var HOVER_PX = 12;
   var TOUCH_HOVER_PX = 24;
@@ -5618,7 +5634,6 @@ var RSM = (() => {
   }
   function build(main) {
     const html = document.documentElement;
-    const phoneMql = window.matchMedia(PHONE2);
     const motionMql = window.matchMedia(REDUCED_MOTION);
     const nav = document.createElement("nav");
     nav.className = "rsm-minimap";
@@ -5632,6 +5647,10 @@ var RSM = (() => {
     const railStrip = main.querySelector(":scope > .rail-strip");
     if (railStrip) railStrip.after(nav);
     else main.prepend(nav);
+    let phone = isPhone(nav);
+    const phoneWatch = watchPhone(nav, (now) => {
+      phone = now;
+    });
     let marks = [];
     let hovered = -1;
     let focused = -1;
@@ -5705,7 +5724,7 @@ var RSM = (() => {
     }
     function onScroll() {
       if (!frame2) frame2 = requestAnimationFrame(updateViewport);
-      if (phoneMql.matches) wake();
+      if (phone) wake();
     }
     function wake() {
       nav.classList.add("is-awake");
@@ -5785,7 +5804,7 @@ var RSM = (() => {
       const y = localY(ev);
       drag = { startY: y, moved: false, touch: fingerLike(ev) };
       nav.classList.add("is-touching");
-      if (phoneMql.matches) wake();
+      if (phone) wake();
       if (drag.touch) setHovered(nearest(y, TOUCH_HOVER_PX));
     }
     function onPointerMove(ev) {
@@ -5804,7 +5823,7 @@ var RSM = (() => {
     function endDrag() {
       drag = null;
       nav.classList.remove("is-touching", "is-dragging");
-      if (phoneMql.matches) wake();
+      if (phone) wake();
     }
     function onPointerUp(ev) {
       if (!drag) return;
@@ -5936,6 +5955,7 @@ var RSM = (() => {
       window.removeEventListener("load", scheduleCompute);
       document.removeEventListener("rsm:handrail-toggle", scheduleCompute);
       if (ro) ro.disconnect();
+      phoneWatch.disconnect();
       nav.remove();
       html.classList.remove("rsm-minimap-on");
       window.dispatchEvent(new Event("resize"));
