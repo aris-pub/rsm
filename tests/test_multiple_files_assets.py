@@ -49,7 +49,7 @@ def test_folder_build_relocated_is_self_contained(tmp_path):
             write_output=True,
             handrails=True,
             standalone=False,
-            strict=True,
+            strict=True, sidebar=False,
         )
     finally:
         os.chdir(cwd)
@@ -116,10 +116,10 @@ def test_multiple_files_with_different_images(tmp_path):
 
     # Build both documents
     subprocess.run(
-        ["rsm", "build", "doc1.rsm"], cwd=tmp_path, check=True, capture_output=True
+        ["rsm", "build", "--no-sidebar", "doc1.rsm"], cwd=tmp_path, check=True, capture_output=True
     )
     subprocess.run(
-        ["rsm", "build", "doc2.rsm"], cwd=tmp_path, check=True, capture_output=True
+        ["rsm", "build", "--no-sidebar", "doc2.rsm"], cwd=tmp_path, check=True, capture_output=True
     )
 
     # Check outputs exist
@@ -174,7 +174,7 @@ def test_multiple_files_share_static_assets(tmp_path):
         rsm_file = tmp_path / f"doc{i}.rsm"
         rsm_file.write_text(f"# Document {i}\n\nContent {i}.")
         subprocess.run(
-            ["rsm", "build", f"doc{i}.rsm"],
+            ["rsm", "build", "--no-sidebar", f"doc{i}.rsm"],
             cwd=tmp_path,
             check=True,
             capture_output=True,

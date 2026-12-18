@@ -50,7 +50,8 @@ def broken_file(request, tmp_path, monkeypatch):
 def test_parser_error_gives_the_check_message_and_exit_1(
     monkeypatch, capsys, broken_file, command
 ):
-    code = _main(monkeypatch, command, "doc.rsm", "--log-format", "lint")
+    no_sidebar = ["--no-sidebar"] if command == "build" else []
+    code = _main(monkeypatch, command, *no_sidebar, "doc.rsm", "--log-format", "lint")
     err = capsys.readouterr().err
     assert code == 1
     assert broken_file in err
@@ -61,14 +62,15 @@ def test_parser_error_gives_the_check_message_and_exit_1(
 def test_parser_error_has_no_traceback_in_the_default_log_format(
     monkeypatch, capsys, broken_file, command
 ):
-    assert _main(monkeypatch, command, "doc.rsm") == 1
+    no_sidebar = ["--no-sidebar"] if command == "build" else []
+    assert _main(monkeypatch, command, *no_sidebar, "doc.rsm") == 1
     err = capsys.readouterr().err
     assert broken_file.split("There was an error: ")[1] in err
     assert "Traceback" not in err
 
 
 def test_build_writes_no_page_on_a_parser_error(monkeypatch, tmp_path, broken_file):
-    assert _main(monkeypatch, "build", "doc.rsm") == 1
+    assert _main(monkeypatch, "build", "--no-sidebar", "doc.rsm") == 1
     assert not (tmp_path / "doc.html").exists()
 
 
@@ -93,7 +95,7 @@ def test_serve_stops_with_exit_1_when_the_first_build_fails(
     monkeypatch, capsys, broken_file
 ):
     monkeypatch.setattr(cli.livereload, "Server", lambda: pytest.fail("served"))
-    assert _main(monkeypatch, "serve", "--no-browser", "doc.rsm") == 1
+    assert _main(monkeypatch, "serve", "--no-sidebar", "--no-browser", "doc.rsm") == 1
     err = capsys.readouterr().err
     assert broken_file.split("There was an error: ")[1] in err
     assert "Traceback" not in err
@@ -102,7 +104,7 @@ def test_serve_stops_with_exit_1_when_the_first_build_fails(
 def test_build_prints_parser_errors_in_the_check_format_by_default(
     monkeypatch, capsys, broken_file
 ):
-    assert _main(monkeypatch, "build", "doc.rsm") == 1
+    assert _main(monkeypatch, "build", "--no-sidebar", "doc.rsm") == 1
     assert broken_file in capsys.readouterr().err
 
 
@@ -117,5 +119,5 @@ def test_build_prints_warnings_in_the_check_format_by_default(
         line for line in capsys.readouterr().err.splitlines() if warning in line
     )
     assert check_line.startswith("doc.rsm:")
-    assert _main(monkeypatch, "build", "doc.rsm") == 0
+    assert _main(monkeypatch, "build", "--no-sidebar", "doc.rsm") == 0
     assert check_line in capsys.readouterr().err.splitlines()

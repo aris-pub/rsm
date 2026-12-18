@@ -217,7 +217,7 @@ def test_no_js_page_has_the_body_in_place_and_the_fallback_hidden():
     html = rsm.build(
         f"# T\n\nConsider :html:{{:alt: the circle}} {WIDGET} ::.\n",
         handrails=True,
-        lint=False,
+        lint=False, sidebar=False,
     )
     assert html.count(WIDGET) == 1
     assert '<span class="rawhtml-alt" hidden>the circle</span>' in html
@@ -299,7 +299,7 @@ def test_not_part_of_a_heading_or_title(caplog):
     sec = tree.first_of_type(nodes.Section)
     assert sec.title == "Sec"
     assert sum(":html:" in r.getMessage() for r in caplog.records) == 2
-    html = rsm.build(src, handrails=True, lint=False)
+    html = rsm.build(src, handrails=True, lint=False, sidebar=False)
     assert "<title>Doc</title>" in html
     assert "<b>s</b>" not in html
     assert "<b>m</b>" not in html

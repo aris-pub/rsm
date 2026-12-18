@@ -284,7 +284,7 @@ def test_build_prints_the_line_and_column_of_a_nonexistent_label(
 ):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "doc.rsm").write_text("# Doc\n\nA.\n\nSee :ref:nope::.\n")
-    monkeypatch.setattr("sys.argv", ["rsm", "build", "doc.rsm"])
+    monkeypatch.setattr("sys.argv", ["rsm", "build", "--no-sidebar", "doc.rsm"])
     try:
         assert cli.main() == 0
     finally:

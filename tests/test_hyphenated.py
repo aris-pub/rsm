@@ -120,9 +120,9 @@ def test_manuscript_title():
 
 
 def test_page_title_element_is_not_touched():
-    html = rsm.build("# Notes on K-theory\n\nBar.\n", handrails=True, standalone=True)
+    html = rsm.build("# Notes on K-theory\n\nBar.\n", handrails=True, standalone=True, sidebar=False)
     assert "<title>Notes on K-theory</title>" in html
-    html = rsm.build("# Notes on $K$-theory\n\nBar.\n", handrails=True, standalone=True)
+    html = rsm.build("# Notes on $K$-theory\n\nBar.\n", handrails=True, standalone=True, sidebar=False)
     title = re.search(r"<title>(.*?)</title>", html, re.S).group(1)
     assert "hyphenated" not in title
     assert title == "Notes on $K$-theory"

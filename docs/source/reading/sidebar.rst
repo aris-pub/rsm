@@ -3,8 +3,7 @@
 The sidebar
 ===========
 
-A page built with ``rsm build --sidebar`` has a sidebar with the table of
-contents, the notation, the proof views, the pinned blocks and the reading
+An RSM page has a sidebar with the table of contents, the notation, the proof views, the pinned blocks and the reading
 settings.
 
 On a wide window, the sidebar is a column of icons on the left. Click an icon

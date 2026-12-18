@@ -264,7 +264,7 @@ def open_standalone(page: Any, tmp_path: Path) -> Callable[[str, bool], Any]:
             handrails=True,
             lint=False,
             standalone=True,
-            strict=True,
+            strict=True, sidebar=False,
         )
         if dark_theme:
             html = html.replace("<html", '<html class="dark-theme"', 1)

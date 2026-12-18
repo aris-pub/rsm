@@ -23,7 +23,7 @@ def _serve(monkeypatch, folder, *options, argv0="rsm"):
     server = FakeServer()
     monkeypatch.setattr(cli.livereload, "Server", lambda: server)
     monkeypatch.chdir(folder)
-    monkeypatch.setattr("sys.argv", [argv0, "serve", "--no-browser", *options])
+    monkeypatch.setattr("sys.argv", [argv0, "serve", "--no-sidebar", "--no-browser", *options])
     assert cli.main() == 0
     return server
 
@@ -52,7 +52,7 @@ def folder(tmp_path):
 def test_serve_without_file_is_an_error(monkeypatch, capsys, folder):
     monkeypatch.setattr(cli.livereload, "Server", FakeServer)
     monkeypatch.chdir(folder)
-    monkeypatch.setattr("sys.argv", ["rsm", "serve", "--no-browser"])
+    monkeypatch.setattr("sys.argv", ["rsm", "serve", "--no-sidebar", "--no-browser"])
     with pytest.raises(SystemExit) as exc:
         cli.main()
     assert exc.value.code == 2
@@ -125,7 +125,7 @@ def test_serve_opens_built_page_when_folder_has_other_pages(monkeypatch, folder)
     monkeypatch.setattr(cli.livereload, "Server", lambda: server)
     monkeypatch.chdir(folder)
     monkeypatch.setattr(
-        "sys.argv", ["rsm", "serve", "my paper.rsm", "-o", "out dir/", "--port", "5601"]
+        "sys.argv", ["rsm", "serve", "--no-sidebar", "my paper.rsm", "-o", "out dir/", "--port", "5601"]
     )
     assert cli.main() == 0
 

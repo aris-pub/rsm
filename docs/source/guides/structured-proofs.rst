@@ -150,7 +150,7 @@ In the built page:
   its statement.
 - Hovering over a reference to a step, or tapping it on a phone, shows that
   step in a tooltip.
-- With ``rsm build --sidebar``, the sidebar has a "Proof steps" view, a graph
+- The sidebar has a "Proof steps" view, a graph
   of the steps of a proof and the results that they use, and a "Proof state"
   view, which lists the assumptions and symbols in force at a step and the
   claim that it proves. On a wide screen, each view has its own icon in the

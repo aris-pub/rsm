@@ -19,7 +19,7 @@ def test_auto_detects_matching_css_file(tmp_path):
 
     # Build without --css flag
     subprocess.run(
-        ["rsm", "build", str(rsm_file)],
+        ["rsm", "build", "--no-sidebar", str(rsm_file)],
         cwd=tmp_path,
         check=True,
         capture_output=True,
@@ -49,7 +49,7 @@ def test_no_css_when_matching_file_not_present(tmp_path):
 
     # Build without CSS file present
     subprocess.run(
-        ["rsm", "build", str(rsm_file)],
+        ["rsm", "build", "--no-sidebar", str(rsm_file)],
         cwd=tmp_path,
         check=True,
         capture_output=True,
@@ -83,7 +83,7 @@ def test_css_flag_overrides_auto_detection(tmp_path):
 
     # Build with --css flag
     subprocess.run(
-        ["rsm", "build", str(rsm_file), "--css", str(custom_css)],
+        ["rsm", "build", "--no-sidebar", str(rsm_file), "--css", str(custom_css)],
         cwd=tmp_path,
         check=True,
         capture_output=True,
@@ -109,7 +109,7 @@ def test_css_flag_works_without_auto_css(tmp_path):
     custom_css.write_text(".custom { color: green; }")
 
     subprocess.run(
-        ["rsm", "build", str(rsm_file), "--css", str(custom_css)],
+        ["rsm", "build", "--no-sidebar", str(rsm_file), "--css", str(custom_css)],
         cwd=tmp_path,
         check=True,
         capture_output=True,
@@ -130,7 +130,7 @@ def test_auto_css_with_string_input_not_applied(tmp_path):
 
     # Build with string input
     subprocess.run(
-        ["rsm", "build", "# Test\n\nString input.", "-c"],
+        ["rsm", "build", "--no-sidebar", "# Test\n\nString input.", "-c"],
         cwd=tmp_path,
         check=True,
         capture_output=True,
@@ -162,7 +162,7 @@ def test_auto_css_with_different_directory(tmp_path):
 
     # Build from parent directory
     subprocess.run(
-        ["rsm", "build", "docs/article.rsm"],
+        ["rsm", "build", "--no-sidebar", "docs/article.rsm"],
         cwd=tmp_path,
         check=True,
         capture_output=True,
@@ -185,7 +185,7 @@ def test_auto_css_with_output_flag(tmp_path):
 
     # Build with output flag
     subprocess.run(
-        ["rsm", "build", str(rsm_file), "-o", "output"],
+        ["rsm", "build", "--no-sidebar", str(rsm_file), "-o", "output"],
         cwd=tmp_path,
         check=True,
         capture_output=True,

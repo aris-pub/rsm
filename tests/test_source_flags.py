@@ -51,4 +51,4 @@ def test_build_with_the_sidebar_can_leave_the_source_out():
 
 
 def test_build_keeps_the_source_by_default():
-    assert SOURCE_DIV in rsm.build(SRC)
+    assert SOURCE_DIV in rsm.build(SRC, sidebar=False)

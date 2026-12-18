@@ -27,7 +27,7 @@ class TestStrictModeRaises:
                 source=":enumerate:\n:-: A\n:-: B\n::\n",
                 strict=True,
                 handrails=False,
-                lint=False,
+                lint=False, sidebar=False,
             )
 
     def test_render_no_raise_without_strict(self):
@@ -54,7 +54,7 @@ def test_strict_build_fails_on_a_note_call_right_after_a_word():
             source="A fact:note:n1:: and.\n\n:note: {:label: n1} The note. ::\n",
             strict=True,
             handrails=False,
-            lint=False,
+            lint=False, sidebar=False,
         )
 
 
@@ -64,7 +64,7 @@ def test_strict_build_fails_on_a_note_call_right_after_a_word():
 
 def _strict_error(source: str) -> str:
     with pytest.raises(RSMTransformerError) as info:
-        rsm.build(source=source, strict=True, handrails=False, lint=False)
+        rsm.build(source=source, strict=True, handrails=False, lint=False, sidebar=False)
     return str(info.value)
 
 
@@ -145,7 +145,7 @@ def broken_paper(tmp_path, monkeypatch):
 def test_command_line_build_strict_prints_the_list_without_a_traceback(broken_paper):
     run = "import sys; from rsm.cli import main; sys.exit(main())"
     result = subprocess.run(
-        [sys.executable, "-c", run, "build", "paper.rsm", "--strict"],
+        [sys.executable, "-c", run, "build", "--no-sidebar", "paper.rsm", "--strict"],
         cwd=broken_paper,
         capture_output=True,
         text=True,
@@ -159,7 +159,7 @@ def test_command_line_build_strict_prints_the_list_without_a_traceback(broken_pa
 @pytest.mark.parametrize(
     "argv",
     [
-        ["build", "paper.rsm"],
+        ["build", "--no-sidebar", "paper.rsm"],
         ["render", "paper.rsm"],
         ["parse", "paper.rsm"],
         ["export", "paper.rsm", "--to", "json"],
@@ -189,7 +189,7 @@ def test_serve_with_strict_prints_the_cst_errors_and_does_not_serve(
             served.append(True)
 
     monkeypatch.setattr(cli.livereload, "Server", FakeServer)
-    assert _main(monkeypatch, "serve", "paper.rsm", "--no-browser", "--strict") == 1
+    assert _main(monkeypatch, "serve", "--no-sidebar", "paper.rsm", "--no-browser", "--strict") == 1
     err = capsys.readouterr().err
     assert CST_LIST in err
     assert "Traceback" not in err

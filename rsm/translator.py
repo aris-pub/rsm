@@ -3737,7 +3737,7 @@ class HandrailsTranslator(Translator):
             source_offsets=source_offsets,
             copy_source=copy_source,
         )
-        # The reader sidebar is a build option (`rsm build --sidebar`),
+        # The reader sidebar is a build option (`rsm build --no-sidebar` leaves it out),
         # independent of whether the author wrote :toc:.
         self.sidebar = sidebar
 
@@ -4293,7 +4293,7 @@ class HandrailsTranslator(Translator):
         html += '    <span class="hr-menu-item-text">Collapse all</span>\n'
         html += "  </div>\n"
         html += '  <div class="hr-menu-separator" data-role="collapse-sep"></div>\n'
-        # Keep a block open in the sidebar's Pinned view (only with --sidebar;
+        # Keep a block open in the sidebar's Pinned view (only with the sidebar;
         # handrails.js shows it on pinnable blocks).
         html += '  <div class="hr-menu-item pin" data-role="pin">\n'
         html += f"    {self._icon_ref('pin')}\n"
@@ -4419,7 +4419,7 @@ class HandrailsTranslator(Translator):
         prooftree.js as the reader scrolls), a pinned excerpt, and the Reading
         settings.
 
-        The sidebar is a build option (`rsm build --sidebar`), independent of
+        The sidebar is a build option (`rsm build --no-sidebar` leaves it out), independent of
         :toc:. On wide windows the strip holds one icon per view; on phones it
         becomes a bottom bar with one button per scope, and a scope with two
         views switches between them with text tabs.

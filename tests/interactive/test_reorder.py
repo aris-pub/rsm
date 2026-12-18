@@ -321,7 +321,7 @@ def test_reorder_is_not_offered_without_the_sidebar(page: Page, tmp_path):
         "  :step: :claim: One ::.\n  ::\n\n  :step: :claim: Two ::.\n  ::\n\n::\n"
     )
     out = tmp_path / "plain.html"
-    out.write_text(rsm.build(src, handrails=True, lint=False, standalone=True))
+    out.write_text(rsm.build(src, handrails=True, lint=False, standalone=True, sidebar=False))
     page.set_viewport_size({"width": 1400, "height": 900})
     page.goto(out.as_uri(), wait_until="load")
     page.wait_for_function(RSM_READY, timeout=10_000)

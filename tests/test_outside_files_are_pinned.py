@@ -131,14 +131,14 @@ def test_other_sites_are_not_checked():
 
 @pytest.mark.parametrize("standalone", [False, True])
 def test_built_page_loads_only_pinned_files(standalone):
-    html = rsm.build(SRC, handrails=True, lint=False, standalone=standalone)
+    html = rsm.build(SRC, handrails=True, lint=False, standalone=standalone, sidebar=False)
     assert unpinned(library_addresses(html)) == []
 
 
 def test_standalone_page_is_checked_against_real_addresses():
     """Without this, a change in how addresses are found could leave the check
     above with nothing to check."""
-    html = rsm.build(SRC, handrails=True, lint=False, standalone=True)
+    html = rsm.build(SRC, handrails=True, lint=False, standalone=True, sidebar=False)
     assert len(library_addresses(html)) >= 2
 
 
@@ -152,7 +152,7 @@ def test_folder_build_loads_only_pinned_files(tmp_path, monkeypatch):
         output_filename="index.html",
         write_output=True,
         handrails=True,
-        standalone=False,
+        standalone=False, sidebar=False,
     )
     files = [p for p in out.rglob("*") if p.suffix in {".html", ".js", ".css"}]
     assert out / "index.html" in files

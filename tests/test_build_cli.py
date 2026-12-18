@@ -23,7 +23,7 @@ class TestMakeCLIFileOutput:
 
         # Run rsm build in tmp_path directory
         subprocess.run(
-            f"rsm build {src_file}",
+            f"rsm build --no-sidebar {src_file}",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -45,7 +45,7 @@ class TestMakeCLIFileOutput:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file}",
+            f"rsm build --no-sidebar {src_file}",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -89,7 +89,7 @@ class TestMakeCLIFileOutput:
         src_file.write_text(src)
 
         result = subprocess.run(
-            f"rsm build {src_file}",
+            f"rsm build --no-sidebar {src_file}",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -116,7 +116,7 @@ class TestMakeCLIFileOutput:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file} -o myfile",
+            f"rsm build --no-sidebar {src_file} -o myfile",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -137,7 +137,7 @@ class TestMakeCLIFileOutput:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file} -o build/",
+            f"rsm build --no-sidebar {src_file} -o build/",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -159,7 +159,7 @@ class TestMakeCLIFileOutput:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file} -o dist/document",
+            f"rsm build --no-sidebar {src_file} -o dist/document",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -181,7 +181,7 @@ class TestMakeCLIFileOutput:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file} --standalone",
+            f"rsm build --no-sidebar {src_file} --standalone",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -213,7 +213,7 @@ class TestMakeCLIFileOutput:
         css_file.write_text(custom_css)
 
         subprocess.run(
-            f"rsm build {src_file}",
+            f"rsm build --no-sidebar {src_file}",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -245,7 +245,7 @@ class TestMakeCLIFileOutput:
         custom_css_file.write_text(custom_css)
 
         subprocess.run(
-            f"rsm build {src_file} --css {custom_css_file}",
+            f"rsm build --no-sidebar {src_file} --css {custom_css_file}",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -281,7 +281,7 @@ class TestMakeCLIFileOutput:
         custom_css_file.write_text(custom_css)
 
         subprocess.run(
-            f"rsm build {src_file} --css {custom_css_file}",
+            f"rsm build --no-sidebar {src_file} --css {custom_css_file}",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -310,7 +310,7 @@ class TestMakeCLIFileOutput:
         custom_css_file.write_text(custom_css)
 
         subprocess.run(
-            f"rsm build {src_file} --css {custom_css_file} --standalone",
+            f"rsm build --no-sidebar {src_file} --css {custom_css_file} --standalone",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -341,7 +341,7 @@ class TestMakeCLIFileOutput:
         src_file.write_text(src)
 
         result = subprocess.run(
-            f"rsm build {src_file} --css nonexistent.css",
+            f"rsm build --no-sidebar {src_file} --css nonexistent.css",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -363,7 +363,7 @@ class TestMakePythonAPINoFileOutput:
     def test_make_api_returns_html_string(self):
         """Test that rsm.build() returns HTML as string."""
         src = "# Test\n\nAPI call.\n"
-        result = rsm.build(src)
+        result = rsm.build(src, sidebar=False)
 
         assert isinstance(result, str)
         assert "<html" in result
@@ -381,7 +381,7 @@ class TestMakePythonAPINoFileOutput:
             os.chdir(tmp_path)
 
             # Call API
-            result = rsm.build(src)
+            result = rsm.build(src, sidebar=False)
             assert isinstance(result, str)
 
             # Should NOT create index.html or static/
@@ -398,7 +398,7 @@ class TestMakePythonAPINoFileOutput:
         src_file.write_text(src)
 
         # Call API with path
-        result = rsm.build(path=str(src_file))
+        result = rsm.build(path=str(src_file), sidebar=False)
         assert isinstance(result, str)
         assert "API with path" in result
 
@@ -414,7 +414,7 @@ class TestMakePythonAPINoFileOutput:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file} --menu-right",
+            f"rsm build --no-sidebar {src_file} --menu-right",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -438,7 +438,7 @@ class TestMakePythonAPINoFileOutput:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file} --menu-right --standalone",
+            f"rsm build --no-sidebar {src_file} --menu-right --standalone",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -465,7 +465,7 @@ class TestMakePythonAPINoFileOutput:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file} --no-theme-toggle",
+            f"rsm build --no-sidebar {src_file} --no-theme-toggle",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -492,7 +492,7 @@ class TestMakePythonAPINoFileOutput:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file}",
+            f"rsm build --no-sidebar {src_file}",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -518,7 +518,7 @@ class TestMakePythonAPINoFileOutput:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file} --no-theme-toggle --standalone",
+            f"rsm build --no-sidebar {src_file} --no-theme-toggle --standalone",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -584,7 +584,7 @@ def test_build_keeps_in_page_references_in_html_assets(tmp_path):
     src_file.write_text("# Test\n\n:figure: {\n  :path: widget.html\n}\n::\n")
 
     result = subprocess.run(
-        ["rsm", "build", str(src_file)],
+        ["rsm", "build", "--no-sidebar", str(src_file)],
         cwd=tmp_path,
         check=True,
         capture_output=True,

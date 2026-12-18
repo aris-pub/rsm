@@ -24,7 +24,7 @@ def _prepaint_tag(head):
 
 
 def test_folder_build_has_no_inline_classic_scripts_in_its_head():
-    head = _head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False))
+    head = _head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False, sidebar=False))
     for attrs, body in re.findall(r"<script\b([^>]*)>(.*?)</script>", head, re.S):
         if 'type="module"' in attrs:
             continue
@@ -32,30 +32,30 @@ def test_folder_build_has_no_inline_classic_scripts_in_its_head():
 
 
 def test_folder_build_loads_prepaint_from_a_file():
-    head = _head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False))
+    head = _head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False, sidebar=False))
     tag = _prepaint_tag(head)
     assert 'src="static/prepaint.js"' in tag
 
 
 def test_prepaint_runs_before_the_reader_scripts_and_is_not_deferred():
-    head = _head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False))
+    head = _head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False, sidebar=False))
     tag = _prepaint_tag(head)
     assert "defer" not in tag and "async" not in tag and "module" not in tag
 
 
 def test_data_attributes_follow_the_page():
-    with_sidebar = _prepaint_tag(_head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False)))
+    with_sidebar = _prepaint_tag(_head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False, sidebar=False)))
     assert "data-reading" in with_sidebar
     assert "data-loading" in with_sidebar
 
     no_toggle = _prepaint_tag(
-        _head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False, theme_toggle=False))
+        _head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False, theme_toggle=False, sidebar=False))
     )
     assert "data-reading" not in no_toggle
 
 
 def test_structured_head_carries_the_prepaint_file():
-    result = rsm.build(SIDEBAR_SRC, handrails=True, lint=False, structured=True, theme_toggle=False)
+    result = rsm.build(SIDEBAR_SRC, handrails=True, lint=False, structured=True, theme_toggle=False, sidebar=False)
     assert 'src="static/prepaint.js"' in _prepaint_tag(result["head"])
 
 
@@ -68,7 +68,7 @@ def test_folder_build_writes_prepaint_into_static(tmp_path):
 
 
 def test_standalone_inlines_the_same_file():
-    head = _head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False, standalone=True))
+    head = _head(rsm.build(SIDEBAR_SRC, handrails=True, lint=False, standalone=True, sidebar=False))
     tag = _prepaint_tag(head)
     assert "src=" not in tag
     assert (STATIC / "prepaint.js").read_text().strip() in head

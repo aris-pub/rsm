@@ -12,7 +12,7 @@ def test_default_output_derives_from_input(tmp_path):
     rsm_file.write_text("# Test\n\nContent.")
 
     result = subprocess.run(
-        ["rsm", "build", str(rsm_file)],
+        ["rsm", "build", "--no-sidebar", str(rsm_file)],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -30,7 +30,7 @@ def test_output_flag_strips_html_suffix(tmp_path):
     rsm_file.write_text("# Test\n\nContent.")
 
     result = subprocess.run(
-        ["rsm", "build", str(rsm_file), "-o", "output.html"],
+        ["rsm", "build", "--no-sidebar", str(rsm_file), "-o", "output.html"],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -51,7 +51,7 @@ def test_output_flag_without_suffix_adds_html(tmp_path):
     rsm_file.write_text("# Test\n\nContent.")
 
     result = subprocess.run(
-        ["rsm", "build", str(rsm_file), "-o", "myoutput"],
+        ["rsm", "build", "--no-sidebar", str(rsm_file), "-o", "myoutput"],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -72,7 +72,7 @@ def test_output_directory_only_derives_from_input(tmp_path):
     build_dir.mkdir()
 
     result = subprocess.run(
-        ["rsm", "build", str(rsm_file), "-o", "build/"],
+        ["rsm", "build", "--no-sidebar", str(rsm_file), "-o", "build/"],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -93,7 +93,7 @@ def test_output_directory_and_filename(tmp_path):
     build_dir.mkdir()
 
     result = subprocess.run(
-        ["rsm", "build", str(rsm_file), "-o", "build/custom.html"],
+        ["rsm", "build", "--no-sidebar", str(rsm_file), "-o", "build/custom.html"],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -108,7 +108,7 @@ def test_output_directory_and_filename(tmp_path):
 def test_string_input_defaults_to_index(tmp_path):
     """Test that string input (-c) still creates index.html by default."""
     result = subprocess.run(
-        ["rsm", "build", "# Test", "-c"],
+        ["rsm", "build", "--no-sidebar", "# Test", "-c"],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -130,7 +130,7 @@ def test_multiple_files_same_directory(tmp_path):
     # Build all files
     for i in range(1, 4):
         result = subprocess.run(
-            ["rsm", "build", f"doc{i}.rsm"],
+            ["rsm", "build", "--no-sidebar", f"doc{i}.rsm"],
             cwd=tmp_path,
             capture_output=True,
             text=True,

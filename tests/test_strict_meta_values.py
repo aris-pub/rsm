@@ -101,12 +101,17 @@ def _main(monkeypatch, *argv):
 
 
 def _args(command):
-    return [command, "paper.rsm", *(["--to", "json"] if command == "export" else [])]
+    return [
+        command,
+        *(["--no-sidebar"] if command == "build" else []),
+        "paper.rsm",
+        *(["--to", "json"] if command == "export" else []),
+    ]
 
 
 def _strict_error(src):
     with pytest.raises(RSMTransformerError, match="invalid values") as info:
-        rsm.build(source=src, strict=True, lint=False)
+        rsm.build(source=src, strict=True, lint=False, sidebar=False)
     return [ln for ln in str(info.value).split("\n") if ln.startswith("  - ")]
 
 
@@ -124,7 +129,7 @@ def test_strict_stops_and_names_the_line(src, key, bad, allowed):
 def test_without_strict_the_value_is_logged_and_the_page_is_built(
     caplog, src, key, bad, allowed
 ):
-    html = rsm.build(source=src, strict=False, lint=False)
+    html = rsm.build(source=src, strict=False, lint=False, sidebar=False)
     assert "Text." in html
     messages = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
     expected = f"Invalid value for :{key}: on line 5: {bad!r}"
@@ -138,7 +143,7 @@ def test_command_line_build_strict_exits_1_and_writes_no_page(
     folder = paper(src)
     run = "import sys; from rsm.cli import main; sys.exit(main())"
     result = subprocess.run(
-        [sys.executable, "-c", run, "build", "paper.rsm", "--strict"],
+        [sys.executable, "-c", run, "build", "--no-sidebar", "paper.rsm", "--strict"],
         cwd=folder,
         capture_output=True,
         text=True,
@@ -155,7 +160,7 @@ def test_command_line_build_without_strict_exits_0_and_writes_the_page(
     monkeypatch, paper, src, key, bad, allowed
 ):
     folder = paper(src)
-    assert _main(monkeypatch, "build", "paper.rsm") == 0
+    assert _main(monkeypatch, "build", "--no-sidebar", "paper.rsm") == 0
     assert (folder / "paper.html").exists()
 
 
@@ -198,7 +203,7 @@ def test_serve_stops_before_it_serves_only_with_strict(
     monkeypatch.setattr(cli.livereload, "Server", FakeServer)
     paper(_config(":accent: teal"))
     if strict:
-        code = _main(monkeypatch, "serve", "paper.rsm", "--no-browser", "--strict")
+        code = _main(monkeypatch, "serve", "--no-sidebar", "paper.rsm", "--no-browser", "--strict")
         assert code == 1
         err = capsys.readouterr().err
         assert "Strict mode enabled: invalid values in manuscript:\n" in err
@@ -206,7 +211,7 @@ def test_serve_stops_before_it_serves_only_with_strict(
         assert "Traceback" not in err
         assert not served
     else:
-        assert _main(monkeypatch, "serve", "paper.rsm", "--no-browser") == 0
+        assert _main(monkeypatch, "serve", "--no-sidebar", "paper.rsm", "--no-browser") == 0
         assert served
 
 
@@ -239,7 +244,7 @@ def test_strict_stops_wherever_the_meta_is(src, line, key):
     errors = _strict_error(src)
     assert len(errors) == 1, errors
     assert f"Invalid value for :{key}: on line {line}: " in errors[0], errors
-    rsm.build(source=src, strict=False, lint=False)
+    rsm.build(source=src, strict=False, lint=False, sidebar=False)
 
 
 def test_strict_lists_every_invalid_value():
@@ -259,7 +264,7 @@ def test_strict_builds_a_source_with_valid_values():
         "  :author-display-last: 1\n  :override-date: 2024-01-15\n}\n::\n\n"
         ":toc: {:view: tree, :orientation: horizontal}\n::\n\n## One\n\nText.\n"
     )
-    assert "Text." in rsm.build(source=src, strict=True, lint=False)
+    assert "Text." in rsm.build(source=src, strict=True, lint=False, sidebar=False)
 
 
 def test_a_parser_forgets_the_invalid_values_of_an_earlier_source():
@@ -279,7 +284,7 @@ def test_a_parser_forgets_the_invalid_values_of_an_earlier_source():
     ids=["codeblock", "inline"],
 )
 def test_code_in_an_unknown_language_is_shown_without_highlighting(caplog, src):
-    html = rsm.build(source=src, strict=False, lint=False)
+    html = rsm.build(source=src, strict=False, lint=False, sidebar=False)
     assert "x &lt; 1" in html
     # The page also holds the source, so only the code element is checked.
     code = BeautifulSoup(html, "html.parser").select_one(".manuscript code")
@@ -290,10 +295,10 @@ def test_code_in_an_unknown_language_is_shown_without_highlighting(caplog, src):
         for m in messages
     ), messages
     with pytest.raises(RSMTransformerError, match="Invalid value for :lang:"):
-        rsm.build(source=src, strict=True, lint=False)
+        rsm.build(source=src, strict=True, lint=False, sidebar=False)
 
 
 def test_code_in_a_known_language_is_highlighted():
     src = ":codeblock: {:lang: python}\nx = 1\n::\n"
-    html = rsm.build(source=src, strict=True, lint=False)
+    html = rsm.build(source=src, strict=True, lint=False, sidebar=False)
     assert 'class="highlight python"' in html

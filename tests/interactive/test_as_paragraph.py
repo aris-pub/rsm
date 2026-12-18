@@ -64,7 +64,7 @@ MEASURE = """() => {
 def test_as_paragraph_figure_fits_the_column(page: Page, tmp_path, monkeypatch, width):
     (tmp_path / "wide.svg").write_text(WIDE_SVG)
     monkeypatch.chdir(tmp_path)
-    html = rsm.build(SRC, handrails=True, lint=False, standalone=True)
+    html = rsm.build(SRC, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "as-paragraph.html"
     out.write_text(html)
 
@@ -103,7 +103,7 @@ Some text before the widget.
 
 
 def _load_click_doc(page: Page, tmp_path) -> None:
-    html = rsm.build(CLICK_SRC, handrails=True, lint=False, standalone=True)
+    html = rsm.build(CLICK_SRC, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "as-paragraph-click.html"
     out.write_text(html)
     page.set_viewport_size({"width": 1280, "height": 800})
@@ -158,7 +158,7 @@ SELECT_SRC = """# Doc
 
 
 def test_text_in_as_paragraph_widget_can_be_selected(page: Page, tmp_path):
-    html = rsm.build(SELECT_SRC, handrails=True, lint=False, standalone=True)
+    html = rsm.build(SELECT_SRC, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "as-paragraph-select.html"
     out.write_text(html)
     page.set_viewport_size({"width": 1280, "height": 800})
@@ -206,7 +206,7 @@ NESTED_SRC = """# Doc
 def test_click_in_nested_as_paragraph_widget_selects_no_block(page: Page, tmp_path):
     # With the widget's block unable to take focus, a press must not hand the
     # focus to the block around it either.
-    html = rsm.build(NESTED_SRC, handrails=True, lint=False, standalone=True)
+    html = rsm.build(NESTED_SRC, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "as-paragraph-nested.html"
     out.write_text(html)
     page.set_viewport_size({"width": 1280, "height": 800})

@@ -10,8 +10,9 @@ a reader can do, and the examples on them are RSM pages where each feature
 can be tried.
 
 Some features depend on how the author built the page. The sidebar, and the
-features that live in it, are on a page built with ``rsm build --sidebar``.
-Each page below says when a feature needs the sidebar.
+features that live in it, are on every page except one built with
+``rsm build --no-sidebar``. Each page below says when a feature needs the
+sidebar.
 
 .. toctree::
    :maxdepth: 1

@@ -242,7 +242,7 @@ function widgetPreview(fig) {
 }
 
 // The pin control in a reference preview: an icon in the preview's top-right
-// corner. Offered only when the page has the sidebar (`--sidebar`), the place a
+// corner. Offered only when the page has the sidebar, the place a
 // pinned block goes.
 function pinBar(href) {
   if (!document.querySelector(".proof-rail")) return "";

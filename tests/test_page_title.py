@@ -11,6 +11,7 @@ from rsm.tsparser import RSMParserError, TSParser
 
 
 def _page_title(src: str, **kwargs) -> str:
+    kwargs.setdefault("sidebar", False)
     html = rsm.build(src, lint=False, **kwargs)
     return re.search(r"<title>(.*?)</title>", html, re.S).group(1)
 
@@ -72,7 +73,7 @@ def test_plain_title_is_escaped():
 
 def test_plain_title_is_only_in_title():
     src = "# The $K$ case {:plain-title: Distinct tab words}\n\nText.\n"
-    html = rsm.build(src, lint=False)
+    html = rsm.build(src, lint=False, sidebar=False)
     # The page keeps a copy of the whole source, which holds the meta as written.
     html = re.sub(r'<div class="rsm-source hide">.*?</div>', "", html, flags=re.S)
     assert html.count("Distinct tab words") == 1

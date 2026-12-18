@@ -84,7 +84,7 @@ def test_tooltip_box_uses_braiid_card(page: Page, interactive_server: str, dark:
 def test_tooltip_box_uses_braiid_card_standalone(page: Page, tmp_path, dark: bool):
     """The same must hold in the standalone build, where tooltipster CSS is
     inlined into the vendor layer rather than linked (rsm-3y7)."""
-    html = rsm.build(FIXTURE_SRC, handrails=True, lint=False, standalone=True)
+    html = rsm.build(FIXTURE_SRC, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "standalone.html"
     out.write_text(html)
 

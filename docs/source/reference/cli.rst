@@ -72,9 +72,9 @@ The page has handrails.
    needs other files or the network, such as a video file or an image from a
    web address.
 
-``--sidebar``
-   Adds the reader sidebar, with the table of contents, the notation, the
-   proof steps and the pinned blocks. See :ref:`reading-sidebar`.
+``--no-sidebar``
+   Leaves out the reader sidebar, which has the table of contents, the
+   notation, the proof steps and the pinned blocks. See :ref:`reading-sidebar`.
 
 ``--css``
    A CSS file to add to the page. See :ref:`styling`.

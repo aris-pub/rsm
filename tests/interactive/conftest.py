@@ -170,6 +170,7 @@ def folder_build(tmp_path: Path):
 
         for f in files:
             shutil.copy(f, tmp_path / Path(f).name)
+        kwargs.setdefault("sidebar", False)
         # Asset paths resolve from the working directory.
         with _chdir(tmp_path):
             rsm.build(

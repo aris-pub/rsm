@@ -25,7 +25,7 @@ MEASURE = """() => {
 
 
 def _gap(page: Page, tmp_path, line: str) -> float:
-    html = rsm.build(f"# T\n\n{line}\n", handrails=True, lint=False, standalone=True)
+    html = rsm.build(f"# T\n\n{line}\n", handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "gap.html"
     out.write_text(html)
     page.goto(out.as_uri(), wait_until="load")

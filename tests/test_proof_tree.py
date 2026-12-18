@@ -258,7 +258,7 @@ def test_interface_says_manuscript_not_paper():
     assert not re.search(r"\bpaper\b", rail, re.I)
 
 
-def test_cli_build_sidebar_flag(tmp_path):
+def test_cli_build_no_sidebar_flag(tmp_path):
     import subprocess
     import sys
 
@@ -267,9 +267,9 @@ def test_cli_build_sidebar_flag(tmp_path):
     out = tmp_path / "out.html"
     run = "import sys; from rsm.cli import main; sys.argv[0] = 'rsm'; sys.exit(main())"
     cmd = [sys.executable, "-c", run, "build", str(src), "--standalone", "-o", str(out)]
-    subprocess.run(cmd + ["--sidebar"], check=True, capture_output=True)
-    assert 'class="proof-rail' in out.read_text()
     subprocess.run(cmd, check=True, capture_output=True)
+    assert 'class="proof-rail' in out.read_text()
+    subprocess.run(cmd + ["--no-sidebar"], check=True, capture_output=True)
     assert 'class="proof-rail' not in out.read_text()
 
 

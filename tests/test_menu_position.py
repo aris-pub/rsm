@@ -13,7 +13,7 @@ class TestMenuPositionParameter:
     def test_menu_position_default_is_left(self):
         """Test that menu_position defaults to left (no CSS override)."""
         source = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=True, lint=False)
+        result = rsm.build(source, handrails=True, lint=False, sidebar=False)
 
         # Should not contain the right-position CSS override
         assert (
@@ -24,7 +24,7 @@ class TestMenuPositionParameter:
     def test_menu_position_left_no_override(self):
         """Test that menu_position='left' does not inject CSS override."""
         source = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=True, lint=False, menu_position="left")
+        result = rsm.build(source, handrails=True, lint=False, menu_position="left", sidebar=False)
 
         # Should not contain the right-position CSS override
         assert "left: 32px !important" not in result
@@ -33,7 +33,7 @@ class TestMenuPositionParameter:
     def test_menu_position_right_injects_css(self):
         """Test that menu_position='right' injects CSS override."""
         source = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=True, lint=False, menu_position="right")
+        result = rsm.build(source, handrails=True, lint=False, menu_position="right", sidebar=False)
 
         # Should contain the right-position CSS override
         assert ".hr-menu-zone .hr-menu" in result
@@ -45,7 +45,7 @@ class TestMenuPositionParameter:
         """Test that menu_position='right' works with standalone=True."""
         source = ":rsm:\n\nHello world.\n\n::"
         result = rsm.build(
-            source, handrails=True, lint=False, standalone=True, menu_position="right"
+            source, handrails=True, lint=False, standalone=True, menu_position="right", sidebar=False
         )
 
         # Should contain the right-position CSS override
@@ -57,7 +57,7 @@ class TestMenuPositionParameter:
     def test_menu_position_works_without_handrails(self):
         """Test that menu_position doesn't break when handrails=False."""
         source = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=False, lint=False, menu_position="right")
+        result = rsm.build(source, handrails=False, lint=False, menu_position="right", sidebar=False)
 
         # Should still inject the CSS (even though no menus will be present)
         assert "left: 32px !important" in result

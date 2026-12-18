@@ -19,7 +19,7 @@ class TestCLISubcommands:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file}",
+            f"rsm build --no-sidebar {src_file}",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -80,7 +80,7 @@ class TestCLISubcommands:
         src_file.write_text(src)
 
         result = subprocess.run(
-            f"rsm build {src_file} --serve",
+            f"rsm build --no-sidebar {src_file} --serve",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -150,7 +150,7 @@ class TestCLISubcommands:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file} -o custom",
+            f"rsm build --no-sidebar {src_file} -o custom",
             cwd=tmp_path,
             shell=True,
             capture_output=True,
@@ -170,7 +170,7 @@ class TestCLISubcommands:
         src_file.write_text(src)
 
         subprocess.run(
-            f"rsm build {src_file} --standalone",
+            f"rsm build --no-sidebar {src_file} --standalone",
             cwd=tmp_path,
             shell=True,
             capture_output=True,

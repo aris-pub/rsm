@@ -456,6 +456,7 @@ def test_paragraph_with_title_keeps_its_label():
 def build_html(src: str, tmp_path, **kw) -> str:
     path = tmp_path / "doc.rsm"
     path.write_text(dedent(src).lstrip())
+    kw.setdefault("sidebar", False)
     rsm.build(
         path=str(path),
         output_dir=str(tmp_path),

@@ -16,30 +16,30 @@ class TestThemeToggleParameter:
 
     def test_theme_toggle_true_emits_boot_script(self):
         source = "Hello world.\n\n"
-        result = rsm.build(source, handrails=False, lint=False, theme_toggle=True)
+        result = rsm.build(source, handrails=False, lint=False, theme_toggle=True, sidebar=False)
         assert "data-reading" in result
 
     def test_theme_toggle_false_omits_boot_script(self):
         source = "Hello world.\n\n"
-        result = rsm.build(source, handrails=False, lint=False, theme_toggle=False)
+        result = rsm.build(source, handrails=False, lint=False, theme_toggle=False, sidebar=False)
         assert "data-reading" not in result
 
     def test_no_standalone_chrome_toggle_button(self):
         """Light/dark moved to the sidebar Reading tab; no chrome button is injected."""
         source = "Hello world.\n\n"
-        result = rsm.build(source, handrails=False, lint=False, theme_toggle=True)
+        result = rsm.build(source, handrails=False, lint=False, theme_toggle=True, sidebar=False)
         assert 'class="rsm-theme-toggle"' not in result
         assert "addEventListener('click'" not in result
 
     def test_theme_toggle_default_is_true(self):
         source = "Hello world.\n\n"
-        result = rsm.build(source, handrails=False, lint=False)
+        result = rsm.build(source, handrails=False, lint=False, sidebar=False)
         assert "data-reading" in result
 
     def test_theme_toggle_works_with_standalone(self):
         source = "Hello world.\n\n"
         result = rsm.build(
-            source, handrails=False, lint=False, standalone=True, theme_toggle=False
+            source, handrails=False, lint=False, standalone=True, theme_toggle=False, sidebar=False
         )
         # No chrome toggle button, and still valid standalone HTML. (We don't
         # assert on localStorage here: standalone inlines the bundle, whose

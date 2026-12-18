@@ -49,7 +49,7 @@ MEASURE = """() => {
 
 def _build(word: str, tmp_path) -> str:
     src = f"# T\n\n## {HEADING.format(word)}\n\nSome text.\n"
-    html = rsm.build(src, handrails=True, lint=False, standalone=True)
+    html = rsm.build(src, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "hyphenated.html"
     out.write_text(html)
     return out.as_uri()
