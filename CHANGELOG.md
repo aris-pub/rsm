@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.2.0] - 2026-12-18
+
+### Added
+
+- `rsm.build` takes `copy_source`. With `copy_source=False` the page has no hidden copy of the source, as `rsm.render` already allowed.
+
+### Changed
+
+- A page that puts RSM's HTML into one of its own elements, as Studio does, can call `onload` again on that element each time it replaces the HTML. Each call sets up the new HTML as on a fresh page: the author block, fold buttons, sidebar, pins, focus mode and the dependency lens all work on it. A built page calls `onload` once, as before.
+
 ## [2.1.4] - 2026-12-18
 
 ### Changed
