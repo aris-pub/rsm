@@ -37,9 +37,12 @@ export function wireReadingPanel(panel) {
   panel.addEventListener("click", (ev) => {
     const btn = ev.target.closest(".reading-opt");
     if (!btn) return;
-    const row = btn.closest(".reading-row");
-    const control = row.dataset.control;
-    syncReadingRow(row, btn.dataset.value);
+    const control = btn.closest(".reading-row").dataset.control;
+    // A page can show more than one Reading panel (Studio shows its settings
+    // drawer and the preview's own sidebar), so every one shows the choice.
+    for (const row of document.querySelectorAll(`.reading-row[data-control="${control}"]`)) {
+      syncReadingRow(row, btn.dataset.value);
+    }
     applyReading(control, btn.dataset.value);
     const prefs = readReadingPrefs();
     prefs[control] = btn.dataset.value;

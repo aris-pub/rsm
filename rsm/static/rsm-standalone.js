@@ -4114,9 +4114,10 @@ var RSM = (() => {
     panel.addEventListener("click", (ev) => {
       const btn = ev.target.closest(".reading-opt");
       if (!btn) return;
-      const row = btn.closest(".reading-row");
-      const control = row.dataset.control;
-      syncReadingRow(row, btn.dataset.value);
+      const control = btn.closest(".reading-row").dataset.control;
+      for (const row of document.querySelectorAll(`.reading-row[data-control="${control}"]`)) {
+        syncReadingRow(row, btn.dataset.value);
+      }
       applyReading(control, btn.dataset.value);
       const prefs2 = readReadingPrefs();
       prefs2[control] = btn.dataset.value;
