@@ -179,6 +179,16 @@ def jump(page: Page, link: str = STEP_REF) -> None:
 def open_sheet(page: Page, view: str = "document") -> None:
     tap(page, f'{BAR} .rail-strip-btn[data-view="{view}"]')
     expect(page.locator(f"{SHEET}.open")).to_be_visible()
+    # The pills read the sheet's height from --rail-sheet-h, which sidebar.js
+    # sets from a ResizeObserver. The browser runs it before the next frame is
+    # drawn, so a reader never sees the old value, but a test can measure in
+    # between (rsm-q7gt).
+    page.wait_for_function(
+        """(sel) => getComputedStyle(document.documentElement)
+             .getPropertyValue('--rail-sheet-h').trim()
+             === document.querySelector(sel).offsetHeight + 'px'""",
+        arg=SHEET,
+    )
 
 
 # ---- 1. The lens bar and the pills on a phone ---------------------------------
