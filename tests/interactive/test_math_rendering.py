@@ -292,3 +292,38 @@ class TestMathPreamble:
             return el.querySelector('mjx-assistive-mml').textContent.trim();
         }""")
         assert text == "y"
+
+
+def test_widgets_can_typeset_their_own_math(page, interactive_server):
+    """window.rsm.typesetMath typesets math that a widget adds after load."""
+    page.goto(f"{interactive_server}/sidebar.html")
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.evaluate(
+        r"""async () => {
+          const el = document.createElement('span');
+          el.className = 'math';
+          el.id = 'widget-math';
+          el.textContent = '\\(x^2\\)';
+          document.querySelector('.manuscript').appendChild(el);
+          await window.rsm.typesetMath(el);
+        }"""
+    )
+    assert page.locator("#widget-math mjx-container").count() == 1
+
+
+def test_widgets_can_wait_for_math_to_be_typeset(page, interactive_server):
+    """window.rsm.mathIdle resolves once the math that was asked for is laid out."""
+    page.goto(f"{interactive_server}/sidebar.html")
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.evaluate(
+        r"""async () => {
+          const el = document.createElement('span');
+          el.className = 'math';
+          el.id = 'widget-math';
+          el.textContent = '\\(y^3\\)';
+          document.querySelector('.manuscript').appendChild(el);
+          window.rsm.typesetMath(el);
+          await window.rsm.mathIdle();
+        }"""
+    )
+    assert page.locator("#widget-math mjx-container").count() == 1

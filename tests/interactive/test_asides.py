@@ -762,3 +762,13 @@ def test_phrase_underline_is_clipped_to_the_text(page: Page, interactive_server:
         ".map((a) => getComputedStyle(a).backgroundClip))]"
     )
     assert clips == ["content-box"], clips
+
+
+def test_a_hash_change_to_an_aside_opens_it(page: Page, interactive_server: str):
+    _load(page, interactive_server, 375)
+    assert "rsm-aside-open" not in page.locator("#a-two").get_attribute("class")
+    page.evaluate("() => { location.hash = 'a-two'; }")
+    page.wait_for_function(
+        "() => document.getElementById('a-two').classList.contains('rsm-aside-open')",
+        timeout=3000,
+    )

@@ -48,3 +48,55 @@ def test_tip_cancelled_when_pointer_leaves_before_delay(
     page.mouse.move(700, 450)
     page.wait_for_timeout(HOVER_DELAY_MS + 250)
     expect(page.locator("#rsm-ui-tip")).to_be_hidden()
+
+
+def _shown_by_hover(page: Page):
+    _strip_control(page).hover()
+    tip = page.locator("#rsm-ui-tip")
+    expect(tip).to_be_visible(timeout=2000)
+    return tip
+
+
+def _focus_by_key(page: Page):
+    """Focus the control from the keyboard, so that it matches :focus-visible."""
+    page.locator(".manuscript .paragraph.hr").first.focus()
+    for _ in range(200):
+        page.keyboard.press("Tab")
+        if page.evaluate(
+            "() => document.activeElement.matches('.rail-strip-btn[data-view=\"contents\"]')"
+        ):
+            return
+    raise AssertionError("Tab never reached the Contents button")
+
+
+def test_tip_shows_on_keyboard_focus_and_hides_when_focus_leaves(
+    page: Page, interactive_server: str
+):
+    _load(page, interactive_server)
+    page.mouse.move(700, 450)
+    _focus_by_key(page)
+    tip = page.locator("#rsm-ui-tip")
+    expect(tip).to_be_visible(timeout=2000)
+    page.evaluate("() => document.activeElement.blur()")
+    expect(tip).to_be_hidden()
+
+
+def test_a_click_hides_the_tip(page: Page, interactive_server: str):
+    _load(page, interactive_server)
+    tip = _shown_by_hover(page)
+    page.evaluate("() => document.querySelector('.manuscript').click()")
+    expect(tip).to_be_hidden()
+
+
+def test_escape_hides_the_tip(page: Page, interactive_server: str):
+    _load(page, interactive_server)
+    tip = _shown_by_hover(page)
+    page.keyboard.press("Escape")
+    expect(tip).to_be_hidden()
+
+
+def test_scrolling_hides_the_tip(page: Page, interactive_server: str):
+    _load(page, interactive_server)
+    tip = _shown_by_hover(page)
+    page.evaluate("() => window.scrollBy(0, 300)")
+    expect(tip).to_be_hidden()

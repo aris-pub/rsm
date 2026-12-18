@@ -987,3 +987,153 @@ def test_desktop_strip_is_icon_only(page: Page, interactive_server: str):
     assert page.locator(".rail-strip .rail-strip-label:visible").count() == 0
     for b in page.locator(".rail-strip-btn:visible").all():
         assert b.get_attribute("aria-label")
+
+
+def test_contents_graph_labels_are_sized_when_the_panel_opens(
+    page: Page, interactive_server: str
+):
+    """The Contents graph is hidden while the panel is closed, so its labels can
+    be sized only once the panel opens and the graph has a width."""
+    _load(page, interactive_server)
+    graph = page.locator(".proof-rail .rail-doc-map svg.toc-tree")
+    assert graph.evaluate("el => el.style.getPropertyValue('--toc-label-px')") == ""
+    _show(page, "contents")
+    page.wait_for_function(
+        """() => {
+          const svg = document.querySelector('.proof-rail .rail-doc-map svg.toc-tree');
+          return svg.getBoundingClientRect().width > 0
+            && svg.style.getPropertyValue('--toc-label-px') !== '';
+        }""",
+        timeout=5_000,
+    )
+
+
+def test_a_proof_picked_from_the_empty_proof_panel_is_opened_and_followed(
+    page: Page, interactive_server: str
+):
+    """With no proof on screen the Proof panel lists the proofs. Picking one
+    opens it if it is folded, shows it in the panel, and jumps to it by hash."""
+    page.set_viewport_size({"width": 1400, "height": 400})
+    page.goto(f"{interactive_server}/collapsed.html")
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_selector(".proof-rail.active", state="attached", timeout=10_000)
+    # Below both proofs, so that no proof is on screen when the panel opens.
+    page.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)")
+    _show(page, "steps")
+    link = page.locator(".proof-rail .rail-proof-link").first
+    link.wait_for(state="visible", timeout=5_000)
+    key = link.get_attribute("data-proof")
+    proof = page.locator(f'.proof[data-nodeid="{key}"]')
+    assert "hr-collapsed" in proof.get_attribute("class")
+    # The address already names the proof, so the link's own jump changes
+    # nothing and the panel has to open the proof itself.
+    page.evaluate(
+        "(id) => history.replaceState(null, '', '#' + id)", proof.get_attribute("id")
+    )
+    link.click()
+    page.wait_for_function(
+        f"""() => document.querySelector('.proof-rail-item[data-proof="{key}"]')
+                 .classList.contains('shown')""",
+        timeout=5_000,
+    )
+    assert "hr-collapsed" not in proof.get_attribute("class")
+    assert page.evaluate("() => location.hash.slice(1)") == proof.get_attribute("id")
+
+
+def _serve_copy(page: Page, server: str, name: str) -> None:
+    """Serve sidebar.html at another address: the same page under a second path."""
+    html = page.request.get(f"{server}/sidebar.html").text()
+    page.route(f"**/{name}", lambda route: route.fulfill(body=html, content_type="text/html"))
+    page.goto(f"{server}/{name}")
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_selector(".proof-rail.active", state="attached", timeout=10_000)
+
+
+def test_the_last_views_come_back_after_a_reload(page: Page, interactive_server: str):
+    _load(page, interactive_server)
+    page.evaluate("() => localStorage.clear()")
+    _load(page, interactive_server)
+    assert "doc-view-notation" not in _rail_class(page)
+    _show(page, "notation")
+    _show(page, "state")
+    _load(page, interactive_server)
+    assert "doc-view-notation" in _rail_class(page)
+    assert "proof-view-state" in _rail_class(page)
+
+
+def test_each_page_keeps_its_own_views(page: Page, interactive_server: str):
+    _load(page, interactive_server)
+    page.evaluate("() => localStorage.clear()")
+    _load(page, interactive_server)
+    _show(page, "notation")
+    _serve_copy(page, interactive_server, "sidebar-copy.html")
+    assert "doc-view-notation" not in _rail_class(page)
+
+
+def test_a_click_outside_the_unfolded_strip_folds_it(page: Page, interactive_server: str):
+    _load(page, interactive_server)
+    _show(page, "contents")
+    page.click(".proof-rail .rail-head-views")
+    page.wait_for_function(
+        "() => document.documentElement.classList.contains('rail-strip-unfolded')"
+    )
+    page.locator("#sec-intro").click()
+    page.wait_for_function(
+        "() => !document.documentElement.classList.contains('rail-strip-unfolded')",
+        timeout=5_000,
+    )
+
+
+def test_keyboard_focus_selects_the_proof_and_clears_outside_it(
+    page: Page, interactive_server: str
+):
+    """The panel follows the keyboard: focus on a step shows its proof, and
+    focus that leaves every proof clears the panel."""
+    _load(page, interactive_server)
+    page.locator("#st-1").evaluate("el => el.focus()")
+    key = page.locator(".proof[data-nodeid]").first.get_attribute("data-nodeid")
+    item = page.locator(f'.proof-rail-item[data-proof="{key}"]')
+    page.wait_for_function(
+        f"""() => document.querySelector('.proof-rail-item[data-proof="{key}"]')
+                 .classList.contains('shown')""",
+        timeout=5_000,
+    )
+    page.locator(".manuscript .paragraph.hr").first.evaluate("el => el.focus()")
+    page.wait_for_function(
+        "() => document.querySelector('.proof-rail').classList.contains('no-proof')",
+        timeout=5_000,
+    )
+    assert "shown" not in item.get_attribute("class")
+
+
+def test_the_last_view_comes_back_after_a_reload(page: Page, interactive_server: str):
+    _load(page, interactive_server)
+    page.evaluate("() => localStorage.clear()")
+    _load(page, interactive_server)
+    assert "scope-reading" not in _rail_class(page)
+    _show(page, "reading")
+    _load(page, interactive_server)
+    assert "scope-reading" in _rail_class(page)
+    assert not _is_open(page)
+
+
+def test_clicking_a_symbol_does_not_focus_the_block_under_it(
+    page: Page, interactive_server: str
+):
+    """The click on a symbol goes to Notation only: the paragraph around the
+    symbol is never focused on the way."""
+    _load(page, interactive_server)
+    page.evaluate(
+        """() => {
+          window.__focused = [];
+          document.addEventListener('focusin', (ev) => {
+            if (ev.target.closest('.manuscript')) window.__focused.push(ev.target.className);
+          });
+        }"""
+    )
+    page.locator(".manuscript .paragraph .nt-eig").first.click()
+    page.wait_for_function(
+        "() => document.activeElement && document.activeElement.classList.contains('rail-notation-input')",
+        timeout=5_000,
+    )
+    assert page.evaluate("() => window.__focused") == []
