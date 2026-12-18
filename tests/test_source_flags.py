@@ -39,3 +39,16 @@ def test_render_defaults_emit_neither():
     html = rsm.render(SRC, handrails=True)
     assert "data-source-start=" not in html
     assert SOURCE_DIV not in html
+
+
+def test_build_with_the_sidebar_can_leave_the_source_out():
+    """Studio's preview is built with the sidebar, and needs the offsets for
+    annotations but not the hidden copy of the source."""
+    body = rsm.build(SRC, sidebar=True, structured=True, copy_source=False)["body"]
+    assert "data-source-start=" in body
+    assert SOURCE_DIV not in body
+    assert "proof-rail" in body
+
+
+def test_build_keeps_the_source_by_default():
+    assert SOURCE_DIV in rsm.build(SRC)

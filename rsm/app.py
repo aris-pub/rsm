@@ -607,6 +607,7 @@ def build(
     root_dir: Path | None = None,
     sidebar: bool = False,
     theme: str | None = None,
+    copy_source: bool = True,
 ) -> str | dict:
     """Process RSM source and optionally write output files.
 
@@ -656,6 +657,9 @@ def build(
         The design system of the page, "braiid" or "book". It wins over the
         document's ``:theme:`` key. None (the default) keeps the key, or BRAIID
         when the document sets none.
+    copy_source : bool
+        Include a hidden copy of the source, which the copy-source dialog reads
+        (default: True).
 
     Returns
     -------
@@ -682,6 +686,7 @@ def build(
         root_dir=root_dir,
         sidebar=sidebar,
         theme=theme,
+        copy_source=copy_source,
     ).run()
 
     if not structured:
