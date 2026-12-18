@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.4] - 2026-12-18
+
+### Changed
+
+- Reading choices now stay in sync across every Reading panel on the page. When two panels are visible at once, such as the Studio settings drawer and the preview's own sidebar, picking an option in one updates the other instead of leaving the old choice highlighted.
+
 ## [2.1.3] - 2026-12-18
 
 ### Changed
