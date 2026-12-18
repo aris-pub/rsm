@@ -24,6 +24,7 @@ import * as deplens from './deplens.js';
 import * as shareview from './shareview.js';
 import * as uitip from './uitip.js';
 import * as minimap from './minimap.js';
+import * as copy from './copy.js';
 import * as margin from './margin.js';
 import * as captions from './captions.js';
 import * as asides from './asides.js';
@@ -97,6 +98,13 @@ async function load(root, { keys = true, scroller = null } = {}) {
       authors.setup(root);
     } catch (err) {
       console.error("Setting up authors.js FAILED!", err);
+    }
+
+    // Plain text with LaTeX on the clipboard (listener added once)
+    try {
+      copy.setup();
+    } catch (err) {
+      console.error("Loading copy.js FAILED!", err);
     }
 
     // Handrails - set up event listeners once
