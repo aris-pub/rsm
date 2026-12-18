@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- A page that puts RSM's HTML into an element that scrolls, as Studio does, can pass that element to `onload` as `scroller`. The minimap then follows that element and replaces its scroll bar, and CSS places the minimap against the nearest box with layout containment. Without `scroller`, HTML inside an element gets no minimap, as before.
+- The minimap draws a dot for each element with a `data-minimap-mark` attribute, at the element's place in the paper. The dot carries the attribute's value as `data-mark`, so that a page can style each kind. Dots follow elements as they are added, removed or moved.
+
 ## [2.3.0] - 2026-12-18
 
 ### Changed

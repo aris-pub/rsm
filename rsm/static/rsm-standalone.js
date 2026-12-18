@@ -544,7 +544,7 @@ var RSM = (() => {
       const MJ = window.MathJax;
       const doc = MJ?.startup?.document;
       if (!doc) return;
-      const place2 = readerPlace();
+      const place3 = readerPlace();
       const focused = document.activeElement?.closest?.("mjx-container") ? document.activeElement.closest("span.math, div.mathblock") : null;
       const drawn = /* @__PURE__ */ new Set();
       const byDrawing = /* @__PURE__ */ new Map();
@@ -564,8 +564,8 @@ var RSM = (() => {
         container.replaceWith(item.typesetRoot.cloneNode(true));
       }
       mathRendered(document);
-      if (place2 && place2.el.isConnected) {
-        window.scrollBy(0, place2.el.getBoundingClientRect().top - place2.top);
+      if (place3 && place3.el.isConnected) {
+        window.scrollBy(0, place3.el.getBoundingClientRect().top - place3.top);
       }
       if (focused && !focused.contains(document.activeElement)) {
         focused.querySelector("mjx-container")?.focus({ preventScroll: true });
@@ -5143,13 +5143,13 @@ var RSM = (() => {
       proof.classList.add("reorder-dragging");
       step.bodyEl.classList.add("reorder-dragged");
       if (model.svg) pinTreeCurrent(model.svg, String(step.idx));
-      const place2 = (slot) => {
+      const place3 = (slot) => {
         if (slot < others.length) container.insertBefore(indicator, others[slot]);
         else container.appendChild(indicator);
       };
       const onMove = (e) => {
         const slot = slotUnderPointer(others, e.clientY);
-        place2(slot);
+        place3(slot);
         if (legal.has(slot)) {
           target = slot;
           indicator.classList.remove("illegal");
@@ -5462,7 +5462,7 @@ var RSM = (() => {
     let holdTimer = null;
     let shownTimer = null;
     let pressed = null;
-    function place2(el) {
+    function place3(el) {
       const b = el.getBoundingClientRect();
       tip.style.left = "0px";
       tip.style.top = "0px";
@@ -5491,7 +5491,7 @@ var RSM = (() => {
       tip.textContent = text;
       owner = el;
       el.setAttribute("aria-describedby", tip.id);
-      place2(el);
+      place3(el);
     }
     function show(el, now) {
       clearTimeout(timer);
@@ -5584,10 +5584,14 @@ var RSM = (() => {
   var READING_KEY2 = "rsm-reading";
   var mm = null;
   var switchObserver = null;
-  function setup14(root2 = document) {
-    if (root2 !== document) return;
+  var place2 = null;
+  function setup14(root2 = document, { scroller = null } = {}) {
+    if (root2 !== document && !scroller) return;
     if (!document.body || document.body.getAttribute("data-minimap") === "false") return;
-    if (!document.querySelector("main.manuscriptwrapper")) return;
+    const main = root2.querySelector("main.manuscriptwrapper");
+    if (!main) return;
+    if (mm && (mm.main !== main || mm.scroller !== scroller)) unmount();
+    place2 = { main, scroller };
     watchReaderSwitch();
     if (!readerTurnedOff()) mount();
   }
@@ -5634,12 +5638,44 @@ var RSM = (() => {
   function laidOut(el) {
     return el.getClientRects().length > 0;
   }
-  function collectMarks(main) {
-    const sh = document.documentElement.scrollHeight || 1;
-    const fraction = (el) => {
-      const top2 = el.getBoundingClientRect().top + window.scrollY;
-      return Math.max(0, Math.min(1, top2 / sh));
+  function viewOf(scroller) {
+    if (!scroller) {
+      const html = document.documentElement;
+      return {
+        events: window,
+        classed: html,
+        scrollTop: () => window.scrollY,
+        clientHeight: () => window.innerHeight,
+        scrollHeight: () => html.scrollHeight || 1,
+        offset: (el) => el.getBoundingClientRect().top + window.scrollY,
+        scrollTo: (opts) => window.scrollTo(opts)
+      };
+    }
+    return {
+      events: scroller,
+      classed: scroller,
+      scrollTop: () => scroller.scrollTop,
+      clientHeight: () => scroller.clientHeight,
+      scrollHeight: () => scroller.scrollHeight || 1,
+      offset: (el) => el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientTop + scroller.scrollTop,
+      scrollTo: (opts) => scroller.scrollTo(opts)
     };
+  }
+  function fractionOf(view) {
+    const sh = view.scrollHeight();
+    return (el) => Math.max(0, Math.min(1, view.offset(el) / sh));
+  }
+  function collectDots(main, view) {
+    const fraction = fractionOf(view);
+    const out = [];
+    for (const el of main.querySelectorAll("[data-minimap-mark]")) {
+      if (inChrome(el) || !laidOut(el)) continue;
+      out.push({ mark: el.getAttribute("data-minimap-mark"), pos: fraction(el) });
+    }
+    return out;
+  }
+  function collectMarks(main, view) {
+    const fraction = fractionOf(view);
     const out = [];
     const sections = [...main.querySelectorAll("section")].filter(
       (s) => !inChrome(s) && laidOut(s)
@@ -5668,16 +5704,15 @@ var RSM = (() => {
     return out;
   }
   function mount() {
-    if (mm) return;
-    const main = document.querySelector("main.manuscriptwrapper");
-    if (!main) return;
+    if (mm || !place2 || !place2.main.isConnected) return;
+    const { main, scroller } = place2;
     try {
-      mm = build(main);
+      mm = build(main, scroller);
     } catch (err) {
       console.error("Mounting the minimap FAILED!", err);
-      document.querySelectorAll(".rsm-minimap").forEach((n) => n.remove());
+      main.querySelectorAll(".rsm-minimap").forEach((n) => n.remove());
       mm = null;
-      document.documentElement.classList.remove("rsm-minimap-on");
+      viewOf(scroller).classed.classList.remove("rsm-minimap-on");
     }
   }
   function unmount() {
@@ -5685,16 +5720,17 @@ var RSM = (() => {
     mm.teardown();
     mm = null;
   }
-  function build(main) {
-    const html = document.documentElement;
+  function build(main, scroller) {
+    const view = viewOf(scroller);
     const motionMql = window.matchMedia(REDUCED_MOTION);
     const nav = document.createElement("nav");
     nav.className = "rsm-minimap";
     nav.setAttribute("aria-label", "Document map");
-    nav.innerHTML = '<div class="rsm-minimap-track" aria-hidden="true"><div class="rsm-minimap-box"></div><div class="rsm-minimap-marks"></div><div class="rsm-minimap-tip"></div></div><ul class="rsm-minimap-links"></ul>';
+    nav.innerHTML = '<div class="rsm-minimap-track" aria-hidden="true"><div class="rsm-minimap-box"></div><div class="rsm-minimap-marks"></div><div class="rsm-minimap-dots"></div><div class="rsm-minimap-tip"></div></div><ul class="rsm-minimap-links"></ul>';
     const track2 = nav.querySelector(".rsm-minimap-track");
     const box = nav.querySelector(".rsm-minimap-box");
     const marksEl = nav.querySelector(".rsm-minimap-marks");
+    const dotsEl = nav.querySelector(".rsm-minimap-dots");
     const tip = nav.querySelector(".rsm-minimap-tip");
     const list = nav.querySelector(".rsm-minimap-links");
     const railStrip = main.querySelector(":scope > .rail-strip");
@@ -5761,8 +5797,19 @@ var RSM = (() => {
       }
       paintHover();
     }
+    function renderDots(dots) {
+      dotsEl.textContent = "";
+      for (const d of dots) {
+        const node = document.createElement("div");
+        node.className = "rsm-minimap-mark mm-dot";
+        node.dataset.mark = d.mark;
+        node.style.top = d.pos * 100 + "%";
+        dotsEl.appendChild(node);
+      }
+    }
     function compute() {
-      render(collectMarks(main));
+      render(collectMarks(main, view));
+      renderDots(collectDots(main, view));
       updateViewport();
     }
     function scheduleCompute() {
@@ -5771,9 +5818,9 @@ var RSM = (() => {
     }
     function updateViewport() {
       frame2 = 0;
-      const sh = html.scrollHeight || 1;
-      box.style.top = window.scrollY / sh * 100 + "%";
-      box.style.height = Math.min(1, window.innerHeight / sh) * 100 + "%";
+      const sh = view.scrollHeight();
+      box.style.top = view.scrollTop() / sh * 100 + "%";
+      box.style.height = Math.min(1, view.clientHeight() / sh) * 100 + "%";
     }
     function onScroll() {
       if (!frame2) frame2 = requestAnimationFrame(updateViewport);
@@ -5832,13 +5879,12 @@ var RSM = (() => {
     function scrollToY(y, how) {
       const h = trackRect().height || 1;
       const f = Math.max(0, Math.min(1, y / h));
-      window.scrollTo({ top: f * html.scrollHeight - window.innerHeight / 2, behavior: how });
+      view.scrollTo({ top: f * view.scrollHeight() - view.clientHeight() / 2, behavior: how });
     }
     function jumpTo2(i) {
       const m = marks[i];
       if (!m) return;
-      const top = m.el.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: top - window.innerHeight / 2, behavior: behavior() });
+      view.scrollTo({ top: view.offset(m.el) - view.clientHeight() / 2, behavior: behavior() });
       lastJumped = m.el;
     }
     function fingerLike(ev) {
@@ -5988,32 +6034,45 @@ var RSM = (() => {
     nav.addEventListener("focusin", onFocusIn);
     nav.addEventListener("focusout", onFocusOut);
     list.addEventListener("click", onLinkClick);
-    window.addEventListener("scroll", onScroll, { passive: true });
+    view.events.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", scheduleCompute);
     window.addEventListener("load", scheduleCompute);
     document.addEventListener("rsm:handrail-toggle", scheduleCompute);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleCompute) : null;
-    if (ro) ro.observe(main);
+    if (ro) {
+      ro.observe(main);
+      if (!scroller) ro.observe(document.body);
+    }
+    const mo = new MutationObserver((records) => {
+      if (records.some((r) => !nav.contains(r.target))) scheduleCompute();
+    });
+    mo.observe(main, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-minimap-mark"]
+    });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => mm && scheduleCompute());
     compute();
-    html.classList.add("rsm-minimap-on");
+    view.classed.classList.add("rsm-minimap-on");
     window.dispatchEvent(new Event("resize"));
     function teardown() {
       clearTimeout(sleepTimer);
       clearTimeout(tipTimer);
       clearTimeout(computeTimer);
       if (frame2) cancelAnimationFrame(frame2);
-      window.removeEventListener("scroll", onScroll);
+      view.events.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", scheduleCompute);
       window.removeEventListener("load", scheduleCompute);
       document.removeEventListener("rsm:handrail-toggle", scheduleCompute);
       if (ro) ro.disconnect();
+      mo.disconnect();
       phoneWatch.disconnect();
       nav.remove();
-      html.classList.remove("rsm-minimap-on");
+      view.classed.classList.remove("rsm-minimap-on");
       window.dispatchEvent(new Event("resize"));
     }
-    return { nav, teardown, compute };
+    return { nav, main, scroller, teardown, compute };
   }
 
   // rsm/static/captions.js
@@ -6055,7 +6114,7 @@ var RSM = (() => {
     return run.then((first) => first ? revealWhenSettled() : void 0);
   }
   var pageReady = false;
-  async function load(root2, { keys = true } = {}) {
+  async function load(root2, { keys = true, scroller = null } = {}) {
     const first = !pageReady;
     pageReady = true;
     try {
@@ -6188,7 +6247,7 @@ var RSM = (() => {
       }
       if (first) window.__rsmPlace = placeReaderEarly;
       try {
-        setup14(root2);
+        setup14(root2, { scroller });
       } catch (err) {
         console.error("Loading minimap.js FAILED!", err);
       }
