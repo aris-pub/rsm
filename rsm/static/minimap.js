@@ -590,7 +590,12 @@ function build(main, scroller) {
   window.addEventListener("load", scheduleCompute);
   document.addEventListener("rsm:handrail-toggle", scheduleCompute);
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleCompute) : null;
-  if (ro) ro.observe(main);
+  if (ro) {
+    ro.observe(main);
+    // The page can grow without main growing, as when the phone sheet opens
+    // and the body makes room for it.
+    if (!scroller) ro.observe(document.body);
+  }
   // Elements that gain or lose data-minimap-mark, or are added with it, such as
   // search matches. Changes inside the strip itself are left out.
   const mo = new MutationObserver((records) => {

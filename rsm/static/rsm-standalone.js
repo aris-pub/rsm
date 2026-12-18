@@ -6039,7 +6039,10 @@ var RSM = (() => {
     window.addEventListener("load", scheduleCompute);
     document.addEventListener("rsm:handrail-toggle", scheduleCompute);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleCompute) : null;
-    if (ro) ro.observe(main);
+    if (ro) {
+      ro.observe(main);
+      if (!scroller) ro.observe(document.body);
+    }
     const mo = new MutationObserver((records) => {
       if (records.some((r) => !nav.contains(r.target))) scheduleCompute();
     });
