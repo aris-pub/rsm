@@ -1,8 +1,8 @@
 """Visual regression tests for the document minimap (rsm/static/minimap.js).
 
-Appearance guards for the strip at the right edge: marks at rest, the strip
-hovered with a label showing, a focused mark, and the phone strip while it
-shows. Behaviour is covered by tests/interactive/test_minimap.py and
+Appearance guards for the strip at the right edge: marks at rest, dots for
+elements with data-minimap-mark, the strip hovered with a label showing, a
+focused mark, and the phone strip while it shows. Behaviour is covered by tests/interactive/test_minimap.py and
 accessibility by tests/accessibility/test_minimap_a11y.py.
 
 Baselines are generated on the Linux CI runner (see tests/visual/README.md).
@@ -71,6 +71,26 @@ class TestMinimapDesktop:
         _serve(serve_rsm_html, page, DESKTOP, dark)
         page.evaluate(
             "() => window.scrollTo(0, (document.documentElement.scrollHeight - innerHeight) / 2)"
+        )
+        page.mouse.move(600, 400)
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot(clip=_strip(page)))
+
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    def test_dots_for_marked_elements(
+        self, serve_rsm_html, page: Page, assert_snapshot, dark
+    ):
+        _serve(serve_rsm_html, page, DESKTOP, dark)
+        page.evaluate(
+            """() => {
+            const ps = [...document.querySelectorAll('.manuscript p')]
+                .filter((p) => p.getClientRects().length);
+            for (const i of [0, Math.floor(ps.length / 2), ps.length - 1])
+                ps[i].setAttribute('data-minimap-mark', 'note');
+        }"""
+        )
+        page.wait_for_function(
+            "() => document.querySelectorAll('.rsm-minimap-dots .rsm-minimap-mark').length === 3"
         )
         page.mouse.move(600, 400)
         page.wait_for_timeout(300)
