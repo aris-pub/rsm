@@ -78,7 +78,7 @@ def build_folder(src_dir: Path, out_dir: Path, monkeypatch) -> Path:
         write_output=True,
         handrails=True,
         standalone=False,
-        custom_css="paper.css",
+        custom_css="paper.css", sidebar=False,
     )
     return out_dir / "index.html"
 
@@ -191,7 +191,7 @@ def test_no_unpinned_cdn_url_in_static_js():
 
 
 def test_standalone_inlines_vendored_math_libraries():
-    html = rsm.build(SRC, handrails=True, lint=False, standalone=True)
+    html = rsm.build(SRC, handrails=True, lint=False, standalone=True, sidebar=False)
     static = Path(rsm.__file__).parent / "static"
     pseudocode = (static / "pseudocode-2.4.1.min.js").read_text()
     assert pseudocode in html

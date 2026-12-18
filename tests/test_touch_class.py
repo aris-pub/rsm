@@ -18,7 +18,7 @@ TOUCH_QUERY = "(hover: none) and (pointer: coarse)"
 
 
 def test_built_page_marks_touch_devices_before_first_paint():
-    html = rsm.build(source="# T\n\nText.\n", standalone=False)
+    html = rsm.build(source="# T\n\nText.\n", standalone=False, sidebar=False)
     head = html.split("</head>")[0]
     assert re.search(r'<script src="static/prepaint\.js" data-rsm-prepaint\b[^>]*></script>', head)
     prepaint = (STATIC / "prepaint.js").read_text()

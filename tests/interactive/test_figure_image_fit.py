@@ -85,7 +85,7 @@ def images_page(tmp_path):
     (tmp_path / "wide.png").write_bytes(_png(*WIDE))
     (tmp_path / "wide-dark.png").write_bytes(_png(*WIDE))
     (tmp_path / "narrow.png").write_bytes(_png(*NARROW))
-    html = rsm.build(SRC, handrails=True, lint=False, standalone=True)
+    html = rsm.build(SRC, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "images.html"
     out.write_text(html)
     return out.as_uri()

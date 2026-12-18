@@ -123,7 +123,7 @@ _UNLABELLED = ".theorem.hr:not(#thm-kept)"
 
 
 def _serve(page: Page, server: str, source: str) -> None:
-    html = rsm.build(source=source, handrails=True, standalone=False)
+    html = rsm.build(source=source, handrails=True, standalone=False, sidebar=False)
     page.unroute("**/fold-change.html")
     page.route(
         "**/fold-change.html",
@@ -258,7 +258,7 @@ def test_generated_headings_persist(page: Page, interactive_server: str):
 
 
 def _serve_at(page: Page, server: str, source: str, name: str) -> None:
-    html = rsm.build(source=source, handrails=True, standalone=False)
+    html = rsm.build(source=source, handrails=True, standalone=False, sidebar=False)
     page.route(
         f"**/{name}", lambda route: route.fulfill(body=html, content_type="text/html")
     )

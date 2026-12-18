@@ -27,7 +27,7 @@ def test_tooltips_js_handles_all_theorem_like_types():
 def test_mathblock_outside_paragraph_gets_hr_hidden():
     """Mathblocks directly in a section (not inside a paragraph) must have hr-hidden."""
     src = "## Section\n\n$$\n  x = 1\n$$\n"
-    html = rsm.build(src)
+    html = rsm.build(src, sidebar=False)
     assert 'class="mathblock hr hr-hidden' in html, (
         "Mathblock outside paragraph should have hr-hidden class"
     )

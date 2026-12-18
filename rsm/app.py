@@ -415,7 +415,7 @@ class FullBuildApp(ProcessorApp):
         menu_position: str = "left",
         strict: bool = False,
         root_dir: Path | None = None,
-        sidebar: bool = False,
+        sidebar: bool = True,
         theme: str | None = None,
     ):
         super().__init__(
@@ -605,7 +605,7 @@ def build(
     menu_position: str = "left",
     strict: bool = False,
     root_dir: Path | None = None,
-    sidebar: bool = False,
+    sidebar: bool = True,
     theme: str | None = None,
     copy_source: bool = True,
 ) -> str | dict:
@@ -652,7 +652,7 @@ def build(
         (default: False)
     sidebar : bool
         Add the reader sidebar: contents, notation, proofs, pinned excerpts and
-        reading settings (default: False). Independent of ``:toc:``.
+        reading settings (default: True). Independent of ``:toc:``.
     theme : str, optional
         The design system of the page, "braiid" or "book". It wins over the
         document's ``:theme:`` key. None (the default) keeps the key, or BRAIID

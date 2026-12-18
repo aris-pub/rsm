@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Built pages have the reader sidebar unless the build turns it off. `rsm build` and `rsm serve` take `--no-sidebar` in place of `--sidebar`, and `rsm.build` has `sidebar=True` by default. `rsm render` and `rsm.render` are unchanged.
+
 ## [2.2.0] - 2026-12-18
 
 ### Added

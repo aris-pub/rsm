@@ -35,7 +35,7 @@ def _overflow(page: Page, selector: str, axis: str) -> str:
 
 
 def test_figure_and_table_are_not_vertical_scroll_containers(page: Page, tmp_path):
-    html = rsm.build(SRC, handrails=True, lint=False, standalone=True)
+    html = rsm.build(SRC, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "overflow.html"
     out.write_text(html)
 
@@ -73,7 +73,7 @@ def test_wide_content_scrolls_horizontally_without_page_scroll(page: Page, tmp_p
     """Clipping the vertical axis must not remove horizontal scroll: a table
     wider than the column still scrolls sideways inside its box, and the page
     itself never scrolls horizontally (rsm-0uy)."""
-    html = rsm.build(WIDE_TABLE, handrails=True, lint=False, standalone=True)
+    html = rsm.build(WIDE_TABLE, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "wide.html"
     out.write_text(html)
 
@@ -124,7 +124,7 @@ def test_figure_child_does_not_scroll_vertically(page: Page, tmp_path):
     """A figure child that overflows its box by a few pixels clips the overflow
     instead of showing a vertical scrollbar, and wide content in a figure child
     still scrolls sideways (rsm-ie0)."""
-    html = rsm.build(TALL_WIDGET, handrails=True, lint=False, standalone=True)
+    html = rsm.build(TALL_WIDGET, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "tall.html"
     out.write_text(html)
 

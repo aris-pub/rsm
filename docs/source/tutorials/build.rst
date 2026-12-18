@@ -49,14 +49,16 @@ The error names each item and its line.
 The reader sidebar
 ------------------
 
+The page has a sidebar, with the table of contents, the document's notation,
+the steps of its proofs and the parts that the reader has pinned. See
+:ref:`reading-sidebar` for what readers can do with it. To build the page
+without it:
+
 .. code-block:: bash
 
-   rsm build paper.rsm --sidebar
+   rsm build paper.rsm --no-sidebar
 
-``--sidebar`` adds a sidebar to the page, with the table of contents, the
-document's notation, the steps of its proofs and the parts that the reader
-has pinned. See :ref:`reading-sidebar` for what readers can do with it. You
-can give ``rsm serve`` the same option.
+You can give ``rsm serve`` the same option.
 
 
 Preview while you write

@@ -26,13 +26,13 @@ class TestStandaloneMode:
         """Test that rsm.build() accepts standalone parameter."""
         source = ":rsm:\n\nHello world.\n\n::"
         # Should not raise
-        result = rsm.build(source, handrails=False, lint=False, standalone=True)
+        result = rsm.build(source, handrails=False, lint=False, standalone=True, sidebar=False)
         assert "<html" in result.lower()
 
     def test_standalone_false_uses_relative_static_paths(self):
         """standalone=False links static/ relative to the page (rsm-3wf)."""
         source = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=False, lint=False, standalone=False)
+        result = rsm.build(source, handrails=False, lint=False, standalone=False, sidebar=False)
 
         assert 'href="static/braiid.css"' in result
         # tooltipster CSS is imported into the vendor cascade layer (rsm-3y7).
@@ -46,7 +46,7 @@ class TestStandaloneMode:
     def test_standalone_true_inlines_jquery(self):
         """Standalone inlines jQuery instead of loading it from a CDN (rsm-nyg)."""
         source = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=False, lint=False, standalone=True)
+        result = rsm.build(source, handrails=False, lint=False, standalone=True, sidebar=False)
 
         # No longer loaded from a CDN or a /static/ path; the source is inlined.
         assert "cdn.jsdelivr.net/npm/jquery" not in result
@@ -57,7 +57,7 @@ class TestStandaloneMode:
         """Standalone inlines tooltipster CSS in the vendor cascade layer (not a
         CDN), so BRAIID's base-layer tooltip theme wins (rsm-3y7)."""
         source = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=False, lint=False, standalone=True)
+        result = rsm.build(source, handrails=False, lint=False, standalone=True, sidebar=False)
 
         assert "cdn.jsdelivr.net/npm/tooltipster" not in result
         assert "@layer vendor" in result
@@ -66,7 +66,7 @@ class TestStandaloneMode:
     def test_standalone_true_uses_studio_url_for_rsm_assets(self):
         """Test that standalone=True uses Studio backend URL for RSM assets."""
         source = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=False, lint=False, standalone=True)
+        result = rsm.build(source, handrails=False, lint=False, standalone=True, sidebar=False)
 
         # RSM CSS should point to Studio backend (or be inlined)
         # The exact URL format will be determined by implementation
@@ -77,14 +77,14 @@ class TestStandaloneMode:
     def test_standalone_true_uses_cdn_for_math(self):
         """Test that standalone=True includes CDN URLs for math rendering."""
         source = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=False, lint=False, standalone=True)
+        result = rsm.build(source, handrails=False, lint=False, standalone=True, sidebar=False)
 
         assert "mathjax" in result.lower()
 
     def test_standalone_true_uses_cdn_for_pseudocode(self):
         """Test that standalone=True preserves pseudocode.js CDN URL."""
         source = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=False, lint=False, standalone=True)
+        result = rsm.build(source, handrails=False, lint=False, standalone=True, sidebar=False)
 
         # Pseudocode CSS should use CDN
         assert "pseudocode" in result.lower()
@@ -92,7 +92,7 @@ class TestStandaloneMode:
     def test_standalone_output_is_valid_html(self):
         """Test that standalone output is a complete, valid HTML document."""
         source = ":rsm:\n\n# Test Title\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=False, lint=False, standalone=True)
+        result = rsm.build(source, handrails=False, lint=False, standalone=True, sidebar=False)
 
         # Must have all required HTML structure
         assert "<html" in result.lower()
@@ -104,7 +104,7 @@ class TestStandaloneMode:
     def test_standalone_default_is_false(self):
         """Test that standalone defaults to False for backwards compatibility."""
         source = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(source, handrails=False, lint=False)
+        result = rsm.build(source, handrails=False, lint=False, sidebar=False)
 
         # Default behavior links static/ relative to the page
         assert 'href="static/braiid.css"' in result
@@ -122,7 +122,7 @@ class TestStandaloneSelfContained:
 
     def _build(self):
         return rsm.build(
-            ":rsm:\n\nHello world.\n\n::", handrails=False, lint=False, standalone=True
+            ":rsm:\n\nHello world.\n\n::", handrails=False, lint=False, standalone=True, sidebar=False
         )
 
     def test_braiid_css_is_inlined_not_at_main(self):
@@ -180,7 +180,7 @@ class TestStandaloneCDNVersions:
     def test_jquery_version_is_3_6_0(self):
         """jQuery is inlined (not from a CDN) and is the vendored 3.6.0 (rsm-nyg)."""
         source = ":rsm:\n\nTest.\n\n::"
-        result = rsm.build(source, handrails=False, lint=False, standalone=True)
+        result = rsm.build(source, handrails=False, lint=False, standalone=True, sidebar=False)
 
         assert "/npm/jquery@" not in result  # not loaded from a CDN
         assert 'version = "3.6.0"' in result  # the inlined jQuery source is v3.6.0
@@ -188,7 +188,7 @@ class TestStandaloneCDNVersions:
     def test_tooltipster_is_the_vendored_bundle(self):
         """Standalone inlines the vendored tooltipster bundle, not a CDN copy."""
         source = ":rsm:\n\nTest.\n\n::"
-        result = rsm.build(source, handrails=False, lint=False, standalone=True)
+        result = rsm.build(source, handrails=False, lint=False, standalone=True, sidebar=False)
 
         assert "/npm/tooltipster@" not in result
         assert "tooltipster-base" in result  # vendored CSS content is present
@@ -319,6 +319,7 @@ BRAIID_CSS = Path(__file__).parent.parent / "braiid" / "braiid.css"
 
 
 def _standalone(src: str = "# T\n\nHello.\n", **kwargs) -> str:
+    kwargs.setdefault("sidebar", False)
     return rsm.build(src, handrails=True, lint=False, standalone=True, **kwargs)
 
 
@@ -339,7 +340,7 @@ class TestStandaloneSystemFonts:
             handrails=True,
             lint=False,
             write_output=True,
-            output_dir=str(tmp_path),
+            output_dir=str(tmp_path), sidebar=False,
         )
         css = (tmp_path / "static" / "braiid.css").read_text()
         assert "fonts.googleapis.com" not in css
@@ -437,7 +438,7 @@ class TestStandaloneRefusesNetworkContent:
         assert "line 14: script https://cdn.example.com/block.js" in msg
 
     def test_folder_build_accepts_the_same_content(self):
-        html = rsm.build(NETWORK_SRC, handrails=True, lint=False)
+        html = rsm.build(NETWORK_SRC, handrails=True, lint=False, sidebar=False)
         assert "clip.mp4" in html
 
     def test_dark_and_static_image_urls(self):
@@ -541,7 +542,7 @@ class TestStandaloneRefusesNetworkContent:
         src = tmp_path / "paper.rsm"
         src.write_text(NETWORK_SRC)
         result = subprocess.run(
-            ["rsm", "build", str(src), "--standalone"],
+            ["rsm", "build", "--no-sidebar", str(src), "--standalone"],
             cwd=tmp_path,
             capture_output=True,
             text=True,

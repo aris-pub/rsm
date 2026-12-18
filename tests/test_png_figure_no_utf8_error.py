@@ -82,7 +82,7 @@ def test_png_figure_build_emits_no_utf8_decode_error(
         path=str(rsm_path),
         write_output=True,
         output_dir=str(output_dir),
-        output_filename="tiny.html",
+        output_filename="tiny.html", sidebar=False,
     )
 
     decode_errors = [
@@ -121,7 +121,7 @@ def test_png_figure_build_emits_no_unable_to_resolve_warning(
         path=str(rsm_path),
         write_output=True,
         output_dir=str(output_dir),
-        output_filename="tiny.html",
+        output_filename="tiny.html", sidebar=False,
     )
 
     unresolved = [

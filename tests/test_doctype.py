@@ -13,7 +13,7 @@ class TestDOCTYPEDeclaration:
     def test_build_includes_doctype(self):
         """Test that rsm.build() includes DOCTYPE declaration."""
         src = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(src, handrails=False, lint=False)
+        result = rsm.build(src, handrails=False, lint=False, sidebar=False)
 
         assert result.startswith("<!DOCTYPE html>"), (
             "HTML output must start with DOCTYPE declaration to trigger standards mode"
@@ -22,7 +22,7 @@ class TestDOCTYPEDeclaration:
     def test_build_standalone_includes_doctype(self):
         """Test that rsm.build(standalone=True) includes DOCTYPE declaration."""
         src = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(src, handrails=False, lint=False, standalone=True)
+        result = rsm.build(src, handrails=False, lint=False, standalone=True, sidebar=False)
 
         assert result.startswith("<!DOCTYPE html>"), (
             "Standalone HTML output must start with DOCTYPE declaration"
@@ -31,7 +31,7 @@ class TestDOCTYPEDeclaration:
     def test_build_structured_includes_doctype_in_body(self):
         """Test that rsm.build(structured=True) body starts with DOCTYPE when reassembled."""
         src = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(src, handrails=False, lint=False, structured=True)
+        result = rsm.build(src, handrails=False, lint=False, structured=True, sidebar=False)
 
         # Structured mode returns dict with head/body/init_script
         assert isinstance(result, dict)
@@ -42,7 +42,7 @@ class TestDOCTYPEDeclaration:
         # would have had the DOCTYPE. We can't test the full HTML directly in structured mode,
         # but we can test that non-structured mode (which uses the same builder) has DOCTYPE.
         # This test is mainly for documentation that structured mode comes from a DOCTYPE'd source.
-        full_html = rsm.build(src, handrails=False, lint=False, structured=False)
+        full_html = rsm.build(src, handrails=False, lint=False, structured=False, sidebar=False)
         assert full_html.startswith("<!DOCTYPE html>")
 
     def test_folder_builder_includes_doctype(self, tmp_path):
@@ -74,7 +74,7 @@ class TestDOCTYPEDeclaration:
     def test_doctype_is_html5(self):
         """Test that DOCTYPE is HTML5 format (not XHTML or HTML4)."""
         src = ":rsm:\n\nHello world.\n\n::"
-        result = rsm.build(src, handrails=False, lint=False)
+        result = rsm.build(src, handrails=False, lint=False, sidebar=False)
 
         # HTML5 DOCTYPE is case-insensitive but conventionally uppercase
         assert result.startswith("<!DOCTYPE html>"), (

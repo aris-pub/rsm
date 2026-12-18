@@ -58,6 +58,7 @@ def _open_offline(page: Page, tmp_path: Path, name: str) -> list[str]:
     """Build the page, open it from file:// and return the list that collects
     every http(s) request it attempts (each one is blocked)."""
     src, kwargs = PAGES[name]
+    kwargs = {"sidebar": False, **kwargs}
     shutil.copy(FIGURE_PNG, tmp_path / "fig.png")
     rsm_file = tmp_path / f"{name}.rsm"
     rsm_file.write_text(src)
@@ -232,7 +233,7 @@ Inline $x + y$.
 def test_standalone_math_and_pseudocode_use_inlined_libraries(page: Page, tmp_path):
     """MathJax, its fonts and pseudocode.js are inlined, so math and algorithms
     render with no request at all (rsm-nyg.2)."""
-    html = rsm.build(MATH_SRC, handrails=True, lint=False, standalone=True)
+    html = rsm.build(MATH_SRC, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "math.html"
     out.write_text(html)
 
@@ -275,7 +276,7 @@ def _open_math_offline(page: Page, tmp_path) -> tuple[list[str], list[str]]:
     """Open a standalone math page from file:// with http(s) blocked. Returns
     the lists that collect every request and every failed load."""
     out = tmp_path / "menu.html"
-    out.write_text(rsm.build(MATH_SRC, handrails=True, lint=False, standalone=True))
+    out.write_text(rsm.build(MATH_SRC, handrails=True, lint=False, standalone=True, sidebar=False))
     requests: list[str] = []
     failures: list[str] = []
     page.on("request", lambda r: requests.append(r.url))
@@ -357,7 +358,7 @@ def test_standalone_page_has_the_keyboard_shortcuts(page: Page, tmp_path):
     # A standalone page, such as a paper on Press, is read like any other page,
     # so j moves to the next block as it does in a folder build.
     out = tmp_path / "keys.html"
-    out.write_text(rsm.build(KEYS_SRC, handrails=True, lint=False, standalone=True))
+    out.write_text(rsm.build(KEYS_SRC, handrails=True, lint=False, standalone=True, sidebar=False))
     page.goto(out.as_uri(), wait_until="load")
     page.wait_for_function(RSM_READY, timeout=10_000)
     assert page.evaluate("() => document.activeElement === document.body")
@@ -377,7 +378,7 @@ def _focused_section(page: Page) -> str:
 
 def test_l_goes_forward_and_h_goes_back_as_in_vim(page: Page, tmp_path):
     out = tmp_path / "sections.html"
-    out.write_text(rsm.build(SECTIONS_SRC, handrails=True, lint=False, standalone=True))
+    out.write_text(rsm.build(SECTIONS_SRC, handrails=True, lint=False, standalone=True, sidebar=False))
     page.goto(out.as_uri(), wait_until="load")
     page.wait_for_function(RSM_READY, timeout=10_000)
     page.locator("h2", has_text="Beta").click()

@@ -32,7 +32,7 @@ See the source at :url:{LONG_URL}:: which is one unbreakable string.
 
 
 def _build(src: str, tmp_path) -> str:
-    html = rsm.build(src, handrails=True, lint=False, standalone=True)
+    html = rsm.build(src, handrails=True, lint=False, standalone=True, sidebar=False)
     out = tmp_path / "links.html"
     out.write_text(html)
     return out.as_uri()

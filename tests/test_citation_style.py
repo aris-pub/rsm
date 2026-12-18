@@ -42,7 +42,7 @@ def _build(style, citekey):
     if style is not None:
         cfg = ":config: {\n  :citation-style: " + style + "\n}\n::\n\n"
     src = "# T\n\n" + cfg + "See :cite:" + citekey + "::.\n" + _BIB
-    return rsm.build(src, handrails=False, lint=False)
+    return rsm.build(src, handrails=False, lint=False, sidebar=False)
 
 
 def _cite_text(html):
@@ -135,7 +135,7 @@ _BIB2 = """\
 
 def _build2(style, body="See :cite:bA::."):
     cfg = ":config: {\n  :citation-style: " + style + "\n}\n::\n\n" if style else ""
-    return rsm.build("# T\n\n" + cfg + body + "\n" + _BIB2, handrails=False, lint=False)
+    return rsm.build("# T\n\n" + cfg + body + "\n" + _BIB2, handrails=False, lint=False, sidebar=False)
 
 
 def _bib_order(html):
@@ -217,7 +217,7 @@ def test_config_before_the_title(caplog):
         "# T\n\nSee :cite:knuth::.\n" + _BIB
     )
     assert TSParser().parse(src).title == "T"
-    html = rsm.build(src, handrails=False, lint=False)
+    html = rsm.build(src, handrails=False, lint=False, sidebar=False)
     assert "The CST contains errors." not in caplog.text
     assert "<h1>T</h1>" in html
     assert _cite_text(html) == "Knuth (2014)"

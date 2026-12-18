@@ -118,7 +118,7 @@ def test_inline_error_gives_the_column():
 
 def test_build_stops():
     with pytest.raises(RSMParserError):
-        rsm.build("# T\n\n:mathblock:\n  a = b \\label{x}\n::\n")
+        rsm.build("# T\n\n:mathblock:\n  a = b \\label{x}\n::\n", sidebar=False)
 
 
 def test_rsm_check_reports_the_position(tmp_path, capsys):

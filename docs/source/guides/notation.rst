@@ -92,7 +92,7 @@ For a LaTeX command that is a shortcut and not a symbol, such as ``\R`` for
 What the reader can do
 ----------------------
 
-With ``rsm build --sidebar``, the sidebar has a "Notation" view, with one row
+The sidebar has a "Notation" view, with one row
 for each symbol. On a wide screen, the view has its own icon in the strip on
 the left. On a narrow screen, it is the "Notation" tab of the "Document"
 sheet. In the view:

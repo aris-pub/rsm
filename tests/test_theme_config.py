@@ -82,7 +82,7 @@ def test_bad_theme_is_logged_and_default_used(caplog):
 
 def test_bad_theme_fails_under_strict():
     with pytest.raises(RSMTransformerError, match="theme"):
-        rsm.build(source=_config("  :theme: paper\n"), strict=True, lint=False)
+        rsm.build(source=_config("  :theme: paper\n"), strict=True, lint=False, sidebar=False)
 
 
 def test_build_with_book_html_tag_and_stylesheet(tmp_path):
@@ -90,7 +90,7 @@ def test_build_with_book_html_tag_and_stylesheet(tmp_path):
         source=_config("  :theme: book\n"),
         write_output=True,
         output_dir=str(tmp_path),
-        lint=False,
+        lint=False, sidebar=False,
     )
     assert 'data-theme="book"' in _html_tag(html)
     assert 'href="static/book.css"' in html
@@ -104,7 +104,7 @@ def test_build_without_theme_loads_braiid(tmp_path):
         source="# T\n\nText.\n",
         write_output=True,
         output_dir=str(tmp_path),
-        lint=False,
+        lint=False, sidebar=False,
     )
     assert "data-theme" not in _html_tag(html)
     assert 'href="static/braiid.css"' in html
@@ -130,7 +130,7 @@ def test_folder_build_loads_the_fonts_of_its_design_system_from_the_head(
         source=_config(f"  :theme: {theme}\n"),
         write_output=True,
         output_dir=str(tmp_path),
-        lint=False,
+        lint=False, sidebar=False,
     )
     source = (ROOT / ("rsm_book/book.css" if theme == "book" else "braiid/braiid.css")).read_text()
     imports = re.findall(r"@import url\('(https://fonts\.googleapis\.com/[^']*)'\);", source)
@@ -144,17 +144,17 @@ def test_folder_build_loads_the_fonts_of_its_design_system_from_the_head(
 
 
 def test_build_option_wins_over_the_key():
-    html = rsm.build(source=_config("  :theme: book\n"), theme="braiid", lint=False)
+    html = rsm.build(source=_config("  :theme: book\n"), theme="braiid", lint=False, sidebar=False)
     assert 'data-theme="braiid"' in _html_tag(html)
     assert 'href="static/braiid.css"' in html
 
-    html = rsm.build(source="# T\n\nText.\n", theme="book", lint=False)
+    html = rsm.build(source="# T\n\nText.\n", theme="book", lint=False, sidebar=False)
     assert 'data-theme="book"' in _html_tag(html)
     assert 'href="static/book.css"' in html
 
 
 def test_bad_build_option_is_logged_and_key_used(caplog):
-    html = rsm.build(source=_config("  :theme: book\n"), theme="paper", lint=False)
+    html = rsm.build(source=_config("  :theme: book\n"), theme="paper", lint=False, sidebar=False)
     assert 'data-theme="book"' in _html_tag(html)
     assert any(
         "paper" in r.getMessage() and r.levelno == logging.ERROR
@@ -164,7 +164,7 @@ def test_bad_build_option_is_logged_and_key_used(caplog):
 
 def test_bad_build_option_fails_under_strict():
     with pytest.raises(RSMTransformerError) as info:
-        rsm.build(source="# T\n\nText.\n", theme="paper", strict=True, lint=False)
+        rsm.build(source="# T\n\nText.\n", theme="paper", strict=True, lint=False, sidebar=False)
     assert (
         "  - Invalid value for the build option --theme: 'paper'. "
         "Allowed values: braiid, book." in str(info.value)
@@ -177,14 +177,14 @@ def test_strict_lists_bad_key_and_bad_build_option_together():
             source=_config("  :accent: teal\n"),
             theme="paper",
             strict=True,
-            lint=False,
+            lint=False, sidebar=False,
         )
     assert "Invalid value for :accent:" in str(info.value)
     assert "Invalid value for the build option --theme" in str(info.value)
 
 
 def test_standalone_book_inlines_book_and_its_system_fonts():
-    html = rsm.build(source=_config("  :theme: book\n"), standalone=True, lint=False)
+    html = rsm.build(source=_config("  :theme: book\n"), standalone=True, lint=False, sidebar=False)
     book = (ROOT / "rsm_book" / "book.css").read_text()
     fonts = (ROOT / "rsm_book" / "system-fonts.css").read_text()
     braiid = (ROOT / "braiid" / "braiid.css").read_text()
@@ -216,13 +216,13 @@ def _parse_cli(monkeypatch, *argv):
 
 @pytest.mark.parametrize("command", ["build", "serve"])
 def test_cli_theme_option(monkeypatch, command):
-    args = _parse_cli(monkeypatch, command, "paper.rsm", "--theme", "book")
+    args = _parse_cli(monkeypatch, command, "--no-sidebar", "paper.rsm", "--theme", "book")
     assert args.theme == "book"
 
 
 @pytest.mark.parametrize("command", ["build", "serve"])
 def test_cli_theme_option_default_is_unset(monkeypatch, command):
-    args = _parse_cli(monkeypatch, command, "paper.rsm")
+    args = _parse_cli(monkeypatch, command, "--no-sidebar", "paper.rsm")
     assert args.theme is None
 
 
@@ -230,7 +230,7 @@ def test_cli_build_passes_theme(monkeypatch, tmp_path):
     seen = {}
     monkeypatch.setattr(cli, "_build", lambda kwargs: seen.update(kwargs) or 0)
     monkeypatch.setattr(
-        "sys.argv", ["rsm", "build", "-c", "# T\n", "--theme", "book"]
+        "sys.argv", ["rsm", "build", "--no-sidebar", "-c", "# T\n", "--theme", "book"]
     )
     monkeypatch.chdir(tmp_path)
     assert cli.main() == 0
@@ -254,7 +254,7 @@ def test_cli_serve_forwards_theme_to_rebuilds(monkeypatch, tmp_path):
     src.write_text("# T\n")
     monkeypatch.setattr(
         "sys.argv",
-        ["rsm", "serve", str(src), "--theme", "book", "--no-browser"],
+        ["rsm", "serve", "--no-sidebar", str(src), "--theme", "book", "--no-browser"],
     )
     assert cli.main() == 0
     assert shells, "serve set up no rebuild command"
@@ -263,7 +263,7 @@ def test_cli_serve_forwards_theme_to_rebuilds(monkeypatch, tmp_path):
 
 
 def test_cli_rejects_unknown_theme(monkeypatch):
-    monkeypatch.setattr("sys.argv", ["rsm", "build", "paper.rsm", "--theme", "x"])
+    monkeypatch.setattr("sys.argv", ["rsm", "build", "--no-sidebar", "paper.rsm", "--theme", "x"])
     with pytest.raises(SystemExit) as exc:
         cli.main()
     assert exc.value.code == 2

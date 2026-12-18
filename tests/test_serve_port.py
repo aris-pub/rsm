@@ -27,7 +27,7 @@ def test_serve_with_custom_port(tmp_path):
     # Start server in background with custom port (will timeout after 2 seconds, which is expected)
     try:
         result = subprocess.run(
-            ["rsm", "serve", "test.rsm", "--port", str(port), "--no-browser"],
+            ["rsm", "serve", "--no-sidebar", "test.rsm", "--port", str(port), "--no-browser"],
             cwd=tmp_path,
             timeout=2,
             capture_output=True,
@@ -67,7 +67,7 @@ def test_serve_port_in_use_error_message(tmp_path):
     try:
         # Try to serve on the same port
         result = subprocess.run(
-            ["rsm", "serve", "test.rsm", "--port", str(port), "--no-browser"],
+            ["rsm", "serve", "--no-sidebar", "test.rsm", "--port", str(port), "--no-browser"],
             cwd=tmp_path,
             timeout=2,
             capture_output=True,
@@ -93,7 +93,7 @@ def test_serve_default_port_5500(tmp_path):
     # Start server without --port flag (will timeout after 2 seconds, which is expected)
     try:
         result = subprocess.run(
-            ["rsm", "serve", "test.rsm", "--no-browser"],
+            ["rsm", "serve", "--no-sidebar", "test.rsm", "--no-browser"],
             cwd=tmp_path,
             timeout=2,
             capture_output=True,

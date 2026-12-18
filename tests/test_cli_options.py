@@ -31,7 +31,7 @@ KEPT = {
         ["--standalone"],
         ["-o", "out"],
         ["--no-theme-toggle"],
-        ["--sidebar"],
+        ["--no-sidebar"],
     ],
     "render": [
         ["-c"],
@@ -78,7 +78,7 @@ KEPT = {
         ["-o", "out"],
         ["--port", "5600"],
         ["--no-browser"],
-        ["--sidebar"],
+        ["--no-sidebar"],
         ["--no-theme-toggle"],
         ["-v"],
         ["--log-no-timestamps"],
@@ -89,7 +89,7 @@ KEPT = {
 }
 
 REMOVED = {
-    "build": [["-r"], ["--handrails"], ["-p"], ["--print"]],
+    "build": [["-r"], ["--handrails"], ["-p"], ["--print"], ["--sidebar"]],
     "render": [["--css", "x.css"], ["--menu-right"]],
     "check": [
         ["-r"],
@@ -102,7 +102,7 @@ REMOVED = {
     ],
     "parse": [["-r"], ["--handrails"], ["--css", "x.css"], ["--menu-right"]],
     "export": [["-r"], ["--handrails"], ["--css", "x.css"], ["--menu-right"]],
-    "serve": [["-r"], ["--handrails"], ["-p"], ["--print"]],
+    "serve": [["-r"], ["--handrails"], ["-p"], ["--print"], ["--sidebar"]],
 }
 
 

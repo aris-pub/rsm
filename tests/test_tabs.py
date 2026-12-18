@@ -57,7 +57,7 @@ def _transform(src):
 
 def _html(src, handrails=True):
     return BeautifulSoup(
-        rsm.build(source=src, handrails=handrails, strict=False), "html.parser"
+        rsm.build(source=src, handrails=handrails, strict=False, sidebar=False), "html.parser"
     )
 
 

@@ -78,7 +78,7 @@ def _build(tmp_path, src):
         output_dir=str(tmp_path),
         output_filename="doc.html",
         write_output=True,
-        handrails=True,
+        handrails=True, sidebar=False,
     )
     return (tmp_path / "doc.html").read_text()
 

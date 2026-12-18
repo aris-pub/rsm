@@ -344,7 +344,7 @@ def _cmd_build(args: Namespace) -> int:
         "theme_toggle": not args.no_theme_toggle,
         "menu_position": "right" if args.menu_right else "left",
         "strict": args.strict,
-        "sidebar": args.sidebar,
+        "sidebar": not args.no_sidebar,
         "theme": args.theme,
     }
     if args.string:
@@ -591,8 +591,8 @@ def _cmd_serve(args: Namespace) -> int:
         cmd_parts.extend(["--css", custom_css])
     if args.menu_right:
         cmd_parts.append("--menu-right")
-    if args.sidebar:
-        cmd_parts.append("--sidebar")
+    if args.no_sidebar:
+        cmd_parts.append("--no-sidebar")
     if args.no_theme_toggle:
         cmd_parts.append("--no-theme-toggle")
     if args.theme:
@@ -621,7 +621,7 @@ def _cmd_serve(args: Namespace) -> int:
         "custom_css": custom_css,
         "theme_toggle": not args.no_theme_toggle,
         "menu_position": "right" if args.menu_right else "left",
-        "sidebar": args.sidebar,
+        "sidebar": not args.no_sidebar,
         "strict": args.strict,
         "theme": args.theme,
     }
@@ -730,8 +730,8 @@ def main() -> int:
         action="store_true",
     )
     build_parser.add_argument(
-        "--sidebar",
-        help="add the reader sidebar (contents, notation, proofs, pinned, reading)",
+        "--no-sidebar",
+        help="leave out the reader sidebar (contents, notation, proofs, pinned, reading)",
         action="store_true",
     )
     build_parser.add_argument(
@@ -909,8 +909,8 @@ def main() -> int:
         action="store_true",
     )
     output_opts.add_argument(
-        "--sidebar",
-        help="add the reader sidebar (contents, notation, proofs, pinned, reading)",
+        "--no-sidebar",
+        help="leave out the reader sidebar (contents, notation, proofs, pinned, reading)",
         action="store_true",
     )
     output_opts.add_argument(

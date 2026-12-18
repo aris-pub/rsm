@@ -37,8 +37,9 @@ From source to page
 **Translate** (:mod:`~rsm.translator`)
    Each part of the tree becomes HTML, which makes the body of the page. The
    translator writes into the HTML what the scripts of the page need: the
-   handrails, the numbers, the targets of the references, and, with
-   ``--sidebar``, the sidebar with the graph of the steps of each proof.
+   handrails, the numbers, the targets of the references, and, unless the page
+   is built with ``--no-sidebar``, the sidebar with the graph of the steps of
+   each proof.
 
 **Build** (:mod:`~rsm.builder`)
    The body goes into a whole page, with the styles and scripts of RSM, and
@@ -63,8 +64,8 @@ open. When the scripts run, they add the features of the page:
   are in place, so that nothing moves after it shows,
 - the handrails, the menus and the folding start to work, and the folds that
   the reader made on an earlier visit come back,
-- the tooltips, the map of the document, the margin column and, on a page
-  built with ``--sidebar``, the sidebar are set up,
+- the tooltips, the map of the document, the margin column and the sidebar
+  are set up,
 - the reading settings that the reader chose on any RSM page of the same
   website are applied.
 

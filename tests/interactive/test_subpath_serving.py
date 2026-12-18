@@ -82,7 +82,7 @@ def subpath_site(tmp_path, monkeypatch):
         write_output=True,
         handrails=True,
         standalone=False,
-        custom_css="paper.css",
+        custom_css="paper.css", sidebar=False,
     )
 
     handler = functools.partial(
