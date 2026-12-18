@@ -501,6 +501,20 @@ class TestSelectionAndLongPress:
 
 
 class TestKeyboardAndTapAreOneMark:
+    @on("braiid-tablet")
+    def test_leaving_the_touch_page_removes_the_mark(self, reader: Reader):
+        """The docs' Mouse / Touch switch takes html.touch away on an open page.
+        Focus then paints the block again, so the block keeps no second mark."""
+        page = reader.page
+        focused = "() => document.activeElement.matches('.manuscript .hr')"
+        for _ in range(40):
+            page.keyboard.press("Tab")
+            if page.evaluate(focused):
+                break
+        assert len(reader.marks()) == 1
+        page.evaluate("() => document.documentElement.classList.remove('touch')")
+        page.wait_for_function("() => !document.querySelector('.manuscript .hr.active')")
+
     @on("braiid-tablet", "braiid-mouse", "book-mouse")
     def test_keyboard_focus_and_the_tap_highlight_are_one_mark(self, reader: Reader):
         page = reader.page

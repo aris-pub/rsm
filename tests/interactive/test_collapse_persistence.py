@@ -255,3 +255,49 @@ def test_generated_headings_persist(page: Page, interactive_server: str):
     page.reload()
     page.wait_for_function(RSM_READY, timeout=10_000)
     assert page.evaluate(folded) == [True, True]
+
+
+def _serve_at(page: Page, server: str, source: str, name: str) -> None:
+    html = rsm.build(source=source, handrails=True, standalone=False)
+    page.route(
+        f"**/{name}", lambda route: route.fulfill(body=html, content_type="text/html")
+    )
+    page.goto(f"{server}/{name}")
+    page.wait_for_function(RSM_READY, timeout=10_000)
+
+
+_STARTS_FOLDED = """# Folds
+
+:theorem: {:label: thm-folded, :collapsed:}
+
+  A theorem that starts folded.
+
+::
+"""
+
+
+def test_opening_a_block_that_starts_folded_persists(page: Page, interactive_server: str):
+    """The reader's choice to open a :collapsed: block wins over the author's
+    default on the next visit."""
+    _serve_at(page, interactive_server, _STARTS_FOLDED, "starts-folded.html")
+    page.evaluate("() => localStorage.clear()")
+    page.reload()
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    theorem = page.locator("#thm-folded")
+    assert "hr-collapsed" in theorem.get_attribute("class")
+    _fold(page, "#thm-folded")
+    assert "hr-collapsed" not in theorem.get_attribute("class")
+    page.reload()
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    assert "hr-collapsed" not in page.locator("#thm-folded").get_attribute("class")
+
+
+def test_each_page_keeps_its_own_folds(page: Page, interactive_server: str):
+    """Two pages with the same blocks: a fold on one page leaves the other
+    page's block open."""
+    _serve_at(page, interactive_server, _V1, "folds-a.html")
+    page.evaluate("() => localStorage.clear()")
+    _fold(page, "#thm-kept")
+    assert "hr-collapsed" in page.locator("#thm-kept").get_attribute("class")
+    _serve_at(page, interactive_server, _V1, "folds-b.html")
+    assert "hr-collapsed" not in page.locator("#thm-kept").get_attribute("class")

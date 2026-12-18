@@ -20,6 +20,7 @@
 // prooftree.js owns the panel's content and calls setupStrip with its view API.
 
 import { isPhone, watchPhone } from "./phone.js";
+import { listen, drop } from "./latest.js";
 
 // Each strip button's view: [scope, sub-view] (sub-view null: the scope's own
 // current one, or none).
@@ -33,6 +34,22 @@ const VIEWS = {
   pinned: ["pinned", null],
   reading: ["reading", null],
 };
+
+// The observers of the strip and the panel that setupStrip set up last.
+let observers = [];
+
+// Studio replaces the paper's HTML and sets it up again: the strip and panel
+// that are gone stop being watched, and the page loses the classes they set,
+// so that the new strip starts as on a fresh page.
+export function resetStrip() {
+  if (!observers.length) return;
+  for (const o of observers) o.disconnect();
+  observers = [];
+  drop("sidebar:");
+  document.documentElement.classList.remove(
+    "has-rail", "rail-open", "rail-strip-unfolded", "rail-phone", "rail-ready",
+  );
+}
 
 export function setupStrip(strip, rail, api) {
   const html = document.documentElement;
@@ -159,9 +176,11 @@ export function setupStrip(strip, rail, api) {
 
   // braiid.css leaves room at the end of the page for the phone sheet, which
   // sizes to its content: it reads the sheet's height from --rail-sheet-h.
-  new ResizeObserver(() => {
+  const sheet = new ResizeObserver(() => {
     html.style.setProperty("--rail-sheet-h", rail.offsetHeight + "px");
-  }).observe(rail);
+  });
+  sheet.observe(rail);
+  observers.push(sheet);
 
   function unfold(on) {
     html.classList.toggle("rail-strip-unfolded", on);
@@ -220,7 +239,7 @@ export function setupStrip(strip, rail, api) {
     }
   });
 
-  document.addEventListener("click", (ev) => {
+  listen(document, "click", "sidebar:fold", (ev) => {
     if (!html.classList.contains("rail-strip-unfolded")) return;
     if (strip.contains(ev.target) || (unfoldBtn && unfoldBtn.contains(ev.target))) return;
     unfold(false);
@@ -245,7 +264,7 @@ export function setupStrip(strip, rail, api) {
     if (inside) strip.querySelector(`.rail-strip-btn[data-view="${view}"]`)?.focus();
   }
 
-  document.addEventListener("keydown", (ev) => {
+  listen(document, "keydown", "sidebar:escape", (ev) => {
     if (ev.key !== "Escape" || !open || ev.defaultPrevented) return;
     // Escape belongs to an open handrail menu, focus mode or reorder first.
     if (document.querySelector(".hr-menu-open, .proof-rail.focusing")) return;
@@ -263,7 +282,7 @@ export function setupStrip(strip, rail, api) {
   // Other modules ask for a view: { view, open }. Without open, the view is
   // switched only if the panel is already open, so nothing moves the text the
   // reader did not ask for.
-  document.addEventListener("rail:show", (ev) => {
+  listen(document, "rail:show", "sidebar:show", (ev) => {
     const d = ev.detail || {};
     const sub = VIEWS[d.view] && VIEWS[d.view][1];
     const id = translate(d.view);
@@ -280,11 +299,11 @@ export function setupStrip(strip, rail, api) {
 
   // Pinning shows the pins. Unpinning the last pin empties the Pinned view, so
   // the panel closes rather than stay open on the empty state.
-  document.addEventListener("rail:unpin", (ev) => {
+  listen(document, "rail:unpin", "sidebar:unpin", (ev) => {
     if (open && !(ev.detail && ev.detail.remaining > 0)) setOpen(false, { persist: false });
   });
 
-  document.addEventListener("rail:pin", (ev) => {
+  listen(document, "rail:pin", "sidebar:pin", (ev) => {
     const persist = !(ev.detail && ev.detail.transient);
     requestAnimationFrame(() => openView("pinned", { toggle: false, persist }));
   });
@@ -299,7 +318,7 @@ export function setupStrip(strip, rail, api) {
     paintHead();
     paintStrip();
   }
-  watchPhone(strip, arrange);
+  observers.push(watchPhone(strip, arrange));
 
   // Start: the first view, or the reader's last one (re-opened on desktop).
   const saved = api.savedLayout() || {};

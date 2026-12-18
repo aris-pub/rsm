@@ -579,3 +579,28 @@ def test_margin_captions_and_their_rails_stay_by_their_figure(
         assert abs(c["caption"] - c["figure"]) <= 1, got
         assert abs(c["rail"] - c["figure"]) <= 1, got
     assert got["height"] <= got["end"] + 4, got
+
+
+
+
+def test_captions_follow_their_blocks_when_a_block_above_grows(
+    page: Page, interactive_server: str
+):
+    """A block that grows pushes the blocks below it down the page. Each margin
+    caption moves down with its block."""
+    _load(page, interactive_server, 1900)
+    before = _geom(page, "figure#vid-a")
+    assert before["margin"]
+    page.evaluate(
+        """() => {
+          const extra = document.createElement('div');
+          extra.style.height = '200px';
+          const fig = document.querySelector('figure#fig-a');
+          fig.insertBefore(extra, fig.querySelector(':scope > figcaption'));
+        }"""
+    )
+    _settle(page)
+    after = _geom(page, "figure#vid-a")
+    assert after["block"]["t"] - before["block"]["t"] > 100
+    offset = lambda g: g["cap"]["t"] - g["block"]["t"]
+    assert abs(offset(after) - offset(before)) < 1

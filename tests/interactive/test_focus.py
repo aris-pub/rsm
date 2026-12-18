@@ -157,3 +157,27 @@ class TestFocusNonDestructive:
         # ...but on exit it returns to the reader's collapsed state, not blindly open.
         page.locator(".proof-focus-exit").click()
         assert _collapsed(page, "stp-setup") is True
+
+
+class TestFocusFromTheRail:
+    def test_clicking_a_step_in_the_proof_map_focuses_it(
+        self, page: Page, interactive_server: str
+    ):
+        _load(page, interactive_server)
+        proof = page.locator(".proof.hr").first
+        page.locator("#stp-a").scroll_into_view_if_needed()
+        page.locator("#stp-a").click()
+        page.locator('.rail-strip-btn[data-view="steps"]').click()
+        idx = page.evaluate(
+            """() => {
+              const proof = document.querySelector('.proof.hr');
+              return [...proof.querySelectorAll('.step')].indexOf(document.getElementById('stp-a'));
+            }"""
+        )
+        key = proof.get_attribute("data-nodeid")
+        page.locator(
+            f'.proof-rail-item[data-proof="{key}"] .toc-node[data-idx="{idx}"]'
+        ).click()
+        expect(proof).to_have_class(re.compile(r"\bproof-focused\b"))
+        expect(page.locator(".proof-rail")).to_have_class(re.compile(r"\bfocusing\b"))
+        assert _collapsed(page, "stp-c")

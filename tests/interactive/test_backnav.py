@@ -46,3 +46,45 @@ def test_keyboard_jump_to_top_pushes_history_and_back_returns(
     page.wait_for_function(
         f"() => Math.abs(window.scrollY - {y_before}) < 100", timeout=3000
     )
+
+
+def test_a_hash_jump_to_a_section_focuses_it(page, interactive_server):
+    """A section has no tab stop of its own. A jump to it still moves focus
+    there, for keyboard and screen reader users."""
+    page.set_viewport_size({"width": 1400, "height": 900})
+    page.goto(f"{interactive_server}/sidebar.html")
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    assert page.locator("#sec-results").get_attribute("tabindex") is None
+    page.evaluate("() => { location.hash = 'sec-results'; }")
+    page.wait_for_function("() => document.activeElement.id === 'sec-results'", timeout=3000)
+
+
+
+_STEPS = "\n\n".join(
+    f"  :step: {{:label: stp-{i}}} Step {i} of a long folded proof. ::" for i in range(1, 41)
+)
+_FOLDED = f"""# Folded
+
+:proof: {{:collapsed:}}
+
+{_STEPS}
+
+::
+
+""" + "\n\n".join(f"Filler paragraph {i}." for i in range(60))
+
+
+def test_a_hash_jump_into_a_folded_proof_shows_the_target(page, folder_build):
+    """The target is hidden while its proof is folded, so the browser cannot
+    scroll to it. The proof is opened and the target scrolled into view."""
+    page.set_viewport_size({"width": 1400, "height": 600})
+    page.goto(folder_build(source=_FOLDED, sidebar=False))
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.evaluate("() => { location.hash = 'stp-40'; }")
+    page.wait_for_function(
+        """() => {
+          const r = document.getElementById('stp-40').getBoundingClientRect();
+          return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+        }""",
+        timeout=3000,
+    )

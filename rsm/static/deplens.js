@@ -21,6 +21,13 @@
 
 import { coneOver } from "./tocarcs.js";
 import { closesOnTapOutside } from "./touch.js";
+import { listen } from "./latest.js";
+
+// Ends the lens on the HTML that setup saw last.
+let endPrevious = null;
+// On a touch page a tap outside the lens of the latest HTML closes it.
+let closeOnTap = () => null;
+let closerAdded = false;
 
 // Steps inside a :calc: chain read as one step and are not DAG nodes (mirrors
 // reorder.js / proof.py).
@@ -246,6 +253,10 @@ export function lensConeSizes(anchorEl) {
 }
 
 export function setup(root = document) {
+  // New HTML starts with no lens. The lens on the HTML that it replaces is
+  // ended, which removes its bar and its listeners.
+  if (endPrevious) endPrevious();
+  endPrevious = teardown;
   const rail = root.querySelector(".proof-rail");
   let active = null; // { model, anchorEl, dirs:Set }
 
@@ -417,7 +428,11 @@ export function setup(root = document) {
   }
 
   // On a touch page the tap that clears the lens does nothing else (touch.js).
-  closesOnTapOutside((target) => (active && outsideLens(target) ? exit : null));
+  closeOnTap = (target) => (active && outsideLens(target) ? exit : null);
+  if (!closerAdded) {
+    closerAdded = true;
+    closesOnTapOutside((target) => closeOnTap(target));
+  }
 
   function toggleDir(dir) {
     if (!active) return;
@@ -447,7 +462,7 @@ export function setup(root = document) {
     document.dispatchEvent(new CustomEvent("rsm:focus-enter"));
   }
 
-  root.addEventListener("deplens:show", (ev) => {
+  listen(root, "deplens:show", "deplens:show", (ev) => {
     const anchor =
       ev.target.closest &&
       ev.target.closest(".step, " + RESULT_SELECTOR);

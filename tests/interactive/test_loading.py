@@ -245,3 +245,26 @@ def test_the_spinner_takes_no_room(page: Page, folder_build):
         "#sec-1", "el => el.getBoundingClientRect().top + scrollY"
     )
     assert abs(after - before) <= 1, (before, after)
+
+
+def test_the_page_waits_until_the_text_stops_changing_size(page: Page, folder_build):
+    """While the text keeps growing the page stays hidden. It is shown only once
+    the text has kept one size for a while."""
+    url = _build(folder_build, sidebar=False)
+    page.add_init_script(
+        """window.addEventListener('load', () => {
+          let n = 0;
+          const grow = setInterval(() => {
+            if (window.__rsmShown) window.__shownWhileGrowing = true;
+            const p = document.createElement('p');
+            p.textContent = 'More text ' + n;
+            document.querySelector('.manuscript').appendChild(p);
+            if (++n === 30) { clearInterval(grow); window.__grown = true; }
+          }, 100);
+        });"""
+    )
+    page.route(SLOW_IMG, lambda route: route.fulfill(status=200, content_type="image/png", body=PIXEL))
+    page.goto(url)
+    page.wait_for_function(REVEALED, timeout=10_000)
+    page.wait_for_function("() => window.__grown", timeout=10_000)
+    assert page.evaluate("() => window.__shownWhileGrowing") is None

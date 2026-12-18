@@ -24,6 +24,7 @@
 // the validity check would miss the constraints it imposes.
 
 import { pinTreeCurrent } from "./tocarcs.js";
+import { listen } from "./latest.js";
 
 // Steps inside a :calc: chain read as one step and are not DAG nodes (mirrors
 // proof.py, which drops steps under a Calc).
@@ -214,14 +215,14 @@ function announce(msg) {
 }
 
 export function setup(root = document) {
-  root.addEventListener("reorder:toggle", (ev) => {
+  listen(root, "reorder:toggle", "reorder:toggle", (ev) => {
     const proof = ev.target.closest && ev.target.closest(".proof.hr");
     if (!proof) return;
     if (ev.detail && ev.detail.active) activate(proof);
     else deactivate(proof);
   });
   // Esc cancels reorder mode on every active proof.
-  root.addEventListener("keydown", (ev) => {
+  listen(root, "keydown", "reorder:escape", (ev) => {
     if (ev.key !== "Escape") return;
     for (const proof of document.querySelectorAll(".proof.reorder-active")) {
       proof.classList.remove("reorder-active");

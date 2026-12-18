@@ -179,3 +179,14 @@ def test_scroll_hiding_clears_timer(page: Page, interactive_server: str):
     _jump_to_other_block(page)
     page.clock.fast_forward(HIDE_MS - 500)
     assert _pill_visible(page)
+
+
+def test_a_hash_that_names_no_block_dismisses_the_pill(page: Page, interactive_server: str):
+    _load(page, interactive_server)
+    page.locator('.manuscript a.reference[href="#thm-x"]').first.click()
+    page.wait_for_selector(PILL_VISIBLE, timeout=3000)
+    page.evaluate("() => { location.hash = 'no-such-block'; }")
+    page.wait_for_function(
+        "() => !document.querySelector('.rsm-back-pill').classList.contains('is-visible')",
+        timeout=3000,
+    )
