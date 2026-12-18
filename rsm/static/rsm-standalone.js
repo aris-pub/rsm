@@ -905,7 +905,27 @@ var RSM = (() => {
     setupSwitch(root2);
   }
 
+  // rsm/static/latest.js
+  var handlers = /* @__PURE__ */ new Map();
+  var added = /* @__PURE__ */ new WeakMap();
+  function listen(target, type, name, handler, options) {
+    handlers.set(name, handler);
+    let names = added.get(target);
+    if (!names) added.set(target, names = /* @__PURE__ */ new Set());
+    if (names.has(name)) return;
+    names.add(name);
+    target.addEventListener(type, (ev) => handlers.get(name)?.(ev), options);
+  }
+  function drop(prefix) {
+    for (const name of [...handlers.keys()]) {
+      if (name.startsWith(prefix)) handlers.delete(name);
+    }
+  }
+
   // rsm/static/deplens.js
+  var endPrevious = null;
+  var closeOnTap = () => null;
+  var closerAdded = false;
   var isDagStep = (el) => !el.closest(".calc");
   var stepsOf = (proofEl) => [...proofEl.querySelectorAll(".step")].filter(isDagStep);
   var RESULT_SELECTOR = ".theorem[id], .lemma[id], .corollary[id], .proposition[id]";
@@ -1091,6 +1111,8 @@ var RSM = (() => {
     return { up: m.coneUp().size, down: m.coneDown().size };
   }
   function setup2(root2 = document) {
+    if (endPrevious) endPrevious();
+    endPrevious = teardown;
     const rail = root2.querySelector(".proof-rail");
     let active = null;
     let liveRegion2 = null;
@@ -1215,7 +1237,11 @@ var RSM = (() => {
     function onClickAway(ev) {
       if (active && ev.target.closest && outsideLens(ev.target)) exit();
     }
-    closesOnTapOutside((target) => active && outsideLens(target) ? exit : null);
+    closeOnTap = (target) => active && outsideLens(target) ? exit : null;
+    if (!closerAdded) {
+      closerAdded = true;
+      closesOnTapOutside((target) => closeOnTap(target));
+    }
     function toggleDir(dir) {
       if (!active) return;
       clearMarks();
@@ -1242,7 +1268,7 @@ var RSM = (() => {
       document.addEventListener("click", onClickAway, true);
       document.dispatchEvent(new CustomEvent("rsm:focus-enter"));
     }
-    root2.addEventListener("deplens:show", (ev) => {
+    listen(root2, "deplens:show", "deplens:show", (ev) => {
       const anchor = ev.target.closest && ev.target.closest(".step, " + RESULT_SELECTOR);
       if (!anchor) return;
       const dir = ev.detail && ev.detail.direction;
@@ -1761,7 +1787,7 @@ var RSM = (() => {
       }
     });
   }
-  function listen() {
+  function listen2() {
     if (listening2) return;
     listening2 = true;
     document.addEventListener("scroll", (event) => {
@@ -1792,7 +1818,7 @@ var RSM = (() => {
     printing.addEventListener?.("change", refreshAll);
   }
   async function setup5(root2 = document) {
-    listen();
+    listen2();
     watch(root2);
     refresh(root2);
     await mathIdle();
@@ -3544,8 +3570,11 @@ var RSM = (() => {
   }
 
   // rsm/static/keyboard.js
+  var wired = /* @__PURE__ */ new WeakSet();
   var MATH_SCROLL_STEP = 40;
   function setup8(root2) {
+    if (wired.has(root2)) return;
+    wired.add(root2);
     function ignore(event) {
       if (event.metaKey || event.ctrlKey || event.altKey) return true;
       const t = event.target;
@@ -3862,6 +3891,20 @@ var RSM = (() => {
     pinned: ["pinned", null],
     reading: ["reading", null]
   };
+  var observers = [];
+  function resetStrip() {
+    if (!observers.length) return;
+    for (const o of observers) o.disconnect();
+    observers = [];
+    drop("sidebar:");
+    document.documentElement.classList.remove(
+      "has-rail",
+      "rail-open",
+      "rail-strip-unfolded",
+      "rail-phone",
+      "rail-ready"
+    );
+  }
   function setupStrip(strip, rail, api) {
     const html = document.documentElement;
     html.classList.add("has-rail");
@@ -3968,9 +4011,11 @@ var RSM = (() => {
       };
       step();
     }
-    new ResizeObserver(() => {
+    const sheet = new ResizeObserver(() => {
       html.style.setProperty("--rail-sheet-h", rail.offsetHeight + "px");
-    }).observe(rail);
+    });
+    sheet.observe(rail);
+    observers.push(sheet);
     function unfold(on) {
       html.classList.toggle("rail-strip-unfolded", on);
       if (unfoldBtn) unfoldBtn.setAttribute("aria-expanded", String(on));
@@ -4019,7 +4064,7 @@ var RSM = (() => {
         unfoldBtn.focus();
       }
     });
-    document.addEventListener("click", (ev) => {
+    listen(document, "click", "sidebar:fold", (ev) => {
       if (!html.classList.contains("rail-strip-unfolded")) return;
       if (strip.contains(ev.target) || unfoldBtn && unfoldBtn.contains(ev.target)) return;
       unfold(false);
@@ -4039,7 +4084,7 @@ var RSM = (() => {
       setOpen2(false);
       if (inside) strip.querySelector(`.rail-strip-btn[data-view="${view}"]`)?.focus();
     }
-    document.addEventListener("keydown", (ev) => {
+    listen(document, "keydown", "sidebar:escape", (ev) => {
       if (ev.key !== "Escape" || !open || ev.defaultPrevented) return;
       if (document.querySelector(".hr-menu-open, .proof-rail.focusing")) return;
       closePanel();
@@ -4049,7 +4094,7 @@ var RSM = (() => {
       paintHead();
       paintStrip();
     });
-    document.addEventListener("rail:show", (ev) => {
+    listen(document, "rail:show", "sidebar:show", (ev) => {
       const d = ev.detail || {};
       const sub = VIEWS[d.view] && VIEWS[d.view][1];
       const id = translate(d.view);
@@ -4058,10 +4103,10 @@ var RSM = (() => {
       if (d.open) openView(id, { toggle: false });
       else select(id);
     });
-    document.addEventListener("rail:unpin", (ev) => {
+    listen(document, "rail:unpin", "sidebar:unpin", (ev) => {
       if (open && !(ev.detail && ev.detail.remaining > 0)) setOpen2(false, { persist: false });
     });
-    document.addEventListener("rail:pin", (ev) => {
+    listen(document, "rail:pin", "sidebar:pin", (ev) => {
       const persist = !(ev.detail && ev.detail.transient);
       requestAnimationFrame(() => openView("pinned", { toggle: false, persist }));
     });
@@ -4073,7 +4118,7 @@ var RSM = (() => {
       paintHead();
       paintStrip();
     }
-    watchPhone(strip, arrange);
+    observers.push(watchPhone(strip, arrange));
     const saved = api.savedLayout() || {};
     html.classList.toggle("rail-phone", phone);
     const first = buttons().find(visible);
@@ -4149,6 +4194,8 @@ var RSM = (() => {
 
   // rsm/static/prooftree.js
   function setup9(root2 = document) {
+    drop("prooftree:");
+    resetStrip();
     const rail = root2.querySelector(".proof-rail");
     if (!rail) return;
     const lsKey = "rsm-sidebar:" + location.pathname;
@@ -4265,7 +4312,7 @@ var RSM = (() => {
       });
     }
     const pinnedBody = rail.querySelector(".rail-pinned-body");
-    document.addEventListener("rail:pin", (ev) => {
+    listen(document, "rail:pin", "prooftree:pin", (ev) => {
       const node = ev.detail && ev.detail.node;
       if (!pinnedBody || !node) return;
       pinnedBody.prepend(node);
@@ -4274,7 +4321,7 @@ var RSM = (() => {
       typesetMath(node);
       rail.classList.add("has-pin");
     });
-    document.addEventListener("rail:unpin", (ev) => {
+    listen(document, "rail:unpin", "prooftree:unpin", (ev) => {
       if (!pinnedBody) return;
       for (const copy of pinnedBody.querySelectorAll(":scope > [data-pin-target]")) {
         if (copy.dataset.pinTarget === ev.detail.target) copy.remove();
@@ -4365,10 +4412,10 @@ var RSM = (() => {
       }
     }
     if (proofs.length) {
-      root2.addEventListener("click", (ev) => selectFrom(ev.target, false));
-      root2.addEventListener("focusin", (ev) => selectFrom(ev.target, true));
+      listen(root2, "click", "prooftree:select", (ev) => selectFrom(ev.target, false));
+      listen(root2, "focusin", "prooftree:follow", (ev) => selectFrom(ev.target, true));
     }
-    document.addEventListener("rsm:handrail-toggle", (ev) => {
+    listen(document, "rsm:handrail-toggle", "prooftree:toggle", (ev) => {
       const hr = ev.detail && ev.detail.hr;
       if (hr && hr.matches && hr.matches(".proof[data-nodeid]")) {
         updateCollapsedClass();
@@ -4653,10 +4700,15 @@ var RSM = (() => {
   }
 
   // rsm/static/focusmode.js
+  var endPrevious2 = null;
   var focusEnabled = () => document.documentElement.getAttribute("data-focus-mode") === "on";
   function setup10(root2 = document) {
+    if (endPrevious2) endPrevious2();
+    endPrevious2 = null;
+    drop("focusmode:");
     const rail = root2.querySelector(".proof-rail");
     if (!rail) return;
+    endPrevious2 = teardown;
     let active = null;
     function coneOf(svg, startIdx) {
       const prereq = /* @__PURE__ */ new Map();
@@ -4788,7 +4840,7 @@ var RSM = (() => {
         sel.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
       }
     }
-    root2.addEventListener("focus:step", (ev) => {
+    listen(root2, "focus:step", "focusmode:step", (ev) => {
       if (!focusEnabled()) return;
       const step = ev.target.closest && ev.target.closest(".step");
       if (!step) return;
@@ -4941,13 +4993,13 @@ var RSM = (() => {
     });
   }
   function setup11(root2 = document) {
-    root2.addEventListener("reorder:toggle", (ev) => {
+    listen(root2, "reorder:toggle", "reorder:toggle", (ev) => {
       const proof = ev.target.closest && ev.target.closest(".proof.hr");
       if (!proof) return;
       if (ev.detail && ev.detail.active) activate(proof);
       else deactivate(proof);
     });
-    root2.addEventListener("keydown", (ev) => {
+    listen(root2, "keydown", "reorder:escape", (ev) => {
       if (ev.key !== "Escape") return;
       for (const proof of document.querySelectorAll(".proof.reorder-active")) {
         proof.classList.remove("reorder-active");
@@ -5393,11 +5445,11 @@ var RSM = (() => {
     ".author-contact[data-tip]"
   ].join(", ");
   var SHOWN_MS = 3e3;
-  var wired = false;
+  var wired2 = false;
   function setup13() {
-    if (wired) return;
+    if (wired2) return;
     if (!document.querySelector(".rail-strip, .proof-rail, .author-contact[data-tip]")) return;
-    wired = true;
+    wired2 = true;
     const tip = document.createElement("div");
     tip.className = "ui-tip";
     tip.id = "rsm-ui-tip";
@@ -5995,21 +6047,29 @@ var RSM = (() => {
     mathIdle,
     notation: { get: getMacro }
   });
-  async function onload(root2 = null, { keys = true } = {}) {
-    if (!root2) root2 = document;
-    if (window.__rsmInitialized) {
-      return onrender(root2);
-    }
+  var calls = Promise.resolve();
+  function onload(root2 = null, options = {}) {
+    const run = calls.then(() => load(root2 || document, options));
+    calls = run.catch(() => {
+    });
+    return run.then((first) => first ? revealWhenSettled() : void 0);
+  }
+  var pageReady = false;
+  async function load(root2, { keys = true } = {}) {
+    const first = !pageReady;
+    pageReady = true;
     try {
-      try {
-        preload();
-      } catch (err) {
-        console.error("Reading the shared view FAILED!", err);
-      }
-      try {
-        redrawMathWhenFontsArrive();
-      } catch (err) {
-        console.error("Watching for the fonts FAILED!", err);
+      if (first) {
+        try {
+          preload();
+        } catch (err) {
+          console.error("Reading the shared view FAILED!", err);
+        }
+        try {
+          redrawMathWhenFontsArrive();
+        } catch (err) {
+          console.error("Watching for the fonts FAILED!", err);
+        }
       }
       if (document.querySelector("span.math, div.mathblock, pre.pseudocode")) {
         try {
@@ -6073,30 +6133,34 @@ var RSM = (() => {
       } catch (err) {
         console.error("Loading keyboard.js FAILED!", err);
       }
-      try {
-        setupBackPill();
-        window.addEventListener("hashchange", () => {
-          const id = decodeURIComponent(window.location.hash.slice(1));
-          if (!id || id === "top") {
-            hideBackPill();
-            return;
-          }
-          const el = revealHashTarget(id);
-          if (!el) {
-            hideBackPill();
-            return;
-          }
-          showBackPill();
-        });
-      } catch (err) {
-        console.error("Setting up hash-focus FAILED!", err);
+      if (first) {
+        try {
+          setupBackPill();
+          window.addEventListener("hashchange", () => {
+            const id = decodeURIComponent(window.location.hash.slice(1));
+            if (!id || id === "top") {
+              hideBackPill();
+              return;
+            }
+            const el = revealHashTarget(id);
+            if (!el) {
+              hideBackPill();
+              return;
+            }
+            showBackPill();
+          });
+        } catch (err) {
+          console.error("Setting up hash-focus FAILED!", err);
+        }
       }
       window.__rsmInitialized = true;
       await onrender(root2);
-      try {
-        revealHashTarget(decodeURIComponent(window.location.hash.slice(1)));
-      } catch (err) {
-        console.error("Initial hash reveal FAILED!", err);
+      if (first) {
+        try {
+          revealHashTarget(decodeURIComponent(window.location.hash.slice(1)));
+        } catch (err) {
+          console.error("Initial hash reveal FAILED!", err);
+        }
       }
       try {
         mountNotationPanel(root2);
@@ -6105,10 +6169,12 @@ var RSM = (() => {
       } catch (err) {
         console.error("Loading notation panel FAILED!", err);
       }
-      try {
-        announceChangedNotation();
-      } catch (err) {
-        console.error("Announcing changed notation FAILED!", err);
+      if (first) {
+        try {
+          announceChangedNotation();
+        } catch (err) {
+          console.error("Announcing changed notation FAILED!", err);
+        }
       }
       try {
         setup13();
@@ -6120,7 +6186,7 @@ var RSM = (() => {
       } catch (err) {
         console.error("Loading shareview.js FAILED!", err);
       }
-      window.__rsmPlace = placeReaderEarly;
+      if (first) window.__rsmPlace = placeReaderEarly;
       try {
         setup14(root2);
       } catch (err) {
@@ -6129,7 +6195,7 @@ var RSM = (() => {
     } catch (err) {
       console.error("An error occurred during initialization:", err);
     }
-    await revealWhenSettled();
+    return first;
   }
   var QUIET_MS = 500;
   function untilQuiet(el, ms) {

@@ -16,11 +16,14 @@ import { openHandrail, initCollapseButtons } from "./handrails.js";
 import { createTooltips } from "./tooltips.js";
 import { reRenderAll } from "./notation.js";
 import { typesetMath } from "./libraries.js";
-import { setupStrip } from "./sidebar.js";
+import { setupStrip, resetStrip } from "./sidebar.js";
+import { listen, drop } from "./latest.js";
 import { cloneWithoutRawHtml } from "./rawhtml.js";
 import { wireReadingPanel } from "./reading.js";
 
 export function setup(root = document) {
+  drop("prooftree:");
+  resetStrip();
   const rail = root.querySelector(".proof-rail");
   if (!rail) return;
 
@@ -168,7 +171,7 @@ export function setup(root = document) {
   // handrail menu, and rail:unpin from a copy's unpin icon or the menu. Pins
   // are runtime-only (not persisted).
   const pinnedBody = rail.querySelector(".rail-pinned-body");
-  document.addEventListener("rail:pin", (ev) => {
+  listen(document, "rail:pin", "prooftree:pin", (ev) => {
     const node = ev.detail && ev.detail.node;
     if (!pinnedBody || !node) return;
     pinnedBody.prepend(node);
@@ -178,7 +181,7 @@ export function setup(root = document) {
     typesetMath(node);
     rail.classList.add("has-pin");
   });
-  document.addEventListener("rail:unpin", (ev) => {
+  listen(document, "rail:unpin", "prooftree:unpin", (ev) => {
     if (!pinnedBody) return;
     for (const copy of pinnedBody.querySelectorAll(":scope > [data-pin-target]")) {
       if (copy.dataset.pinTarget === ev.detail.target) copy.remove();
@@ -306,14 +309,14 @@ export function setup(root = document) {
     }
   }
   if (proofs.length) {
-    root.addEventListener("click", (ev) => selectFrom(ev.target, false));
-    root.addEventListener("focusin", (ev) => selectFrom(ev.target, true));
+    listen(root, "click", "prooftree:select", (ev) => selectFrom(ev.target, false));
+    listen(root, "focusin", "prooftree:follow", (ev) => selectFrom(ev.target, true));
   }
 
   // The body's collapse control flips the rail between the step graph and the
   // single-node card; the card flips it back by expanding the proof in place
   // and scrolling to it (never a silent off-screen body change).
-  document.addEventListener("rsm:handrail-toggle", (ev) => {
+  listen(document, "rsm:handrail-toggle", "prooftree:toggle", (ev) => {
     const hr = ev.detail && ev.detail.hr;
     if (hr && hr.matches && hr.matches(".proof[data-nodeid]")) {
       updateCollapsedClass();

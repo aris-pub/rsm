@@ -1,7 +1,10 @@
 // onload.js
 //
-// onload() - Run ONCE when page first loads. Loads libraries, sets up event listeners.
-// onrender() - Run on EVERY re-render when HTML changes. Re-typesets math, updates icons.
+// onload() - Sets up a paper. The first call also sets up the page: the
+//   libraries, and the listeners on the window and the document. A host such
+//   as Studio that replaces the paper's HTML calls it again on the same root,
+//   and each call sets up the new HTML as on a fresh page.
+// onrender() - Re-typesets math and redoes captions, asides and tooltips.
 //
 // The imports below resolve relative to this file's URL. A folder build and
 // Studio load this file from static/, so the imports load from static/ too.
@@ -37,25 +40,38 @@ window.rsm = Object.assign(window.rsm || {}, {
   notation: { get: notation.getMacro },
 });
 
-export async function onload(root = null, { keys = true } = {}) {
-  if (!root) root = document;
+// Calls run one after another, so that a call never sets up HTML that the
+// call before it is still setting up. The first call then waits for the page
+// to settle before it shows it. A later call does not wait for that, because a
+// figure that keeps changing size can keep the page from settling.
+let calls = Promise.resolve();
 
-  if (window.__rsmInitialized) {
-    return onrender(root);
-  }
+export function onload(root = null, options = {}) {
+  const run = calls.then(() => load(root || document, options));
+  calls = run.catch(() => {});
+  return run.then((first) => (first ? revealWhenSettled() : undefined));
+}
+
+let pageReady = false;
+
+async function load(root, { keys = true } = {}) {
+  const first = !pageReady;
+  pageReady = true;
 
   try {
-    // A shared view's notation must be in place before the first typeset.
-    try {
-      shareview.preload();
-    } catch (err) {
-      console.error("Reading the shared view FAILED!", err);
-    }
+    if (first) {
+      // A shared view's notation must be in place before the first typeset.
+      try {
+        shareview.preload();
+      } catch (err) {
+        console.error("Reading the shared view FAILED!", err);
+      }
 
-    try {
-      libs.redrawMathWhenFontsArrive();
-    } catch (err) {
-      console.error("Watching for the fonts FAILED!", err);
+      try {
+        libs.redrawMathWhenFontsArrive();
+      } catch (err) {
+        console.error("Watching for the fonts FAILED!", err);
+      }
     }
 
     // Load MathJax only when the page has math. pseudocode.js typesets the
@@ -151,23 +167,25 @@ export async function onload(root = null, { keys = true } = {}) {
     // navigate by URL hash so they ride the native browser Back button. Native
     // hash navigation restores scroll but NOT focus, so move focus to the target
     // block for keyboard / screen-reader users (and again on Back).
-    try {
-      setupBackPill();
-      window.addEventListener("hashchange", () => {
-        const id = decodeURIComponent(window.location.hash.slice(1));
-        if (!id || id === "top") {
-          // Hash cleared or jumped to the top (e.g. via the pill's own Back):
-          // there is nothing to return to, so dismiss the pill.
-          hideBackPill();
-          return;
-        }
-        const el = revealHashTarget(id);
-        if (!el) { hideBackPill(); return; }
-        // The jump moved the reader; offer a visible handle on native Back.
-        showBackPill();
-      });
-    } catch (err) {
-      console.error("Setting up hash-focus FAILED!", err);
+    if (first) {
+      try {
+        setupBackPill();
+        window.addEventListener("hashchange", () => {
+          const id = decodeURIComponent(window.location.hash.slice(1));
+          if (!id || id === "top") {
+            // Hash cleared or jumped to the top (e.g. via the pill's own Back):
+            // there is nothing to return to, so dismiss the pill.
+            hideBackPill();
+            return;
+          }
+          const el = revealHashTarget(id);
+          if (!el) { hideBackPill(); return; }
+          // The jump moved the reader; offer a visible handle on native Back.
+          showBackPill();
+        });
+      } catch (err) {
+        console.error("Setting up hash-focus FAILED!", err);
+      }
     }
 
     window.__rsmInitialized = true;
@@ -179,11 +197,13 @@ export async function onload(root = null, { keys = true } = {}) {
     // anchor jump cannot reach a target that collapseInitial has folded shut,
     // so expand its collapsed ancestors, then scroll it into view and focus it.
     // No back pill here: the reader arrived at this hash, there is nothing to
-    // return to.
-    try {
-      revealHashTarget(decodeURIComponent(window.location.hash.slice(1)));
-    } catch (err) {
-      console.error("Initial hash reveal FAILED!", err);
+    // return to. New HTML in an open page does not move the reader.
+    if (first) {
+      try {
+        revealHashTarget(decodeURIComponent(window.location.hash.slice(1)));
+      } catch (err) {
+        console.error("Initial hash reveal FAILED!", err);
+      }
     }
 
     // Notation pane (Document scope of the sidebar) - built after the first
@@ -199,10 +219,12 @@ export async function onload(root = null, { keys = true } = {}) {
       console.error("Loading notation panel FAILED!", err);
     }
 
-    try {
-      notation.announceChangedNotation();
-    } catch (err) {
-      console.error("Announcing changed notation FAILED!", err);
+    if (first) {
+      try {
+        notation.announceChangedNotation();
+      } catch (err) {
+        console.error("Announcing changed notation FAILED!", err);
+      }
     }
 
     // Interface tooltips for the sidebar's controls.
@@ -221,7 +243,7 @@ export async function onload(root = null, { keys = true } = {}) {
     }
     // If the page is still loading after 3 s, the pre-paint script calls this
     // to place the reader before it shows the page (rsm-y87).
-    window.__rsmPlace = placeReaderEarly;
+    if (first) window.__rsmPlace = placeReaderEarly;
 
     // Document minimap. Mounted after the first typeset so the marks are
     // measured against rendered math.
@@ -234,7 +256,7 @@ export async function onload(root = null, { keys = true } = {}) {
   } catch (err) {
     console.error("An error occurred during initialization:", err);
   }
-  await revealWhenSettled();
+  return first;
 }
 
 // How long the manuscript must keep its size before the page is shown. A

@@ -13,6 +13,10 @@
 // Escape key, or Enter/Space on that bar all restore the whole proof.
 
 import { openHandrail, closeHandrail, withoutPersist } from "./handrails.js";
+import { listen, drop } from "./latest.js";
+
+// Ends the focus view on the HTML that setup saw last.
+let endPrevious = null;
 
 // Focus mode is gated behind an opt-in flag while it remains under development
 // (potf-i4g): a document turns it on with <html data-focus-mode="on">. Without
@@ -22,8 +26,14 @@ const focusEnabled = () =>
   document.documentElement.getAttribute("data-focus-mode") === "on";
 
 export function setup(root = document) {
+  // New HTML starts out of focus mode. The focus view on the HTML that it
+  // replaces is ended, which removes its Escape listener.
+  if (endPrevious) endPrevious();
+  endPrevious = null;
+  drop("focusmode:");
   const rail = root.querySelector(".proof-rail");
   if (!rail) return;
+  endPrevious = teardown;
 
   // { proofEl, svg, startIdx, steps, wasCollapsed } for the proof in focus.
   let active = null;
@@ -212,7 +222,7 @@ export function setup(root = document) {
 
   // Primary trigger: "Focus this step" in the step's handrail menu (handrails.js
   // dispatches focus:step from the menu item).
-  root.addEventListener("focus:step", (ev) => {
+  listen(root, "focus:step", "focusmode:step", (ev) => {
     if (!focusEnabled()) return;
     const step = ev.target.closest && ev.target.closest(".step");
     if (!step) return;

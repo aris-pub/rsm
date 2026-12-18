@@ -8,10 +8,16 @@ import {
 } from './handrails.js';
 import { zoneOverflows } from './mathscroll.js';
 
+// Studio calls onload again on the same root each time it replaces the HTML
+// inside it. The key listener is added once per root.
+const wired = new WeakSet();
+
 // Chromium scrolls 40px for one arrow key press on a focused scroll container.
 const MATH_SCROLL_STEP = 40;
 
 export function setup(root) {
+  if (wired.has(root)) return;
+  wired.add(root);
   // Single-key shortcuts must not preempt the browser. Bail when a modifier is
   // held (so CMD/CTRL+L still reaches the address bar, etc.) or when focus is in
   // an editable field (so typing letters is never hijacked). Shift is allowed:
