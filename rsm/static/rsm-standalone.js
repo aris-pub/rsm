@@ -4927,13 +4927,13 @@ var RSM = (() => {
   }
   function flatten(children) {
     const out = [];
-    const walk = (key) => {
+    const walk2 = (key) => {
       for (const id of children.get(key) || []) {
         out.push(id);
-        walk(id);
+        walk2(id);
       }
     };
-    walk("");
+    walk2("");
     return out;
   }
   function isValidOrder(model, flat) {
@@ -5089,13 +5089,13 @@ var RSM = (() => {
   }
   function subtreeIds(model, id) {
     const out = /* @__PURE__ */ new Set([id]);
-    const walk = (k) => {
+    const walk2 = (k) => {
       for (const c of model.children.get(k) || []) {
         out.add(c);
-        walk(c);
+        walk2(c);
       }
     };
-    walk(id);
+    walk2(id);
     return out;
   }
   function blockingEdge(model, id, slot) {
@@ -6075,10 +6075,207 @@ var RSM = (() => {
     return { nav, main, scroller, teardown, compute };
   }
 
+  // rsm/static/copy.js
+  var bound = false;
+  function setup15() {
+    if (bound) return;
+    bound = true;
+    document.addEventListener("copy", onCopy);
+  }
+  var CHROME = [
+    ".hr-collapse-zone",
+    ".hr-menu-zone",
+    ".hr-border-zone",
+    ".hr-spacer-zone",
+    ".hr-info-zone",
+    ".math-preamble",
+    ".stepnum-runin",
+    "button",
+    "svg",
+    "script",
+    "style",
+    "template",
+    "mjx-assistive-mml",
+    ".rsm-minimap",
+    ".rail-strip",
+    ".tooltip-pin",
+    ".ref-pin",
+    "[aria-hidden='true']"
+  ].join(",");
+  var BLOCK_DISPLAYS = /* @__PURE__ */ new Set([
+    "block",
+    "flex",
+    "grid",
+    "list-item",
+    "table",
+    "table-row",
+    "flow-root"
+  ]);
+  function inTextField(node) {
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    return !!(el && el.closest("input, textarea, [contenteditable]:not([contenteditable='false'])"));
+  }
+  function onCopy(ev) {
+    const sel = document.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+    const active = document.activeElement;
+    if (active && active.matches && active.matches("input, textarea")) return;
+    const range = sel.getRangeAt(0);
+    if (inTextField(range.commonAncestorContainer)) return;
+    let text;
+    try {
+      text = textOf(range);
+    } catch (err) {
+      console.error("Copying as plain text FAILED!", err);
+      return;
+    }
+    if (!text || !ev.clipboardData) return;
+    ev.clipboardData.setData("text/plain", text);
+    ev.preventDefault();
+  }
+  function textOf(range) {
+    const out = [];
+    const root2 = range.commonAncestorContainer;
+    const start = root2.nodeType === 1 ? root2 : root2.parentElement;
+    const mathAround = start && start.closest("span.math, div.mathblock");
+    if (mathAround) {
+      emitMath(mathAround, out);
+      return finish(out);
+    }
+    walk(root2, range, out);
+    return finish(out);
+  }
+  function walk(node, range, out) {
+    if (node.nodeType === 3) {
+      if (!range.intersectsNode(node)) return;
+      let s = node.textContent;
+      if (node === range.endContainer) s = s.slice(0, range.endOffset);
+      if (node === range.startContainer) s = s.slice(range.startOffset);
+      if (s) out.push({ text: s, pre: preformatted(node.parentElement) });
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    const el = node;
+    if (!range.intersectsNode(el)) return;
+    if (el.matches(CHROME)) return;
+    if (getComputedStyle(el).display === "none") return;
+    if (el.matches("span.math, div.mathblock")) {
+      emitMath(el, out);
+      return;
+    }
+    const block = isBlock2(el);
+    if (block) out.push({ brk: true });
+    const cell = getComputedStyle(el).display === "table-cell";
+    for (const child of el.childNodes) walk(child, range, out);
+    if (cell) out.push({ text: "	", pre: true });
+    if (block) out.push({ brk: true });
+  }
+  function isBlock2(el) {
+    return BLOCK_DISPLAYS.has(getComputedStyle(el).display);
+  }
+  function preformatted(el) {
+    if (!el) return false;
+    const ws = getComputedStyle(el).whiteSpace;
+    return ws === "pre" || ws === "pre-wrap" || ws === "break-spaces";
+  }
+  function emitMath(el, out) {
+    const latex = expandNotation(latexOf(el));
+    if (el.matches("div.mathblock")) {
+      out.push({ brk: true });
+      out.push({ text: "$$" + latex + "$$", pre: true });
+      out.push({ brk: true });
+    } else {
+      out.push({ text: "$" + latex + "$", pre: true });
+    }
+  }
+  function latexOf(el) {
+    if (el.dataset.latex !== void 0) return el.dataset.latex.trim();
+    return el.textContent.trim().replace(/^\\\(|\\\)$/g, "").replace(/^\$\$|\$\$$/g, "").trim();
+  }
+  function finish(parts) {
+    const paras = [];
+    let cur = "";
+    for (const p of parts) {
+      if (p.brk) {
+        if (cur.trim()) paras.push(cur);
+        cur = "";
+      } else if (p.pre) {
+        cur += p.text;
+      } else {
+        cur += p.text.replace(/\s+/g, " ");
+      }
+    }
+    if (cur.trim()) paras.push(cur);
+    return paras.map((s) => s.replace(/^[ \t\n]+|[ \t\n]+$/g, "")).filter(Boolean).join("\n\n");
+  }
+  function expandNotation(latex) {
+    const macros = getNotationMacros();
+    const names = Object.keys(macros).sort((a, b) => b.length - a.length);
+    if (!names.length) return latex;
+    for (let pass = 0; pass < 10; pass++) {
+      let changed = false;
+      for (const name of names) {
+        const value = macros[name];
+        const n = arity(value);
+        let i = 0;
+        let res = "";
+        while (i < latex.length) {
+          const at = latex.indexOf(name, i);
+          if (at < 0) break;
+          const after = latex[at + name.length];
+          if (after && /[a-zA-Z]/.test(after)) {
+            res += latex.slice(i, at + name.length);
+            i = at + name.length;
+            continue;
+          }
+          let j = at + name.length;
+          const args = [];
+          for (let k = 0; k < n; k++) {
+            const a = readArg(latex, j);
+            if (!a) break;
+            args.push(a.arg);
+            j = a.end;
+          }
+          let body = value;
+          args.forEach((a, k) => {
+            body = body.split("#" + (k + 1)).join(a);
+          });
+          const single = /^(\\[a-zA-Z]+|\\.|.)$/.test(body);
+          res += latex.slice(i, at) + (single ? body : "{" + body + "}");
+          i = j;
+          changed = true;
+        }
+        latex = res + latex.slice(i);
+      }
+      if (!changed) break;
+    }
+    return latex;
+  }
+  function arity(value) {
+    const m = value.match(/#[1-9]/g);
+    return m ? Math.max(...m.map((s) => +s[1])) : 0;
+  }
+  function readArg(s, i) {
+    while (s[i] === " ") i++;
+    if (s[i] === "{") {
+      let depth = 0;
+      for (let j = i; j < s.length; j++) {
+        if (s[j] === "{") depth++;
+        else if (s[j] === "}" && --depth === 0) return { arg: s.slice(i + 1, j), end: j + 1 };
+      }
+      return null;
+    }
+    if (s[i] === "\\") {
+      const m = s.slice(i).match(/^\\[a-zA-Z]+|^\\./);
+      return m ? { arg: m[0], end: i + m[0].length } : null;
+    }
+    return i < s.length ? { arg: s[i], end: i + 1 } : null;
+  }
+
   // rsm/static/captions.js
   var CAPTIONS = ".manuscript :is(figure, .table-wrapper) > figcaption.hr";
   var listening3 = false;
-  function setup15(root2 = document) {
+  function setup16(root2 = document) {
     for (const cap of root2.querySelectorAll(CAPTIONS)) {
       cap.classList.add("rsm-cap-linked");
       addMarginItem(cap.parentElement, cap);
@@ -6146,6 +6343,11 @@ var RSM = (() => {
         setup6(root2);
       } catch (err) {
         console.error("Setting up authors.js FAILED!", err);
+      }
+      try {
+        setup15();
+      } catch (err) {
+        console.error("Loading copy.js FAILED!", err);
       }
       try {
         setup7();
@@ -6362,7 +6564,7 @@ var RSM = (() => {
         console.error("Setting up mathscroll.js FAILED!", err);
       }
       try {
-        setup15(root2);
+        setup16(root2);
       } catch (err) {
         console.error("Placing captions FAILED!", err);
       }

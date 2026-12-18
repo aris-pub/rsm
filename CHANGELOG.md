@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Copying text from a page puts plain text on the clipboard with every formula in LaTeX: `$...$` in a sentence, and a displayed equation on a line of its own between `$$`, without its number. A formula that the selection only partly covers is copied whole, renamed notation is copied as the reader sees it, and step numbers and fold buttons are left out. Text fields keep the browser's own copy.
+
 ## [2.4.0] - 2026-12-19
 
 ### Added

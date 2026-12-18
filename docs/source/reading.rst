@@ -22,4 +22,5 @@ sidebar.
    reading/proofs
    reading/sidebar
    reading/minimap
+   reading/copying
    reading/keyboard
