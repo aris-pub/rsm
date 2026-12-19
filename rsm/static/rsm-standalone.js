@@ -3418,6 +3418,7 @@ var RSM = (() => {
     pressHadSelection = false;
     if (selecting) return;
     if (target.closest(TAP_TARGETS)) return;
+    if (target.closest("mark.rsm-hl, .mathblock[data-hl-id]")) return;
     if (target.matches(FOLD_LABEL)) {
       openHandrail(target.closest(".hr"));
       return;
@@ -3581,10 +3582,12 @@ var RSM = (() => {
         ev.preventDefault();
         return;
       }
-      const zone = ev.target.closest(".as-paragraph > .hr-content-zone");
+      const zone = ev.target.closest(
+        ".as-paragraph > .hr-content-zone, mark.rsm-hl, .mathblock[data-hl-id]"
+      );
       if (!zone) return;
       const blocks = [];
-      for (let el = zone.parentElement.closest(".hr[tabindex]"); el; el = el.parentElement.closest(".hr[tabindex]")) {
+      for (let el = zone.closest(".hr[tabindex]"); el; el = el.parentElement.closest(".hr[tabindex]")) {
         blocks.push([el, el.getAttribute("tabindex")]);
         el.removeAttribute("tabindex");
       }

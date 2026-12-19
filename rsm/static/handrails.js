@@ -140,6 +140,9 @@ function onTap(ev) {
   pressHadSelection = false;
   if (selecting) return;
   if (target.closest(TAP_TARGETS)) return;
+  // A tap on a reader's highlight selects the highlight's words and gives
+  // its block no band.
+  if (target.closest("mark.rsm-hl, .mathblock[data-hl-id]")) return;
   if (target.matches(FOLD_LABEL)) {
     openHandrail(target.closest(".hr"));
     return;
@@ -391,10 +394,14 @@ export function setup() {
     // its default, so that text in the content can still be selected, but the
     // block is not focusable while the press lands, and is again right after.
     // Nor are the blocks around it, which would otherwise take the focus.
-    const zone = ev.target.closest(".as-paragraph > .hr-content-zone");
+    // A press on a reader's highlight selects the highlight's words
+    // (highlights.js), and gives its block no focus band in the same way.
+    const zone = ev.target.closest(
+      ".as-paragraph > .hr-content-zone, mark.rsm-hl, .mathblock[data-hl-id]",
+    );
     if (!zone) return;
     const blocks = [];
-    for (let el = zone.parentElement.closest(".hr[tabindex]"); el; el = el.parentElement.closest(".hr[tabindex]")) {
+    for (let el = zone.closest(".hr[tabindex]"); el; el = el.parentElement.closest(".hr[tabindex]")) {
       blocks.push([el, el.getAttribute("tabindex")]);
       el.removeAttribute("tabindex");
     }
