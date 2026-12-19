@@ -3423,7 +3423,9 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   border: 0;
   border-radius: var(--chunk-twelfth);
   background: var(--gray-100);
-  color: var(--dark);
+  /* One step stronger than Studio's --dark, which is below the WCAG AA
+     contrast on --gray-100. */
+  color: var(--extra-dark);
   box-shadow: none;
   &:first-child { border-radius: var(--radius-xl) var(--chunk-twelfth) var(--chunk-twelfth) var(--radius-xl); }
   &:last-child { border-radius: var(--chunk-twelfth) var(--radius-xl) var(--radius-xl) var(--chunk-twelfth); }

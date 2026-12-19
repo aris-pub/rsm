@@ -271,7 +271,9 @@ def _segmented(page: Page, tiles: str, on: str) -> None:
     xl = _tok(page, "border-top-left-radius", "var(--radius-xl)")
     tw = _tok(page, "border-top-left-radius", "var(--chunk-twelfth)")
     gray = _tok(page, "color", "var(--gray-100)")
-    dark = _tok(page, "color", "var(--dark)")
+    # --dark on --gray-100 is below the WCAG AA contrast, so the text of a
+    # tile that is not open is one step stronger.
+    dark = _tok(page, "color", "var(--extra-dark)")
     blue = _tok(page, "color", "var(--blue-300)")
     black = _tok(page, "color", "var(--almost-black)")
     shadow = _tok(page, "box-shadow", "var(--shadow-soft), var(--shadow-strong)")
