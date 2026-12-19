@@ -25,6 +25,7 @@ import * as shareview from './shareview.js';
 import * as uitip from './uitip.js';
 import * as minimap from './minimap.js';
 import * as copy from './copy.js';
+import * as highlights from './highlights.js';
 import * as margin from './margin.js';
 import * as captions from './captions.js';
 import * as asides from './asides.js';
@@ -252,6 +253,14 @@ async function load(root, { keys = true, scroller = null } = {}) {
     // If the page is still loading after 3 s, the pre-paint script calls this
     // to place the reader before it shows the page (rsm-y87).
     if (first) window.__rsmPlace = placeReaderEarly;
+
+    // Reader highlights, drawn after the first typeset so that each formula is
+    // in place.
+    try {
+      highlights.setup(root);
+    } catch (err) {
+      console.error("Loading highlights.js FAILED!", err);
+    }
 
     // Document minimap. Mounted after the first typeset so the marks are
     // measured against rendered math.
