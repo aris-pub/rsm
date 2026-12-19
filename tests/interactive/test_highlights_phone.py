@@ -9,7 +9,7 @@ the trash can gives the bar its buttons back.
 import pytest
 from playwright.sync_api import expect
 
-from .test_highlights import SELECT, SRC, STORED
+from .test_highlights import EXTEND, SELECT, SELECTED, SRC, STORED, WORD_AT
 
 pytestmark = pytest.mark.interactive
 
@@ -96,6 +96,144 @@ def test_escape_gives_the_bar_its_buttons_back(phone):
     phone.keyboard.press("Escape")
     expect(_bar_row(phone)).to_be_hidden()
     expect(phone.locator(".rail-strip > .rail-strip-btn:visible").first).to_be_visible()
+
+
+# ---------------------------------------------------------------------------
+# Changing a highlight's words
+#
+# Chrome on Android shows its own selection handles only for a selection set
+# while the finger lifts (touchend), so a tap on a highlight selects its words
+# then. Dragging the handles changes the selection, and the highlight follows.
+# Playwright cannot show the handles: the tests set the selection by script.
+
+
+def _make_and_tap(pg, color="pink"):
+    _select(pg, "#par-four", "enough words")
+    _bar_row(pg).locator(f'button[aria-label="Highlight {color}"]').tap()
+    expect(_bar_row(pg)).to_be_hidden()
+    pg.evaluate(
+        """() => {
+        window.__atTouchend = null;
+        window.addEventListener('touchend', () => {
+            window.__atTouchend = getSelection().toString();
+        });
+    }"""
+    )
+    pg.locator("main mark.rsm-hl").first.tap()
+    expect(_bar_row(pg)).to_be_visible()
+
+
+def _text(pg):
+    return "".join(m["text"] for m in _marks(pg))
+
+
+def test_a_tap_selects_the_highlights_words_when_the_finger_lifts(phone):
+    _make_and_tap(phone)
+    assert phone.evaluate("() => window.__atTouchend") == "enough words"
+    assert phone.evaluate(SELECTED) == "enough words"
+    expect(_bar_row(phone).locator('button[aria-label="Highlight pink"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
+
+
+def test_the_highlight_follows_the_selection_on_a_phone(phone):
+    _make_and_tap(phone)
+    phone.evaluate(EXTEND, ["#par-four", "select", True])
+    phone.wait_for_function(
+        "() => [...document.querySelectorAll('main mark.rsm-hl')].map((m) => m.textContent).join('') === 'enough words to select'"
+    )
+    assert phone.evaluate(STORED)[0]["text"] == "enough words"
+    expect(_bar_row(phone)).to_be_visible()
+
+
+def test_a_tap_outside_saves_the_change(phone):
+    _make_and_tap(phone)
+    phone.evaluate(EXTEND, ["#par-four", "select", True])
+    phone.wait_for_timeout(200)
+    phone.locator("#par-top").tap()
+    expect(_bar_row(phone)).to_be_hidden()
+    assert phone.evaluate(STORED)[0]["text"] == "enough words to select"
+    assert phone.evaluate("() => getSelection().isCollapsed")
+
+
+def test_a_tapped_color_saves_the_change_and_recolors(phone):
+    _make_and_tap(phone)
+    phone.evaluate(EXTEND, ["#par-four", "select", True])
+    phone.wait_for_timeout(200)
+    _bar_row(phone).locator('button[aria-label="Highlight green"]').tap()
+    expect(_bar_row(phone)).to_be_hidden()
+    h = phone.evaluate(STORED)[0]
+    assert (h["text"], h["color"]) == ("enough words to select", "green")
+    assert phone.evaluate("() => getSelection().isCollapsed")
+
+
+def test_the_trash_can_removes_a_changed_highlight_on_a_phone(phone):
+    _make_and_tap(phone)
+    phone.evaluate(EXTEND, ["#par-four", "select", True])
+    phone.wait_for_timeout(200)
+    _bar_row(phone).locator('button[aria-label="Remove highlight"]').tap()
+    assert _marks(phone) == []
+    assert phone.evaluate(STORED) == []
+
+
+def test_an_empty_selection_keeps_the_last_words_on_a_phone(phone):
+    _make_and_tap(phone)
+    phone.evaluate(EXTEND, ["#par-four", "select", True])
+    phone.wait_for_timeout(200)
+    phone.evaluate("() => getSelection().removeAllRanges()")
+    phone.wait_for_timeout(200)
+    assert _text(phone) == "enough words to select"
+    phone.keyboard.press("Escape")
+    assert phone.evaluate(STORED)[0]["text"] == "enough words to select"
+
+
+def test_dragging_the_start_handle_moves_the_highlight(phone):
+    _make_and_tap(phone)
+    # Chrome keeps the end that stays as the anchor while a handle moves.
+    phone.evaluate(
+        """() => {
+        const s = getSelection();
+        const r = s.getRangeAt(0);
+        s.setBaseAndExtent(r.endContainer, r.endOffset, r.startContainer, r.startOffset);
+    }"""
+    )
+    phone.evaluate(EXTEND, ["#par-four", "paragraph", False])
+    phone.wait_for_timeout(200)
+    assert _text(phone) == "paragraph with enough words"
+
+
+def test_a_long_press_elsewhere_ends_the_change(phone):
+    _make_and_tap(phone)
+    phone.evaluate(EXTEND, ["#par-four", "select", True])
+    phone.wait_for_timeout(200)
+    # A long press selects a word: both ends of the selection move at once.
+    _select(phone, "#par-top", "opening")
+    row = _bar_row(phone)
+    expect(row.locator('button[aria-label="Remove highlight"]')).to_be_hidden()
+    expect(row).to_be_visible()
+    assert _text(phone) == "enough words to select"
+    assert phone.evaluate(STORED)[0]["text"] == "enough words to select"
+    row.locator('button[aria-label="Highlight blue"]').tap()
+    assert {h["text"] for h in phone.evaluate(STORED)} == {"enough words to select", "opening"}
+
+
+# On a touch page the band is the class active: focus paints nothing there.
+BAND = "() => [...document.querySelectorAll('main .hr.active')].map((el) => el.id || el.className)"
+
+
+def test_tapping_a_highlight_gives_its_block_no_focus_band(phone):
+    _make_and_tap(phone)
+    assert phone.evaluate(BAND) == []
+
+
+def test_tapping_plain_text_in_the_block_still_gives_the_band(phone):
+    _select(phone, "#par-four", "enough words")
+    _bar_row(phone).locator('button[aria-label="Highlight pink"]').tap()
+    expect(_bar_row(phone)).to_be_hidden()
+    phone.evaluate("() => getSelection().removeAllRanges()")
+    at = phone.evaluate(WORD_AT, ["#par-four", "phrase"])
+    phone.touchscreen.tap(at["x"], at["y"])
+    assert phone.evaluate(BAND) == ["par-four"]
 
 
 def test_without_a_bar_the_row_floats_by_the_selection(browser, folder_build):
