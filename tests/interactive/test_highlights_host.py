@@ -7,11 +7,12 @@ two points (`start` and `end`, each a block's source position and an offset)
 and the highlighted text. With that option RSM draws the given highlights and
 never reads or writes the page's highlights in localStorage.
 
-After each highlight that a reader makes, recolors or removes, RSM fires the
-event `rsm:highlight` on main. It bubbles, and its detail is
-`{ action, highlight }`: action is "create", "recolor" or "remove", and
-highlight is a copy of the whole highlight after the change (before it, for a
-removal). The host saves that one change.
+After each highlight that a reader makes, recolors, moves to other words or
+removes, RSM fires the event `rsm:highlight` on main. It bubbles, and its
+detail is `{ action, highlight }`: action is "create", "recolor", "move" or
+"remove", and highlight is a copy of the whole highlight after the change
+(before it, for a removal). A move fires once, when the row closes, and only
+if the words changed. The host saves that one change.
 
 A given highlight whose text no longer matches the paper is not drawn, and RSM
 never deletes it: no event fires for it, so the host keeps it.
@@ -417,6 +418,112 @@ def test_key_m_with_the_row_open_fires_a_remove_event(
     _click_mark(page, saved["id"])
     page.keyboard.press("m")
     assert [e["action"] for e in _events(page)] == ["remove"]
+
+
+EXTEND = """(text) => {
+  const el = document.querySelector('#par-four');
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    const i = n.textContent.indexOf(text);
+    if (i >= 0) { getSelection().extend(n, i + text.length); return; }
+  }
+  throw new Error('no ' + text);
+}"""
+
+
+def _move(page: Page, saved: dict) -> None:
+    _click_mark(page, saved["id"])
+    page.evaluate(EXTEND, "select")
+    page.wait_for_function(
+        "() => [...document.querySelectorAll('main mark.rsm-hl')].map((m) => m.textContent).join('') === 'enough words to select'"
+    )
+
+
+def test_changing_the_words_fires_one_move_event_when_the_row_closes(
+    page: Page, host_url: str, saved: dict
+):
+    _open(page, host_url, [saved])
+    page.evaluate("() => localStorage.clear()")
+    _move(page, saved)
+    assert _events(page) == []
+    page.keyboard.press("Escape")
+    events = _events(page)
+    assert [e["action"] for e in events] == ["move"]
+    h = events[0]["highlight"]
+    assert h["text"] == "enough words to select"
+    assert h["id"] == saved["id"] and h["color"] == saved["color"]
+    assert h["created"] == saved["created"]
+    assert h["start"] == saved["start"]
+    assert h["end"]["src"] == saved["end"]["src"]
+    assert h["end"]["offset"] == saved["end"]["offset"] + len(" to select")
+    assert page.evaluate(STORE_KEYS) == []
+
+
+def test_a_moved_highlight_comes_back_when_given(
+    page: Page, host_url: str, saved: dict
+):
+    _open(page, host_url, [saved])
+    _move(page, saved)
+    page.keyboard.press("Escape")
+    moved = _events(page)[-1]["highlight"]
+    _remount(page, [moved])
+    assert "".join(m["text"] for m in _marks(page)) == "enough words to select"
+
+
+def test_a_color_after_a_move_fires_move_then_recolor(
+    page: Page, host_url: str, saved: dict
+):
+    _open(page, host_url, [saved])
+    _move(page, saved)
+    page.locator('.rsm-hl-row button[aria-label="Highlight pink"]').click()
+    events = _events(page)
+    assert [e["action"] for e in events] == ["move", "recolor"]
+    assert events[0]["highlight"]["color"] == "green"
+    assert events[1]["highlight"]["color"] == "pink"
+    assert events[1]["highlight"]["text"] == "enough words to select"
+
+
+def test_the_trash_after_a_move_fires_only_remove(
+    page: Page, host_url: str, saved: dict
+):
+    _open(page, host_url, [saved])
+    _move(page, saved)
+    page.locator('.rsm-hl-row button[aria-label="Remove highlight"]').click()
+    assert [e["action"] for e in _events(page)] == ["remove"]
+
+
+def test_closing_the_row_without_a_change_fires_no_event(
+    page: Page, host_url: str, saved: dict
+):
+    _open(page, host_url, [saved])
+    _click_mark(page, saved["id"])
+    page.keyboard.press("Escape")
+    expect(_row(page)).to_be_hidden()
+    assert _events(page) == []
+
+
+def test_a_new_selection_elsewhere_fires_move_when_the_words_changed(
+    page: Page, host_url: str, saved: dict
+):
+    _open(page, host_url, [saved])
+    _move(page, saved)
+    _select(page, "#par-top", "opening paragraph")
+    expect(page.locator('.rsm-hl-row button[aria-label="Remove highlight"]')).to_be_hidden()
+    events = _events(page)
+    assert [e["action"] for e in events] == ["move"]
+    assert events[0]["highlight"]["text"] == "enough words to select"
+
+
+def test_a_new_selection_elsewhere_without_a_change_fires_nothing(
+    page: Page, host_url: str, saved: dict
+):
+    _open(page, host_url, [saved])
+    _click_mark(page, saved["id"])
+    _select(page, "#par-top", "opening paragraph")
+    expect(page.locator('.rsm-hl-row button[aria-label="Remove highlight"]')).to_be_hidden()
+    expect(_row(page)).to_be_visible()
+    assert _events(page) == []
 
 
 def test_drawing_fires_no_events(page: Page, host_url: str, saved: dict):
