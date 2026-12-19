@@ -28,15 +28,18 @@ OVERRIDE = {
 
 _READ_COLORS = """() => {
     const rail = document.querySelector('.proof-rail.active');
-    const card = document.querySelector(
+    const button = document.querySelector(
         '.proof-rail.proof-collapsed .proof-rail-item.shown .rail-collapsed-card');
     const rs = getComputedStyle(rail);
-    const cs = getComputedStyle(card);
+    const bs = getComputedStyle(button);
+    const cs = getComputedStyle(document.querySelector('.proof-rail .rail-proof'));
+    const hs = getComputedStyle(document.querySelector('.proof-rail .rail-head'));
     const ss = getComputedStyle(document.querySelector('.rail-strip'));
     return {
-        display: cs.display,
-        stripBg: ss.backgroundColor, stripBorder: ss.borderTopColor,
-        panelBg: rs.backgroundColor, panelBorder: rs.borderTopColor,
+        display: bs.display, buttonBg: bs.backgroundColor, buttonBorder: bs.borderTopWidth,
+        stripBg: ss.backgroundColor, stripBorder: ss.borderTopWidth,
+        panelBg: rs.backgroundColor, panelBorder: rs.borderTopWidth,
+        headBg: hs.backgroundColor, headBorder: hs.borderTopColor,
         cardBg: cs.backgroundColor, cardBorder: cs.borderTopColor,
     };
 }"""
@@ -85,7 +88,7 @@ def _setup_collapsed_card(page: Page, server: str, dark: bool) -> None:
         timeout=5_000,
     )
     # The panel now covers the place where the strip button was clicked, so
-    # move the mouse off it: a hovered card has its hover colour.
+    # move the mouse off it, so that nothing in the panel is hovered.
     page.mouse.move(1400, 850)
 
 
@@ -93,8 +96,9 @@ def _setup_collapsed_card(page: Page, server: str, dark: bool) -> None:
 def test_sidebar_surfaces_follow_semantic_tokens(
     page: Page, interactive_server: str, dark: bool
 ):
-    """With no override, the panel and collapsed-proof card compute to the same
-    colors as the semantic tokens (so they track the document, not a fixed gray).
+    """With no override, the strip, the panel, its heading box and the card
+    around a folded proof compute to the same colors as the semantic tokens (so
+    they track the document, not a fixed gray).
     """
     _setup_collapsed_card(page, interactive_server, dark)
     colors = page.evaluate(_READ_COLORS)
@@ -105,28 +109,36 @@ def test_sidebar_surfaces_follow_semantic_tokens(
     surface_primary = _resolve_token(page, "--surface-primary")
     border_primary = _resolve_token(page, "--border-primary")
 
-    assert colors["panelBg"] == surface_page
-    assert colors["panelBorder"] == border_primary
-    assert colors["stripBg"] == surface_page
-    assert colors["stripBorder"] == border_primary
-    assert colors["cardBg"] == surface_primary
+    surface_hover = _resolve_token(page, "--surface-hover")
+    # The Studio pane and card design (rsm-0m3u): the strip and the panel are
+    # the primary surface with no border, the heading box the hover surface,
+    # and the view's card the page surface. A folded proof has no box of its
+    # own inside the card.
+    assert colors["panelBg"] == surface_primary
+    assert colors["panelBorder"] == "0px"
+    assert colors["stripBg"] == surface_primary
+    assert colors["stripBorder"] == "0px"
+    assert colors["headBg"] == surface_hover
+    assert colors["headBorder"] == border_primary
+    assert colors["cardBg"] == surface_page
     assert colors["cardBorder"] == border_primary
+    assert colors["buttonBg"] == "rgba(0, 0, 0, 0)"
+    assert colors["buttonBorder"] == "0px"
 
 
 @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
 def test_sidebar_surfaces_follow_document_override(
     page: Page, interactive_server: str, dark: bool
 ):
-    """A document that sets the semantic surface tokens recolors the rail panel
-    and the collapsed-proof card in both themes."""
+    """A document that sets the semantic surface tokens recolors the strip, the
+    panel and the card around a folded proof in both themes."""
     _setup_collapsed_card(page, interactive_server, dark)
     css = ":root{" + "".join(f"{k}:{v};" for k, v in OVERRIDE.items()) + "}"
     page.add_style_tag(content=css)
 
     colors = page.evaluate(_READ_COLORS)
-    assert colors["panelBg"] == OVERRIDE["--surface-page"]
-    assert colors["panelBorder"] == OVERRIDE["--border-primary"]
-    assert colors["stripBg"] == OVERRIDE["--surface-page"]
-    assert colors["stripBorder"] == OVERRIDE["--border-primary"]
-    assert colors["cardBg"] == OVERRIDE["--surface-primary"]
+    assert colors["panelBg"] == OVERRIDE["--surface-primary"]
+    assert colors["stripBg"] == OVERRIDE["--surface-primary"]
+    assert colors["headBorder"] == OVERRIDE["--border-primary"]
+    assert colors["cardBg"] == OVERRIDE["--surface-page"]
     assert colors["cardBorder"] == OVERRIDE["--border-primary"]

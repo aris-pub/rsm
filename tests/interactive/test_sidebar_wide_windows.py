@@ -112,7 +112,10 @@ def test_strip_unfolds_from_the_head_button_on_a_wide_window(
     page.click(HEAD_BTN)
     page.wait_for_selector(FOLD_BTN, state="visible", timeout=5_000)
     fold = rect(FOLD_BTN)
-    assert all(abs(a - b) < 0.6 for a, b in zip(head, fold, strict=True)), (head, fold)
+    # The fold button sits over the head button. In BRAIID the head button is
+    # smaller than the strip's buttons (rsm-0m3u), so their centres match.
+    for i in (0, 1):
+        assert abs(head[i] + head[i + 2] / 2 - fold[i] - fold[i + 2] / 2) < 0.6, (head, fold)
 
 
 @pytest.mark.parametrize("theme", ["braiid", "book"])

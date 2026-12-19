@@ -15,7 +15,7 @@
 // Phones (a page box below 768px, see phone.js): the strip becomes a bottom
 // bar with one labelled button per scope (Document, Proof, Pinned, Reading,
 // Copy link), and a view opens as a sheet above it; a scope with two views
-// switches between them with text tabs at the top of the sheet.
+// switches between them with tabs in the sheet's heading box.
 //
 // prooftree.js owns the panel's content and calls setupStrip with its view API.
 
@@ -94,41 +94,24 @@ export function setupStrip(strip, rail, api) {
     return id;
   }
 
-  // ---- the panel head: what is showing and what it shows ----
+  // ---- the panel head: the name of what is showing ----
   const title = rail.querySelector(".rail-title");
-  const hint = rail.querySelector(".rail-hint");
-  const info = rail.querySelector(".rail-head-info");
   function paintHead() {
     const scope = api.currentScope();
     const sub = subviewNow(scope);
-    // On phones a scope with two views shows text tabs instead of the title.
+    // On phones a scope with two views has tabs beside its name (Document,
+    // Proof), and a scope with one view takes the name of that view.
     const row = rail.querySelector(".rail-subtabs-" + scope);
-    rail.classList.toggle("has-tabs", !!row && phone);
     let name = "";
-    let text = "";
     const btn = buttons().find((b) => b.dataset.view === view && visible(b));
     if (btn) name = btn.getAttribute("aria-label") || "";
-    if (sub) {
-      const tab = row && row.querySelector(`.rail-tab[data-view="${sub}"]`);
+    if (sub && phone && !row) {
       const split = buttons().find(
         (b) => b.dataset.mode === "split" && VIEWS[b.dataset.view][1] === sub,
       );
-      text = (tab && tab.dataset.hint) || (split && split.dataset.hint) || "";
-      if (split && phone && !row) name = split.getAttribute("aria-label") || name;
-    } else if (btn) {
-      text = btn.dataset.hint || "";
+      if (split) name = split.getAttribute("aria-label") || name;
     }
     if (title) title.textContent = name;
-    if (hint) {
-      hint.textContent = text;
-      hint.hidden = !text;
-    }
-    // On desktop the hint is the info button's tooltip (braiid.css hides the
-    // hint line there and the button on phones).
-    if (info) {
-      info.dataset.tip = text;
-      info.hidden = !text;
-    }
   }
 
   function paintStrip() {
@@ -273,7 +256,7 @@ export function setupStrip(strip, rail, api) {
 
   rail.querySelector(".rail-head-close")?.addEventListener("click", closePanel);
 
-  // A sub-view chosen in the sheet's text tabs.
+  // A sub-view chosen in the sheet's tabs.
   rail.addEventListener("rail:subview", () => {
     paintHead();
     paintStrip();

@@ -172,11 +172,22 @@ def test_strip_has_one_icon_per_view():
         assert old not in html
 
 
-def test_strip_buttons_are_named_with_hints():
+def test_strip_buttons_are_named_without_hints():
     html = _sidebar(RAIL_SRC_NOTATION)
-    # The author removed the Contents hint (rsm-ucv): the view has a list and a graph.
     assert 'aria-label="Contents" data-tip="Contents">' in html
-    assert "Rename a symbol to change it everywhere." in html
+    assert 'aria-label="Notation" data-tip="Notation">' in html
+    # Leo dropped the hints (rsm-0m3u): no hint line, no info button, no texts.
+    for gone in ("data-hint", "rail-hint", "rail-head-info", "Rename a symbol"):
+        assert gone not in html, gone
+
+
+def test_proof_where_line_is_in_the_proof_card():
+    import re
+
+    html = _sidebar(RAIL_SRC)
+    head = re.search(r'<div class="rail-head">.*?rail-head-close.*?</button>', html, re.S)
+    assert head and "rail-proof-where" not in head.group(0)
+    assert '<div class="rail-section rail-proof"><p class="rail-proof-where"></p>' in html
 
 
 def test_no_notation_without_notation():

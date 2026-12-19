@@ -120,20 +120,11 @@ def test_panel_head_names_the_view(page: Page, interactive_server: str):
     _load(page, interactive_server)
     _show(page, "contents")
     assert page.locator(".rail-title").inner_text() == "Contents"
-    # On desktop a view's hint is the tooltip of the info button after its
-    # name. The author removed the Contents hint (rsm-ucv), so it has none.
-    info = page.locator(".proof-rail .rail-head-info")
-    assert not info.is_visible()
-    assert not page.locator(".rail-hint").is_visible()
-    _show(page, "notation")
-    assert page.locator(".rail-title").inner_text() == "Notation"
-    assert "Rename a symbol" in info.get_attribute("data-tip")
-    # Every other view says what it shows.
-    for view in ("steps", "state", "pinned", "reading"):
+    names = {"notation": "Notation", "steps": "Proof steps", "state": "Proof state",
+             "pinned": "Pinned", "reading": "Reading"}
+    for view, name in names.items():
         _show(page, view)
-        assert info.is_visible(), view
-        assert info.get_attribute("data-tip").strip(), view
-        assert not page.locator(".rail-hint").is_visible(), view
+        assert page.locator(".rail-title").inner_text() == name, view
 
 
 def test_document_notation_view(page: Page, interactive_server: str):
@@ -316,7 +307,7 @@ def test_notation_apply_button_commits(page: Page, interactive_server: str):
     _open_notation(page)
     page.locator(".rail-notation-input").first.fill("\\mu")
     # The explicit Rename button effectuates the change (no Enter needed).
-    assert page.locator(".rail-notation-apply").first.inner_text() == "Rename"
+    assert page.locator(".rail-notation-apply").first.text_content() == "Rename"
     page.click(".rail-notation-apply")
     assert "μ" in page.locator("span.math").first.text_content()
 
@@ -778,11 +769,12 @@ def test_phone_sheet_switches_views_with_tabs(page: Page, interactive_server: st
     page.wait_for_selector(".proof-rail.open", timeout=5_000)
     tabs = page.locator(".rail-subtabs-document [role=tab]")
     assert tabs.count() == 2
-    assert not page.locator(".rail-title").is_visible()  # the tabs replace it
+    # The heading box names the bar button's scope, with the tabs beside it.
+    assert page.locator(".rail-title").inner_text() == "Document"
     tabs.nth(1).click()
     assert "doc-view-notation" in _rail_class(page)
     assert tabs.nth(1).get_attribute("aria-selected") == "true"
-    assert "Rename a symbol" in page.locator(".rail-hint").inner_text()
+    assert page.locator(".rail-title").inner_text() == "Document"
     # Arrow keys move between the tabs.
     tabs.nth(1).press("ArrowLeft")
     assert "doc-view-map" in _rail_class(page)

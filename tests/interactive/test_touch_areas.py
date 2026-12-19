@@ -532,7 +532,6 @@ HEAD_ROW = [
     "half",
     2,
 ]
-INFO_ROW = ["info button", ".rail-head-info", ALONE, ALONE, "half", 1]
 SHEET_TAB_ROW = ["sheet tab", ".rail-tab", ALONE, ALONE, "half", 2]
 # The rows of each sidebar view, by the name of the view.
 VIEW_ROWS = {
@@ -693,8 +692,6 @@ class TestTapAreas:
             rows = list(view_rows)
             if not is_phone(page):
                 rows.append(HEAD_ROW)
-                if page.locator(".rail-head-info").is_visible():
-                    rows.append(INFO_ROW)
             elif PHONE_VIEWS[view][1]:
                 rows.append(SHEET_TAB_ROW)
             check(page, rows)

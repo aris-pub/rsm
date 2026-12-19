@@ -117,8 +117,21 @@ def _sidebar(src):
 
 
 def _rail_head(html):
-    m = re.search(r'<div class="rail-head">(.*?)<p class="rail-hint"', html, re.DOTALL)
+    m = re.search(
+        r'<div class="rail-head">(.*?)<button type="button" class="rail-strip-btn rail-head-close"',
+        html,
+        re.DOTALL,
+    )
     assert m, "no rail head"
+    return m.group(1)
+
+
+def _rail_card_top(html):
+    """The Contents card up to its first panel: the list/graph switch."""
+    m = re.search(
+        r'<div class="rail-section rail-document">(.*?)<div class="rail-panel', html, re.DOTALL
+    )
+    assert m, "no Contents card"
     return m.group(1)
 
 
@@ -139,10 +152,12 @@ def _doc_map(html):
 )
 def test_sidebar_switch_follows_the_author_default(src, pressed):
     html = _sidebar(src)
-    head = _rail_head(html)
-    assert '<div class="toc-switch rail-toc-switch">' in head
+    # The switch is at the top of the Contents card, not in the heading box.
+    assert "toc-switch" not in _rail_head(html)
+    card = _rail_card_top(html)
+    assert '<div class="toc-switch rail-toc-switch">' in card
     for view, label in (("list", "Show as list"), ("tree", "Show as graph")):
-        btn = _button(head, view)
+        btn = _button(card, view)
         assert f'aria-label="{label}"' in btn
         want = "true" if view == pressed else "false"
         assert f'aria-pressed="{want}"' in btn
@@ -175,7 +190,7 @@ def test_sidebar_list_built_without_a_toc():
     assert '<a class="reference" href="#sec-one">1. One</a>' in ul
 
 
-def test_contents_view_has_no_hint():
+def test_no_view_has_a_hint():
     html = _sidebar(SIDEBAR_SRC)
-    btn = re.search(r'<button[^>]*data-view="contents"[^>]*>', html).group(0)
-    assert "data-hint" not in btn
+    assert "data-hint" not in html
+    assert "rail-hint" not in html
