@@ -5878,9 +5878,10 @@ mark.rsm-hl[data-color="purple"],
   border-left: var(--border-extrathin) solid var(--light);
 }
 .rsm-hl-row.is-editing .rsm-hl-remove { display: inline-flex; }
+/* The trash icon is as big as the swatches beside it. */
 .rsm-hl-remove svg {
-  width: calc(var(--chunk-quarter) + var(--border-thin));
-  height: calc(var(--chunk-quarter) + var(--border-thin));
+  width: var(--chunk-third);
+  height: var(--chunk-third);
 }
 
 /* On a phone the row takes the place of the bottom bar's buttons. */
@@ -5895,7 +5896,7 @@ mark.rsm-hl[data-color="purple"],
   border-radius: inherit;
   box-shadow: none;
 }
-.rail-strip > .rsm-hl-row .rsm-hl-swatch {
+.rail-strip > .rsm-hl-row :is(.rsm-hl-swatch, .rsm-hl-remove svg) {
   width: var(--chunk-half);
   height: var(--chunk-half);
 }

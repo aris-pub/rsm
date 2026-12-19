@@ -33,7 +33,7 @@ Changing and removing a highlight
 
 Click a highlight to show the row of colors again, with the highlight's color
 circled. Click another color to change the highlight to it, or click the
-cross at the end of the row to remove the highlight. Pressing ``m`` while the
+trash can at the end of the row to remove the highlight. Pressing ``m`` while the
 row is open also removes the highlight, and so does selecting text inside a
 highlight and pressing ``m``. Where two highlights overlap, a click there
 picks the newer one.

@@ -2,7 +2,7 @@
 
 Selecting text shows a row of five colors above the selection. A color makes
 a highlight, and the key m makes one in the last color used. Clicking a
-highlight shows the row again with its color ringed and a cross that removes
+highlight shows the row again with its color ringed and a trash can that removes
 it, and m on a highlight removes it. Highlights are saved in localStorage for
 the page and come back on the next visit. A highlight whose text is gone after
 a rebuild is deleted. Where two highlights overlap, the newer one covers the
@@ -216,14 +216,19 @@ def test_a_highlight_across_blocks_takes_in_the_equation(loaded: Page, url: str)
     expect(loaded.locator(".mathblock[data-hl-color='yellow']")).to_have_count(1)
 
 
-def test_clicking_a_highlight_shows_its_color_ringed_and_a_cross(loaded: Page):
+def test_clicking_a_highlight_shows_its_color_ringed_and_a_trash_can(loaded: Page):
     _make(loaded, "blue", "#par-four", "enough words")
     loaded.locator("main mark.rsm-hl").first.click()
     row = _row(loaded)
     expect(row).to_be_visible()
     expect(_swatch(loaded, "blue")).to_have_attribute("aria-pressed", "true")
     expect(_swatch(loaded, "green")).to_have_attribute("aria-pressed", "false")
-    expect(row.locator('button[aria-label="Remove highlight"]')).to_be_visible()
+    remove = row.locator('button[aria-label="Remove highlight"]')
+    expect(remove).to_be_visible()
+    # Leo read the old thin cross as "close this row"; the button deletes, so
+    # it shows Tabler's trash icon (the lid is the line M4 7l16 0).
+    paths = remove.locator("svg path").evaluate_all("ps => ps.map(p => p.getAttribute('d'))")
+    assert "M4 7l16 0" in paths
 
 
 def test_another_color_recolors_the_highlight(loaded: Page, url: str):
@@ -236,7 +241,7 @@ def test_another_color_recolors_the_highlight(loaded: Page, url: str):
     assert {m["color"] for m in _marks(loaded)} == {"purple"}
 
 
-def test_the_cross_removes_the_highlight(loaded: Page, url: str):
+def test_the_trash_can_removes_the_highlight(loaded: Page, url: str):
     _make(loaded, "blue", "#par-four", "enough words")
     loaded.locator("main mark.rsm-hl").first.click()
     _row(loaded).locator('button[aria-label="Remove highlight"]').click()
