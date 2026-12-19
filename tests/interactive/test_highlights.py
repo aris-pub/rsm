@@ -595,6 +595,21 @@ def test_a_highlight_can_grow_over_another(loaded: Page):
     assert stored == {"blue": "Another paragraph", "pink": "paragraph with enough words"}
 
 
+def test_a_key_right_after_a_change_saves_the_change(loaded: Page):
+    # Chrome runs input before the selectionchange task, so Escape can arrive
+    # before the page has seen the last change of the selection. Here the key
+    # is sent in the same task as the change.
+    _edit(loaded)
+    loaded.evaluate(
+        f"""() => {{
+        ({EXTEND})(['#par-four', 'select', true]);
+        document.dispatchEvent(new KeyboardEvent('keydown', {{ key: 'Escape', bubbles: true }}));
+    }}"""
+    )
+    expect(_row(loaded)).to_be_hidden()
+    assert _stored_text(loaded) == ["enough words to select"]
+
+
 def test_clicking_another_highlight_ends_the_change(loaded: Page):
     _make(loaded, "blue", "#par-top", "opening paragraph")
     _make(loaded, "pink", "#par-four", "enough words")
