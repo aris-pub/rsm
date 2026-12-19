@@ -5363,9 +5363,11 @@ html:has(> body > main.manuscriptwrapper) {
     padding: calc(var(--chunk-sixth) - var(--border-thin));
     border-radius: var(--radius-lg);
   }
+  /* --text-subtle on the bar is below the WCAG AA contrast for small text. */
   .manuscriptwrapper .rail-strip-label {
     display: block;
     font: var(--weight-regular) var(--text-sm)/1.1 var(--font-body);
+    color: var(--text-body);
   }
   /* Only the open button's icon is filled. */
   .manuscriptwrapper .rail-strip-btn[aria-pressed="true"] {

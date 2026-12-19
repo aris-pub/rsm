@@ -459,8 +459,10 @@ def test_phone_bar(page: Page, interactive_server: str, dark):
         assert b["background-color"] == "rgba(0, 0, 0, 0)" and b["box-shadow"] == "none", (sel, b)
         icon = _style(page, f"{sel} svg", "background-color", "color", "box-shadow",
                       "border-top-left-radius", "padding-top")
-        label = _style(page, f"{sel} .rail-strip-label", "font-size", "font-weight", "font-family")
+        label = _style(page, f"{sel} .rail-strip-label", "font-size", "font-weight", "font-family", "color")
         assert label["font-size"] == _tok(page, "font-size", "var(--text-sm)"), label
+        # --text-subtle on the bar is below the WCAG AA contrast for small text.
+        assert label["color"] == _tok(page, "color", "var(--text-body)"), label
         assert label["font-family"] == _tok(page, "font-family", "var(--font-body)"), label
         assert icon["padding-top"] == _tok(page, "padding-top", "calc(var(--chunk-sixth) - var(--border-thin))"), icon
         assert icon["border-top-left-radius"] == _tok(page, "border-top-left-radius", "var(--radius-lg)"), icon
