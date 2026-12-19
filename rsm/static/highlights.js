@@ -3,7 +3,7 @@
 // Reader highlights. Selecting text shows a row of five colors above the
 // selection, and a color makes a highlight. The key m makes one in the last
 // color used. Clicking a highlight shows the row again with its color ringed
-// and a cross that removes it, and m on a highlight removes it. Escape closes
+// and a trash can that removes it, and m on a highlight removes it. Escape closes
 // the row. On a phone the row takes the place of the bottom bar's buttons.
 //
 // A highlight is saved as two points, each a block's data-source-start and an
@@ -654,8 +654,11 @@ function buildRow() {
     ).join("") +
     '<span class="rsm-hl-divider" aria-hidden="true"></span>' +
     '<button type="button" class="rsm-hl-remove" aria-label="Remove highlight" tabindex="-1">' +
-    '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" aria-hidden="true">' +
-    '<path d="M13 1L1 13M1 1L13 13" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/>' +
+    '<path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/>' +
+    '<path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>' +
     "</button>";
   // Keep the selection: a press on the row must not move focus or clear it.
   el.addEventListener("pointerdown", (ev) => {

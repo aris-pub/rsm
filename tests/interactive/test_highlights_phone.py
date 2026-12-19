@@ -2,8 +2,8 @@
 
 While text is selected, the bottom bar shows the five colors in place of its
 buttons. A tap on a highlight shows the same colors there, with the
-highlight's color ringed and a cross after a divider. Escape, or a color, or
-the cross gives the bar its buttons back.
+highlight's color ringed and a trash can after a divider. Escape, or a color, or
+the trash can gives the bar its buttons back.
 """
 
 import pytest
