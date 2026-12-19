@@ -3,7 +3,9 @@
 Selecting text shows a row of five colors above the selection. A color makes
 a highlight, and the key m makes one in the last color used. Clicking a
 highlight shows the row again with its color ringed and a trash can that removes
-it, and m on a highlight removes it. Highlights are saved in localStorage for
+it, and m on a highlight removes it. Clicking a highlight also selects its
+words, and the highlight follows changes to the selection until the row
+closes. Highlights are saved in localStorage for
 the page and come back on the next visit. A highlight whose text is gone after
 a rebuild is deleted. Where two highlights overlap, the newer one covers the
 overlap. A formula that the selection touches is highlighted whole. Each
@@ -64,6 +66,27 @@ SELECT = """([startSel, startText, endSel, endText]) => {
 }"""
 
 STORED = "() => JSON.parse(localStorage.getItem('rsm-highlights:' + location.pathname) || '[]')"
+
+# Moves the end of the page's selection that is not its anchor to the start
+# (or the end, when atEnd) of the text in the last visible element that
+# matches rootSel, as Shift+click or a phone's selection handle does.
+EXTEND = """([rootSel, text, atEnd]) => {
+  const roots = [...document.querySelectorAll(rootSel)].filter((el) => el.getClientRects().length);
+  const root = roots[roots.length - 1];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.parentElement.closest('.hr-info-zone, .stepnum-runin, .rsm-hl-row')) continue;
+    const i = n.textContent.indexOf(text);
+    if (i >= 0) {
+      getSelection().extend(n, atEnd ? i + text.length : i);
+      return;
+    }
+  }
+  throw new Error('no ' + text + ' in ' + rootSel);
+}"""
+
+SELECTED = "() => getSelection().toString().replace(/\\s+/g, ' ').trim()"
 
 
 @pytest.fixture
@@ -367,6 +390,272 @@ def test_stored_highlights_are_valid_json_records(loaded: Page):
     assert set(rec["start"]) == {"src", "offset"}
     assert re.fullmatch(r"\d+", str(rec["start"]["src"]))
     json.dumps(rec)
+
+
+# ---------------------------------------------------------------------------
+# Changing a highlight's words
+#
+# Clicking a highlight selects its words with the browser's selection. The
+# reader changes the selection with Shift+click or Shift and the arrow keys,
+# and the highlight follows it. The highlight is saved when the row closes.
+
+
+def _edit(page: Page, color: str = "green") -> str:
+    """Makes a highlight on "enough words", clicks it and returns its id."""
+    _make(page, color, "#par-four", "enough words")
+    hl_id = _marks(page)[0]["id"]
+    page.locator("main mark.rsm-hl").first.click()
+    expect(_row(page)).to_be_visible()
+    return hl_id
+
+
+def _stored_text(page: Page) -> list[str]:
+    return [h["text"] for h in page.evaluate(STORED)]
+
+
+def _selection_gone(page: Page) -> bool:
+    return page.evaluate("() => getSelection().isCollapsed")
+
+
+def test_clicking_a_highlight_selects_its_words(loaded: Page):
+    _edit(loaded)
+    assert loaded.evaluate(SELECTED) == "enough words"
+    expect(_swatch(loaded, "green")).to_have_attribute("aria-pressed", "true")
+
+
+def test_the_highlight_follows_the_selection(loaded: Page):
+    hl_id = _edit(loaded)
+    loaded.evaluate(EXTEND, ["#par-four", "select", True])
+    loaded.wait_for_function(
+        "() => [...document.querySelectorAll('main mark.rsm-hl')].map((m) => m.textContent).join('') === 'enough words to select'"
+    )
+    assert _highlighted_text(loaded, hl_id) == "enough words to select"
+    assert loaded.evaluate(SELECTED) == "enough words to select"
+    expect(_row(loaded)).to_be_visible()
+
+
+def test_the_highlight_can_shrink(loaded: Page):
+    hl_id = _edit(loaded)
+    loaded.evaluate(EXTEND, ["#par-four", "enough", True])
+    loaded.wait_for_function(
+        "() => [...document.querySelectorAll('main mark.rsm-hl')].map((m) => m.textContent).join('') === 'enough'"
+    )
+    assert _highlighted_text(loaded, hl_id) == "enough"
+
+
+def test_shift_click_moves_the_highlight(loaded: Page):
+    hl_id = _edit(loaded)
+    box = loaded.evaluate(
+        """() => {
+        const p = document.querySelector('#par-four');
+        const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+        let n; while ((n = w.nextNode())) if (n.textContent.includes('select')) break;
+        const i = n.textContent.indexOf('select');
+        const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 6);
+        const b = r.getBoundingClientRect();
+        return { x: b.right - 1, y: b.top + b.height / 2 };
+    }"""
+    )
+    loaded.keyboard.down("Shift")
+    loaded.mouse.click(box["x"], box["y"])
+    loaded.keyboard.up("Shift")
+    loaded.wait_for_timeout(200)
+    assert _highlighted_text(loaded, hl_id).startswith("enough words to sel")
+    expect(_row(loaded)).to_be_visible()
+    loaded.keyboard.press("Escape")
+    assert _stored_text(loaded)[0].startswith("enough words to sel")
+
+
+def test_shift_and_the_arrow_keys_move_the_highlight(loaded: Page):
+    hl_id = _edit(loaded)
+    for _ in range(3):
+        loaded.keyboard.press("Shift+ArrowRight")
+    loaded.wait_for_timeout(200)
+    assert _highlighted_text(loaded, hl_id) == "enough words to"
+    for _ in range(9):
+        loaded.keyboard.press("Shift+ArrowLeft")
+    loaded.wait_for_timeout(200)
+    assert _highlighted_text(loaded, hl_id) == "enough"
+
+
+def test_the_change_is_saved_when_the_row_closes(loaded: Page, url: str):
+    _edit(loaded)
+    loaded.evaluate(EXTEND, ["#par-four", "select", True])
+    loaded.wait_for_timeout(200)
+    assert _stored_text(loaded) == ["enough words"]
+    loaded.keyboard.press("Escape")
+    expect(_row(loaded)).to_be_hidden()
+    assert _stored_text(loaded) == ["enough words to select"]
+    assert _selection_gone(loaded)
+    _load(loaded, url)
+    assert "".join(m["text"] for m in _marks(loaded)) == "enough words to select"
+
+
+def test_clicking_elsewhere_ends_the_change(loaded: Page):
+    _edit(loaded)
+    loaded.evaluate(EXTEND, ["#par-four", "select", True])
+    loaded.wait_for_timeout(200)
+    loaded.locator("#par-top").click()
+    expect(_row(loaded)).to_be_hidden()
+    assert _stored_text(loaded) == ["enough words to select"]
+    assert _selection_gone(loaded)
+
+
+def test_a_color_ends_the_change_and_recolors(loaded: Page):
+    _edit(loaded)
+    loaded.evaluate(EXTEND, ["#par-four", "select", True])
+    loaded.wait_for_timeout(200)
+    _swatch(loaded, "pink").click()
+    expect(_row(loaded)).to_be_hidden()
+    stored = loaded.evaluate(STORED)
+    assert [(h["text"], h["color"]) for h in stored] == [("enough words to select", "pink")]
+    assert {m["color"] for m in _marks(loaded)} == {"pink"}
+    assert _selection_gone(loaded)
+
+
+def test_the_trash_can_removes_a_changed_highlight(loaded: Page):
+    _edit(loaded)
+    loaded.evaluate(EXTEND, ["#par-four", "select", True])
+    loaded.wait_for_timeout(200)
+    _row(loaded).locator('button[aria-label="Remove highlight"]').click()
+    assert _marks(loaded) == []
+    assert loaded.evaluate(STORED) == []
+    assert _selection_gone(loaded)
+
+
+def test_key_m_removes_a_changed_highlight(loaded: Page):
+    _edit(loaded)
+    loaded.evaluate(EXTEND, ["#par-four", "select", True])
+    loaded.wait_for_timeout(200)
+    loaded.keyboard.press("m")
+    assert _marks(loaded) == []
+    assert loaded.evaluate(STORED) == []
+    expect(_row(loaded)).to_be_hidden()
+
+
+def test_an_empty_selection_keeps_the_last_words(loaded: Page):
+    hl_id = _edit(loaded)
+    loaded.evaluate(EXTEND, ["#par-four", "select", True])
+    loaded.wait_for_timeout(200)
+    loaded.evaluate("() => getSelection().collapseToEnd()")
+    loaded.wait_for_timeout(200)
+    assert _highlighted_text(loaded, hl_id) == "enough words to select"
+    loaded.evaluate("() => getSelection().removeAllRanges()")
+    loaded.wait_for_timeout(200)
+    assert _highlighted_text(loaded, hl_id) == "enough words to select"
+    loaded.keyboard.press("Escape")
+    assert _stored_text(loaded) == ["enough words to select"]
+
+
+def test_a_selection_outside_the_paper_keeps_the_last_words(loaded: Page):
+    hl_id = _edit(loaded)
+    loaded.evaluate(EXTEND, ["#par-four", "select", True])
+    loaded.wait_for_timeout(200)
+    loaded.evaluate(
+        """() => {
+        const div = document.createElement('div');
+        div.id = 'outside';
+        div.textContent = 'Words outside the paper.';
+        document.body.appendChild(div);
+        getSelection().extend(div.firstChild, 5);
+    }"""
+    )
+    loaded.wait_for_timeout(200)
+    assert _highlighted_text(loaded, hl_id) == "enough words to select"
+    loaded.evaluate(
+        """() => {
+        const input = document.createElement('input');
+        input.value = 'typed words';
+        document.body.appendChild(input);
+        input.focus();
+        input.select();
+    }"""
+    )
+    loaded.wait_for_timeout(200)
+    assert _highlighted_text(loaded, hl_id) == "enough words to select"
+    loaded.keyboard.press("Escape")
+    assert _stored_text(loaded) == ["enough words to select"]
+
+
+def test_a_highlight_can_grow_over_another(loaded: Page):
+    _make(loaded, "blue", "#par-four", "Another paragraph")
+    _make(loaded, "pink", "#par-four", "enough words")
+    loaded.locator("#par-four mark.rsm-hl[data-color='pink']").first.click()
+    expect(_swatch(loaded, "pink")).to_have_attribute("aria-pressed", "true")
+    loaded.evaluate(
+        """() => {
+        const s = getSelection();
+        const r = s.getRangeAt(0);
+        s.setBaseAndExtent(r.endContainer, r.endOffset, r.startContainer, r.startOffset);
+    }"""
+    )
+    loaded.evaluate(EXTEND, ["#par-four", "paragraph", False])
+    loaded.keyboard.press("Escape")
+    stored = {h["color"]: h["text"] for h in loaded.evaluate(STORED)}
+    assert stored == {"blue": "Another paragraph", "pink": "paragraph with enough words"}
+
+
+def test_clicking_another_highlight_ends_the_change(loaded: Page):
+    _make(loaded, "blue", "#par-top", "opening paragraph")
+    _make(loaded, "pink", "#par-four", "enough words")
+    loaded.locator("#par-four mark.rsm-hl").first.click()
+    loaded.evaluate(EXTEND, ["#par-four", "select", True])
+    loaded.wait_for_timeout(200)
+    loaded.locator("#par-top mark.rsm-hl").first.click()
+    expect(_swatch(loaded, "blue")).to_have_attribute("aria-pressed", "true")
+    assert loaded.evaluate(SELECTED) == "opening paragraph"
+    stored = {h["color"]: h["text"] for h in loaded.evaluate(STORED)}
+    assert stored == {"blue": "opening paragraph", "pink": "enough words to select"}
+
+
+def test_moving_one_end_past_the_other_still_moves_the_highlight(loaded: Page):
+    hl_id = _edit(loaded)
+    loaded.evaluate(EXTEND, ["#par-four", "Another", False])
+    loaded.wait_for_timeout(200)
+    assert _highlighted_text(loaded, hl_id) == "Another paragraph with "
+    expect(_row(loaded).locator('button[aria-label="Remove highlight"]')).to_be_visible()
+
+
+def test_a_new_selection_elsewhere_ends_the_change(loaded: Page):
+    hl_id = _edit(loaded)
+    loaded.evaluate(EXTEND, ["#par-four", "select", True])
+    loaded.wait_for_timeout(200)
+    _select(loaded, "#par-top", "opening paragraph")
+    expect(_row(loaded).locator('button[aria-label="Remove highlight"]')).to_be_hidden()
+    expect(_row(loaded)).to_be_visible()
+    expect(_swatch(loaded, "green")).to_have_attribute("aria-pressed", "false")
+    assert _highlighted_text(loaded, hl_id) == "enough words to select"
+    assert _stored_text(loaded) == ["enough words to select"]
+    assert loaded.evaluate(SELECTED) == "opening paragraph"
+    _swatch(loaded, "blue").click()
+    stored = {h["color"]: h["text"] for h in loaded.evaluate(STORED)}
+    assert stored == {"green": "enough words to select", "blue": "opening paragraph"}
+
+
+def test_a_mouse_drag_elsewhere_ends_the_change(loaded: Page):
+    hl_id = _edit(loaded)
+    loaded.keyboard.press("Shift+ArrowRight")
+    loaded.wait_for_timeout(200)
+    assert _highlighted_text(loaded, hl_id) == "enough words "
+    box = loaded.evaluate(
+        """() => {
+        const p = document.querySelector('#par-top');
+        const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+        let n; while ((n = w.nextNode())) if (n.textContent.includes('opening paragraph')) break;
+        const i = n.textContent.indexOf('opening paragraph');
+        const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 17);
+        const b = r.getBoundingClientRect();
+        return { x0: b.left + 1, x1: b.right - 1, y: b.top + b.height / 2 };
+    }"""
+    )
+    loaded.mouse.move(box["x0"], box["y"])
+    loaded.mouse.down()
+    loaded.mouse.move(box["x1"], box["y"], steps=5)
+    loaded.mouse.up()
+    expect(_row(loaded).locator('button[aria-label="Remove highlight"]')).to_be_hidden()
+    expect(_row(loaded)).to_be_visible()
+    assert _highlighted_text(loaded, hl_id) == "enough words "
+    assert loaded.evaluate(SELECTED).startswith("opening paragrap")
 
 
 def test_no_highlights_when_the_build_turns_them_off(page: Page, folder_build):

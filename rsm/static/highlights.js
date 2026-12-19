@@ -6,6 +6,13 @@
 // and a trash can that removes it, and m on a highlight removes it. Escape closes
 // the row. On a phone the row takes the place of the bottom bar's buttons.
 //
+// Clicking or tapping a highlight also selects its words with the browser's
+// selection. While the row is open, the highlight follows the selection:
+// Shift+click, Shift and the arrow keys, or a phone's selection handles change
+// its words. A new selection made elsewhere, where both ends move at once,
+// ends the change and gets the row for a new highlight. The change is saved
+// when the row closes, and the selection is then removed.
+//
 // A highlight is saved as two points, each a block's data-source-start and an
 // offset into that block's text, plus the highlighted text. Offsets count
 // characters of text, and each formula counts as one, so a formula is always
@@ -16,9 +23,9 @@
 // A host page such as Studio stores the highlights itself. It passes them to
 // onload as `highlights`, and RSM then never reads or writes them in
 // localStorage. A given highlight whose block or text is gone is not drawn,
-// and no event fires for it, so the host keeps it. Each highlight made, recolored
-// or removed fires "rsm:highlight" on main, with the detail { action,
-// highlight }, so that the host can save that one change.
+// and no event fires for it, so the host keeps it. Each highlight made, recolored,
+// moved to other words or removed fires "rsm:highlight" on main, with the
+// detail { action, highlight }, so that the host can save that one change.
 //
 // Highlights are drawn as <mark> elements around runs of text and around
 // inline formulas. A displayed equation gets data-hl-color, and CSS colors its
@@ -33,6 +40,7 @@
 // Off switch: data-highlights="false" on main (rsm build --no-highlights).
 
 import { isPhone } from "./phone.js";
+import { LONG_PRESS_MS, pressIsSpent } from "./touch.js";
 
 const COLORS = ["yellow", "green", "blue", "pink", "purple"];
 const STORE_PREFIX = "rsm-highlights:";
@@ -86,6 +94,14 @@ let selected = null;
 let rowPressed = false;
 let pointerDown = false;
 let dismissed = false;
+// The highlight whose words follow the selection while its row is open:
+// { id, root, before, ends }. before holds its points when the row opened,
+// and ends the selection's two ends, as keys, after the last change.
+let editing = null;
+let touchStartAt = 0;
+let touchMoved = false;
+// The click that follows a tap that already opened a highlight's row.
+let skipClick = false;
 let bound = false;
 let copyWatch = null;
 const pendingCopies = new Set();
@@ -583,6 +599,126 @@ function remove(id) {
   fireChange("remove", h);
 }
 
+// ---------------------------------------------------------------------------
+// Changing a highlight's words
+
+function samePoint(a, b) {
+  return a.src === b.src && a.offset === b.offset;
+}
+
+// The range of a highlight's words in root, from its first piece to its last.
+function marksRange(id, root) {
+  const pieces = within(root, `mark.rsm-hl[data-hl-id="${id}"], .mathblock[data-hl-id="${id}"]`);
+  if (!pieces.length) return null;
+  const first = pieces[0];
+  const last = pieces[pieces.length - 1];
+  const r = document.createRange();
+  if (first.matches("mark")) r.setStart(first, 0);
+  else r.setStartBefore(first);
+  if (last.matches("mark")) r.setEnd(last, last.childNodes.length);
+  else r.setEndAfter(last);
+  return r;
+}
+
+// A point of the selection as a key that stays the same when the marks
+// around it are drawn again.
+function pointKey(node, offset, root) {
+  if (!node) return null;
+  const f = frameOf(node, root);
+  return f ? f.src + ":" + (f.base + offsetIn(f.el, node, offset, false)) : null;
+}
+
+function endsOf(sel, root) {
+  return [pointKey(sel.anchorNode, sel.anchorOffset, root), pointKey(sel.focusNode, sel.focusOffset, root)];
+}
+
+function isBackward(sel) {
+  const r = document.createRange();
+  r.setStart(sel.anchorNode, sel.anchorOffset);
+  return r.comparePoint(sel.focusNode, sel.focusOffset) < 0;
+}
+
+// Selects the highlight's words in root. Chrome on Android shows its own
+// handles for this selection only when it is set during touchend, with
+// removeAllRanges and addRange.
+function selectWords(id, root) {
+  const r = marksRange(id, root);
+  if (!r) return;
+  const sel = document.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(r);
+  if (editing) editing.ends = endsOf(sel, root);
+}
+
+function startEdit(id, root, mark) {
+  const h = list.find((x) => x.id === id);
+  if (!h) return;
+  if (editing && editing.id !== id) finishEdit();
+  if (!editing) editing = { id, root, before: { start: { ...h.start }, end: { ...h.end } }, ends: [] };
+  editing.root = root;
+  focusBefore = document.activeElement;
+  openRow({ kind: "edit", id, root }, rectOf(id, root) || mark.getBoundingClientRect());
+  selectWords(id, root);
+}
+
+// Saves the highlight when its words changed, and removes the selection that
+// the page set unless clear is false.
+function finishEdit(clear = true) {
+  if (!editing) return;
+  const { id, before } = editing;
+  editing = null;
+  const h = list.find((x) => x.id === id);
+  if (h && (!samePoint(h.start, before.start) || !samePoint(h.end, before.end))) {
+    save();
+    fireChange("move", h);
+  }
+  if (clear) document.getSelection().removeAllRanges();
+}
+
+// The highlight takes the words of the selection. A selection that is empty,
+// or lies outside the highlight's surface, leaves its words as they are.
+function follow() {
+  const sel = document.getSelection();
+  const now = currentSelection();
+  if (!now || now.root !== editing.root) return;
+  const h = list.find((x) => x.id === editing.id);
+  if (!h) return;
+  const ends = endsOf(sel, now.root);
+  if (!ends.some((k) => k && editing.ends.includes(k))) {
+    // Both ends moved at once: this is a new selection, not a change of
+    // the highlight's words.
+    finishEdit(false);
+    closeRow();
+    onSelectionChange();
+    return;
+  }
+  const a = anchorOf(now.range, now.root);
+  if (!a) return;
+  if (samePoint(a.start, h.start) && samePoint(a.end, h.end)) {
+    editing.ends = ends;
+    return;
+  }
+  const r = rangeOf({ start: a.start, end: a.end });
+  const text = r && textOf(r);
+  if (!text) return;
+  const backward = isBackward(sel);
+  h.start = a.start;
+  h.end = a.end;
+  h.text = text;
+  renderAll();
+  // Drawing the marks again moves the text that the selection points into,
+  // so the selection is set again, on the new marks.
+  const nr = marksRange(h.id, now.root);
+  if (nr) {
+    const s = [nr.startContainer, nr.startOffset];
+    const e = [nr.endContainer, nr.endOffset];
+    if (backward) sel.setBaseAndExtent(...e, ...s);
+    else sel.setBaseAndExtent(...s, ...e);
+  }
+  editing.ends = endsOf(sel, now.root);
+  replace();
+}
+
 function remember(color) {
   lastColor = color;
   try {
@@ -626,6 +762,10 @@ function highlightAround(range) {
 function onSelectionChange() {
   clearTimeout(showTimer);
   dismissed = false;
+  if (editing) {
+    follow();
+    return;
+  }
   if (rowFor && rowFor.kind === "edit") return;
   showTimer = setTimeout(() => {
     if (pointerDown || dismissed) return;
@@ -697,6 +837,7 @@ function openRow(what, rect) {
 }
 
 function closeRow() {
+  finishEdit();
   rowFor = null;
   selected = null;
   rowPressed = false;
@@ -749,6 +890,9 @@ function onRowClick(ev) {
     if (now && sw) create(now.range, sw.dataset.color, now.root);
     document.getSelection().removeAllRanges();
   } else if (sw) {
+    // The move is saved first, so that a host that applies the recolor to
+    // its stored highlight already has the new words.
+    finishEdit();
     recolor(what.id, sw.dataset.color);
   } else if (rm) {
     remove(what.id);
@@ -833,19 +977,41 @@ function onKeyDown(ev) {
 function onClick(ev) {
   if (!main || ev.button !== 0) return;
   if (row && row.contains(ev.target)) return;
+  if (skipClick) {
+    skipClick = false;
+    return;
+  }
   const t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
   if (!t) return;
   const mark = t.closest("mark.rsm-hl, .mathblock[data-hl-id]");
   const root = mark && surfaceOf(mark);
   const sel = document.getSelection();
   const selecting = sel && !sel.isCollapsed;
+  // A Shift+click changed the words of the highlight: its row stays open.
+  if (editing && selecting && !t.closest("a")) return;
   if (!mark || !root || t.closest("a") || selecting) {
     if (rowFor && rowFor.kind === "edit") closeRow();
     return;
   }
-  const id = mark.dataset.hlId;
-  focusBefore = document.activeElement;
-  openRow({ kind: "edit", id, root }, rectOf(id, root) || mark.getBoundingClientRect());
+  startEdit(mark.dataset.hlId, root, mark);
+}
+
+// A tap on a highlight selects its words when the finger lifts, the only
+// time at which Chrome on Android shows its own handles for a selection that
+// a script sets. A long press, a press that became a scroll, and a tap made
+// while other text is selected leave the highlight alone, as a click does.
+function onTouchEnd(ev) {
+  if (!main || touchMoved || ev.touches.length) return;
+  if (ev.timeStamp - touchStartAt > LONG_PRESS_MS || pressIsSpent()) return;
+  if (row && row.contains(ev.target)) return;
+  const t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
+  const mark = t && t.closest("mark.rsm-hl, .mathblock[data-hl-id]");
+  const root = mark && surfaceOf(mark);
+  if (!mark || !root || t.closest("a")) return;
+  const sel = document.getSelection();
+  if (!editing && sel && !sel.isCollapsed) return;
+  startEdit(mark.dataset.hlId, root, mark);
+  skipClick = true;
 }
 
 // The box around a whole highlight in root, from its first piece to its last.
@@ -875,6 +1041,7 @@ function bind() {
   bound = true;
   document.addEventListener("selectionchange", onSelectionChange);
   document.addEventListener("pointerdown", (ev) => {
+    skipClick = false;
     if (row && row.contains(ev.target)) return;
     pointerDown = true;
   }, true);
@@ -884,8 +1051,14 @@ function bind() {
   }, true);
   document.addEventListener("pointercancel", () => {
     pointerDown = false;
+    touchMoved = true;
     onSelectionChange();
   }, true);
+  document.addEventListener("touchstart", (ev) => {
+    touchStartAt = ev.timeStamp;
+    touchMoved = false;
+  }, { capture: true, passive: true });
+  document.addEventListener("touchend", onTouchEnd, { passive: true });
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("click", onClick);
   document.addEventListener("scroll", replace, { capture: true, passive: true });
