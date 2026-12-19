@@ -1164,7 +1164,7 @@ var RSM = (() => {
       }
       model.applyRail(up, down, upActive);
     }
-    let bar = null;
+    let bar2 = null;
     function setBar() {
       if (!rail) return;
       const { model, dirs } = active;
@@ -1172,20 +1172,20 @@ var RSM = (() => {
       const downN = dirs.has("down") ? model.coneDown().size : 0;
       const sizes = { up: model.coneUp().size, down: model.coneDown().size };
       const other = dirs.has("up") && !dirs.has("down") && sizes.down > 0 ? "down" : dirs.has("down") && !dirs.has("up") && sizes.up > 0 ? "up" : null;
-      if (!bar) {
-        bar = document.createElement("div");
-        bar.className = "deplens-bar";
-        bar.setAttribute("role", "status");
+      if (!bar2) {
+        bar2 = document.createElement("div");
+        bar2.className = "deplens-bar";
+        bar2.setAttribute("role", "status");
       }
       const noun = model.noun;
       const parts = [];
       if (upN) parts.push(`${upN} ${noun}${upN === 1 ? "" : "s"} it rests on`);
       if (downN) parts.push(`${downN} rest on it`);
-      bar.innerHTML = `<span class="deplens-bar-badge">Dependency lens</span><span class="deplens-bar-label">${model.label(model.anchorKey)} \xB7 ${parts.join(", ")}</span>` + (other ? `<span class="deplens-add" role="button" tabindex="0" data-dir="${other}">${other === "up" ? "Also: what it rests on" : "Also: what rests on it"}</span>` : "") + '<span class="deplens-exit" role="button" tabindex="0" aria-label="Clear dependency lens"><kbd class="deplens-kbd">Esc</kbd> Clear <span class="deplens-exit-x" aria-hidden="true">\xD7</span></span>';
-      bar.querySelector(".deplens-exit").onclick = exit;
-      const add = bar.querySelector(".deplens-add");
+      bar2.innerHTML = `<span class="deplens-bar-badge">Dependency lens</span><span class="deplens-bar-label">${model.label(model.anchorKey)} \xB7 ${parts.join(", ")}</span>` + (other ? `<span class="deplens-add" role="button" tabindex="0" data-dir="${other}">${other === "up" ? "Also: what it rests on" : "Also: what rests on it"}</span>` : "") + '<span class="deplens-exit" role="button" tabindex="0" aria-label="Clear dependency lens"><kbd class="deplens-kbd">Esc</kbd> Clear <span class="deplens-exit-x" aria-hidden="true">\xD7</span></span>';
+      bar2.querySelector(".deplens-exit").onclick = exit;
+      const add = bar2.querySelector(".deplens-add");
       if (add) add.onclick = () => toggleDir(add.dataset.dir);
-      bar.onkeydown = (ev) => {
+      bar2.onkeydown = (ev) => {
         if (ev.key !== "Enter" && ev.key !== " ") return;
         const t = ev.target.closest(".deplens-exit, .deplens-add");
         if (!t) return;
@@ -1193,7 +1193,7 @@ var RSM = (() => {
         if (t.classList.contains("deplens-exit")) exit();
         else toggleDir(t.dataset.dir);
       };
-      if (!bar.isConnected) document.body.appendChild(bar);
+      if (!bar2.isConnected) document.body.appendChild(bar2);
       if (rail) rail.classList.add("deplensing");
     }
     function render() {
@@ -1217,7 +1217,7 @@ var RSM = (() => {
     function teardown() {
       if (!active) return;
       clearMarks2();
-      if (bar) bar.remove();
+      if (bar2) bar2.remove();
       if (rail) rail.classList.remove("deplensing");
       document.removeEventListener("keydown", onKeydown2);
       document.removeEventListener("click", onClickAway, true);
@@ -1828,6 +1828,715 @@ var RSM = (() => {
     }
   }
 
+  // rsm/static/phone.js
+  function isPhone(el) {
+    return getComputedStyle(el).getPropertyValue("--rsm-phone").trim() === "1";
+  }
+  function watchPhone(el, callback) {
+    const main2 = el.closest(".manuscriptwrapper") || el;
+    let now = isPhone(el);
+    const observer2 = new ResizeObserver(() => {
+      const next = isPhone(el);
+      if (next === now) return;
+      now = next;
+      callback(next);
+    });
+    observer2.observe(main2);
+    if (main2.parentElement) observer2.observe(main2.parentElement);
+    return observer2;
+  }
+
+  // rsm/static/highlights.js
+  var COLORS = ["yellow", "green", "blue", "pink", "purple"];
+  var STORE_PREFIX = "rsm-highlights:";
+  var LAST_KEY = "rsm-highlight-color";
+  var SHOW_DELAY_MS = 150;
+  var GAP_PX = 8;
+  var EDGE_PX = 8;
+  var CHROME = [
+    ".hr-collapse-zone",
+    ".hr-menu-zone",
+    ".hr-border-zone",
+    ".hr-spacer-zone",
+    ".hr-info-zone",
+    ".stepnum-runin",
+    ".math-preamble",
+    "button",
+    "svg",
+    "script",
+    "style",
+    "template",
+    ".rsm-minimap",
+    ".rail-strip",
+    ".rsm-hl-row"
+  ].join(",");
+  var COPIES = ".proof-rail, .tooltipster-base, .rsm-minimap, .rail-strip";
+  var COPY_ROOTS = ".tooltipster-base, [data-pin-target]:not(.ref-pin), [data-hl-copy]";
+  var MATH = "span.math, div.mathblock";
+  var main = null;
+  var list = [];
+  var lastColor = "yellow";
+  var row = null;
+  var rowFor = null;
+  var showTimer = null;
+  var selected = null;
+  var rowPressed = false;
+  var pointerDown = false;
+  var dismissed = false;
+  var bound = false;
+  var copyWatch = null;
+  var pendingCopies = /* @__PURE__ */ new Set();
+  var flushQueued = false;
+  function setup6(root2 = document) {
+    const m = root2.querySelector("main.manuscriptwrapper");
+    if (!m || m.getAttribute("data-highlights") === "false") {
+      main = null;
+      return;
+    }
+    main = m;
+    closeRow();
+    try {
+      lastColor = localStorage.getItem(LAST_KEY) || "yellow";
+    } catch (e) {
+      lastColor = "yellow";
+    }
+    if (!COLORS.includes(lastColor)) lastColor = "yellow";
+    list = load();
+    renderAll();
+    bind();
+  }
+  function storeKey() {
+    return STORE_PREFIX + location.pathname;
+  }
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(storeKey()) || "[]");
+      return Array.isArray(raw) ? raw.filter(valid) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function save() {
+    try {
+      if (list.length) localStorage.setItem(storeKey(), JSON.stringify(list));
+      else localStorage.removeItem(storeKey());
+    } catch (e) {
+    }
+  }
+  function valid(h) {
+    return h && typeof h.id === "string" && COLORS.includes(h.color) && h.start && h.end && typeof h.text === "string";
+  }
+  function newId() {
+    return "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function inCopy(el) {
+    return !!el.closest(COPIES);
+  }
+  function surfaceOf(node) {
+    const el = closestEl(node);
+    if (!el || !main) return null;
+    if (el.closest(".rsm-hl-row, .rail-strip, .rsm-minimap")) return null;
+    const copy = el.closest(COPY_ROOTS);
+    if (copy) return copy;
+    return main.contains(el) && !inCopy(el) ? main : null;
+  }
+  function ownedBy(el, root2) {
+    return root2 === main ? !inCopy(el) : el.closest(COPY_ROOTS) === root2;
+  }
+  function within3(root2, sel) {
+    const found = [...root2.querySelectorAll(sel)];
+    if (root2.matches(sel)) found.unshift(root2);
+    return found.filter((el) => ownedBy(el, root2));
+  }
+  function isBlock(el) {
+    return el.hasAttribute("data-source-start") && !el.matches("span") && !el.matches(MATH);
+  }
+  function blockOf(node, root2) {
+    let el = closestEl(node);
+    while (el) {
+      if (isBlock(el)) return el;
+      if (el === root2) break;
+      el = el.parentElement;
+    }
+    return null;
+  }
+  var PART = "span[data-source-start]:not(.math)";
+  function partsOf(root2) {
+    const parts = within3(root2, PART).filter((el) => !blockOf(el, root2));
+    return parts.filter((el) => !parts.some((o) => o !== el && o.contains(el)));
+  }
+  function paperPartOf(part) {
+    const src = part.getAttribute("data-source-start");
+    const found = within3(main, `span[data-source-start="${src}"]`);
+    return found.find((el) => el.className === part.className) || found[0] || null;
+  }
+  function frameOf(node, root2) {
+    const block = blockOf(node, root2);
+    if (block) return { el: block, src: block.getAttribute("data-source-start"), base: 0 };
+    if (root2 === main) return null;
+    const part = closestEl(node).closest(PART);
+    if (!part || !ownedBy(part, root2)) return null;
+    const paper = paperPartOf(part);
+    const pb = paper && blockOf(paper, main);
+    if (!pb) return null;
+    return { el: part, src: pb.getAttribute("data-source-start"), base: offsetIn(pb, paper, 0, false) };
+  }
+  function findBlock(src, root2) {
+    const found = within3(root2, `[data-source-start="${src}"]`).filter(isBlock);
+    return found.find((el) => !found.some((o) => o !== el && el.contains(o))) || null;
+  }
+  function unitsOf(block) {
+    const out = [];
+    let pos = 0;
+    const visit = (node) => {
+      if (node.nodeType === 3) {
+        const len = node.textContent.length;
+        if (len) out.push({ kind: "text", node, start: pos, len });
+        pos += len;
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      if (node !== block && node.matches(CHROME)) return;
+      if (node.matches(MATH)) {
+        out.push({ kind: "math", node, start: pos, len: 1 });
+        pos += 1;
+        return;
+      }
+      for (const c of node.childNodes) visit(c);
+    };
+    visit(block);
+    return out;
+  }
+  function pointAtOrBefore(r, node, offset) {
+    return r.comparePoint(node, offset);
+  }
+  function offsetIn(block, node, offset, isEnd) {
+    const units = unitsOf(block);
+    const here = document.createRange();
+    here.setStart(node, offset);
+    for (const u of units) {
+      if (u.kind === "text" && u.node === node) return u.start + Math.min(offset, u.len);
+      if (u.kind === "math" && u.node.contains(node)) return isEnd ? u.start + 1 : u.start;
+      if (pointAtOrBefore(here, u.node, 0) >= 0) return u.start;
+    }
+    const last = units[units.length - 1];
+    return last ? last.start + last.len : 0;
+  }
+  function pointIn(block, offset, isEnd) {
+    const units = unitsOf(block);
+    for (const u of units) {
+      if (u.kind === "text") {
+        const inside = isEnd ? offset <= u.start + u.len : offset < u.start + u.len;
+        if (inside && offset >= u.start) return [u.node, offset - u.start];
+      } else {
+        if (!isEnd && offset === u.start) return before(u.node);
+        if (isEnd && offset === u.start + 1) return after(u.node);
+      }
+    }
+    const last = units[units.length - 1];
+    if (!last) return null;
+    return last.kind === "text" ? [last.node, last.len] : after(last.node);
+  }
+  function before(el) {
+    return [el.parentNode, Array.prototype.indexOf.call(el.parentNode.childNodes, el)];
+  }
+  function after(el) {
+    const [p, i] = before(el);
+    return [p, i + 1];
+  }
+  function widened(range) {
+    const r = range.cloneRange();
+    const startMath = closestEl(r.startContainer)?.closest(MATH);
+    const endMath = closestEl(r.endContainer)?.closest(MATH);
+    if (startMath) r.setStartBefore(startMath);
+    if (endMath) r.setEndAfter(endMath);
+    return r;
+  }
+  function closestEl(node) {
+    return node && (node.nodeType === 1 ? node : node.parentElement);
+  }
+  function anchorOf(range, root2) {
+    const r = widened(range);
+    const sf = frameOf(r.startContainer, root2);
+    const ef = frameOf(r.endContainer, root2);
+    if (!sf || !ef) return null;
+    return {
+      start: { src: sf.src, offset: sf.base + offsetIn(sf.el, r.startContainer, r.startOffset, false) },
+      end: { src: ef.src, offset: ef.base + offsetIn(ef.el, r.endContainer, r.endOffset, true) }
+    };
+  }
+  function rangeOf(h, root2 = main) {
+    const sb = findBlock(h.start.src, root2);
+    const eb = findBlock(h.end.src, root2);
+    if (!sb || !eb) return null;
+    const s = pointIn(sb, h.start.offset, false);
+    const e = pointIn(eb, h.end.offset, true);
+    if (!s || !e) return null;
+    const r = document.createRange();
+    r.setStart(...s);
+    r.setEnd(...e);
+    return r.collapsed ? null : r;
+  }
+  function textOf(range) {
+    let out = "";
+    const visit = (node) => {
+      if (!range.intersectsNode(node)) return;
+      if (node.nodeType === 3) {
+        let s = node.textContent;
+        if (node === range.endContainer) s = s.slice(0, range.endOffset);
+        if (node === range.startContainer) s = s.slice(range.startOffset);
+        out += s;
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      if (node.matches(CHROME)) return;
+      if (node.matches(MATH)) {
+        const latex = (node.dataset.latex || "").trim();
+        out += node.matches("div.mathblock") ? ` $$${latex}$$ ` : `$${latex}$`;
+        return;
+      }
+      for (const c of node.childNodes) visit(c);
+    };
+    const root2 = range.commonAncestorContainer;
+    if (root2.nodeType === 3) visit(root2);
+    else for (const c of root2.childNodes) visit(c);
+    return out.replace(/\s+/g, " ").trim();
+  }
+  function clearMarks(root2) {
+    const parents = /* @__PURE__ */ new Set();
+    within3(root2, "mark.rsm-hl").forEach((m) => {
+      parents.add(m.parentNode);
+      m.replaceWith(...m.childNodes);
+    });
+    parents.forEach((p) => p.isConnected && p.normalize());
+    within3(root2, ".mathblock[data-hl-id]").forEach((el) => {
+      el.removeAttribute("data-hl-color");
+      el.removeAttribute("data-hl-id");
+      el.removeAttribute("data-minimap-mark");
+    });
+  }
+  function renderAll() {
+    if (!main) return;
+    clearMarks(main);
+    const kept = [];
+    for (const h of list) {
+      const r = rangeOf(h);
+      if (!r || textOf(r) !== h.text) continue;
+      draw(h, r, main);
+      kept.push(h);
+    }
+    if (kept.length !== list.length) {
+      list = kept;
+      save();
+    }
+    for (const c of document.querySelectorAll(COPY_ROOTS)) renderCopy(c);
+    if (copyWatch) copyWatch.takeRecords();
+  }
+  function renderCopy(root2) {
+    clearMarks(root2);
+    const parts = partsOf(root2);
+    for (const h of list) {
+      const r = rangeOf(h, root2);
+      if (r && textOf(r) === h.text) {
+        draw(h, r, root2);
+        continue;
+      }
+      for (const part of parts) drawInPart(h, part, root2);
+    }
+  }
+  function drawInPart(h, part, root2) {
+    const paper = paperPartOf(part);
+    const pb = paper && blockOf(paper, main);
+    if (!pb) return;
+    const src = pb.getAttribute("data-source-start");
+    if (h.start.src !== src && h.end.src !== src) return;
+    const base = offsetIn(pb, paper, 0, false);
+    const units = unitsOf(part);
+    const len = units.length ? units[units.length - 1].start + units[units.length - 1].len : 0;
+    const from = Math.max(0, (h.start.src === src ? h.start.offset : 0) - base);
+    const to = Math.min(len, (h.end.src === src ? h.end.offset : Infinity) - base);
+    if (to <= from) return;
+    const make = (el, a, b) => {
+      const s = pointIn(el, a, false);
+      const e = pointIn(el, b, true);
+      if (!s || !e) return null;
+      const r = document.createRange();
+      r.setStart(...s);
+      r.setEnd(...e);
+      return r.collapsed ? null : r;
+    };
+    const inCopy2 = make(part, from, to);
+    const inPaper = make(pb, base + from, base + to);
+    if (inCopy2 && inPaper && textOf(inCopy2) === textOf(inPaper)) draw(h, inCopy2, root2);
+  }
+  function watchCopies() {
+    if (copyWatch) return;
+    copyWatch = new MutationObserver((records) => {
+      for (const rec of records) {
+        for (const n of rec.addedNodes) {
+          if (n.nodeType !== 1 || n.matches("mark.rsm-hl, .rsm-hl-row")) continue;
+          const own = n.closest(COPY_ROOTS);
+          if (own) pendingCopies.add(own);
+          else n.querySelectorAll(COPY_ROOTS).forEach((c) => pendingCopies.add(c));
+        }
+      }
+      if (pendingCopies.size && !flushQueued) {
+        flushQueued = true;
+        queueMicrotask(flushCopies);
+      }
+    });
+    copyWatch.observe(document.body, { childList: true, subtree: true });
+  }
+  function flushCopies() {
+    flushQueued = false;
+    const roots = [...pendingCopies];
+    pendingCopies.clear();
+    if (!main) return;
+    for (const r of roots) if (r.isConnected) renderCopy(r);
+    copyWatch.takeRecords();
+  }
+  var BLOCK_PARENTS = "div, section, main, ol, ul, table, thead, tbody, tr, figure";
+  function draw(h, range, root2) {
+    const pieces = [];
+    const visit = (node) => {
+      if (!range.intersectsNode(node)) return;
+      if (node.nodeType === 3) {
+        if (!node.textContent.trim() && node.parentElement.matches(BLOCK_PARENTS)) return;
+        pieces.push(node);
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      if (node.matches(CHROME)) return;
+      if (node.matches(MATH)) {
+        pieces.push(node);
+        return;
+      }
+      for (const c of [...node.childNodes]) visit(c);
+    };
+    const top = range.commonAncestorContainer;
+    if (top.nodeType === 3) visit(top);
+    else for (const c of [...top.childNodes]) visit(c);
+    const { startContainer: sc, startOffset: so, endContainer: ec, endOffset: eo } = range;
+    const marks = [];
+    for (let node of pieces) {
+      if (node.nodeType === 3) {
+        let end = node.textContent.length;
+        if (node === ec) end = eo;
+        if (node === sc && so > 0) {
+          node = node.splitText(so);
+          end -= so;
+        }
+        if (end <= 0) continue;
+        if (end < node.textContent.length) node.splitText(end);
+        marks.push(wrap(node, h));
+      } else if (node.matches("div.mathblock")) {
+        node.setAttribute("data-hl-color", h.color);
+        node.setAttribute("data-hl-id", h.id);
+      } else {
+        marks.push(wrap(node, h));
+      }
+    }
+    if (marks.length) {
+      marks[0].classList.add("hl-first");
+      marks[marks.length - 1].classList.add("hl-last");
+    }
+    if (root2 !== main) return;
+    const first = marks[0] || within3(main, `.mathblock[data-hl-id="${h.id}"]`)[0];
+    if (first) first.setAttribute("data-minimap-mark", h.color);
+  }
+  function wrap(node, h) {
+    const m = document.createElement("mark");
+    m.className = "rsm-hl";
+    m.dataset.color = h.color;
+    m.dataset.hlId = h.id;
+    node.parentNode.insertBefore(m, node);
+    m.appendChild(node);
+    return m;
+  }
+  function create(range, color, root2) {
+    const a = anchorOf(range, root2);
+    if (!a) return;
+    const h = { id: newId(), color, start: a.start, end: a.end, text: "", created: Date.now() };
+    const r = rangeOf(h);
+    if (!r) return;
+    h.text = textOf(r);
+    if (!h.text) return;
+    list.push(h);
+    remember(color);
+    save();
+    renderAll();
+  }
+  function recolor(id, color) {
+    const h = list.find((x) => x.id === id);
+    if (!h) return;
+    h.color = color;
+    remember(color);
+    save();
+    renderAll();
+  }
+  function remove(id) {
+    list = list.filter((x) => x.id !== id);
+    save();
+    renderAll();
+  }
+  function remember(color) {
+    lastColor = color;
+    try {
+      localStorage.setItem(LAST_KEY, color);
+    } catch (e) {
+    }
+  }
+  function currentSelection() {
+    const sel = document.getSelection();
+    if (!main || !sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+    const range = sel.getRangeAt(0);
+    const root2 = surfaceOf(range.startContainer);
+    if (!root2 || surfaceOf(range.endContainer) !== root2) return null;
+    if (closestEl(range.startContainer).closest("input, textarea, [contenteditable]")) return null;
+    if (!frameOf(range.startContainer, root2) || !frameOf(range.endContainer, root2)) return null;
+    if (!range.toString().trim() && !closestEl(range.commonAncestorContainer).closest(MATH)) {
+      if (!range.cloneContents().querySelector(MATH)) return null;
+    }
+    return { range, root: root2 };
+  }
+  function highlightAround(range) {
+    const marks = (node) => {
+      const el = closestEl(node);
+      const m = el && el.closest("mark.rsm-hl");
+      return m ? m.dataset.hlId : null;
+    };
+    const a = marks(range.startContainer);
+    const b = marks(range.endContainer);
+    return a && a === b ? a : null;
+  }
+  function onSelectionChange() {
+    clearTimeout(showTimer);
+    dismissed = false;
+    if (rowFor && rowFor.kind === "edit") return;
+    showTimer = setTimeout(() => {
+      if (pointerDown || dismissed) return;
+      const now = currentSelection();
+      if (now) {
+        selected = { range: now.range.cloneRange(), root: now.root };
+        openRow({ kind: "select", root: now.root }, now.range.getBoundingClientRect());
+      } else if (rowFor && rowFor.kind === "select" && !rowPressed) {
+        closeRow();
+      }
+    }, SHOW_DELAY_MS);
+  }
+  function buildRow() {
+    const el = document.createElement("div");
+    el.className = "rsm-hl-row";
+    el.setAttribute("role", "toolbar");
+    el.setAttribute("aria-label", "Highlight");
+    el.innerHTML = COLORS.map(
+      (c) => `<button type="button" class="rsm-hl-swatch" data-color="${c}" aria-label="Highlight ${c}" aria-pressed="false" tabindex="-1"></button>`
+    ).join("") + '<span class="rsm-hl-divider" aria-hidden="true"></span><button type="button" class="rsm-hl-remove" aria-label="Remove highlight" tabindex="-1"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" aria-hidden="true"><path d="M13 1L1 13M1 1L13 13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+    el.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
+      rowPressed = true;
+    });
+    el.addEventListener("pointercancel", () => rowPressed = false);
+    el.addEventListener("mousedown", (ev) => ev.preventDefault());
+    el.addEventListener("click", onRowClick);
+    el.addEventListener("keydown", onRowKey);
+    document.body.appendChild(el);
+    return el;
+  }
+  function bar() {
+    if (!main || !isPhone(main)) return null;
+    return main.querySelector(":scope > .rail-strip");
+  }
+  function openRow(what, rect) {
+    if (!row || !row.isConnected) row = buildRow();
+    const host = bar() || document.body;
+    if (row.parentNode !== host) host.appendChild(row);
+    rowFor = what;
+    const editing = what.kind === "edit";
+    const current = editing ? list.find((h) => h.id === what.id)?.color : null;
+    row.classList.toggle("is-editing", editing);
+    row.querySelectorAll(".rsm-hl-swatch").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.color === current));
+    });
+    row.hidden = false;
+    row.classList.add("is-open");
+    if (host === document.body) place2(rect);
+    else row.style.left = row.style.top = "";
+  }
+  function closeRow() {
+    rowFor = null;
+    selected = null;
+    rowPressed = false;
+    if (!row) return;
+    row.classList.remove("is-open");
+    row.hidden = true;
+  }
+  function place2(rect) {
+    const w = row.offsetWidth;
+    const h = row.offsetHeight;
+    let top = rect.top - h - GAP_PX;
+    if (top < EDGE_PX) top = rect.bottom + GAP_PX;
+    let left = rect.left + rect.width / 2 - w / 2;
+    left = Math.max(EDGE_PX, Math.min(left, window.innerWidth - w - EDGE_PX));
+    row.style.left = left + window.scrollX + "px";
+    row.style.top = top + window.scrollY + "px";
+  }
+  function replace() {
+    if (!rowFor || !row || row.hidden) return;
+    const host = bar() || document.body;
+    if (row.parentNode !== host) {
+      closeRow();
+      return;
+    }
+    if (host !== document.body) return;
+    if (rowFor.kind === "select") {
+      const now = currentSelection();
+      if (now) place2(now.range.getBoundingClientRect());
+      else closeRow();
+    } else {
+      const rect = rectOf(rowFor.id, rowFor.root);
+      if (rect) place2(rect);
+      else closeRow();
+    }
+  }
+  function onRowClick(ev) {
+    const sw = ev.target.closest(".rsm-hl-swatch");
+    const rm = ev.target.closest(".rsm-hl-remove");
+    if (!sw && !rm) return;
+    const what = rowFor;
+    if (!what) return;
+    if (what.kind === "select") {
+      const now = currentSelection() || (selected && !selected.range.collapsed ? selected : null);
+      if (now && sw) create(now.range, sw.dataset.color, now.root);
+      document.getSelection().removeAllRanges();
+    } else if (sw) {
+      recolor(what.id, sw.dataset.color);
+    } else if (rm) {
+      remove(what.id);
+    }
+    closeRow();
+    returnFocus();
+  }
+  function rowButtons() {
+    return [...row.querySelectorAll("button")].filter((b) => b.offsetParent !== null);
+  }
+  function onRowKey(ev) {
+    const buttons = rowButtons();
+    const i = buttons.indexOf(document.activeElement);
+    if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+      const next = ev.key === "ArrowRight" ? Math.min(buttons.length - 1, i + 1) : Math.max(0, i - 1);
+      buttons[next].focus();
+      ev.preventDefault();
+    } else if (ev.key === "Home" || ev.key === "End") {
+      buttons[ev.key === "Home" ? 0 : buttons.length - 1].focus();
+      ev.preventDefault();
+    }
+  }
+  var focusBefore = null;
+  function returnFocus() {
+    if (focusBefore && focusBefore.isConnected) focusBefore.focus({ preventScroll: true });
+    focusBefore = null;
+  }
+  function ignoreKey(ev) {
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return true;
+    const t = ev.target;
+    if (!t || t.nodeType !== 1) return false;
+    if (t.isContentEditable) return true;
+    return t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT";
+  }
+  function onKeyDown(ev) {
+    if (!main) return;
+    if (ev.key === "Escape") {
+      if (row && !row.hidden) {
+        const inRow = row.contains(document.activeElement);
+        closeRow();
+        dismissed = true;
+        if (inRow) returnFocus();
+      }
+      return;
+    }
+    if (ev.key === "Tab" && !ev.shiftKey && row && !row.hidden && !row.contains(document.activeElement)) {
+      focusBefore = document.activeElement;
+      const first = rowButtons()[0];
+      if (first) {
+        first.focus();
+        ev.preventDefault();
+      }
+      return;
+    }
+    if (ev.key !== "m" || ignoreKey(ev)) return;
+    if (rowFor && rowFor.kind === "edit") {
+      ev.preventDefault();
+      remove(rowFor.id);
+      closeRow();
+      return;
+    }
+    const now = currentSelection();
+    if (!now) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const around = highlightAround(now.range);
+    if (around) remove(around);
+    else create(now.range, lastColor, now.root);
+    document.getSelection().removeAllRanges();
+    closeRow();
+  }
+  function onClick2(ev) {
+    if (!main || ev.button !== 0) return;
+    if (row && row.contains(ev.target)) return;
+    const t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
+    if (!t) return;
+    const mark = t.closest("mark.rsm-hl, .mathblock[data-hl-id]");
+    const root2 = mark && surfaceOf(mark);
+    const sel = document.getSelection();
+    const selecting = sel && !sel.isCollapsed;
+    if (!mark || !root2 || t.closest("a") || selecting) {
+      if (rowFor && rowFor.kind === "edit") closeRow();
+      return;
+    }
+    const id = mark.dataset.hlId;
+    focusBefore = document.activeElement;
+    openRow({ kind: "edit", id, root: root2 }, rectOf(id, root2) || mark.getBoundingClientRect());
+  }
+  function rectOf(id, root2) {
+    if (!main || !root2 || !root2.isConnected) return null;
+    const pieces = within3(root2, `mark.rsm-hl[data-hl-id="${id}"], .mathblock[data-hl-id="${id}"]`);
+    if (!pieces.length) return null;
+    const r = document.createRange();
+    r.setStartBefore(pieces[0]);
+    r.setEndAfter(pieces[pieces.length - 1]);
+    return r.getBoundingClientRect();
+  }
+  function holds(tip) {
+    if (!main || !tip) return false;
+    const inTip = (root2) => !!root2 && (root2 === tip || tip.contains(root2));
+    if (row && !row.hidden && rowFor && inTip(rowFor.root)) return true;
+    const now = currentSelection();
+    return !!now && !dismissed && inTip(now.root);
+  }
+  function bind() {
+    watchCopies();
+    if (bound) return;
+    bound = true;
+    document.addEventListener("selectionchange", onSelectionChange);
+    document.addEventListener("pointerdown", (ev) => {
+      if (row && row.contains(ev.target)) return;
+      pointerDown = true;
+    }, true);
+    document.addEventListener("pointerup", () => {
+      pointerDown = false;
+      onSelectionChange();
+    }, true);
+    document.addEventListener("pointercancel", () => {
+      pointerDown = false;
+      onSelectionChange();
+    }, true);
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("click", onClick2);
+    document.addEventListener("scroll", replace, { capture: true, passive: true });
+    window.addEventListener("resize", replace);
+  }
+
   // rsm/static/tooltips.js
   var copyOf = ($el) => $($el.toArray().map(cloneWithoutRawHtml));
   var PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4"/><path d="M9 15l-4.5 4.5"/><path d="M14.5 4l5.5 5.5"/></svg>';
@@ -2189,7 +2898,9 @@ var RSM = (() => {
         setTooltipContent(instance, "");
         return;
       }
-      setTooltipContent(instance, pinBar(rawHref) + content);
+      const target = targetOf(rawHref);
+      const src = target && target.getAttribute("data-source-start");
+      setTooltipContent(instance, pinBar(rawHref) + content, src);
     },
     functionReady: excerptReady
   };
@@ -2255,8 +2966,17 @@ var RSM = (() => {
       if (isTouch() && ev.event && ev.event.type === "mouseenter") ev.stop();
     });
   }
+  var holdBound = false;
+  function holdWhileHighlighting() {
+    if (holdBound || !$.tooltipster) return;
+    holdBound = true;
+    $.tooltipster.on("close", (event) => {
+      if (holds(event.tooltip)) event.stop();
+    });
+  }
   function createTooltips() {
     setupPinDelegation();
+    holdWhileHighlighting();
     stopPointingOnTouchPages();
     closeOnTapOutside();
     const $previewed = $(
@@ -2386,8 +3106,9 @@ var RSM = (() => {
     hr.find(".hr-spacer-zone").remove();
     hr.find(".hr-info-zone").remove();
   }
-  function setTooltipContent(tt, content) {
+  function setTooltipContent(tt, content, src = null) {
     const $content = $(`<div class="manuscriptwrapper">${content}</div>`);
+    if (src) $content.attr("data-source-start", src);
     $content.find("[id]").removeAttr("id");
     $content.find(".aside").remove();
     $content.find("[data-nodeid]").removeAttr("data-nodeid");
@@ -2402,7 +3123,7 @@ var RSM = (() => {
   function hasTwoStates(block) {
     return !!block.querySelector(".author-hidden-names, .author-details");
   }
-  function setup6(root2) {
+  function setup7(root2) {
     const book = isBook();
     for (const block of (root2 || document).querySelectorAll(BLOCK)) {
       if (book) {
@@ -2513,7 +3234,7 @@ var RSM = (() => {
     ".author-names sup"
   ].join(", ");
   var FOLD_LABEL = ".hr-collapsed > .hr-content-zone[data-fold-label], .hr-collapsed > .hr-content-zone > .hr-label[data-fold-label]";
-  function isBlock(el) {
+  function isBlock2(el) {
     return el.matches('.manuscript .hr[tabindex="0"]');
   }
   function hasCaptionRail(el) {
@@ -2521,7 +3242,7 @@ var RSM = (() => {
   }
   function blockAt(el) {
     for (let n = el; n; n = n.parentElement) {
-      if (isBlock(n) || hasCaptionRail(n)) return n;
+      if (isBlock2(n) || hasCaptionRail(n)) return n;
     }
     return null;
   }
@@ -2563,7 +3284,7 @@ var RSM = (() => {
   function highlightTarget(el) {
     if (!isTouch()) return;
     const block = el.matches("table") ? el.closest(".table-wrapper") : el;
-    setLit(block && (isBlock(block) || hasCaptionRail(block)) ? block : null);
+    setLit(block && (isBlock2(block) || hasCaptionRail(block)) ? block : null);
   }
   function hasDots(el) {
     return el.classList.contains("hr") && !el.matches(".calc .step, .calc .step *") && !!el.querySelector(":scope > .hr-border-zone > .hr-border-dots");
@@ -2629,7 +3350,7 @@ var RSM = (() => {
   var awaitEnter = false;
   var byKeys = false;
   var delegationAttached = false;
-  function setup7() {
+  function setup8() {
     if (delegationAttached) return;
     delegationAttached = true;
     document.addEventListener("click", function(ev) {
@@ -2697,7 +3418,7 @@ var RSM = (() => {
     }, true);
     document.addEventListener("focusin", function(ev) {
       if (!isTouch() || !lastInputWasKey()) return;
-      if (ev.target.matches && isBlock(ev.target)) setLit(ev.target);
+      if (ev.target.matches && isBlock2(ev.target)) setLit(ev.target);
     });
     new MutationObserver(() => {
       if (!isTouch()) setLit(null);
@@ -3062,8 +3783,8 @@ var RSM = (() => {
     const popup = menuPopup();
     if (!popup) return;
     popup.classList.remove("hr-menu-up");
-    const bar = document.documentElement.classList.contains("rail-phone") ? document.querySelector(".rail-strip") : null;
-    const barBox = bar && bar.getBoundingClientRect();
+    const bar2 = document.documentElement.classList.contains("rail-phone") ? document.querySelector(".rail-strip") : null;
+    const barBox = bar2 && bar2.getBoundingClientRect();
     const floor2 = barBox && barBox.height ? barBox.top : window.innerHeight;
     if (popup.getBoundingClientRect().bottom <= floor2) return;
     popup.classList.add("hr-menu-up");
@@ -3572,7 +4293,7 @@ var RSM = (() => {
   // rsm/static/keyboard.js
   var wired = /* @__PURE__ */ new WeakSet();
   var MATH_SCROLL_STEP = 40;
-  function setup8(root2) {
+  function setup9(root2) {
     if (wired.has(root2)) return;
     wired.add(root2);
     function ignore(event) {
@@ -3860,24 +4581,6 @@ var RSM = (() => {
       top: scrollAmount,
       behavior: "smooth"
     });
-  }
-
-  // rsm/static/phone.js
-  function isPhone(el) {
-    return getComputedStyle(el).getPropertyValue("--rsm-phone").trim() === "1";
-  }
-  function watchPhone(el, callback) {
-    const main2 = el.closest(".manuscriptwrapper") || el;
-    let now = isPhone(el);
-    const observer2 = new ResizeObserver(() => {
-      const next = isPhone(el);
-      if (next === now) return;
-      now = next;
-      callback(next);
-    });
-    observer2.observe(main2);
-    if (main2.parentElement) observer2.observe(main2.parentElement);
-    return observer2;
   }
 
   // rsm/static/sidebar.js
@@ -4193,7 +4896,7 @@ var RSM = (() => {
   }
 
   // rsm/static/prooftree.js
-  function setup9(root2 = document) {
+  function setup10(root2 = document) {
     drop("prooftree:");
     resetStrip();
     const rail = root2.querySelector(".proof-rail");
@@ -4486,6 +5189,7 @@ var RSM = (() => {
       c.querySelectorAll(".hr").forEach(
         (n) => n.classList.remove("hr", "hr-offset", "hr-labeled", "hr-hidden")
       );
+      c.setAttribute("data-hl-copy", "");
       return c;
     }
     const collapseState = {};
@@ -4589,6 +5293,8 @@ var RSM = (() => {
         li.classList.add("rail-jump-row");
         li.addEventListener("click", (ev) => {
           if (ev.target.closest("a")) return;
+          if (ev.target.closest("mark.rsm-hl, .mathblock[data-hl-id]")) return;
+          if (!document.getSelection().isCollapsed) return;
           scrollToNode(targetId);
         });
         const host = li.querySelector(".keyword") || (li.querySelector("a") ? null : li);
@@ -4618,6 +5324,9 @@ var RSM = (() => {
         text.className = "rail-goal-text clamped";
         const cz = goalEl.querySelector(":scope > .hr-content-zone") || goalEl;
         const clone = cloneClean(cz);
+        if (goalEl.hasAttribute("data-source-start")) {
+          clone.setAttribute("data-source-start", goalEl.getAttribute("data-source-start"));
+        }
         clone.querySelectorAll(".hr-label, .construct.let, .construct.assume").forEach((n) => n.remove());
         text.appendChild(clone);
         preview.appendChild(text);
@@ -4702,7 +5411,7 @@ var RSM = (() => {
   // rsm/static/focusmode.js
   var endPrevious2 = null;
   var focusEnabled = () => document.documentElement.getAttribute("data-focus-mode") === "on";
-  function setup10(root2 = document) {
+  function setup11(root2 = document) {
     if (endPrevious2) endPrevious2();
     endPrevious2 = null;
     drop("focusmode:");
@@ -4992,7 +5701,7 @@ var RSM = (() => {
       liveRegion.textContent = msg;
     });
   }
-  function setup11(root2 = document) {
+  function setup12(root2 = document) {
     listen(root2, "reorder:toggle", "reorder:toggle", (ev) => {
       const proof = ev.target.closest && ev.target.closest(".proof.hr");
       if (!proof) return;
@@ -5413,7 +6122,7 @@ var RSM = (() => {
     shared = { state };
     if (state && state.v === SCHEMA) restoreNotation(state);
   }
-  function setup12(root2 = document) {
+  function setup13(root2 = document) {
     if (!window.__shareviewWired) {
       window.__shareviewWired = true;
       document.addEventListener("click", (ev) => {
@@ -5446,7 +6155,7 @@ var RSM = (() => {
   ].join(", ");
   var SHOWN_MS = 3e3;
   var wired2 = false;
-  function setup13() {
+  function setup14() {
     if (wired2) return;
     if (!document.querySelector(".rail-strip, .proof-rail, .author-contact[data-tip]")) return;
     wired2 = true;
@@ -5584,14 +6293,14 @@ var RSM = (() => {
   var READING_KEY2 = "rsm-reading";
   var mm = null;
   var switchObserver = null;
-  var place2 = null;
-  function setup14(root2 = document, { scroller = null } = {}) {
+  var place3 = null;
+  function setup15(root2 = document, { scroller = null } = {}) {
     if (root2 !== document && !scroller) return;
     if (!document.body || document.body.getAttribute("data-minimap") === "false") return;
     const main2 = root2.querySelector("main.manuscriptwrapper");
     if (!main2) return;
     if (mm && (mm.main !== main2 || mm.scroller !== scroller)) unmount();
-    place2 = { main: main2, scroller };
+    place3 = { main: main2, scroller };
     watchReaderSwitch();
     if (!readerTurnedOff()) mount();
   }
@@ -5704,8 +6413,8 @@ var RSM = (() => {
     return out;
   }
   function mount() {
-    if (mm || !place2 || !place2.main.isConnected) return;
-    const { main: main2, scroller } = place2;
+    if (mm || !place3 || !place3.main.isConnected) return;
+    const { main: main2, scroller } = place3;
     try {
       mm = build(main2, scroller);
     } catch (err) {
@@ -6076,13 +6785,13 @@ var RSM = (() => {
   }
 
   // rsm/static/copy.js
-  var bound = false;
-  function setup15() {
-    if (bound) return;
-    bound = true;
+  var bound2 = false;
+  function setup16() {
+    if (bound2) return;
+    bound2 = true;
     document.addEventListener("copy", onCopy);
   }
-  var CHROME = [
+  var CHROME2 = [
     ".hr-collapse-zone",
     ".hr-menu-zone",
     ".hr-border-zone",
@@ -6124,7 +6833,7 @@ var RSM = (() => {
     if (inTextField(range.commonAncestorContainer)) return;
     let text;
     try {
-      text = textOf(range);
+      text = textOf2(range);
     } catch (err) {
       console.error("Copying as plain text FAILED!", err);
       return;
@@ -6133,7 +6842,7 @@ var RSM = (() => {
     ev.clipboardData.setData("text/plain", text);
     ev.preventDefault();
   }
-  function textOf(range) {
+  function textOf2(range) {
     const out = [];
     const root2 = range.commonAncestorContainer;
     const start = root2.nodeType === 1 ? root2 : root2.parentElement;
@@ -6157,20 +6866,20 @@ var RSM = (() => {
     if (node.nodeType !== 1) return;
     const el = node;
     if (!range.intersectsNode(el)) return;
-    if (el.matches(CHROME)) return;
+    if (el.matches(CHROME2)) return;
     if (getComputedStyle(el).display === "none") return;
     if (el.matches("span.math, div.mathblock")) {
       emitMath(el, out);
       return;
     }
-    const block = isBlock2(el);
+    const block = isBlock3(el);
     if (block) out.push({ brk: true });
     const cell = getComputedStyle(el).display === "table-cell";
     for (const child of el.childNodes) walk(child, range, out);
     if (cell) out.push({ text: "	", pre: true });
     if (block) out.push({ brk: true });
   }
-  function isBlock2(el) {
+  function isBlock3(el) {
     return BLOCK_DISPLAYS.has(getComputedStyle(el).display);
   }
   function preformatted(el) {
@@ -6272,559 +6981,6 @@ var RSM = (() => {
     return i < s.length ? { arg: s[i], end: i + 1 } : null;
   }
 
-  // rsm/static/highlights.js
-  var COLORS = ["yellow", "green", "blue", "pink", "purple"];
-  var STORE_PREFIX = "rsm-highlights:";
-  var LAST_KEY = "rsm-highlight-color";
-  var SHOW_DELAY_MS = 150;
-  var GAP_PX = 8;
-  var EDGE_PX = 8;
-  var CHROME2 = [
-    ".hr-collapse-zone",
-    ".hr-menu-zone",
-    ".hr-border-zone",
-    ".hr-spacer-zone",
-    ".hr-info-zone",
-    ".stepnum-runin",
-    ".math-preamble",
-    "button",
-    "svg",
-    "script",
-    "style",
-    "template",
-    ".rsm-minimap",
-    ".rail-strip",
-    ".rsm-hl-row"
-  ].join(",");
-  var COPIES = ".proof-rail, .tooltipster-base, .rsm-minimap, .rail-strip";
-  var MATH = "span.math, div.mathblock";
-  var main = null;
-  var list = [];
-  var lastColor = "yellow";
-  var row = null;
-  var rowFor = null;
-  var showTimer = null;
-  var pointerDown = false;
-  var dismissed = false;
-  var bound2 = false;
-  function setup16(root2 = document) {
-    const m = root2.querySelector("main.manuscriptwrapper");
-    if (!m || m.getAttribute("data-highlights") === "false") {
-      main = null;
-      return;
-    }
-    main = m;
-    closeRow();
-    try {
-      lastColor = localStorage.getItem(LAST_KEY) || "yellow";
-    } catch (e) {
-      lastColor = "yellow";
-    }
-    if (!COLORS.includes(lastColor)) lastColor = "yellow";
-    list = load();
-    renderAll();
-    bind();
-  }
-  function storeKey() {
-    return STORE_PREFIX + location.pathname;
-  }
-  function load() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(storeKey()) || "[]");
-      return Array.isArray(raw) ? raw.filter(valid) : [];
-    } catch (e) {
-      return [];
-    }
-  }
-  function save() {
-    try {
-      if (list.length) localStorage.setItem(storeKey(), JSON.stringify(list));
-      else localStorage.removeItem(storeKey());
-    } catch (e) {
-    }
-  }
-  function valid(h) {
-    return h && typeof h.id === "string" && COLORS.includes(h.color) && h.start && h.end && typeof h.text === "string";
-  }
-  function newId() {
-    return "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  }
-  function inCopy(el) {
-    return !!el.closest(COPIES);
-  }
-  function blockOf(node) {
-    let el = node.nodeType === 1 ? node : node.parentElement;
-    while (el && el !== main) {
-      if (el.hasAttribute("data-source-start") && !el.matches("span") && !el.matches(MATH)) {
-        return el;
-      }
-      el = el.parentElement;
-    }
-    return null;
-  }
-  function findBlock(src) {
-    const found = [...main.querySelectorAll(`[data-source-start="${src}"]`)].filter(
-      (el) => !el.matches("span") && !el.matches(MATH) && !inCopy(el)
-    );
-    return found.find((el) => !found.some((o) => o !== el && el.contains(o))) || null;
-  }
-  function unitsOf(block) {
-    const out = [];
-    let pos = 0;
-    const visit = (node) => {
-      if (node.nodeType === 3) {
-        const len = node.textContent.length;
-        if (len) out.push({ kind: "text", node, start: pos, len });
-        pos += len;
-        return;
-      }
-      if (node.nodeType !== 1) return;
-      if (node !== block && node.matches(CHROME2)) return;
-      if (node.matches(MATH)) {
-        out.push({ kind: "math", node, start: pos, len: 1 });
-        pos += 1;
-        return;
-      }
-      for (const c of node.childNodes) visit(c);
-    };
-    visit(block);
-    return out;
-  }
-  function pointAtOrBefore(r, node, offset) {
-    return r.comparePoint(node, offset);
-  }
-  function offsetIn(block, node, offset, isEnd) {
-    const units = unitsOf(block);
-    const here = document.createRange();
-    here.setStart(node, offset);
-    for (const u of units) {
-      if (u.kind === "text" && u.node === node) return u.start + Math.min(offset, u.len);
-      if (u.kind === "math" && u.node.contains(node)) return isEnd ? u.start + 1 : u.start;
-      if (pointAtOrBefore(here, u.node, 0) >= 0) return u.start;
-    }
-    const last = units[units.length - 1];
-    return last ? last.start + last.len : 0;
-  }
-  function pointIn(block, offset, isEnd) {
-    const units = unitsOf(block);
-    for (const u of units) {
-      if (u.kind === "text") {
-        const inside = isEnd ? offset <= u.start + u.len : offset < u.start + u.len;
-        if (inside && offset >= u.start) return [u.node, offset - u.start];
-      } else {
-        if (!isEnd && offset === u.start) return before(u.node);
-        if (isEnd && offset === u.start + 1) return after(u.node);
-      }
-    }
-    const last = units[units.length - 1];
-    if (!last) return null;
-    return last.kind === "text" ? [last.node, last.len] : after(last.node);
-  }
-  function before(el) {
-    return [el.parentNode, Array.prototype.indexOf.call(el.parentNode.childNodes, el)];
-  }
-  function after(el) {
-    const [p, i] = before(el);
-    return [p, i + 1];
-  }
-  function widened(range) {
-    const r = range.cloneRange();
-    const startMath = closestEl(r.startContainer)?.closest(MATH);
-    const endMath = closestEl(r.endContainer)?.closest(MATH);
-    if (startMath) r.setStartBefore(startMath);
-    if (endMath) r.setEndAfter(endMath);
-    return r;
-  }
-  function closestEl(node) {
-    return node && (node.nodeType === 1 ? node : node.parentElement);
-  }
-  function anchorOf(range) {
-    const r = widened(range);
-    const sb = blockOf(r.startContainer);
-    const eb = blockOf(r.endContainer);
-    if (!sb || !eb) return null;
-    return {
-      start: { src: sb.getAttribute("data-source-start"), offset: offsetIn(sb, r.startContainer, r.startOffset, false) },
-      end: { src: eb.getAttribute("data-source-start"), offset: offsetIn(eb, r.endContainer, r.endOffset, true) }
-    };
-  }
-  function rangeOf(h) {
-    const sb = findBlock(h.start.src);
-    const eb = findBlock(h.end.src);
-    if (!sb || !eb) return null;
-    const s = pointIn(sb, h.start.offset, false);
-    const e = pointIn(eb, h.end.offset, true);
-    if (!s || !e) return null;
-    const r = document.createRange();
-    r.setStart(...s);
-    r.setEnd(...e);
-    return r.collapsed ? null : r;
-  }
-  function textOf2(range) {
-    let out = "";
-    const visit = (node) => {
-      if (!range.intersectsNode(node)) return;
-      if (node.nodeType === 3) {
-        let s = node.textContent;
-        if (node === range.endContainer) s = s.slice(0, range.endOffset);
-        if (node === range.startContainer) s = s.slice(range.startOffset);
-        out += s;
-        return;
-      }
-      if (node.nodeType !== 1) return;
-      if (node.matches(CHROME2)) return;
-      if (node.matches(MATH)) {
-        const latex = (node.dataset.latex || "").trim();
-        out += node.matches("div.mathblock") ? ` $$${latex}$$ ` : `$${latex}$`;
-        return;
-      }
-      for (const c of node.childNodes) visit(c);
-    };
-    const root2 = range.commonAncestorContainer;
-    if (root2.nodeType === 3) visit(root2);
-    else for (const c of root2.childNodes) visit(c);
-    return out.replace(/\s+/g, " ").trim();
-  }
-  function clearMarks() {
-    const parents = /* @__PURE__ */ new Set();
-    main.querySelectorAll("mark.rsm-hl").forEach((m) => {
-      if (inCopy(m)) return;
-      parents.add(m.parentNode);
-      m.replaceWith(...m.childNodes);
-    });
-    parents.forEach((p) => p.isConnected && p.normalize());
-    main.querySelectorAll(".mathblock[data-hl-color]").forEach((el) => {
-      if (inCopy(el)) return;
-      el.removeAttribute("data-hl-color");
-      el.removeAttribute("data-hl-id");
-    });
-  }
-  function renderAll() {
-    if (!main) return;
-    clearMarks();
-    const kept = [];
-    for (const h of list) {
-      const r = rangeOf(h);
-      if (!r || textOf2(r) !== h.text) continue;
-      draw(h, r);
-      kept.push(h);
-    }
-    if (kept.length !== list.length) {
-      list = kept;
-      save();
-    }
-  }
-  var BLOCK_PARENTS = "div, section, main, ol, ul, table, thead, tbody, tr, figure";
-  function draw(h, range) {
-    const pieces = [];
-    const visit = (node) => {
-      if (!range.intersectsNode(node)) return;
-      if (node.nodeType === 3) {
-        if (!node.textContent.trim() && node.parentElement.matches(BLOCK_PARENTS)) return;
-        pieces.push(node);
-        return;
-      }
-      if (node.nodeType !== 1) return;
-      if (node.matches(CHROME2)) return;
-      if (node.matches(MATH)) {
-        pieces.push(node);
-        return;
-      }
-      for (const c of [...node.childNodes]) visit(c);
-    };
-    const root2 = range.commonAncestorContainer;
-    if (root2.nodeType === 3) visit(root2);
-    else for (const c of [...root2.childNodes]) visit(c);
-    const { startContainer: sc, startOffset: so, endContainer: ec, endOffset: eo } = range;
-    const marks = [];
-    for (let node of pieces) {
-      if (node.nodeType === 3) {
-        let end = node.textContent.length;
-        if (node === ec) end = eo;
-        if (node === sc && so > 0) {
-          node = node.splitText(so);
-          end -= so;
-        }
-        if (end <= 0) continue;
-        if (end < node.textContent.length) node.splitText(end);
-        marks.push(wrap(node, h));
-      } else if (node.matches("div.mathblock")) {
-        node.setAttribute("data-hl-color", h.color);
-        node.setAttribute("data-hl-id", h.id);
-      } else {
-        marks.push(wrap(node, h));
-      }
-    }
-    if (marks.length) {
-      marks[0].classList.add("hl-first");
-      marks[marks.length - 1].classList.add("hl-last");
-      marks[0].setAttribute("data-minimap-mark", h.color);
-    } else {
-      const math = main.querySelector(`.mathblock[data-hl-id="${h.id}"]`);
-      if (math) math.setAttribute("data-minimap-mark", h.color);
-    }
-  }
-  function wrap(node, h) {
-    const m = document.createElement("mark");
-    m.className = "rsm-hl";
-    m.dataset.color = h.color;
-    m.dataset.hlId = h.id;
-    node.parentNode.insertBefore(m, node);
-    m.appendChild(node);
-    return m;
-  }
-  function create(range, color) {
-    const a = anchorOf(range);
-    if (!a) return;
-    const h = { id: newId(), color, start: a.start, end: a.end, text: "", created: Date.now() };
-    const r = rangeOf(h);
-    if (!r) return;
-    h.text = textOf2(r);
-    if (!h.text) return;
-    list.push(h);
-    remember(color);
-    save();
-    renderAll();
-  }
-  function recolor(id, color) {
-    const h = list.find((x) => x.id === id);
-    if (!h) return;
-    h.color = color;
-    remember(color);
-    save();
-    renderAll();
-  }
-  function remove(id) {
-    list = list.filter((x) => x.id !== id);
-    save();
-    renderAll();
-  }
-  function remember(color) {
-    lastColor = color;
-    try {
-      localStorage.setItem(LAST_KEY, color);
-    } catch (e) {
-    }
-  }
-  function paperSelection() {
-    const sel = document.getSelection();
-    if (!main || !sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
-    const r = sel.getRangeAt(0);
-    for (const n of [r.startContainer, r.endContainer]) {
-      const el = closestEl(n);
-      if (!el || !main.contains(el) || inCopy(el) || el.closest("input, textarea, [contenteditable]")) {
-        return null;
-      }
-    }
-    if (!blockOf(r.startContainer) || !blockOf(r.endContainer)) return null;
-    if (!r.toString().trim() && !closestEl(r.commonAncestorContainer).closest(MATH)) {
-      const hasMath = r.cloneContents().querySelector && r.cloneContents().querySelector(MATH);
-      if (!hasMath) return null;
-    }
-    return r;
-  }
-  function highlightAround(range) {
-    const marks = (node) => {
-      const el = closestEl(node);
-      const m = el && el.closest("mark.rsm-hl");
-      return m ? m.dataset.hlId : null;
-    };
-    const a = marks(range.startContainer);
-    const b = marks(range.endContainer);
-    return a && a === b ? a : null;
-  }
-  function onSelectionChange() {
-    clearTimeout(showTimer);
-    dismissed = false;
-    if (rowFor && rowFor.kind === "edit") return;
-    showTimer = setTimeout(() => {
-      if (pointerDown || dismissed) return;
-      const r = paperSelection();
-      if (r) openRow({ kind: "select" }, r.getBoundingClientRect());
-      else if (rowFor && rowFor.kind === "select") closeRow();
-    }, SHOW_DELAY_MS);
-  }
-  function buildRow() {
-    const el = document.createElement("div");
-    el.className = "rsm-hl-row";
-    el.setAttribute("role", "toolbar");
-    el.setAttribute("aria-label", "Highlight");
-    el.innerHTML = COLORS.map(
-      (c) => `<button type="button" class="rsm-hl-swatch" data-color="${c}" aria-label="Highlight ${c}" aria-pressed="false" tabindex="-1"></button>`
-    ).join("") + '<span class="rsm-hl-divider" aria-hidden="true"></span><button type="button" class="rsm-hl-remove" aria-label="Remove highlight" tabindex="-1"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" aria-hidden="true"><path d="M13 1L1 13M1 1L13 13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-    el.addEventListener("pointerdown", (ev) => ev.preventDefault());
-    el.addEventListener("mousedown", (ev) => ev.preventDefault());
-    el.addEventListener("click", onRowClick);
-    el.addEventListener("keydown", onRowKey);
-    document.body.appendChild(el);
-    return el;
-  }
-  function openRow(what, rect) {
-    if (!row || !row.isConnected) row = buildRow();
-    rowFor = what;
-    const editing = what.kind === "edit";
-    const current = editing ? list.find((h) => h.id === what.id)?.color : null;
-    row.classList.toggle("is-editing", editing);
-    row.querySelectorAll(".rsm-hl-swatch").forEach((b) => {
-      b.setAttribute("aria-pressed", String(b.dataset.color === current));
-    });
-    row.hidden = false;
-    row.classList.add("is-open");
-    place3(rect);
-  }
-  function closeRow() {
-    rowFor = null;
-    if (!row) return;
-    row.classList.remove("is-open");
-    row.hidden = true;
-  }
-  function place3(rect) {
-    const w = row.offsetWidth;
-    const h = row.offsetHeight;
-    let top = rect.top - h - GAP_PX;
-    if (top < EDGE_PX) top = rect.bottom + GAP_PX;
-    let left = rect.left + rect.width / 2 - w / 2;
-    left = Math.max(EDGE_PX, Math.min(left, window.innerWidth - w - EDGE_PX));
-    row.style.left = left + window.scrollX + "px";
-    row.style.top = top + window.scrollY + "px";
-  }
-  function replace() {
-    if (!rowFor || !row || row.hidden) return;
-    if (rowFor.kind === "select") {
-      const r = paperSelection();
-      if (r) place3(r.getBoundingClientRect());
-      else closeRow();
-    } else {
-      const rect = rectOf(rowFor.id);
-      if (rect) place3(rect);
-      else closeRow();
-    }
-  }
-  function onRowClick(ev) {
-    const sw = ev.target.closest(".rsm-hl-swatch");
-    const rm = ev.target.closest(".rsm-hl-remove");
-    if (!sw && !rm) return;
-    const what = rowFor;
-    if (!what) return;
-    if (what.kind === "select") {
-      const r = paperSelection();
-      if (r && sw) create(r, sw.dataset.color);
-      document.getSelection().removeAllRanges();
-    } else if (sw) {
-      recolor(what.id, sw.dataset.color);
-    } else if (rm) {
-      remove(what.id);
-    }
-    closeRow();
-    returnFocus();
-  }
-  function rowButtons() {
-    return [...row.querySelectorAll("button")].filter((b) => b.offsetParent !== null);
-  }
-  function onRowKey(ev) {
-    const buttons = rowButtons();
-    const i = buttons.indexOf(document.activeElement);
-    if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
-      const next = ev.key === "ArrowRight" ? Math.min(buttons.length - 1, i + 1) : Math.max(0, i - 1);
-      buttons[next].focus();
-      ev.preventDefault();
-    } else if (ev.key === "Home" || ev.key === "End") {
-      buttons[ev.key === "Home" ? 0 : buttons.length - 1].focus();
-      ev.preventDefault();
-    }
-  }
-  var focusBefore = null;
-  function returnFocus() {
-    if (focusBefore && focusBefore.isConnected) focusBefore.focus({ preventScroll: true });
-    focusBefore = null;
-  }
-  function ignoreKey(ev) {
-    if (ev.metaKey || ev.ctrlKey || ev.altKey) return true;
-    const t = ev.target;
-    if (!t || t.nodeType !== 1) return false;
-    if (t.isContentEditable) return true;
-    return t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT";
-  }
-  function onKeyDown(ev) {
-    if (!main) return;
-    if (ev.key === "Escape") {
-      if (row && !row.hidden) {
-        const inRow = row.contains(document.activeElement);
-        closeRow();
-        dismissed = true;
-        if (inRow) returnFocus();
-      }
-      return;
-    }
-    if (ev.key === "Tab" && !ev.shiftKey && row && !row.hidden && !row.contains(document.activeElement)) {
-      focusBefore = document.activeElement;
-      const first = rowButtons()[0];
-      if (first) {
-        first.focus();
-        ev.preventDefault();
-      }
-      return;
-    }
-    if (ev.key !== "m" || ignoreKey(ev)) return;
-    if (rowFor && rowFor.kind === "edit") {
-      ev.preventDefault();
-      remove(rowFor.id);
-      closeRow();
-      return;
-    }
-    const r = paperSelection();
-    if (!r) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    const around = highlightAround(r);
-    if (around) remove(around);
-    else create(r, lastColor);
-    document.getSelection().removeAllRanges();
-    closeRow();
-  }
-  function onClick2(ev) {
-    if (!main || ev.button !== 0) return;
-    if (row && row.contains(ev.target)) return;
-    const t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
-    if (!t) return;
-    const mark = t.closest("mark.rsm-hl, .mathblock[data-hl-id]");
-    const sel = document.getSelection();
-    const selecting = sel && !sel.isCollapsed;
-    if (!mark || !main.contains(mark) || inCopy(mark) || t.closest("a") || selecting) {
-      if (rowFor && rowFor.kind === "edit") closeRow();
-      return;
-    }
-    const id = mark.dataset.hlId;
-    focusBefore = document.activeElement;
-    openRow({ kind: "edit", id }, rectOf(id) || mark.getBoundingClientRect());
-  }
-  function rectOf(id) {
-    if (!main) return null;
-    const pieces = [...main.querySelectorAll(`mark.rsm-hl[data-hl-id="${id}"], .mathblock[data-hl-id="${id}"]`)].filter((el) => !inCopy(el));
-    if (!pieces.length) return null;
-    const r = document.createRange();
-    r.setStartBefore(pieces[0]);
-    r.setEndAfter(pieces[pieces.length - 1]);
-    return r.getBoundingClientRect();
-  }
-  function bind() {
-    if (bound2) return;
-    bound2 = true;
-    document.addEventListener("selectionchange", onSelectionChange);
-    document.addEventListener("pointerdown", (ev) => {
-      if (row && row.contains(ev.target)) return;
-      pointerDown = true;
-    }, true);
-    document.addEventListener("pointerup", () => {
-      pointerDown = false;
-      onSelectionChange();
-    }, true);
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("click", onClick2);
-    document.addEventListener("scroll", replace, { capture: true, passive: true });
-    window.addEventListener("resize", replace);
-  }
-
   // rsm/static/captions.js
   var CAPTIONS = ".manuscript :is(figure, .table-wrapper) > figcaption.hr";
   var listening3 = false;
@@ -6893,17 +7049,17 @@ var RSM = (() => {
         console.error("Loading pseudocode FAILED!", err);
       }
       try {
-        setup6(root2);
+        setup7(root2);
       } catch (err) {
         console.error("Setting up authors.js FAILED!", err);
       }
       try {
-        setup15();
+        setup16();
       } catch (err) {
         console.error("Loading copy.js FAILED!", err);
       }
       try {
-        setup7();
+        setup8();
         initCollapseButtons(root2);
         collapseInitial(root2);
         restoreCollapse(root2);
@@ -6916,17 +7072,17 @@ var RSM = (() => {
         console.error("Loading tocarcs.js FAILED!", err);
       }
       try {
-        setup9(root2);
+        setup10(root2);
       } catch (err) {
         console.error("Loading prooftree.js FAILED!", err);
       }
       try {
-        setup10(root2);
+        setup11(root2);
       } catch (err) {
         console.error("Loading focusmode.js FAILED!", err);
       }
       try {
-        setup11(root2);
+        setup12(root2);
       } catch (err) {
         console.error("Loading reorder.js FAILED!", err);
       }
@@ -6942,7 +7098,7 @@ var RSM = (() => {
       }
       try {
         if (keys) {
-          setup8(root2);
+          setup9(root2);
         }
       } catch (err) {
         console.error("Loading keyboard.js FAILED!", err);
@@ -6991,23 +7147,23 @@ var RSM = (() => {
         }
       }
       try {
-        setup13();
+        setup14();
       } catch (err) {
         console.error("Loading interface tooltips FAILED!", err);
       }
       try {
-        setup12(root2);
+        setup13(root2);
       } catch (err) {
         console.error("Loading shareview.js FAILED!", err);
       }
       if (first) window.__rsmPlace = placeReaderEarly;
       try {
-        setup16(root2);
+        setup6(root2);
       } catch (err) {
         console.error("Loading highlights.js FAILED!", err);
       }
       try {
-        setup14(root2, { scroller });
+        setup15(root2, { scroller });
       } catch (err) {
         console.error("Loading minimap.js FAILED!", err);
       }

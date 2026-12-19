@@ -9,6 +9,7 @@ import { cloneWithoutRawHtml, withoutRawHtml } from "./rawhtml.js";
 import { isTouch, closesOnTapOutside } from "./touch.js";
 import { lightPath } from "./tocarcs.js";
 import * as mathscroll from "./mathscroll.js";
+import { holds as highlightHolds } from "./highlights.js";
 
 // Like $el.clone(), but an :html: or :htmlblock: in the copy shows its fallback (rawhtml.js).
 const copyOf = ($el) => $($el.toArray().map(cloneWithoutRawHtml));
@@ -514,7 +515,9 @@ const PREVIEW_OPTIONS = {
       setTooltipContent(instance, "");
       return;
     }
-    setTooltipContent(instance, pinBar(rawHref) + content);
+    const target = targetOf(rawHref);
+    const src = target && target.getAttribute("data-source-start");
+    setTooltipContent(instance, pinBar(rawHref) + content, src);
   },
   functionReady: excerptReady,
 };
@@ -617,8 +620,21 @@ function stopPointingOnTouchPages() {
   });
 }
 
+// A tooltip stays open while the reader highlights its text (highlights.js):
+// the row of colors sits outside the tooltip, so moving to it or clicking it
+// would close the tooltip otherwise.
+let holdBound = false;
+function holdWhileHighlighting() {
+  if (holdBound || !$.tooltipster) return;
+  holdBound = true;
+  $.tooltipster.on("close", (event) => {
+    if (highlightHolds(event.tooltip)) event.stop();
+  });
+}
+
 export function createTooltips() {
   setupPinDelegation();
+  holdWhileHighlighting();
   stopPointingOnTouchPages();
   closeOnTapOutside();
   // Footnote markers get the same preview as references, and both open it on a
@@ -807,9 +823,13 @@ function stripHandrail(hr) {
   hr.find(".hr-info-zone").remove();
 }
 
-function setTooltipContent(tt, content) {
+function setTooltipContent(tt, content, src = null) {
   // add .manuscriptwrapper so that all CSS rules apply inside the tooltip
   const $content = $(`<div class="manuscriptwrapper">${content}</div>`);
+  // Most excerpts copy only the inside of the target. The target's source
+  // position on the wrapper lets highlights.js draw the target's highlights
+  // in the copy.
+  if (src) $content.attr("data-source-start", src);
   // The tooltip lives in the live DOM, so strip ids/data-nodeid from the cloned
   // subtree: otherwise it duplicates the source block's id, which breaks
   // getElementById and hash-based navigation to that block.
