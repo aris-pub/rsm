@@ -126,6 +126,15 @@ def _rail_head(html):
     return m.group(1)
 
 
+def _rail_card_top(html):
+    """The Contents card up to its first panel: the list/graph switch."""
+    m = re.search(
+        r'<div class="rail-section rail-document">(.*?)<div class="rail-panel', html, re.DOTALL
+    )
+    assert m, "no Contents card"
+    return m.group(1)
+
+
 def _doc_map(html):
     m = re.search(r'<div class="rail-panel rail-doc-map[^"]*">', html)
     assert m, "no Contents panel"
@@ -143,10 +152,12 @@ def _doc_map(html):
 )
 def test_sidebar_switch_follows_the_author_default(src, pressed):
     html = _sidebar(src)
-    head = _rail_head(html)
-    assert '<div class="toc-switch rail-toc-switch">' in head
+    # The switch is at the top of the Contents card, not in the heading box.
+    assert "toc-switch" not in _rail_head(html)
+    card = _rail_card_top(html)
+    assert '<div class="toc-switch rail-toc-switch">' in card
     for view, label in (("list", "Show as list"), ("tree", "Show as graph")):
-        btn = _button(head, view)
+        btn = _button(card, view)
         assert f'aria-label="{label}"' in btn
         want = "true" if view == pressed else "false"
         assert f'aria-pressed="{want}"' in btn

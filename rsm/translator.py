@@ -4591,18 +4591,21 @@ class HandrailsTranslator(Translator):
                 else ""
             )
             + '<p class="rail-title" role="heading" aria-level="2"></p>'
-            + (
-                _toc_switch(rail_tree, "rail-toc-switch", app_tip=True)
-                if has_contents
-                else ""
-            )
             + '<button type="button" class="rail-strip-btn rail-head-close" '
             'aria-label="Close" data-tip="Close">'
             + _RAIL_CLOSE_ICON
             + "</button></div>"
         )
+        # The Contents list/graph switch is in the top right corner of the card.
         document_section = (
-            '<div class="rail-section rail-document">' + "".join(doc_panels) + "</div>"
+            '<div class="rail-section rail-document">'
+            + (
+                _toc_switch(rail_tree, "rail-toc-switch", app_tip=True)
+                if has_contents
+                else ""
+            )
+            + "".join(doc_panels)
+            + "</div>"
         )
         # Proof state names the proof and the step at the top of its card.
         proof_section = (

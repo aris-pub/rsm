@@ -493,11 +493,6 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
         assert abs(c["mid"] - g["headMid"]) < 0.6, where_g
         assert abs(g["headRight"] - g["border"] - sixth - c["margin"] - c["r"]) < 0.6, where_g
         assert c["l"] - g["beforeClose"] > twelfth - 0.6, where_g
-    # In Contents the list/graph switch sits right before Close.
-    page.locator(HEAD_BTN).click()
-    page.click('.rail-strip-btn[data-view="contents"]')
-    g = page.evaluate(_HEAD_GEOM)
-    assert abs(g["close"]["l"] - g["beforeClose"] - 0.25 * g["rem"]) < 0.6, g
 
 
 def test_phone_pinned_sheet_keeps_its_heading_box(page: Page, interactive_server: str):

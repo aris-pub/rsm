@@ -2541,11 +2541,8 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   }
   .rail-head-views,
   .rail-head-close { flex: none; }
-  /* Close ends the row. In Contents the list/graph switch takes the free space
-     before it, so Close follows the switch at the row's gap. */
   .rail-head-close { margin-left: auto; }
-  .proof-rail.scope-document.doc-view-map .rail-head-close { margin-left: 0; }
-  .rail-head .toc-switch-btn {
+  .rail-toc-switch .toc-switch-btn {
     display: grid;
     place-items: center;
     width: var(--chunk-half);
@@ -2648,7 +2645,8 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     column-gap: var(--chunk-quarter);
   }
   .rail-title { flex: 1 1 0; min-width: 0; }
-  .rail-toc-switch { margin-left: auto; }
+  /* The Contents list/graph switch is at the top right of the view. */
+  .rail-toc-switch { justify-content: flex-end; margin: 0 0 var(--chunk-sixth); }
   .proof-rail:not(.scope-document.doc-view-map) .rail-toc-switch { display: none; }
 
 
@@ -2874,6 +2872,10 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
+  }
+  /* In Contents the switch takes its own row and the graph or list the rest. */
+  .proof-rail.scope-document.doc-view-map .rail-document:has(> .rail-toc-switch) {
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   /* Document sub-tab routing. */
@@ -4995,6 +4997,10 @@ html.touch {
   /* The two buttons of the list and graph switch are 2px apart. */
   .manuscriptwrapper .toc-switch-btn:first-child::after { right: -1px; }
   .manuscriptwrapper .toc-switch-btn:last-child::after { left: -1px; }
+  /* The sidebar's switch ends at the right edge of the Contents view, which
+     clips its content, so the tap area stops there instead of making the
+     view scroll sideways. */
+  .manuscriptwrapper .rail-toc-switch .toc-switch-btn:last-child::after { right: 0; }
   /* The Reading tiles of a row are a twelfth chunk apart. */
   .rail-reading .reading-opt:not(:first-child)::after { left: calc(var(--chunk-twelfth) / -2); }
   .rail-reading .reading-opt:not(:last-child)::after { right: calc(var(--chunk-twelfth) / -2); }
@@ -5026,13 +5032,6 @@ html.touch .toc-tree .toc-hit {
   stroke-linecap: square;
   vector-effect: non-scaling-stroke;
   pointer-events: stroke;
-}
-/* Beside the text, the panel's Close button follows the switch at the gap of
-   the heading row. */
-@container rsm-page (width >= 768px) {
-  html.touch .manuscriptwrapper .rail-head .toc-switch-btn:last-child::after {
-    right: calc(var(--chunk-quarter) / -2);
-  }
 }
 
 /* Rows on a touch page (rsm-p8w3).

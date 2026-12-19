@@ -316,15 +316,10 @@ def test_phone_heading_box_has_the_scope_name_and_tabs(
         head = _box(page, ".proof-rail .rail-head")
         row = _box(page, f".proof-rail .rail-subtabs-{scope}")
         tb = _box(page, ".proof-rail .rail-title")
-        # Name at the left, tabs at the right (in Contents, followed by the
-        # list and graph switch), all in the box of one chunk.
+        # Name at the left, tabs at the right, all in the box of one chunk.
         assert tb["r"] <= row["l"], (tb, row)
-        last = row
-        if tab == "doc-map":
-            last = _box(page, ".proof-rail .rail-head .rail-toc-switch")
-            assert abs(last["l"] - row["r"] - _px(page, "var(--chunk-twelfth)")) < 0.6, (row, last)
         inset = _px(page, "var(--chunk-sixth)") + _px(page, "var(--border-extrathin)")
-        assert abs(head["r"] - last["r"] - inset) < 0.6, (head, last)
+        assert abs(head["r"] - row["r"] - inset) < 0.6, (head, row)
         assert abs(tb["l"] - head["l"] - _px(page, "var(--chunk-third)") - _px(page, "var(--border-extrathin)")) < 0.6
         assert abs(head["h"] - _px(page, "var(--chunk)")) < 0.1, head
         _segmented(page, f".proof-rail .rail-subtabs-{scope} .rail-tab", ".active")
@@ -375,22 +370,79 @@ def test_each_pin_is_a_card(page: Page, interactive_server: str, width, dark):
 # ---- 8. The Contents list and graph switch ----
 
 
+CARD_SWITCH = ".proof-rail .rail-document > .rail-toc-switch"
+HEAD_SWITCH = ".proof-rail .rail-head .rail-toc-switch"
+
+
 @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
 def test_contents_switch_is_a_segmented_control(page: Page, interactive_server: str, dark):
     _load(page, interactive_server, DESKTOP, dark=dark)
     _open(page, "contents")
-    btns = ".proof-rail .rail-head .rail-toc-switch .toc-switch-btn"
+    btns = f"{CARD_SWITCH} .toc-switch-btn"
     _segmented(page, btns, '[aria-pressed="true"]')
     page.click(f'{btns}[aria-pressed="false"]')
     page.mouse.move(5, 895)
     page.wait_for_timeout(200)
     _segmented(page, btns, '[aria-pressed="true"]')
-    # In the heading box, right before Close.
-    sw = _box(page, ".proof-rail .rail-head .rail-toc-switch")
-    close = _box(page, ".proof-rail .rail-head-close")
-    head = _box(page, ".proof-rail .rail-head")
-    assert sw["t"] >= head["t"] and sw["b"] <= head["b"], (sw, head)
-    assert abs(close["l"] - sw["r"] - _px(page, "var(--chunk-twelfth)")) < 0.6, (sw, close)
+
+
+@pytest.mark.parametrize("width", [1024, 1280, DESKTOP])
+@pytest.mark.parametrize("tree", [True, False], ids=["graph", "list"])
+def test_desktop_contents_switch_tops_the_card(page: Page, interactive_server: str, width, tree):
+    # Beside the text the switch sits in the top right corner of the Contents
+    # card, so the heading box holds the name and Close as in every other view
+    # and the name is never cut off. The graph or list is under the switch.
+    _load(page, interactive_server, width)
+    _open(page, "contents")
+    view = "tree" if tree else "list"
+    page.click(f'{CARD_SWITCH} .toc-switch-btn[data-toc-view="{view}"]')
+    page.mouse.move(5, 895)
+    page.wait_for_timeout(200)
+    expect(page.locator(HEAD_SWITCH)).to_have_count(0)
+    expect(page.locator(CARD_SWITCH)).to_be_visible()
+    title = page.locator(".proof-rail .rail-title")
+    assert title.inner_text() == "Contents"
+    cut = title.evaluate("e => e.scrollWidth > e.clientWidth")
+    assert not cut, (width, title.evaluate("e => [e.scrollWidth, e.clientWidth]"))
+    shown = page.evaluate(
+        "() => [...document.querySelector('.proof-rail .rail-head').children]"
+        ".filter(c => c.getClientRects().length).map(c => c.className)"
+    )
+    assert shown == ["rail-strip-btn rail-head-views", "rail-title", "rail-strip-btn rail-head-close"], shown
+    card = _box(page, ".proof-rail .rail-document")
+    sw = _box(page, CARD_SWITCH)
+    inset = _px(page, "var(--border-thin)") + _px(page, "var(--chunk-sixth)")
+    assert abs(sw["t"] - card["t"] - inset) < 0.6, (sw, card)
+    assert abs(card["r"] - sw["r"] - inset) < 0.6, (sw, card)
+    panel = _box(page, ".proof-rail .rail-doc-map")
+    assert panel["t"] >= sw["b"] - 0.6, (panel, sw)
+
+
+@pytest.mark.parametrize("width", [320, 360, 375, PHONE])
+@pytest.mark.parametrize("tree", [True, False], ids=["graph", "list"])
+def test_phone_contents_switch_tops_the_card(page: Page, interactive_server: str, width, tree):
+    # On a phone too the switch is in the top right corner of the Contents
+    # card. The heading box keeps the scope name and the tabs, and the name
+    # is never cut off.
+    _load(page, interactive_server, width)
+    _open(page, "document")
+    _phone_tab(page, "doc-map")
+    view = "tree" if tree else "list"
+    page.click(f'{CARD_SWITCH} .toc-switch-btn[data-toc-view="{view}"]')
+    page.wait_for_timeout(200)
+    expect(page.locator(HEAD_SWITCH)).to_have_count(0)
+    title = page.locator(".proof-rail .rail-title")
+    assert title.inner_text() == "Document"
+    cut = title.evaluate("e => e.scrollWidth > e.clientWidth")
+    assert not cut, (width, title.evaluate("e => [e.scrollWidth, e.clientWidth]"))
+    expect(page.locator(".proof-rail .rail-subtabs-document")).to_be_visible()
+    card = _box(page, ".proof-rail .rail-document")
+    sw = _box(page, CARD_SWITCH)
+    inset = _px(page, "var(--border-thin)") + _px(page, "var(--chunk-sixth)")
+    assert abs(sw["t"] - card["t"] - inset) < 0.6, (sw, card)
+    assert abs(card["r"] - sw["r"] - inset) < 0.6, (sw, card)
+    panel = _box(page, ".proof-rail .rail-doc-map")
+    assert panel["t"] >= sw["b"] - 0.6, (panel, sw)
 
 
 # ---- 9. Notation's Rename button ----

@@ -2447,12 +2447,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     width: calc(2 * var(--chunk-third));
     height: calc(2 * var(--chunk-third));
   }
-  /* Close ends the box. In Contents the list/graph switch takes the free space
-     before it, so Close follows the switch at the box's gap. */
   .rail-head-close { margin-left: auto; }
-  .proof-rail.scope-document.doc-view-map .rail-head-close { margin-left: 0; }
-  .rail-head .toc-switch { gap: var(--chunk-twelfth); }
-  .rail-head .toc-switch-btn { padding: var(--chunk-twelfth) var(--chunk-sixth); }
   /* Desktop: the Proof state view names the proof and the step at the top of
      its card, above PROVE. */
   .rail-proof-where { display: none; }
@@ -2529,7 +2524,13 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     font-weight: var(--weight-regular);
     cursor: pointer;
   }
-  .rail-toc-switch { margin-left: auto; }
+  /* The Contents list/graph switch is in the top right corner of the card. */
+  .rail-toc-switch {
+    justify-content: flex-end;
+    gap: var(--chunk-twelfth);
+    margin: 0 0 var(--chunk-sixth);
+  }
+  .rail-toc-switch .toc-switch-btn { padding: var(--chunk-twelfth) var(--chunk-sixth); }
   .proof-rail:not(.scope-document.doc-view-map) .rail-toc-switch { display: none; }
 
 
@@ -2776,6 +2777,10 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
+  }
+  /* In Contents the switch takes its own row and the graph or list the rest. */
+  .proof-rail.scope-document.doc-view-map .rail-document:has(> .rail-toc-switch) {
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   /* Document sub-tab routing. */
@@ -3419,7 +3424,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
    inner corners and round outer ends, and the chosen tile blue and raised.
    The sidebar uses it for the phone sheet's tabs, the Contents list and graph
    switch and each Reading row. */
-:is(.manuscriptwrapper .rail-tab, .manuscriptwrapper .rail-head .toc-switch-btn, .rail-reading .reading-opt) {
+:is(.manuscriptwrapper .rail-tab, .manuscriptwrapper .rail-toc-switch .toc-switch-btn, .rail-reading .reading-opt) {
   border: 0;
   border-radius: var(--chunk-twelfth);
   background: var(--gray-100);
@@ -4881,32 +4886,14 @@ html.touch {
   .manuscriptwrapper .toc-switch-btn:first-child::after { right: -1px; }
   .manuscriptwrapper .toc-switch-btn:last-child::after { left: -1px; }
   /* The tiles of a segmented control are a twelfth chunk apart: the Reading
-     tiles of a row, the sheet's tabs and the sidebar's list and graph switch.
-     In Contents the switch follows the sheet's tabs on a phone, and Close
-     follows the switch beside the text, at the same gap. */
+     tiles of a row, the sheet's tabs and the sidebar's list and graph switch. */
   .rail-reading .reading-opt:not(:first-child)::after,
-  .manuscriptwrapper :is(.rail-tab, .rail-head .toc-switch-btn):not(:first-child)::after {
+  .manuscriptwrapper :is(.rail-tab, .rail-toc-switch .toc-switch-btn):not(:first-child)::after {
     left: calc(var(--chunk-twelfth) / -2);
   }
   .rail-reading .reading-opt:not(:last-child)::after,
-  .manuscriptwrapper :is(.rail-tab, .rail-head .toc-switch-btn):not(:last-child)::after {
+  .manuscriptwrapper :is(.rail-tab, .rail-toc-switch .toc-switch-btn):not(:last-child)::after {
     right: calc(var(--chunk-twelfth) / -2);
-  }
-  @container rsm-page (width < 768px) {
-    .manuscriptwrapper .proof-rail.scope-document.doc-view-map .rail-tab:last-child::after {
-      right: calc(var(--chunk-twelfth) / -2);
-    }
-    .manuscriptwrapper .proof-rail.scope-document.doc-view-map .rail-head .toc-switch-btn:first-child::after {
-      left: calc(var(--chunk-twelfth) / -2);
-    }
-  }
-  @container rsm-page (width >= 768px) {
-    .manuscriptwrapper .proof-rail.scope-document.doc-view-map .rail-head .toc-switch-btn:last-child::after {
-      right: calc(var(--chunk-twelfth) / -2);
-    }
-    .manuscriptwrapper .proof-rail.scope-document.doc-view-map .rail-head-close::after {
-      left: calc(var(--chunk-twelfth) / -2);
-    }
   }
   /* Unpin is right above Go to. Both are above the cell of the block's
      number, which is under them, and under the sign of a calc's reason mark. */
