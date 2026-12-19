@@ -155,3 +155,123 @@ class TestSidebarPhone:
         page.mouse.move(PHONE["width"] - 10, 10)  # off the text, so no handrail hover
         page.wait_for_timeout(200)
         assert_snapshot(page.screenshot())
+
+
+def _pin_two(page: Page) -> None:
+    for href in ("#st-1", "#thm-x"):
+        ref = page.locator(f'.manuscript a.reference[href="{href}"]').last
+        ref.scroll_into_view_if_needed()
+        ref.hover()
+        pin = page.locator(f'.tooltipster-base .ref-pin[data-pin-target="{href}"]').last
+        pin.wait_for(state="visible")
+        pin.click()
+        # A click on empty page closes the tooltip (Escape would close the panel).
+        page.mouse.click(5, 5)
+        page.wait_for_function(
+            "() => [...document.querySelectorAll('.tooltipster-base')]"
+            ".every(t => !t.getClientRects().length || getComputedStyle(t).opacity === '0')",
+            timeout=5000,
+        )
+    page.evaluate("() => document.activeElement && document.activeElement.blur()")
+    page.wait_for_timeout(300)
+
+
+def _select_proof_block(page: Page) -> None:
+    page.evaluate(
+        """() => {
+            const proof = document.querySelector('.manuscript .proof[data-nodeid]');
+            proof.scrollIntoView({ block: 'center' });
+            proof.click();
+        }"""
+    )
+    page.wait_for_timeout(300)
+
+
+@pytest.mark.visual
+class TestSidebarStudioLook:
+    """The states added by the Studio drawer design (rsm-0m3u), in light and
+    dark: the unfolded strip, both Proof views, a folded proof, the Contents
+    list, pins as cards, and the phone sheets with the scope name and tabs."""
+
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    def test_strip_unfolded(self, serve_rsm_html, page: Page, assert_snapshot, dark):
+        _serve(serve_rsm_html, page, DESKTOP, dark)
+        _open(page, "notation")
+        page.click(".proof-rail .rail-head-views")
+        page.wait_for_selector(".rail-strip-fold", state="visible")
+        page.mouse.move(DESKTOP["width"] - 5, DESKTOP["height"] - 5)
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot())
+
+    @pytest.mark.parametrize("view", ["steps", "state"])
+    def test_proof_view_dark(self, serve_rsm_html, page: Page, assert_snapshot, view):
+        _serve(serve_rsm_html, page, DESKTOP, dark=True)
+        _select_proof(page)
+        _open(page, view)
+        assert_snapshot(page.screenshot())
+
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    def test_folded_proof(self, serve_rsm_html, page: Page, assert_snapshot, dark):
+        _serve(serve_rsm_html, page, DESKTOP, dark)
+        proof = page.locator(".manuscriptwrapper .proof.hr").first
+        proof.scroll_into_view_if_needed()
+        proof.hover()
+        proof.locator(":scope > .hr-collapse-zone button").first.click(force=True)
+        page.wait_for_timeout(300)
+        _select_proof_block(page)
+        _open(page, "steps")
+        page.wait_for_selector(".proof-rail.proof-collapsed")
+        assert_snapshot(page.screenshot())
+
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    def test_contents_list(self, serve_rsm_html, page: Page, assert_snapshot, dark):
+        _serve(serve_rsm_html, page, DESKTOP, dark)
+        _open(page, "contents")
+        page.click('.proof-rail .toc-switch-btn[data-toc-view="list"]')
+        page.mouse.move(DESKTOP["width"] - 5, DESKTOP["height"] - 5)
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot())
+
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    @pytest.mark.parametrize("viewport", [DESKTOP, PHONE], ids=["desktop", "phone"])
+    def test_pins_as_cards(
+        self, serve_rsm_html, page: Page, assert_snapshot, viewport, dark
+    ):
+        _serve(serve_rsm_html, page, viewport, dark)
+        _pin_two(page)
+        page.wait_for_selector(".proof-rail.open.scope-pinned")
+        page.mouse.move(viewport["width"] - 5, 5)
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot())
+
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    def test_sheet_pinned_empty(self, serve_rsm_html, page: Page, assert_snapshot, dark):
+        _serve(serve_rsm_html, page, PHONE, dark)
+        page.click('.rail-strip-btn[data-view="pinned"]')
+        page.wait_for_selector(".proof-rail.open")
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot())
+
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    @pytest.mark.parametrize("tab", ["proof-map", "state"])
+    def test_sheet_proof_tabs(
+        self, serve_rsm_html, page: Page, assert_snapshot, tab, dark
+    ):
+        _serve(serve_rsm_html, page, PHONE, dark)
+        _select_proof(page)
+        page.click('.rail-strip-btn[data-view="proof"]')
+        page.wait_for_selector(".proof-rail.open")
+        page.click(f'.rail-subtabs-proof .rail-tab[data-view="{tab}"]')
+        page.mouse.move(PHONE["width"] - 10, 10)
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot())
+
+    def test_sheet_notation_tab_dark(self, serve_rsm_html, page: Page, assert_snapshot):
+        _serve(serve_rsm_html, page, PHONE, dark=True)
+        page.click('.rail-strip-btn[data-view="document"]')
+        page.click('.rail-subtabs-document .rail-tab[data-view="notation"]')
+        page.wait_for_timeout(300)
+        page.locator(".rail-notation-input").first.evaluate("el => el.blur()")
+        page.mouse.move(PHONE["width"] - 10, 10)
+        page.wait_for_timeout(200)
+        assert_snapshot(page.screenshot())

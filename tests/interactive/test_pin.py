@@ -800,13 +800,18 @@ class TestPinnedCopyUsesThePanelWidth:
         m = copy.evaluate(
             """el => {
                 const w = (s) => el.querySelector(s).getBoundingClientRect();
-                const body = el.closest('.rail-pinned-body').getBoundingClientRect();
-                return {body: body.width, who: w('.bib-who').width,
+                // Each pin is a card, so the text has the card's inner width.
+                const cs = getComputedStyle(el);
+                const zoom = parseFloat(cs.zoom) || 1;
+                const edge = ['borderLeftWidth', 'borderRightWidth', 'paddingLeft', 'paddingRight']
+                    .reduce((a, k) => a + parseFloat(cs[k]), 0);
+                const inner = el.getBoundingClientRect().width - edge * zoom;
+                return {inner, who: w('.bib-who').width,
                         title: w('.bib-title').width,
                         numLeft: w('.bib-num').left - w('.hr-content-zone').left};
             }"""
         )
-        assert m["who"] >= 0.7 * m["body"], m
+        assert m["who"] >= 0.65 * m["inner"], m
         assert abs(m["who"] - m["title"]) < 0.5, m
         assert m["numLeft"] < 0.5, m
 

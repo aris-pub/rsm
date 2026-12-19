@@ -4661,36 +4661,20 @@ var RSM = (() => {
       return id;
     }
     const title = rail.querySelector(".rail-title");
-    const hint = rail.querySelector(".rail-hint");
-    const info = rail.querySelector(".rail-head-info");
     function paintHead() {
       const scope = api.currentScope();
       const sub = subviewNow(scope);
       const row2 = rail.querySelector(".rail-subtabs-" + scope);
-      rail.classList.toggle("has-tabs", !!row2 && phone);
       let name = "";
-      let text = "";
       const btn = buttons().find((b) => b.dataset.view === view && visible(b));
       if (btn) name = btn.getAttribute("aria-label") || "";
-      if (sub) {
-        const tab = row2 && row2.querySelector(`.rail-tab[data-view="${sub}"]`);
+      if (sub && phone && !row2) {
         const split = buttons().find(
           (b) => b.dataset.mode === "split" && VIEWS[b.dataset.view][1] === sub
         );
-        text = tab && tab.dataset.hint || split && split.dataset.hint || "";
-        if (split && phone && !row2) name = split.getAttribute("aria-label") || name;
-      } else if (btn) {
-        text = btn.dataset.hint || "";
+        if (split) name = split.getAttribute("aria-label") || name;
       }
       if (title) title.textContent = name;
-      if (hint) {
-        hint.textContent = text;
-        hint.hidden = !text;
-      }
-      if (info) {
-        info.dataset.tip = text;
-        info.hidden = !text;
-      }
     }
     function paintStrip() {
       const scope = api.currentScope();

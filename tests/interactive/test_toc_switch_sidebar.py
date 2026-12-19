@@ -38,7 +38,7 @@ def _show(page: Page, view: str) -> None:
 
 
 def _rail_btn(page: Page, view: str):
-    return page.locator(f".rail-head .rail-toc-switch button[data-toc-view='{view}']")
+    return page.locator(f".rail-document > .rail-toc-switch button[data-toc-view='{view}']")
 
 
 def _page_btn(page: Page, view: str):
