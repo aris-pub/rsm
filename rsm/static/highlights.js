@@ -13,6 +13,13 @@
 // for the page's path. A highlight whose block or text is gone after a rebuild
 // is deleted.
 //
+// A host page such as Studio stores the highlights itself. It passes them to
+// onload as `highlights`, and RSM then never reads or writes them in
+// localStorage. A given highlight whose block or text is gone is not drawn,
+// and no event fires for it, so the host keeps it. Each highlight made, recolored
+// or removed fires "rsm:highlight" on main, with the detail { action,
+// highlight }, so that the host can save that one change.
+//
 // Highlights are drawn as <mark> elements around runs of text and around
 // inline formulas. A displayed equation gets data-hl-color, and CSS colors its
 // formula. Highlights are drawn in the order they were made, so a newer one
@@ -65,6 +72,8 @@ const MATH = "span.math, div.mathblock";
 
 let main = null;
 let list = [];
+// Whether the host page gave the highlights and stores them.
+let hosted = false;
 let lastColor = "yellow";
 let row = null;
 // What the open row acts on: { kind: "select", root } or { kind: "edit", id,
@@ -82,7 +91,7 @@ let copyWatch = null;
 const pendingCopies = new Set();
 let flushQueued = false;
 
-export function setup(root = document) {
+export function setup(root = document, { highlights } = {}) {
   const m = root.querySelector("main.manuscriptwrapper");
   if (!m || m.getAttribute("data-highlights") === "false") {
     main = null;
@@ -96,7 +105,8 @@ export function setup(root = document) {
     lastColor = "yellow";
   }
   if (!COLORS.includes(lastColor)) lastColor = "yellow";
-  list = load();
+  hosted = Array.isArray(highlights);
+  list = hosted ? highlights.filter(valid).map((h) => structuredClone(h)) : load();
   renderAll();
   bind();
 }
@@ -118,6 +128,7 @@ function load() {
 }
 
 function save() {
+  if (hosted) return;
   try {
     if (list.length) localStorage.setItem(storeKey(), JSON.stringify(list));
     else localStorage.removeItem(storeKey());
@@ -126,13 +137,23 @@ function save() {
   }
 }
 
+function validPoint(p) {
+  return !!p && typeof p.src === "string" && Number.isInteger(p.offset);
+}
+
 function valid(h) {
   return (
-    h &&
+    !!h &&
     typeof h.id === "string" &&
     COLORS.includes(h.color) &&
-    h.start && h.end &&
+    validPoint(h.start) && validPoint(h.end) &&
     typeof h.text === "string"
+  );
+}
+
+function fireChange(action, h) {
+  main.dispatchEvent(
+    new CustomEvent("rsm:highlight", { bubbles: true, detail: { action, highlight: structuredClone(h) } }),
   );
 }
 
@@ -540,6 +561,7 @@ function create(range, color, root) {
   remember(color);
   save();
   renderAll();
+  fireChange("create", h);
 }
 
 function recolor(id, color) {
@@ -549,12 +571,16 @@ function recolor(id, color) {
   remember(color);
   save();
   renderAll();
+  fireChange("recolor", h);
 }
 
 function remove(id) {
-  list = list.filter((x) => x.id !== id);
+  const h = list.find((x) => x.id === id);
+  if (!h) return;
+  list = list.filter((x) => x !== h);
   save();
   renderAll();
+  fireChange("remove", h);
 }
 
 function remember(color) {

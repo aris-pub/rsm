@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A page that stores readers' highlights itself, as Studio does, passes them to `onload` as `highlights`, a list in the format that RSM saves. RSM then draws those highlights and never reads or writes the page's highlights in localStorage. Each highlight that a reader makes, recolors or removes fires the event `rsm:highlight` on `main`, which bubbles, with the detail `{ action, highlight }`: the action is `create`, `recolor` or `remove`, and the highlight is a copy of the whole highlight. A given highlight whose text is no longer on the page is not drawn, and no event fires for it. Without `highlights`, highlights are saved in localStorage as before.
+
 ## [2.5.0] - 2026-12-19
 
 ### Added

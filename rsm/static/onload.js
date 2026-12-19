@@ -56,7 +56,7 @@ export function onload(root = null, options = {}) {
 
 let pageReady = false;
 
-async function load(root, { keys = true, scroller = null } = {}) {
+async function load(root, { keys = true, scroller = null, highlights: given } = {}) {
   const first = !pageReady;
   pageReady = true;
 
@@ -257,7 +257,7 @@ async function load(root, { keys = true, scroller = null } = {}) {
     // Reader highlights, drawn after the first typeset so that each formula is
     // in place.
     try {
-      highlights.setup(root);
+      highlights.setup(root, { highlights: given });
     } catch (err) {
       console.error("Loading highlights.js FAILED!", err);
     }
