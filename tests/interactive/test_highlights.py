@@ -658,6 +658,34 @@ def test_a_mouse_drag_elsewhere_ends_the_change(loaded: Page):
     assert loaded.evaluate(SELECTED).startswith("opening paragrap")
 
 
+BAND = "() => [...document.querySelectorAll('main .hr:focus, main .hr.active')].map((el) => el.id || el.className)"
+
+# The middle of a word in the paper, for a click or a tap there.
+WORD_AT = """([sel, word]) => {
+  const el = document.querySelector(sel);
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let n; while ((n = w.nextNode())) if (n.textContent.includes(word)) break;
+  const i = n.textContent.indexOf(word);
+  const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + word.length);
+  const b = r.getBoundingClientRect();
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+}"""
+
+
+def test_clicking_a_highlight_gives_its_block_no_focus_band(loaded: Page):
+    _make(loaded, "green", "#par-four", "enough words")
+    loaded.locator("main mark.rsm-hl").first.click()
+    expect(_row(loaded)).to_be_visible()
+    assert loaded.evaluate(BAND) == []
+
+
+def test_clicking_plain_text_in_the_block_still_gives_the_band(loaded: Page):
+    _make(loaded, "green", "#par-four", "enough words")
+    at = loaded.evaluate(WORD_AT, ["#par-four", "phrase"])
+    loaded.mouse.click(at["x"], at["y"])
+    assert loaded.evaluate(BAND) == ["par-four"]
+
+
 def test_no_highlights_when_the_build_turns_them_off(page: Page, folder_build):
     page.set_viewport_size({"width": 1280, "height": 900})
     url = folder_build(name="off", source=SRC, highlights=False)

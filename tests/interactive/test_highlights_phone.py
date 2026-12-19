@@ -9,7 +9,7 @@ the trash can gives the bar its buttons back.
 import pytest
 from playwright.sync_api import expect
 
-from .test_highlights import EXTEND, SELECT, SELECTED, SRC, STORED
+from .test_highlights import EXTEND, SELECT, SELECTED, SRC, STORED, WORD_AT
 
 pytestmark = pytest.mark.interactive
 
@@ -215,6 +215,25 @@ def test_a_long_press_elsewhere_ends_the_change(phone):
     assert phone.evaluate(STORED)[0]["text"] == "enough words to select"
     row.locator('button[aria-label="Highlight blue"]').tap()
     assert {h["text"] for h in phone.evaluate(STORED)} == {"enough words to select", "opening"}
+
+
+# On a touch page the band is the class active: focus paints nothing there.
+BAND = "() => [...document.querySelectorAll('main .hr.active')].map((el) => el.id || el.className)"
+
+
+def test_tapping_a_highlight_gives_its_block_no_focus_band(phone):
+    _make_and_tap(phone)
+    assert phone.evaluate(BAND) == []
+
+
+def test_tapping_plain_text_in_the_block_still_gives_the_band(phone):
+    _select(phone, "#par-four", "enough words")
+    _bar_row(phone).locator('button[aria-label="Highlight pink"]').tap()
+    expect(_bar_row(phone)).to_be_hidden()
+    phone.evaluate("() => getSelection().removeAllRanges()")
+    at = phone.evaluate(WORD_AT, ["#par-four", "phrase"])
+    phone.touchscreen.tap(at["x"], at["y"])
+    assert phone.evaluate(BAND) == ["par-four"]
 
 
 def test_without_a_bar_the_row_floats_by_the_selection(browser, folder_build):
