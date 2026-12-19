@@ -185,8 +185,11 @@ _GRAPH_ROOM = """(sel) => {
     const sr = sec.getBoundingClientRect();
     const box = svg.parentElement.getBoundingClientRect();
     return {
+        // The section is a card (rsm-0m3u): its border and padding are
+        // inside the panel's content box.
         contentBottom: r.bottom - parseFloat(cs.paddingBottom)
             - parseFloat(cs.borderBottomWidth)
+            - parseFloat(getComputedStyle(sec).borderBottomWidth)
             - parseFloat(getComputedStyle(sec).paddingBottom),
         sectionTop: sr.top, sectionBottom: sr.bottom,
         boxTop: box.top, boxWidth: box.width,
