@@ -23,4 +23,5 @@ sidebar.
    reading/sidebar
    reading/minimap
    reading/copying
+   reading/highlights
    reading/keyboard

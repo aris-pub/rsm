@@ -5827,7 +5827,9 @@ mark.rsm-hl[data-color="purple"],
    left and top. */
 .rsm-hl-row {
   position: absolute;
-  z-index: 45;
+  /* Above reference tooltips (tooltipster's 9999999), whose text it also
+     highlights. */
+  z-index: 10000000;
   display: flex;
   align-items: center;
   gap: var(--chunk-sixth);
@@ -5880,6 +5882,24 @@ mark.rsm-hl[data-color="purple"],
   width: calc(var(--chunk-quarter) + var(--border-thin));
   height: calc(var(--chunk-quarter) + var(--border-thin));
 }
+
+/* On a phone the row takes the place of the bottom bar's buttons. */
+.rail-strip > .rsm-hl-row {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  justify-content: center;
+  gap: var(--chunk-quarter);
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.rail-strip > .rsm-hl-row .rsm-hl-swatch {
+  width: var(--chunk-half);
+  height: var(--chunk-half);
+}
+.rail-strip:has(> .rsm-hl-row:not([hidden])) > :not(.rsm-hl-row) { visibility: hidden; }
 
 /* A highlight's dot on the minimap, in its swatch color. */
 .rsm-minimap .rsm-minimap-mark.mm-dot[data-mark="yellow"]::after { background: var(--yellow-300); }

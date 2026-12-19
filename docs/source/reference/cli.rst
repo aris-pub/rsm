@@ -76,6 +76,9 @@ The page has handrails.
    Leaves out the reader sidebar, which has the table of contents, the
    notation, the proof steps and the pinned blocks. See :ref:`reading-sidebar`.
 
+``--no-highlights``
+   Leaves out the reader's highlights. See :ref:`reading-highlights`.
+
 ``--css``
    A CSS file to add to the page. See :ref:`styling`.
 

@@ -4,7 +4,7 @@
 // selection, and a color makes a highlight. The key m makes one in the last
 // color used. Clicking a highlight shows the row again with its color ringed
 // and a cross that removes it, and m on a highlight removes it. Escape closes
-// the row.
+// the row. On a phone the row takes the place of the bottom bar's buttons.
 //
 // A highlight is saved as two points, each a block's data-source-start and an
 // offset into that block's text, plus the highlighted text. Offsets count
@@ -18,7 +18,14 @@
 // formula. Highlights are drawn in the order they were made, so a newer one
 // sits inside an older one and covers the overlap.
 //
+// Pinned blocks, reference tooltips and the blocks in the proof State view
+// are copies of the paper, and they show the same highlights. A highlight made, recolored or removed
+// in a copy changes the paper and every copy. A tooltip stays open while its
+// text is selected or the row acts on it (tooltips.js asks holds()).
+//
 // Off switch: data-highlights="false" on main (rsm build --no-highlights).
+
+import { isPhone } from "./phone.js";
 
 const COLORS = ["yellow", "green", "blue", "pink", "purple"];
 const STORE_PREFIX = "rsm-highlights:";
@@ -47,8 +54,12 @@ const CHROME = [
   ".rsm-hl-row",
 ].join(",");
 
-// Copies of blocks outside the paper itself.
+// Parts of the page outside the paper itself.
 const COPIES = ".proof-rail, .tooltipster-base, .rsm-minimap, .rail-strip";
+// The copies that show highlights and take new ones: a pinned block, a
+// tooltip, and a block copied into the proof State view (data-hl-copy). The
+// pin control in a tooltip also carries data-pin-target.
+const COPY_ROOTS = ".tooltipster-base, [data-pin-target]:not(.ref-pin), [data-hl-copy]";
 
 const MATH = "span.math, div.mathblock";
 
@@ -56,12 +67,20 @@ let main = null;
 let list = [];
 let lastColor = "yellow";
 let row = null;
-// What the open row acts on: { kind: "select" } or { kind: "edit", id }.
+// What the open row acts on: { kind: "select", root } or { kind: "edit", id,
+// root }, where root is main or the copy that holds the text.
 let rowFor = null;
 let showTimer = null;
+// The selection that the open row acts on, as { range, root }. A tap on the
+// row can clear the page's selection on a phone before the click arrives.
+let selected = null;
+let rowPressed = false;
 let pointerDown = false;
 let dismissed = false;
 let bound = false;
+let copyWatch = null;
+const pendingCopies = new Set();
+let flushQueued = false;
 
 export function setup(root = document) {
   const m = root.querySelector("main.manuscriptwrapper");
@@ -128,21 +147,73 @@ function inCopy(el) {
   return !!el.closest(COPIES);
 }
 
-function blockOf(node) {
-  let el = node.nodeType === 1 ? node : node.parentElement;
-  while (el && el !== main) {
-    if (el.hasAttribute("data-source-start") && !el.matches("span") && !el.matches(MATH)) {
-      return el;
-    }
+// main for text in the paper, the copy for text in a pin or a tooltip, and
+// null for text elsewhere.
+function surfaceOf(node) {
+  const el = closestEl(node);
+  if (!el || !main) return null;
+  if (el.closest(".rsm-hl-row, .rail-strip, .rsm-minimap")) return null;
+  const copy = el.closest(COPY_ROOTS);
+  if (copy) return copy;
+  return main.contains(el) && !inCopy(el) ? main : null;
+}
+
+function ownedBy(el, root) {
+  return root === main ? !inCopy(el) : el.closest(COPY_ROOTS) === root;
+}
+
+// The elements in root, root included, that match sel and belong to root.
+function within(root, sel) {
+  const found = [...root.querySelectorAll(sel)];
+  if (root.matches(sel)) found.unshift(root);
+  return found.filter((el) => ownedBy(el, root));
+}
+
+function isBlock(el) {
+  return el.hasAttribute("data-source-start") && !el.matches("span") && !el.matches(MATH);
+}
+
+function blockOf(node, root) {
+  let el = closestEl(node);
+  while (el) {
+    if (isBlock(el)) return el;
+    if (el === root) break;
     el = el.parentElement;
   }
   return null;
 }
 
-function findBlock(src) {
-  const found = [...main.querySelectorAll(`[data-source-start="${src}"]`)].filter(
-    (el) => !el.matches("span") && !el.matches(MATH) && !inCopy(el),
-  );
+// A copy can hold part of a block, such as a claim in the proof State view:
+// a span with the source position of that part. Its frame is the paper's
+// block, and base is the offset in that block where the part starts.
+const PART = "span[data-source-start]:not(.math)";
+
+function partsOf(root) {
+  const parts = within(root, PART).filter((el) => !blockOf(el, root));
+  return parts.filter((el) => !parts.some((o) => o !== el && o.contains(el)));
+}
+
+function paperPartOf(part) {
+  const src = part.getAttribute("data-source-start");
+  const found = within(main, `span[data-source-start="${src}"]`);
+  return found.find((el) => el.className === part.className) || found[0] || null;
+}
+
+// Where a point in root counts from: { el, src, base }, or null.
+function frameOf(node, root) {
+  const block = blockOf(node, root);
+  if (block) return { el: block, src: block.getAttribute("data-source-start"), base: 0 };
+  if (root === main) return null;
+  const part = closestEl(node).closest(PART);
+  if (!part || !ownedBy(part, root)) return null;
+  const paper = paperPartOf(part);
+  const pb = paper && blockOf(paper, main);
+  if (!pb) return null;
+  return { el: part, src: pb.getAttribute("data-source-start"), base: offsetIn(pb, paper, 0, false) };
+}
+
+function findBlock(src, root) {
+  const found = within(root, `[data-source-start="${src}"]`).filter(isBlock);
   // Nested blocks can start at the same place: the innermost one holds the text.
   return found.find((el) => !found.some((o) => o !== el && el.contains(o))) || null;
 }
@@ -229,20 +300,20 @@ function closestEl(node) {
   return node && (node.nodeType === 1 ? node : node.parentElement);
 }
 
-function anchorOf(range) {
+function anchorOf(range, root) {
   const r = widened(range);
-  const sb = blockOf(r.startContainer);
-  const eb = blockOf(r.endContainer);
-  if (!sb || !eb) return null;
+  const sf = frameOf(r.startContainer, root);
+  const ef = frameOf(r.endContainer, root);
+  if (!sf || !ef) return null;
   return {
-    start: { src: sb.getAttribute("data-source-start"), offset: offsetIn(sb, r.startContainer, r.startOffset, false) },
-    end: { src: eb.getAttribute("data-source-start"), offset: offsetIn(eb, r.endContainer, r.endOffset, true) },
+    start: { src: sf.src, offset: sf.base + offsetIn(sf.el, r.startContainer, r.startOffset, false) },
+    end: { src: ef.src, offset: ef.base + offsetIn(ef.el, r.endContainer, r.endOffset, true) },
   };
 }
 
-function rangeOf(h) {
-  const sb = findBlock(h.start.src);
-  const eb = findBlock(h.end.src);
+function rangeOf(h, root = main) {
+  const sb = findBlock(h.start.src, root);
+  const eb = findBlock(h.end.src, root);
   if (!sb || !eb) return null;
   const s = pointIn(sb, h.start.offset, false);
   const e = pointIn(eb, h.end.offset, true);
@@ -284,41 +355,115 @@ function textOf(range) {
 // ---------------------------------------------------------------------------
 // Drawing
 
-function clearMarks() {
+function clearMarks(root) {
   const parents = new Set();
-  main.querySelectorAll("mark.rsm-hl").forEach((m) => {
-    if (inCopy(m)) return;
+  within(root, "mark.rsm-hl").forEach((m) => {
     parents.add(m.parentNode);
     m.replaceWith(...m.childNodes);
   });
   parents.forEach((p) => p.isConnected && p.normalize());
-  main.querySelectorAll(".mathblock[data-hl-color]").forEach((el) => {
-    if (inCopy(el)) return;
+  within(root, ".mathblock[data-hl-id]").forEach((el) => {
     el.removeAttribute("data-hl-color");
     el.removeAttribute("data-hl-id");
+    el.removeAttribute("data-minimap-mark");
   });
 }
 
 function renderAll() {
   if (!main) return;
-  clearMarks();
+  clearMarks(main);
   const kept = [];
   for (const h of list) {
     const r = rangeOf(h);
     if (!r || textOf(r) !== h.text) continue;
-    draw(h, r);
+    draw(h, r, main);
     kept.push(h);
   }
   if (kept.length !== list.length) {
     list = kept;
     save();
   }
+  for (const c of document.querySelectorAll(COPY_ROOTS)) renderCopy(c);
+  if (copyWatch) copyWatch.takeRecords();
+}
+
+// A copy shows each highlight whose text it holds as the paper does. A copy
+// never deletes a highlight: a copy may leave out part of a block.
+function renderCopy(root) {
+  clearMarks(root);
+  const parts = partsOf(root);
+  for (const h of list) {
+    const r = rangeOf(h, root);
+    if (r && textOf(r) === h.text) {
+      draw(h, r, root);
+      continue;
+    }
+    for (const part of parts) drawInPart(h, part, root);
+  }
+}
+
+// The stretch of a highlight that falls in a part of a block, drawn when the
+// part's text there is the paper's.
+function drawInPart(h, part, root) {
+  const paper = paperPartOf(part);
+  const pb = paper && blockOf(paper, main);
+  if (!pb) return;
+  const src = pb.getAttribute("data-source-start");
+  if (h.start.src !== src && h.end.src !== src) return;
+  const base = offsetIn(pb, paper, 0, false);
+  const units = unitsOf(part);
+  const len = units.length ? units[units.length - 1].start + units[units.length - 1].len : 0;
+  const from = Math.max(0, (h.start.src === src ? h.start.offset : 0) - base);
+  const to = Math.min(len, (h.end.src === src ? h.end.offset : Infinity) - base);
+  if (to <= from) return;
+  const make = (el, a, b) => {
+    const s = pointIn(el, a, false);
+    const e = pointIn(el, b, true);
+    if (!s || !e) return null;
+    const r = document.createRange();
+    r.setStart(...s);
+    r.setEnd(...e);
+    return r.collapsed ? null : r;
+  };
+  const inCopy = make(part, from, to);
+  const inPaper = make(pb, base + from, base + to);
+  if (inCopy && inPaper && textOf(inCopy) === textOf(inPaper)) draw(h, inCopy, root);
+}
+
+// Pins and tooltips are added to the page at any time, as copies of blocks
+// that may already carry marks. Each new copy is drawn again from the list.
+function watchCopies() {
+  if (copyWatch) return;
+  copyWatch = new MutationObserver((records) => {
+    for (const rec of records) {
+      for (const n of rec.addedNodes) {
+        if (n.nodeType !== 1 || n.matches("mark.rsm-hl, .rsm-hl-row")) continue;
+        const own = n.closest(COPY_ROOTS);
+        if (own) pendingCopies.add(own);
+        else n.querySelectorAll(COPY_ROOTS).forEach((c) => pendingCopies.add(c));
+      }
+    }
+    if (pendingCopies.size && !flushQueued) {
+      flushQueued = true;
+      queueMicrotask(flushCopies);
+    }
+  });
+  copyWatch.observe(document.body, { childList: true, subtree: true });
+}
+
+function flushCopies() {
+  flushQueued = false;
+  const roots = [...pendingCopies];
+  pendingCopies.clear();
+  if (!main) return;
+  for (const r of roots) if (r.isConnected) renderCopy(r);
+  copyWatch.takeRecords();
 }
 
 // Text nodes that only separate blocks hold no words of the paper.
 const BLOCK_PARENTS = "div, section, main, ol, ul, table, thead, tbody, tr, figure";
 
-function draw(h, range) {
+function draw(h, range, root) {
   const pieces = [];
   const visit = (node) => {
     if (!range.intersectsNode(node)) return;
@@ -335,9 +480,9 @@ function draw(h, range) {
     }
     for (const c of [...node.childNodes]) visit(c);
   };
-  const root = range.commonAncestorContainer;
-  if (root.nodeType === 3) visit(root);
-  else for (const c of [...root.childNodes]) visit(c);
+  const top = range.commonAncestorContainer;
+  if (top.nodeType === 3) visit(top);
+  else for (const c of [...top.childNodes]) visit(c);
 
   const { startContainer: sc, startOffset: so, endContainer: ec, endOffset: eo } = range;
   const marks = [];
@@ -362,11 +507,11 @@ function draw(h, range) {
   if (marks.length) {
     marks[0].classList.add("hl-first");
     marks[marks.length - 1].classList.add("hl-last");
-    marks[0].setAttribute("data-minimap-mark", h.color);
-  } else {
-    const math = main.querySelector(`.mathblock[data-hl-id="${h.id}"]`);
-    if (math) math.setAttribute("data-minimap-mark", h.color);
   }
+  // Only the paper's highlights get a dot on the minimap.
+  if (root !== main) return;
+  const first = marks[0] || within(main, `.mathblock[data-hl-id="${h.id}"]`)[0];
+  if (first) first.setAttribute("data-minimap-mark", h.color);
 }
 
 function wrap(node, h) {
@@ -382,10 +527,11 @@ function wrap(node, h) {
 // ---------------------------------------------------------------------------
 // Actions
 
-function create(range, color) {
-  const a = anchorOf(range);
+function create(range, color, root) {
+  const a = anchorOf(range, root);
   if (!a) return;
   const h = { id: newId(), color, start: a.start, end: a.end, text: "", created: Date.now() };
+  // The paper's text is saved, also for a highlight made in a copy.
   const r = rangeOf(h);
   if (!r) return;
   h.text = textOf(r);
@@ -423,22 +569,20 @@ function remember(color) {
 // ---------------------------------------------------------------------------
 // Selection
 
-function paperSelection() {
+// The page's selection as { range, root }, when it lies in the paper or in one
+// copy.
+function currentSelection() {
   const sel = document.getSelection();
   if (!main || !sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
-  const r = sel.getRangeAt(0);
-  for (const n of [r.startContainer, r.endContainer]) {
-    const el = closestEl(n);
-    if (!el || !main.contains(el) || inCopy(el) || el.closest("input, textarea, [contenteditable]")) {
-      return null;
-    }
+  const range = sel.getRangeAt(0);
+  const root = surfaceOf(range.startContainer);
+  if (!root || surfaceOf(range.endContainer) !== root) return null;
+  if (closestEl(range.startContainer).closest("input, textarea, [contenteditable]")) return null;
+  if (!frameOf(range.startContainer, root) || !frameOf(range.endContainer, root)) return null;
+  if (!range.toString().trim() && !closestEl(range.commonAncestorContainer).closest(MATH)) {
+    if (!range.cloneContents().querySelector(MATH)) return null;
   }
-  if (!blockOf(r.startContainer) || !blockOf(r.endContainer)) return null;
-  if (!r.toString().trim() && !closestEl(r.commonAncestorContainer).closest(MATH)) {
-    const hasMath = r.cloneContents().querySelector && r.cloneContents().querySelector(MATH);
-    if (!hasMath) return null;
-  }
-  return r;
+  return { range, root };
 }
 
 // The highlight that a selection lies inside, if the selection lies inside one.
@@ -459,9 +603,13 @@ function onSelectionChange() {
   if (rowFor && rowFor.kind === "edit") return;
   showTimer = setTimeout(() => {
     if (pointerDown || dismissed) return;
-    const r = paperSelection();
-    if (r) openRow({ kind: "select" }, r.getBoundingClientRect());
-    else if (rowFor && rowFor.kind === "select") closeRow();
+    const now = currentSelection();
+    if (now) {
+      selected = { range: now.range.cloneRange(), root: now.root };
+      openRow({ kind: "select", root: now.root }, now.range.getBoundingClientRect());
+    } else if (rowFor && rowFor.kind === "select" && !rowPressed) {
+      closeRow();
+    }
   }, SHOW_DELAY_MS);
 }
 
@@ -484,7 +632,11 @@ function buildRow() {
     '<path d="M13 1L1 13M1 1L13 13" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
     "</button>";
   // Keep the selection: a press on the row must not move focus or clear it.
-  el.addEventListener("pointerdown", (ev) => ev.preventDefault());
+  el.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    rowPressed = true;
+  });
+  el.addEventListener("pointercancel", () => (rowPressed = false));
   el.addEventListener("mousedown", (ev) => ev.preventDefault());
   el.addEventListener("click", onRowClick);
   el.addEventListener("keydown", onRowKey);
@@ -492,8 +644,16 @@ function buildRow() {
   return el;
 }
 
+// The phone's bottom bar, when the page has one.
+function bar() {
+  if (!main || !isPhone(main)) return null;
+  return main.querySelector(":scope > .rail-strip");
+}
+
 function openRow(what, rect) {
   if (!row || !row.isConnected) row = buildRow();
+  const host = bar() || document.body;
+  if (row.parentNode !== host) host.appendChild(row);
   rowFor = what;
   const editing = what.kind === "edit";
   const current = editing ? list.find((h) => h.id === what.id)?.color : null;
@@ -503,11 +663,14 @@ function openRow(what, rect) {
   });
   row.hidden = false;
   row.classList.add("is-open");
-  place(rect);
+  if (host === document.body) place(rect);
+  else row.style.left = row.style.top = "";
 }
 
 function closeRow() {
   rowFor = null;
+  selected = null;
+  rowPressed = false;
   if (!row) return;
   row.classList.remove("is-open");
   row.hidden = true;
@@ -529,12 +692,18 @@ function place(rect) {
 
 function replace() {
   if (!rowFor || !row || row.hidden) return;
+  const host = bar() || document.body;
+  if (row.parentNode !== host) {
+    closeRow();
+    return;
+  }
+  if (host !== document.body) return;
   if (rowFor.kind === "select") {
-    const r = paperSelection();
-    if (r) place(r.getBoundingClientRect());
+    const now = currentSelection();
+    if (now) place(now.range.getBoundingClientRect());
     else closeRow();
   } else {
-    const rect = rectOf(rowFor.id);
+    const rect = rectOf(rowFor.id, rowFor.root);
     if (rect) place(rect);
     else closeRow();
   }
@@ -547,8 +716,8 @@ function onRowClick(ev) {
   const what = rowFor;
   if (!what) return;
   if (what.kind === "select") {
-    const r = paperSelection();
-    if (r && sw) create(r, sw.dataset.color);
+    const now = currentSelection() || (selected && !selected.range.collapsed ? selected : null);
+    if (now && sw) create(now.range, sw.dataset.color, now.root);
     document.getSelection().removeAllRanges();
   } else if (sw) {
     recolor(what.id, sw.dataset.color);
@@ -621,13 +790,13 @@ function onKeyDown(ev) {
     closeRow();
     return;
   }
-  const r = paperSelection();
-  if (!r) return;
+  const now = currentSelection();
+  if (!now) return;
   ev.preventDefault();
   ev.stopPropagation();
-  const around = highlightAround(r);
+  const around = highlightAround(now.range);
   if (around) remove(around);
-  else create(r, lastColor);
+  else create(now.range, lastColor, now.root);
   document.getSelection().removeAllRanges();
   closeRow();
 }
@@ -638,22 +807,22 @@ function onClick(ev) {
   const t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
   if (!t) return;
   const mark = t.closest("mark.rsm-hl, .mathblock[data-hl-id]");
+  const root = mark && surfaceOf(mark);
   const sel = document.getSelection();
   const selecting = sel && !sel.isCollapsed;
-  if (!mark || !main.contains(mark) || inCopy(mark) || t.closest("a") || selecting) {
+  if (!mark || !root || t.closest("a") || selecting) {
     if (rowFor && rowFor.kind === "edit") closeRow();
     return;
   }
   const id = mark.dataset.hlId;
   focusBefore = document.activeElement;
-  openRow({ kind: "edit", id }, rectOf(id) || mark.getBoundingClientRect());
+  openRow({ kind: "edit", id, root }, rectOf(id, root) || mark.getBoundingClientRect());
 }
 
-// The box around a whole highlight, from its first piece to its last.
-function rectOf(id) {
-  if (!main) return null;
-  const pieces = [...main.querySelectorAll(`mark.rsm-hl[data-hl-id="${id}"], .mathblock[data-hl-id="${id}"]`)]
-    .filter((el) => !inCopy(el));
+// The box around a whole highlight in root, from its first piece to its last.
+function rectOf(id, root) {
+  if (!main || !root || !root.isConnected) return null;
+  const pieces = within(root, `mark.rsm-hl[data-hl-id="${id}"], .mathblock[data-hl-id="${id}"]`);
   if (!pieces.length) return null;
   const r = document.createRange();
   r.setStartBefore(pieces[0]);
@@ -661,7 +830,18 @@ function rectOf(id) {
   return r.getBoundingClientRect();
 }
 
+// Whether the tooltip tip must stay open: its text is selected, or the row
+// acts on it.
+export function holds(tip) {
+  if (!main || !tip) return false;
+  const inTip = (root) => !!root && (root === tip || tip.contains(root));
+  if (row && !row.hidden && rowFor && inTip(rowFor.root)) return true;
+  const now = currentSelection();
+  return !!now && !dismissed && inTip(now.root);
+}
+
 function bind() {
+  watchCopies();
   if (bound) return;
   bound = true;
   document.addEventListener("selectionchange", onSelectionChange);
@@ -670,6 +850,10 @@ function bind() {
     pointerDown = true;
   }, true);
   document.addEventListener("pointerup", () => {
+    pointerDown = false;
+    onSelectionChange();
+  }, true);
+  document.addEventListener("pointercancel", () => {
     pointerDown = false;
     onSelectionChange();
   }, true);

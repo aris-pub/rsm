@@ -5,6 +5,7 @@
 ### Added
 
 - Readers can highlight text in five colors. Selecting text shows a row of colors above it, and the key m makes a highlight in the last color used. Clicking a highlight shows the row again to change its color or remove it, and m on a highlight removes it. A formula that the selection touches is highlighted whole, a newer highlight covers an older one where they overlap, and each highlight gets a dot on the minimap. Highlights are saved in the reader's browser for the page, and a highlight whose text is gone after a rebuild is deleted. `rsm build --no-highlights`, `rsm serve --no-highlights` and `rsm.build(highlights=False)` turn them off.
+- Highlights on phones: while text is selected, the bottom bar shows the five colors in place of its buttons, and a tap on a highlight shows its colors and the cross there. Pinned blocks, reference tooltips and the blocks in the Proof state view show the page's highlights and take new ones, changes and removals in the same way as the page, and a tooltip stays open while its text is selected or the row of colors is open. New docs page: Reading, Highlights.
 - Copying text from a page puts plain text on the clipboard with every formula in LaTeX: `$...$` in a sentence, and a displayed equation on a line of its own between `$$`, without its number. A formula that the selection only partly covers is copied whole, renamed notation is copied as the reader sees it, and step numbers and fold buttons are left out. Text fields keep the browser's own copy.
 
 ## [2.4.0] - 2026-12-19

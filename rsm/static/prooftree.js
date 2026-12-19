@@ -410,6 +410,8 @@ export function setup(root = document) {
     c.querySelectorAll(".hr").forEach((n) =>
       n.classList.remove("hr", "hr-offset", "hr-labeled", "hr-hidden"),
     );
+    // highlights.js draws the paper's highlights in this copy too.
+    c.setAttribute("data-hl-copy", "");
     return c;
   }
 
@@ -558,6 +560,10 @@ export function setup(root = document) {
       li.classList.add("rail-jump-row");
       li.addEventListener("click", (ev) => {
         if (ev.target.closest("a")) return; // let reference links navigate
+        // A click on a highlight opens its row of colors (highlights.js), and
+        // a click that ends a text selection is not a jump.
+        if (ev.target.closest("mark.rsm-hl, .mathblock[data-hl-id]")) return;
+        if (!document.getSelection().isCollapsed) return;
         scrollToNode(targetId);
       });
       const host = li.querySelector(".keyword") || (li.querySelector("a") ? null : li);
@@ -593,6 +599,11 @@ export function setup(root = document) {
       text.className = "rail-goal-text clamped";
       const cz = goalEl.querySelector(":scope > .hr-content-zone") || goalEl;
       const clone = cloneClean(cz);
+      // The content zone has no source position of its own, and highlights.js
+      // finds a block's highlights by it.
+      if (goalEl.hasAttribute("data-source-start")) {
+        clone.setAttribute("data-source-start", goalEl.getAttribute("data-source-start"));
+      }
       clone
         .querySelectorAll(".hr-label, .construct.let, .construct.assume")
         .forEach((n) => n.remove());

@@ -31,11 +31,15 @@ with the keys below.
        down arrow keys move between the items, and ``Enter`` chooses one.
    * - ``i``
      - On a reference: show or hide its tooltip.
+   * - ``m``
+     - Highlight the selected text in the last color used. On a highlight,
+       remove it. See :ref:`reading-highlights`.
    * - left and right arrow keys
      - On a wide equation: scroll it sideways.
    * - ``Escape``
-     - Close the menu, the sidebar panel or the source of a block, and turn
-       off the marks of **Depends on** and **Used by**.
+     - Close the menu, the row of highlight colors, the sidebar panel or the
+       source of a block, and turn off the marks of **Depends on** and
+       **Used by**.
 
 ``Enter`` or ``Space`` on a folded block opens it. ``Tab`` moves through the
 links and buttons of the page in order, as on any web page.

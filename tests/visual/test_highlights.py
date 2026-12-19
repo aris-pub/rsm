@@ -118,3 +118,112 @@ class TestHighlights:
         page.mouse.move(5, 5)
         page.wait_for_timeout(300)
         assert_snapshot(page.screenshot(clip=_clip(page)))
+
+
+PHONE = {"width": 390, "height": 844}
+
+
+def _serve_phone(serve_rsm_html, page: Page, dark: bool) -> None:
+    page.set_viewport_size(PHONE)
+    page.emulate_media(reduced_motion="reduce")
+    serve_rsm_html(SRC, dark_theme=dark, sidebar=True)
+    page.wait_for_function(
+        "() => document.querySelectorAll('mjx-container').length >= 4", timeout=20_000
+    )
+    page.wait_for_function("() => document.fonts.status === 'loaded'")
+
+
+@pytest.mark.visual
+class TestHighlightsPhone:
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    def test_colors_in_the_bar(self, serve_rsm_html, page: Page, assert_snapshot, dark):
+        _serve_phone(serve_rsm_html, page, dark)
+        page.evaluate(SELECT, ["#par-c", "Multiplying", "#par-c", "expression."])
+        page.locator(".rail-strip > .rsm-hl-row").wait_for(state="visible")
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot())
+
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    def test_row_of_a_highlight_in_the_bar(
+        self, serve_rsm_html, page: Page, assert_snapshot, dark
+    ):
+        _serve_phone(serve_rsm_html, page, dark)
+        _make_all(page)
+        page.locator('mark.rsm-hl[data-color="blue"]').first.click()
+        page.locator(".rail-strip > .rsm-hl-row").wait_for(state="visible")
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot())
+
+
+COPIES_SRC = """\
+# Highlights
+
+## Results
+
+:paragraph: {:label: par-ref} The bound follows from :ref:par-goal::, which we prove next.
+
+:paragraph: {:label: par-goal} Multiplying the left-hand side directly yields the middle expression, and the term $x^3$ equals $0$ here.
+"""
+
+
+def _serve_copies(serve_rsm_html, page: Page, dark: bool) -> None:
+    page.set_viewport_size({"width": 1400, "height": 800})
+    page.emulate_media(reduced_motion="reduce")
+    serve_rsm_html(COPIES_SRC, dark_theme=dark, sidebar=True)
+    page.wait_for_function(
+        "() => document.querySelectorAll('mjx-container').length >= 2", timeout=20_000
+    )
+    page.wait_for_function("() => document.fonts.status === 'loaded'")
+    page.evaluate(SELECT, ["#par-goal", "Multiplying", "#par-goal", "expression"])
+    page.locator(".rsm-hl-row").wait_for(state="visible")
+    page.locator('.rsm-hl-row button[aria-label="Highlight green"]').click()
+    page.locator(".rsm-hl-row").wait_for(state="hidden")
+
+
+def _open_tooltip(page: Page) -> None:
+    page.locator('#par-ref a.reference').first.hover()
+    page.locator(".tooltipster-base").last.wait_for(state="visible")
+    page.wait_for_function(
+        "() => [...document.querySelectorAll('.tooltipster-base mark.rsm-hl')].length > 0"
+    )
+
+
+def _clip_top(page: Page) -> dict:
+    return page.evaluate(
+        """() => {
+        const a = document.getElementById('par-ref').getBoundingClientRect();
+        return {x: 0, y: Math.max(0, a.top - 120), width: 1400, height: 420};
+    }"""
+    )
+
+
+@pytest.mark.visual
+class TestHighlightsInCopies:
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    def test_row_over_a_tooltip(self, serve_rsm_html, page: Page, assert_snapshot, dark):
+        _serve_copies(serve_rsm_html, page, dark)
+        _open_tooltip(page)
+        page.evaluate(
+            """() => {
+            const tip = [...document.querySelectorAll('.tooltipster-base')].pop();
+            const w = document.createTreeWalker(tip, NodeFilter.SHOW_TEXT);
+            let n; while ((n = w.nextNode())) if (n.textContent.includes('the term')) break;
+            const i = n.textContent.indexOf('the term');
+            const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 8);
+            getSelection().removeAllRanges(); getSelection().addRange(r);
+        }"""
+        )
+        page.locator(".rsm-hl-row").wait_for(state="visible")
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot(clip=_clip_top(page)))
+
+    def test_highlight_in_a_pin(self, serve_rsm_html, page: Page, assert_snapshot):
+        _serve_copies(serve_rsm_html, page, False)
+        _open_tooltip(page)
+        page.locator('.tooltipster-base .ref-pin').last.click()
+        page.locator(".rail-pinned-body > [data-pin-target] mark.rsm-hl").first.wait_for(
+            state="visible"
+        )
+        page.mouse.move(700, 790)
+        page.wait_for_timeout(400)
+        assert_snapshot(page.screenshot())
