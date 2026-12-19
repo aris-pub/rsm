@@ -8,6 +8,8 @@
 
 ### Changed
 
+- The reader sidebar takes the design of Studio's drawers, on computers and phones. Each view has a heading box with its name and the view sits in a card below it. The tabs and the Reading settings use Studio's segmented switches, and Rename is a smaller button. The switch between the Contents list and graph sits in the top right corner of the Contents card. Each pinned block is a card of its own. The hint line and its info button are gone. On phones the bottom bar has the shape of Studio's, and its labels and the text of unselected switch tiles are darker so that they pass the contrast check. The Book theme keeps its own look.
+- The button that removes a highlight shows a trash icon in place of a cross.
 - Clicking or tapping a highlight no longer gives its block the focus band. A click or tap elsewhere in the block still gives the band.
 
 ## [2.6.0] - 2026-12-19
