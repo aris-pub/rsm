@@ -2598,6 +2598,16 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
       border-width: calc(var(--border-thin) / 0.8);
       border-radius: calc((var(--radius-lg) + var(--border-thin)) / 0.8);
     }
+    /* The pin icons are centred in a pin's info zone, which has the card's
+       border and padding to its right and is narrower than Close with the
+       zoom. Close moves until its cross is centred over them, in every view
+       so that it does not jump. On touch the zone has no side padding. */
+    .rail-head-close {
+      --pin-zone-pad: var(--chunk-sixth);
+      margin-right: calc(var(--border-thin) - var(--border-extrathin)
+        + 0.8 * (var(--pin-zone-pad) + var(--hr-info-size) / 2) - var(--chunk-third));
+    }
+    html.touch & .rail-head-close { --pin-zone-pad: 0px; }
     /* The first line of a pin starts at the card's padding. */
     .rail-pinned-body > * > .hr-content-zone > :first-child,
     .rail-pinned-body > * > .hr-content-zone > :first-child > :first-child {

@@ -452,6 +452,7 @@ _HEAD_GEOM = """() => {
         headTop: hb.top, headBottom: hb.bottom, headRight: hb.right,
         btnMid: (b.top + b.bottom) / 2, headMid: (hb.top + hb.bottom) / 2,
         close: {l: cb.left, r: cb.right, w: cb.width, h: cb.height, mid: (cb.top + cb.bottom) / 2,
+            margin: parseFloat(getComputedStyle(close).marginRight),
             label: close.getAttribute('aria-label'), tip: close.dataset.tip},
         beforeClose: before, toName: t.left - b.right,
         children: [...h.children].map(c => c.className)};
@@ -467,7 +468,8 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
     # chunk of padding at each side. Its buttons are two thirds of a chunk
     # square, centred on its height: the views button first, the view's name
     # a twelfth chunk after it, and Close at the end, a twelfth chunk after
-    # what comes before it.
+    # what comes before it. Close moves by its right margin so that its cross
+    # is over the pin icons (test_pin.py checks that), the same in every view.
     for view in ("contents", "notation", "steps", "state", "pinned", "reading"):
         if view != "contents":
             page.locator(HEAD_BTN).click()
@@ -489,7 +491,7 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
         assert c["label"] == "Close" and c["tip"] == "Close", where_g
         assert abs(c["w"] - 2 * third) < 0.1 and abs(c["h"] - 2 * third) < 0.1, where_g
         assert abs(c["mid"] - g["headMid"]) < 0.6, where_g
-        assert abs(g["headRight"] - g["border"] - sixth - c["r"]) < 0.6, where_g
+        assert abs(g["headRight"] - g["border"] - sixth - c["margin"] - c["r"]) < 0.6, where_g
         assert c["l"] - g["beforeClose"] > twelfth - 0.6, where_g
     # In Contents the list/graph switch sits right before Close.
     page.locator(HEAD_BTN).click()
