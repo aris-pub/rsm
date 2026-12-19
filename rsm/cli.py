@@ -345,6 +345,7 @@ def _cmd_build(args: Namespace) -> int:
         "menu_position": "right" if args.menu_right else "left",
         "strict": args.strict,
         "sidebar": not args.no_sidebar,
+        "highlights": not args.no_highlights,
         "theme": args.theme,
     }
     if args.string:
@@ -593,6 +594,8 @@ def _cmd_serve(args: Namespace) -> int:
         cmd_parts.append("--menu-right")
     if args.no_sidebar:
         cmd_parts.append("--no-sidebar")
+    if args.no_highlights:
+        cmd_parts.append("--no-highlights")
     if args.no_theme_toggle:
         cmd_parts.append("--no-theme-toggle")
     if args.theme:
@@ -622,6 +625,7 @@ def _cmd_serve(args: Namespace) -> int:
         "theme_toggle": not args.no_theme_toggle,
         "menu_position": "right" if args.menu_right else "left",
         "sidebar": not args.no_sidebar,
+        "highlights": not args.no_highlights,
         "strict": args.strict,
         "theme": args.theme,
     }
@@ -732,6 +736,11 @@ def main() -> int:
     build_parser.add_argument(
         "--no-sidebar",
         help="leave out the reader sidebar (contents, notation, proofs, pinned, reading)",
+        action="store_true",
+    )
+    build_parser.add_argument(
+        "--no-highlights",
+        help="turn off the reader's highlights",
         action="store_true",
     )
     build_parser.add_argument(
@@ -911,6 +920,11 @@ def main() -> int:
     output_opts.add_argument(
         "--no-sidebar",
         help="leave out the reader sidebar (contents, notation, proofs, pinned, reading)",
+        action="store_true",
+    )
+    output_opts.add_argument(
+        "--no-highlights",
+        help="turn off the reader's highlights",
         action="store_true",
     )
     output_opts.add_argument(

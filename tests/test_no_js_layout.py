@@ -34,6 +34,8 @@ ALLOWED = {
     ("handrails.js", "position"): f"handrail menu popup, {ANCHOR}",
     ("handrails.js", "left"): f"handrail menu popup, {ANCHOR}",
     ("handrails.js", "top"): f"handrail menu popup, {ANCHOR}",
+    ("highlights.js", "left"): f"highlight color row, {ANCHOR}",
+    ("highlights.js", "top"): f"highlight color row, {ANCHOR}",
     ("uitip.js", "left"): f"small UI tooltips, {ANCHOR}",
     ("uitip.js", "top"): f"small UI tooltips, {ANCHOR}",
     ("margin.js", "left"): "asides in the margin column follow the line of the phrase that calls them (kept in JS by Leo, rsm-4ba)",

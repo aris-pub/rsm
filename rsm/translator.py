@@ -1413,6 +1413,9 @@ class Translator:
             classname = self.node.__class__.__name__
             return f'Action(node={classname}(), action="{self.action}")'
 
+    # Set by ProcessorApp: the reader's highlights (rsm build --no-highlights).
+    highlights: bool = True
+
     def __init__(
         self,
         quiet: bool = False,
@@ -1752,10 +1755,12 @@ class Translator:
         body_attrs["data-typography"] = typography
         if not minimap_enabled(node):
             body_attrs["data-minimap"] = "false"
+        # On main, not body: a page such as Studio takes only the body's content.
+        main_attrs = {} if self.highlights else {"data-highlights": "false"}
         batch = AppendBatchAndDefer(
             [
                 AppendOpenTag("body", **body_attrs),
-                AppendOpenTag("main", classes=["manuscriptwrapper"]),
+                AppendOpenTag("main", classes=["manuscriptwrapper"], **main_attrs),
                 AppendNodeTag(node),
                 AppendOpenTag("section", classes=["level-1"]),
             ]

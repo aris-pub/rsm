@@ -5792,3 +5792,102 @@ html.rsm-revealing .manuscript .rsm-loading-spinner ~ * {
   html.rsm-loading .manuscript .rsm-loading-spinner::before { animation: none; }
   html.rsm-revealing .manuscript .rsm-loading-spinner ~ * { animation: none; }
 }
+
+/* Reader highlights (highlights.js). A highlight is drawn as <mark> elements
+   around runs of text and inline formulas, and a displayed equation gets
+   data-hl-color, which colors its formula only. Marks of one highlight join
+   up: only the first and last have rounded ends. */
+mark.rsm-hl {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+}
+mark.rsm-hl.hl-first {
+  border-start-start-radius: var(--border-thin);
+  border-end-start-radius: var(--border-thin);
+}
+mark.rsm-hl.hl-last {
+  border-start-end-radius: var(--border-thin);
+  border-end-end-radius: var(--border-thin);
+}
+mark.rsm-hl[data-color="yellow"],
+.mathblock[data-hl-color="yellow"] mjx-container > mjx-math { background: var(--yellow-200); }
+mark.rsm-hl[data-color="green"],
+.mathblock[data-hl-color="green"] mjx-container > mjx-math { background: var(--green-200); }
+mark.rsm-hl[data-color="blue"],
+.mathblock[data-hl-color="blue"] mjx-container > mjx-math { background: var(--blue-200); }
+mark.rsm-hl[data-color="pink"],
+.mathblock[data-hl-color="pink"] mjx-container > mjx-math { background: var(--pink-200); }
+mark.rsm-hl[data-color="purple"],
+.mathblock[data-hl-color="purple"] mjx-container > mjx-math { background: var(--purple-200); }
+.mathblock[data-hl-color] mjx-container > mjx-math { border-radius: var(--border-thin); }
+
+/* The row of colors above a selection or a highlight. highlights.js sets its
+   left and top. */
+.rsm-hl-row {
+  position: absolute;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: var(--chunk-sixth);
+  padding: var(--chunk-sixth) var(--chunk-quarter);
+  background: var(--surface-page);
+  border: var(--border-extrathin) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft), var(--shadow-border);
+}
+.rsm-hl-row[hidden] { display: none; }
+.rsm-hl-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-subtle);
+  cursor: pointer;
+}
+.rsm-hl-swatch {
+  width: var(--chunk-third);
+  height: var(--chunk-third);
+  border-radius: 50%;
+}
+.rsm-hl-row .rsm-hl-swatch[data-color="yellow"] { background: var(--yellow-300); }
+.rsm-hl-row .rsm-hl-swatch[data-color="green"] { background: var(--green-300); }
+.rsm-hl-row .rsm-hl-swatch[data-color="blue"] { background: var(--blue-300); }
+.rsm-hl-row .rsm-hl-swatch[data-color="pink"] { background: var(--pink-300); }
+.rsm-hl-row .rsm-hl-swatch[data-color="purple"] { background: var(--purple-300); }
+.rsm-hl-swatch[aria-pressed="true"] {
+  outline: var(--border-thin) solid var(--text-body);
+  outline-offset: var(--border-thin);
+}
+.rsm-hl-row button:focus-visible {
+  outline: var(--border-thin) solid var(--border-action);
+  outline-offset: var(--border-thin);
+}
+.rsm-hl-row:not(.is-editing) .rsm-hl-divider,
+.rsm-hl-row:not(.is-editing) .rsm-hl-remove { display: none; }
+.rsm-hl-row.is-editing .rsm-hl-divider {
+  display: block;
+  align-self: center;
+  height: var(--chunk-third);
+  border-left: var(--border-extrathin) solid var(--light);
+}
+.rsm-hl-row.is-editing .rsm-hl-remove { display: inline-flex; }
+.rsm-hl-remove svg {
+  width: calc(var(--chunk-quarter) + var(--border-thin));
+  height: calc(var(--chunk-quarter) + var(--border-thin));
+}
+
+/* A highlight's dot on the minimap, in its swatch color. */
+.rsm-minimap .rsm-minimap-mark.mm-dot[data-mark="yellow"]::after { background: var(--yellow-300); }
+.rsm-minimap .rsm-minimap-mark.mm-dot[data-mark="green"]::after { background: var(--green-300); }
+.rsm-minimap .rsm-minimap-mark.mm-dot[data-mark="blue"]::after { background: var(--blue-300); }
+.rsm-minimap .rsm-minimap-mark.mm-dot[data-mark="pink"]::after { background: var(--pink-300); }
+.rsm-minimap .rsm-minimap-mark.mm-dot[data-mark="purple"]::after { background: var(--purple-300); }
+
+@media print {
+  .rsm-hl-row { display: none; }
+}

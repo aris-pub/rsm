@@ -352,6 +352,7 @@ class ProcessorApp(_SourceApp[str]):
         root_dir: Path | None = None,
         sidebar: bool = False,
         theme: str | None = None,
+        highlights: bool = True,
     ):
         super().__init__(
             srcpath,
@@ -385,6 +386,7 @@ class ProcessorApp(_SourceApp[str]):
                 standalone=standalone,
                 sidebar=sidebar,
             )
+        tr.highlights = highlights
         self.add_task(Task("translator", tr, tr.translate))
 
 
@@ -417,6 +419,7 @@ class FullBuildApp(ProcessorApp):
         root_dir: Path | None = None,
         sidebar: bool = True,
         theme: str | None = None,
+        highlights: bool = True,
     ):
         super().__init__(
             srcpath,
@@ -435,6 +438,7 @@ class FullBuildApp(ProcessorApp):
             root_dir,
             sidebar,
             theme,
+            highlights,
         )
         self.write_output = write_output
         # A built page loads behind a spinner (rsm-hc8). rsm.render's output is
@@ -608,6 +612,7 @@ def build(
     sidebar: bool = True,
     theme: str | None = None,
     copy_source: bool = True,
+    highlights: bool = True,
 ) -> str | dict:
     """Process RSM source and optionally write output files.
 
@@ -660,6 +665,9 @@ def build(
     copy_source : bool
         Include a hidden copy of the source, which the copy-source dialog reads
         (default: True).
+    highlights : bool
+        Let the reader highlight text in five colors, saved in the reader's
+        browser (default: True).
 
     Returns
     -------
@@ -687,6 +695,7 @@ def build(
         sidebar=sidebar,
         theme=theme,
         copy_source=copy_source,
+        highlights=highlights,
     ).run()
 
     if not structured:
