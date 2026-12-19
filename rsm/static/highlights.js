@@ -665,6 +665,11 @@ function startEdit(id, root, mark) {
 // the page set unless clear is false.
 function finishEdit(clear = true) {
   if (!editing) return;
+  // selectionchange arrives as a task of its own, and Chrome runs input
+  // first, so a key or click can end the edit before the last change of the
+  // selection has been seen. The highlight takes that change now.
+  follow(true);
+  if (!editing) return;
   const { id, before } = editing;
   editing = null;
   const h = list.find((x) => x.id === id);
@@ -677,7 +682,8 @@ function finishEdit(clear = true) {
 
 // The highlight takes the words of the selection. A selection that is empty,
 // or lies outside the highlight's surface, leaves its words as they are.
-function follow() {
+// closing is true while the edit ends: a new selection then changes nothing.
+function follow(closing = false) {
   const sel = document.getSelection();
   const now = currentSelection();
   if (!now || now.root !== editing.root) return;
@@ -685,6 +691,7 @@ function follow() {
   if (!h) return;
   const ends = endsOf(sel, now.root);
   if (!ends.some((k) => k && editing.ends.includes(k))) {
+    if (closing) return;
     // Both ends moved at once: this is a new selection, not a change of
     // the highlight's words.
     finishEdit(false);
@@ -716,7 +723,7 @@ function follow() {
     else sel.setBaseAndExtent(...s, ...e);
   }
   editing.ends = endsOf(sel, now.root);
-  replace();
+  if (!closing) replace();
 }
 
 function remember(color) {

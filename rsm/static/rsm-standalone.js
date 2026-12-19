@@ -2348,6 +2348,8 @@ var RSM = (() => {
   }
   function finishEdit(clear2 = true) {
     if (!editing) return;
+    follow(true);
+    if (!editing) return;
     const { id, before: before2 } = editing;
     editing = null;
     const h = list.find((x) => x.id === id);
@@ -2357,7 +2359,7 @@ var RSM = (() => {
     }
     if (clear2) document.getSelection().removeAllRanges();
   }
-  function follow() {
+  function follow(closing = false) {
     const sel = document.getSelection();
     const now = currentSelection();
     if (!now || now.root !== editing.root) return;
@@ -2365,6 +2367,7 @@ var RSM = (() => {
     if (!h) return;
     const ends = endsOf(sel, now.root);
     if (!ends.some((k) => k && editing.ends.includes(k))) {
+      if (closing) return;
       finishEdit(false);
       closeRow();
       onSelectionChange();
@@ -2392,7 +2395,7 @@ var RSM = (() => {
       else sel.setBaseAndExtent(...s, ...e);
     }
     editing.ends = endsOf(sel, now.root);
-    replace();
+    if (!closing) replace();
   }
   function remember(color) {
     lastColor = color;
