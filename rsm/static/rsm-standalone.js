@@ -1875,6 +1875,7 @@ var RSM = (() => {
   var MATH = "span.math, div.mathblock";
   var main = null;
   var list = [];
+  var hosted = false;
   var lastColor = "yellow";
   var row = null;
   var rowFor = null;
@@ -1887,7 +1888,7 @@ var RSM = (() => {
   var copyWatch = null;
   var pendingCopies = /* @__PURE__ */ new Set();
   var flushQueued = false;
-  function setup6(root2 = document) {
+  function setup6(root2 = document, { highlights } = {}) {
     const m = root2.querySelector("main.manuscriptwrapper");
     if (!m || m.getAttribute("data-highlights") === "false") {
       main = null;
@@ -1901,7 +1902,8 @@ var RSM = (() => {
       lastColor = "yellow";
     }
     if (!COLORS.includes(lastColor)) lastColor = "yellow";
-    list = load();
+    hosted = Array.isArray(highlights);
+    list = hosted ? highlights.filter(valid).map((h) => structuredClone(h)) : load();
     renderAll();
     bind();
   }
@@ -1917,14 +1919,23 @@ var RSM = (() => {
     }
   }
   function save() {
+    if (hosted) return;
     try {
       if (list.length) localStorage.setItem(storeKey(), JSON.stringify(list));
       else localStorage.removeItem(storeKey());
     } catch (e) {
     }
   }
+  function validPoint(p) {
+    return !!p && typeof p.src === "string" && Number.isInteger(p.offset);
+  }
   function valid(h) {
-    return h && typeof h.id === "string" && COLORS.includes(h.color) && h.start && h.end && typeof h.text === "string";
+    return !!h && typeof h.id === "string" && COLORS.includes(h.color) && validPoint(h.start) && validPoint(h.end) && typeof h.text === "string";
+  }
+  function fireChange(action, h) {
+    main.dispatchEvent(
+      new CustomEvent("rsm:highlight", { bubbles: true, detail: { action, highlight: structuredClone(h) } })
+    );
   }
   function newId() {
     return "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -2265,6 +2276,7 @@ var RSM = (() => {
     remember(color);
     save();
     renderAll();
+    fireChange("create", h);
   }
   function recolor(id, color) {
     const h = list.find((x) => x.id === id);
@@ -2273,11 +2285,15 @@ var RSM = (() => {
     remember(color);
     save();
     renderAll();
+    fireChange("recolor", h);
   }
   function remove(id) {
-    list = list.filter((x) => x.id !== id);
+    const h = list.find((x) => x.id === id);
+    if (!h) return;
+    list = list.filter((x) => x !== h);
     save();
     renderAll();
+    fireChange("remove", h);
   }
   function remember(color) {
     lastColor = color;
@@ -7020,7 +7036,7 @@ var RSM = (() => {
     return run.then((first) => first ? revealWhenSettled() : void 0);
   }
   var pageReady = false;
-  async function load2(root2, { keys = true, scroller = null } = {}) {
+  async function load2(root2, { keys = true, scroller = null, highlights: given } = {}) {
     const first = !pageReady;
     pageReady = true;
     try {
@@ -7158,7 +7174,7 @@ var RSM = (() => {
       }
       if (first) window.__rsmPlace = placeReaderEarly;
       try {
-        setup6(root2);
+        setup6(root2, { highlights: given });
       } catch (err) {
         console.error("Loading highlights.js FAILED!", err);
       }
