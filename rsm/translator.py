@@ -239,9 +239,6 @@ _RAIL_VIEWS_ICON = (
     '<line x1="5.75" y1="14" x2="7.5" y2="14"/></svg>'
 )
 _RAIL_CLOSE_ICON = _tabler('<path d="M18 6l-12 12"/><path d="M6 6l12 12"/>')
-_RAIL_INFO_ICON = _tabler(
-    '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/>'
-)
 _RAIL_SHARE_ICON = _tabler(
     '<path d="M9 15l6 -6"/>'
     '<path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/>'
@@ -4353,37 +4350,15 @@ class HandrailsTranslator(Translator):
         src = html_escape(self.tree.src, quote=False)
         return AppendText(text=f'<div class="rsm-source hide">{src}</div>')
 
-    # The sidebar's views: (id, name, scope, sub-tab, hint). The scope and
-    # sub-tab select the rail's panel (prooftree.js keys its classes off them);
-    # the hint says what the view shows.
-    # Each hint fits one line in the 17rem desktop panel.
+    # The sidebar's views: id -> (name, scope, sub-tab). The scope and sub-tab
+    # select the rail's panel (prooftree.js keys its classes off them).
     _RAIL_VIEWS = {
-        "contents": ("Contents", "document", "doc-map", ""),
-        "notation": (
-            "Notation",
-            "document",
-            "notation",
-            "Rename a symbol to change it everywhere.",
-        ),
-        "steps": (
-            "Proof steps",
-            "proof",
-            "proof-map",
-            "Each step and the earlier steps it uses.",
-        ),
-        "state": (
-            "Proof state",
-            "proof",
-            "state",
-            "Assumed and left to prove at this step.",
-        ),
-        "pinned": ("Pinned", "pinned", "", "A pinned block, kept beside the text."),
-        "reading": (
-            "Reading",
-            "reading",
-            "",
-            "Typeface, size, spacing, theme and the map.",
-        ),
+        "contents": ("Contents", "document", "doc-map"),
+        "notation": ("Notation", "document", "notation"),
+        "steps": ("Proof steps", "proof", "proof-map"),
+        "state": ("Proof state", "proof", "state"),
+        "pinned": ("Pinned", "pinned", ""),
+        "reading": ("Reading", "reading", ""),
     }
 
     def _rail_toc_list(self) -> str:
@@ -4427,7 +4402,7 @@ class HandrailsTranslator(Translator):
         The sidebar is a build option (`rsm build --no-sidebar` leaves it out), independent of
         :toc:. On wide windows the strip holds one icon per view; on phones it
         becomes a bottom bar with one button per scope, and a scope with two
-        views switches between them with text tabs.
+        views switches between them with tabs.
         """
         if not getattr(self, "sidebar", False):
             return AppendText(text="")
@@ -4488,12 +4463,10 @@ class HandrailsTranslator(Translator):
         # ---- the strip ----
         def strip_btn(view: str, icon: str, mode: str, name: str | None = None) -> str:
             name = name or self._RAIL_VIEWS[view][0]
-            hint = self._RAIL_VIEWS[view][3] if view in self._RAIL_VIEWS else ""
-            hint_attr = f' data-hint="{escape(hint)}"' if hint else ""
             return (
                 f'<button type="button" class="rail-strip-btn" data-view="{view}" '
                 f'data-mode="{mode}" aria-pressed="false" aria-controls="rsm-sidebar" '
-                f'aria-label="{escape(name)}" data-tip="{escape(name)}"{hint_attr}>{icon}'
+                f'aria-label="{escape(name)}" data-tip="{escape(name)}">{icon}'
                 f'<span class="rail-strip-label" aria-hidden="true">{escape(name)}</span>'
                 "</button>"
             )
@@ -4588,12 +4561,11 @@ class HandrailsTranslator(Translator):
             tabs = []
             for i, (view, label) in enumerate(zip(views, labels, strict=True)):
                 tab = self._RAIL_VIEWS[view][2]
-                hint = self._RAIL_VIEWS[view][3]
                 on = "true" if i == 0 else "false"
                 tabs.append(
                     f'<button type="button" role="tab" class="rail-tab{" active" if i == 0 else ""}" '
-                    f'data-view="{tab}" aria-selected="{on}" tabindex="{0 if i == 0 else -1}" '
-                    f'data-hint="{escape(hint)}">{escape(label)}</button>'
+                    f'data-view="{tab}" aria-selected="{on}" tabindex="{0 if i == 0 else -1}">'
+                    f"{escape(label)}</button>"
                 )
             return (
                 f'<div class="rail-subtabs rail-subtabs-{scope}" role="tablist" '
@@ -4619,10 +4591,6 @@ class HandrailsTranslator(Translator):
                 else ""
             )
             + '<p class="rail-title" role="heading" aria-level="2"></p>'
-            + '<button type="button" class="rail-head-info" '
-            'aria-label="About this view" data-tip="" hidden>'
-            + _RAIL_INFO_ICON
-            + "</button>"
             + (
                 _toc_switch(rail_tree, "rail-toc-switch", app_tip=True)
                 if has_contents
@@ -4631,15 +4599,15 @@ class HandrailsTranslator(Translator):
             + '<button type="button" class="rail-strip-btn rail-head-close" '
             'aria-label="Close" data-tip="Close">'
             + _RAIL_CLOSE_ICON
-            + "</button>"
-            + '<p class="rail-hint"></p>'
-            + '<p class="rail-proof-where"></p></div>'
+            + "</button></div>"
         )
         document_section = (
             '<div class="rail-section rail-document">' + "".join(doc_panels) + "</div>"
         )
+        # Proof state names the proof and the step at the top of its card.
         proof_section = (
             '<div class="rail-section rail-proof">'
+            '<p class="rail-proof-where"></p>'
             '<div class="rail-proof-empty">'
             '<p class="rail-proof-empty-hint">No proof selected.</p>'
             '<p class="rail-proof-list-head">Proofs in this document</p>'

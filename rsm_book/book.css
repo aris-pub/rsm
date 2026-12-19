@@ -2541,21 +2541,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   }
   .rail-head-views,
   .rail-head-close { flex: none; }
-  /* The info button shows the view's hint as its tooltip. */
-  .rail-head-info {
-    display: grid;
-    place-items: center;
-    flex: none;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--text-subtle);
-    cursor: pointer;
-  }
-  .rail-head-info svg { width: 1.25rem; height: 1.25rem; }
-  .rail-head-info:hover { color: var(--primary-700); }
-  .rail-head-info[hidden],
-  .proof-rail.scope-pinned.has-pin .rail-head-info { display: none; }
   /* Close ends the row. In Contents the list/graph switch takes the free space
      before it, so Close follows the switch at the row's gap. */
   .rail-head-close { margin-left: auto; }
@@ -2567,22 +2552,19 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     height: var(--chunk-half);
     padding: 0;
   }
-  /* The Proof state view names the proof and the step under the heading row. */
+  /* The Proof state view names the proof and the step at the top of the
+     view, above PROVE. */
   .rail-proof-where { display: none; }
-  /* Desktop: the heading row is exactly 1 chunk tall, as tall as its button.
-     A hint, when there is one, goes a panel gap below the row. */
+  /* Desktop: the heading row is exactly 1 chunk tall, as tall as its button. */
   @container rsm-page (width >= 768px) {
     .proof-rail .rail-head {
       min-height: var(--chunk);
       row-gap: 0;
     }
-    .proof-rail .rail-hint { display: none; }
-    /* The name does not stretch, so the info button follows it. */
     .proof-rail .rail-title { flex: 0 1 auto; }
     .proof-rail.scope-proof.proof-view-state:not(.no-proof, .proof-collapsed) .rail-proof-where:not(:empty) {
       display: block;
-      flex-basis: 100%;
-      margin: var(--rail-gap) 0 0;
+      margin: 0 0 var(--rail-gap);
       font-size: var(--h6-size);
       color: var(--text-subtle);
     }
@@ -2619,7 +2601,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     outline-offset: 2px;
   }
 
-  /* Head: the view's name and what it shows. */
+  /* Head: the view's name. */
   .rail-head {
     display: flex;
     flex-direction: column;
@@ -2636,13 +2618,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     line-height: 1.25;
     color: var(--text-body);
   }
-  .rail-hint {
-    margin: 0;
-    font-size: var(--text-sm);
-    line-height: 1.5;
-    color: var(--text-subtle);
-  }
-  .rail-hint[hidden] { display: none; }
 
   /* A scope's two views switch with text tabs, used on phones only (the
      desktop strip has one icon per view). */
@@ -2665,8 +2640,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   }
   .rail-tab:focus-visible { border-radius: var(--radius-md); }
 
-  /* The Contents view's list/graph buttons sit at the end of the title row,
-     so the head is a wrapping row and the hint takes a line of its own. */
+  /* The Contents view's list/graph buttons sit at the end of the title row. */
   .rail-head {
     flex-direction: row;
     flex-wrap: wrap;
@@ -2674,7 +2648,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     column-gap: var(--chunk-quarter);
   }
   .rail-title { flex: 1 1 0; min-width: 0; }
-  .rail-hint { flex-basis: 100%; }
   .rail-toc-switch { margin-left: auto; }
   .proof-rail:not(.scope-document.doc-view-map) .rail-toc-switch { display: none; }
 
@@ -2710,11 +2683,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   .proof-rail:not(.has-pin) .rail-pinned-empty { display: block; }
   .proof-rail:not(.has-pin) .rail-pinned-body { display: none; }
 
-  /* With a block pinned, the hint goes and the heading row keeps only the
-     button and the title (Pinned), so the pins start higher. With nothing
-     pinned the usual head stays. On phones the whole head goes. */
-  .proof-rail.scope-pinned.has-pin .rail-head { display: none; }
-  .proof-rail.scope-pinned.has-pin .rail-pinned { padding-top: var(--chunk-quarter); }
   /* Each pin is a copy of the block with its own handrail, newest on top, with
      only a gap between pins. Pins render at rail width; a long stack scrolls. */
   .rail-pinned-body {
@@ -2733,8 +2701,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
      their space so that nested lines stay in place. Its own handrail line and
      those of nested blocks stay. */
   @container rsm-page (width >= 768px) {
-    .proof-rail.scope-pinned.has-pin .rail-head { display: flex; }
-    .proof-rail.scope-pinned.has-pin .rail-hint { display: none; }
     .proof-rail.active.open.scope-pinned.has-pin { gap: 0; }
     .proof-rail.scope-pinned.has-pin .rail-head { margin-bottom: 0; }
     .proof-rail.scope-pinned.has-pin .rail-pinned { padding-top: 0; }
@@ -5007,7 +4973,7 @@ html.touch {
      fixed places, so their areas are sized to end before the next control, at
      the middle of the space between the two. */
   .manuscriptwrapper :is(
-    .rail-strip-btn, .rail-head-info, .toc-switch-btn, .rail-tab, .pin-unpin, .pin-goto,
+    .rail-strip-btn, .toc-switch-btn, .rail-tab, .pin-unpin, .pin-goto,
     .rail-notation-apply, .rail-notation-locate, .rail-notation-reset, .rail-goal-toggle
   ),
   .rail-reading .reading-opt,
@@ -5016,7 +4982,7 @@ html.touch {
     position: relative;
   }
   .manuscriptwrapper :is(
-    .rail-strip-btn, .rail-head-info, .toc-switch-btn, .rail-tab, .pin-unpin, .pin-goto,
+    .rail-strip-btn, .toc-switch-btn, .rail-tab, .pin-unpin, .pin-goto,
     .rail-notation-apply, .rail-notation-locate, .rail-notation-reset, .rail-goal-toggle
   )::after,
   .rail-reading .reading-opt::after,
@@ -5490,8 +5456,7 @@ html:has(> body > main.manuscriptwrapper) {
   }
   .manuscriptwrapper .rail-strip-btn[data-mode="split"] { display: none; }
   /* The bar is always there, so nothing unfolds it. */
-  .manuscriptwrapper .rail-strip-btn:is(.rail-strip-fold, .rail-head-views, .rail-head-close),
-  .manuscriptwrapper .proof-rail .rail-head-info { display: none; }
+  .manuscriptwrapper .rail-strip-btn:is(.rail-strip-fold, .rail-head-views, .rail-head-close) { display: none; }
   .manuscriptwrapper .rail-strip-btn svg { width: 24px; height: 24px; }
   .manuscriptwrapper .rail-strip-label {
     display: block;
@@ -5524,24 +5489,12 @@ html:has(> body > main.manuscriptwrapper) {
   .manuscriptwrapper .proof-rail.active.open.scope-proof.proof-view-map:not(.no-proof) {
     height: 62vh;
   }
-  /* Text tabs replace the title for a scope with two views. */
+  /* A scope with two views has its name at the left and text tabs at the
+     right (in Contents, before the list/graph switch). */
   .manuscriptwrapper .proof-rail.scope-document .rail-subtabs-document,
   .manuscriptwrapper .proof-rail.scope-proof .rail-subtabs-proof { display: flex; }
-  .manuscriptwrapper .proof-rail.has-tabs .rail-title { display: none; }
-  /* With tabs in place of the title, the hint shares their row, at the right. */
-  .manuscriptwrapper .proof-rail.has-tabs .rail-head {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: var(--chunk-third);
-  }
-  .manuscriptwrapper .proof-rail.has-tabs .rail-hint {
-    flex: 1 1 auto;
-    min-width: 0;
-    text-align: right;
-    order: 2;
-  }
-  .manuscriptwrapper .proof-rail.has-tabs .rail-toc-switch { order: 3; }
+  .manuscriptwrapper .proof-rail .rail-head { flex-wrap: nowrap; }
+  .manuscriptwrapper .proof-rail .rail-title { order: -1; }
 
   /* Reading in the sheet: label beside its tiles; no Width (the column already
      fills the screen). */

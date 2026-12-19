@@ -82,7 +82,7 @@ export function setup(root = document) {
   // A sub-view is a rail-tab data-view: doc-map / notation (Document) or
   // proof-map / state (Proof). The rail class is scoped (doc-view-* vs
   // proof-view-*) so both scopes can have a "map" view without colliding. The
-  // sub-tabs (text tabs on phones) are kept in sync when present.
+  // sub-tabs (tabs on phones) are kept in sync when present.
   function selectSubview(view) {
     const inDoc = view === "doc-map" || view === "notation";
     const prefix = inDoc ? "doc-view-" : "proof-view-";
@@ -145,7 +145,7 @@ export function setup(root = document) {
     });
   }
 
-  // The phone sheet's text tabs switch a scope's two views.
+  // The phone sheet's tabs switch a scope's two views.
   for (const row of rail.querySelectorAll(".rail-subtabs")) {
     row.addEventListener("click", (ev) => {
       const t = ev.target.closest(".rail-tab");

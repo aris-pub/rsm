@@ -1885,8 +1885,7 @@ html.touch .manuscriptwrapper .hr:focus { outline: none; }
    chevron and opens a box beside the menu. The box lists the blocks around the
    block, then, below a line, the blocks that share the dots. Rows above the
    line look like disabled items and rows below like items. The current block
-   looks like the selected choice in the Reading panel (.reading-opt.active).
-   handrails.js sets the classes and the data-level of each row. */
+   has a blue outline. handrails.js sets the classes and the data-level of each row. */
 #hr-menu-singleton .hr-menu > :not(.hr-menu-label, .hr-menu-tree) {
   /* Only the heading sets the width of the menu, so that a long name widens
      it. Items wrap as they did in a menu of fixed width. */
@@ -2361,7 +2360,8 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
      it. The panel never covers the text: the column moves right (see the page
      layout rules at the end of this file). On phones the strip is a bottom bar
      and a view opens as a sheet above it. sidebar.js drives html.rail-open
-     and html.rail-phone, prooftree.js the panel content. */
+     and html.rail-phone, prooftree.js the panel content. The strip, the
+     panel and the sheet use the design of Studio's drawers (rsm-0m3u). */
   .rail-strip {
     position: fixed;
     left: var(--rail-strip-left);
@@ -2371,8 +2371,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     flex-direction: column;
     gap: var(--chunk-twelfth);
     padding: var(--chunk-sixth) var(--chunk-twelfth);
-    background: var(--surface-page);
-    border: var(--border-extrathin) solid var(--border-primary);
+    background: var(--surface-primary);
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-soft);
   }
@@ -2399,7 +2398,11 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     background: none;
     cursor: default;
   }
-  .rail-strip-btn[aria-pressed="true"] { color: var(--primary-800); background: var(--primary-100); }
+  .rail-strip-btn[aria-pressed="true"] {
+    color: var(--almost-black);
+    background: var(--blue-300);
+    box-shadow: var(--shadow-strong);
+  }
   .rail-strip-btn:focus-visible {
     outline: var(--border-thin) solid var(--border-action);
     outline-offset: 1px;
@@ -2415,70 +2418,50 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   .rail-strip-btn[data-mode="grouped"] { display: none; }
 
   /* With the panel open the strip is hidden and the panel takes its place. A
-     button at the start of the panel's heading row (.rail-head-views) unfolds
+     button at the start of the panel's heading box (.rail-head-views) unfolds
      the strip down from it: sidebar.js sets html.rail-strip-unfolded. The
      unfolded strip starts with its own copy of that button (.rail-strip-fold),
-     pressed, exactly over it, so the strip seems to grow from the button. The
-     button starts a panel gap in from the panel's left and top edges, and a
-     strip button sits a twelfth chunk and a border in from the strip's left
-     edge and a sixth chunk and a border from its top. Phones keep their bottom bar. */
+     pressed and centred on it, so the strip seems to grow from the button.
+     The button's centre is the panel's padding, the box's border and side
+     padding and half the button in from the panel's left edge, and the
+     padding and half the box in from its top edge. The centre of the strip's
+     button is a twelfth chunk and half a chunk in from the strip's left edge,
+     and a sixth chunk and half a chunk from its top. Phones keep their bottom
+     bar. */
   .rail-strip-fold,
   .rail-strip-fold + .rail-strip-sep { display: none; }
   @container rsm-page (width >= 768px) {
     html.rail-open & .rail-strip { display: none; }
     html.rail-open.rail-strip-unfolded & .rail-strip {
       display: flex;
-      left: calc(var(--rail-strip-left) + var(--rail-gap) - var(--border-extrathin) - var(--chunk-twelfth));
-      top: calc(var(--rail-top) + var(--rail-gap) - var(--border-extrathin) - var(--chunk-sixth));
+      left: calc(var(--rail-strip-left) + 2 * var(--chunk-third) + var(--border-extrathin)
+        + var(--chunk-sixth) - var(--chunk-twelfth) - var(--chunk) / 2);
+      top: calc(var(--rail-top) + var(--chunk-third) - var(--chunk-sixth));
     }
     html.rail-strip-unfolded & .rail-strip-fold { display: grid; }
     html.rail-strip-unfolded & .rail-strip-fold + .rail-strip-sep { display: block; }
   }
   .rail-head-views,
-  .rail-head-close { flex: none; }
-  /* The info button shows the view's hint as its tooltip. */
-  .rail-head-info {
-    display: grid;
-    place-items: center;
+  .rail-head-close {
     flex: none;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--text-subtle);
-    cursor: pointer;
+    width: calc(2 * var(--chunk-third));
+    height: calc(2 * var(--chunk-third));
   }
-  .rail-head-info svg { width: 1.25rem; height: 1.25rem; }
-  .rail-head-info:hover { color: var(--primary-700); }
-  .rail-head-info[hidden],
-  .proof-rail.scope-pinned.has-pin .rail-head-info { display: none; }
-  /* Close ends the row. In Contents the list/graph switch takes the free space
-     before it, so Close follows the switch at the row's gap. */
+  /* Close ends the box. In Contents the list/graph switch takes the free space
+     before it, so Close follows the switch at the box's gap. */
   .rail-head-close { margin-left: auto; }
   .proof-rail.scope-document.doc-view-map .rail-head-close { margin-left: 0; }
-  .rail-head .toc-switch-btn {
-    display: grid;
-    place-items: center;
-    width: var(--chunk-half);
-    height: var(--chunk-half);
-    padding: 0;
-  }
-  /* The Proof state view names the proof and the step under the heading row. */
+  .rail-head .toc-switch { gap: var(--chunk-twelfth); }
+  .rail-head .toc-switch-btn { padding: var(--chunk-twelfth) var(--chunk-sixth); }
+  /* Desktop: the Proof state view names the proof and the step at the top of
+     its card, above PROVE. */
   .rail-proof-where { display: none; }
-  /* Desktop: the heading row is exactly 1 chunk tall, as tall as its button.
-     A hint, when there is one, goes a panel gap below the row. */
   @container rsm-page (width >= 768px) {
-    .proof-rail .rail-head {
-      min-height: var(--chunk);
-      row-gap: 0;
-    }
-    .proof-rail .rail-hint { display: none; }
-    /* The name does not stretch, so the info button follows it. */
-    .proof-rail .rail-title { flex: 0 1 auto; }
     .proof-rail.scope-proof.proof-view-state:not(.no-proof, .proof-collapsed) .rail-proof-where:not(:empty) {
       display: block;
-      flex-basis: 100%;
-      margin: var(--rail-gap) 0 0;
-      font-size: var(--h6-size);
+      margin: 0;
+      padding: var(--chunk-twelfth) var(--chunk-twelfth) var(--chunk-sixth);
+      font-size: var(--text-sm);
       color: var(--text-subtle);
     }
     .proof-rail .rail-proof-where a { color: var(--text-action); }
@@ -2490,7 +2473,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: var(--chunk-sixth);
     position: fixed;
     left: var(--rail-strip-left);
     top: var(--rail-top);
@@ -2498,11 +2480,9 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     max-height: calc(100vh - var(--rail-top) - var(--chunk-third));
     overflow: hidden;
     z-index: 40;
-    /* The panel gap from the outer edge, border included. */
-    padding: calc(var(--rail-gap) - var(--border-extrathin));
-    padding-bottom: var(--chunk-quarter);
-    background: var(--surface-page);
-    border: var(--border-extrathin) solid var(--border-primary);
+    gap: var(--chunk-third);
+    padding: var(--chunk-third);
+    background: var(--surface-primary);
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-soft);
   }
@@ -2514,62 +2494,41 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     outline-offset: 2px;
   }
 
-  /* Head: the view's name and what it shows. */
+  /* The heading box: one chunk tall, with the view's name and its buttons in
+     one row. */
   .rail-head {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: var(--chunk-twelfth);
     flex-shrink: 0;
-    padding: 0;
-    margin-bottom: var(--chunk-sixth);
+    box-sizing: border-box;
+    min-height: var(--chunk);
+    padding: 0 var(--chunk-sixth);
+    background: var(--surface-hover);
+    border: var(--border-extrathin) solid var(--border-primary);
+    border-radius: var(--radius-lg);
   }
   .rail-title {
+    flex: 1 1 0;
+    min-width: 0;
     margin: 0;
-    font-family: var(--font-body);
-    font-size: var(--h5-size);
+    font-family: var(--font-heading);
+    font-size: var(--h4-size);
     font-weight: var(--weight-semi);
     line-height: 1.25;
     color: var(--text-body);
   }
-  .rail-hint {
-    margin: 0;
-    font-size: var(--text-sm);
-    line-height: 1.5;
-    color: var(--text-subtle);
-  }
-  .rail-hint[hidden] { display: none; }
 
-  /* A scope's two views switch with text tabs, used on phones only (the
-     desktop strip has one icon per view). */
-  .rail-subtabs { display: none; gap: var(--chunk-half); align-items: flex-end; }
+  /* A scope's two views switch with tabs, used on phones only (the desktop
+     strip has one icon per view). */
+  .rail-subtabs { display: none; gap: var(--chunk-twelfth); }
   .rail-tab {
-    min-height: 32px;
-    padding: 0 0 var(--chunk-twelfth);
-    border: 0;
-    border-bottom: var(--border-thin) solid transparent;
-    background: none;
+    padding: var(--chunk-sixth) var(--chunk-quarter);
     font-family: var(--font-body);
     font-size: var(--text-md);
-    font-weight: var(--weight-semi);
-    color: var(--text-subtle);
+    font-weight: var(--weight-regular);
     cursor: pointer;
   }
-  .rail-tab[aria-selected="true"] {
-    color: var(--primary-800);
-    border-bottom-color: var(--primary-700);
-  }
-  .rail-tab:focus-visible { border-radius: var(--radius-md); }
-
-  /* The Contents view's list/graph buttons sit at the end of the title row,
-     so the head is a wrapping row and the hint takes a line of its own. */
-  .rail-head {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: var(--chunk-quarter);
-  }
-  .rail-title { flex: 1 1 0; min-width: 0; }
-  .rail-hint { flex-basis: 100%; }
   .rail-toc-switch { margin-left: auto; }
   .proof-rail:not(.scope-document.doc-view-map) .rail-toc-switch { display: none; }
 
@@ -2595,23 +2554,20 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   .proof-rail.scope-pinned .rail-proof,
   .proof-rail.scope-pinned .rail-reading { display: none; }
   /* The Pinned tab is always present (like Proof); its section shows an empty
-     state until something is pinned, then the pinned blocks. */
-  .rail-pinned-empty {
-    display: none;
-    color: var(--gray-700);
-    font-style: italic;
-    font-size: var(--text-sm);
-  }
+     state in a card until something is pinned, then the pinned blocks. */
+  .rail-pinned-empty { display: none; }
   .proof-rail:not(.has-pin) .rail-pinned-empty { display: block; }
   .proof-rail:not(.has-pin) .rail-pinned-body { display: none; }
 
-  /* With a block pinned, the hint goes and the heading row keeps only the
-     button and the title (Pinned), so the pins start higher. With nothing
-     pinned the usual head stays. On phones the whole head goes. */
-  .proof-rail.scope-pinned.has-pin .rail-head { display: none; }
-  .proof-rail.scope-pinned.has-pin .rail-pinned { padding-top: var(--chunk-quarter); }
-  /* Each pin is a copy of the block with its own handrail, newest on top, with
-     only a gap between pins. Pins render at rail width; a long stack scrolls. */
+  /* Each pin is a copy of the block with its own handrail, newest on top. With
+     pins the section has no card of its own: each pin is a card, a sixth chunk
+     from the next. Pins render at rail width; a long stack scrolls. */
+  .proof-rail.has-pin .rail-pinned {
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
   .rail-pinned-body {
     display: flex;
     flex-direction: column;
@@ -2620,41 +2576,31 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     overflow-y: auto;
     font-size: var(--text-sm);
   }
+  .rail-pinned .rail-pinned-body > [data-pin-target] {
+    margin: 0;
+    padding: var(--chunk-sixth);
+    background: var(--surface-page);
+    border: var(--border-thin) solid var(--border-primary);
+    border-radius: calc(var(--radius-lg) + var(--border-thin));
+  }
   /* Desktop pins. A pin is scaled by 0.8 as a whole (zoom), so its zones,
-     gaps and icons shrink with its text. The panel gap separates the heading
-     row's line from the first line of the first pin's text, and each pin from
-     the next. A pin cannot be folded in the panel and has no handrail menu,
-     so it has no collapse zone and its menu dots are hidden, though they keep
-     their space so that nested lines stay in place. Its own handrail line and
-     those of nested blocks stay. */
+     gaps and icons shrink with its text. Its card is divided by the zoom, so
+     that it is drawn at the sizes of the other cards. A pin cannot be folded
+     in the panel and has no handrail menu, so it has no collapse zone and
+     its menu dots are hidden, though they keep their space so that nested
+     lines stay in place. Its own handrail line and those of nested blocks
+     stay. */
   @container rsm-page (width >= 768px) {
-    .proof-rail.scope-pinned.has-pin .rail-head { display: flex; }
-    .proof-rail.scope-pinned.has-pin .rail-hint { display: none; }
-    .proof-rail.active.open.scope-pinned.has-pin { gap: 0; }
-    .proof-rail.scope-pinned.has-pin .rail-head { margin-bottom: 0; }
-    .proof-rail.scope-pinned.has-pin .rail-pinned { padding-top: 0; }
-    .rail-pinned-body {
-      gap: var(--rail-gap);
-      padding-top: var(--rail-gap);
-      font-size: var(--text-base);
-    }
+    .rail-pinned-body { font-size: var(--text-base); }
     .rail-pinned-body > * { zoom: 0.8; }
-    /* The pin icons are centred in a pin's info zone, which is narrower than
-       the Close button with the zoom and has the same right edge. Close moves
-       right until its cross is centred over them. On touch the zone has no
-       side padding. */
-    .rail-head-close {
-      --pin-zone-pad: var(--chunk-sixth);
-      margin-right: calc(0.8 * (var(--pin-zone-pad) + var(--hr-info-size) / 2) - var(--chunk) / 2);
+    .rail-pinned .rail-pinned-body > [data-pin-target] {
+      padding: calc(var(--chunk-sixth) / 0.8);
+      border-width: calc(var(--border-thin) / 0.8);
+      border-radius: calc((var(--radius-lg) + var(--border-thin)) / 0.8);
     }
-    html.touch & .rail-head-close { --pin-zone-pad: 0px; }
-    /* A pin has no margins of its own, and the space between pins is the
-       panel's gap. The margins of a section or a table are set by a rule that
-       a plain child selector does not override. */
-    .rail-pinned .rail-pinned-body > [data-pin-target] { margin-block: 0; }
-    /* The first line of the first pin starts at the body's top padding. */
-    .rail-pinned-body > :first-child > .hr-content-zone > :first-child,
-    .rail-pinned-body > :first-child > .hr-content-zone > :first-child > :first-child {
+    /* The first line of a pin starts at the card's padding. */
+    .rail-pinned-body > * > .hr-content-zone > :first-child,
+    .rail-pinned-body > * > .hr-content-zone > :first-child > :first-child {
       margin-top: 0;
       padding-top: 0;
     }
@@ -2794,7 +2740,24 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   .rail-pinned-body > [data-pin-target]:hover :is(.pin-unpin, .pin-goto),
   :is(.pin-unpin, .pin-goto):focus-visible { opacity: 1; }
 
+  /* A view's content sits in a card. */
   .rail-section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .proof-rail .rail-section {
+    padding: var(--chunk-sixth);
+    background: var(--surface-page);
+    border: var(--border-thin) solid var(--border-primary);
+    border-radius: calc(var(--radius-lg) + var(--border-thin));
+  }
+  /* An empty state is centred in its card. */
+  .rail-pinned-empty,
+  .rail-notation-empty,
+  .rail-proof-empty-hint {
+    margin: 0;
+    padding: calc(2 * var(--chunk-third)) var(--chunk-third);
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--text-subtle);
+  }
   /* A section that shows a graph is a one-row grid. The row takes the room
      left in the panel, and a grid gives its item a fixed height, so the
      graph's max-height: 100% (below) has a height to refer to. */
@@ -2842,7 +2805,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   /* Outside any proof the panel lists the document's proofs to jump to. */
   .rail-proof-empty { display: none; font-size: var(--text-sm); }
   .proof-rail.no-proof .rail-proof-empty { display: block; }
-  .rail-proof-empty-hint { margin: 0; color: var(--gray-700); font-style: italic; }
   .rail-proof-list-head {
     margin: var(--chunk-third) 0 var(--chunk-twelfth);
     color: var(--text-subtle);
@@ -2875,28 +2837,30 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     white-space: nowrap;
   }
 
-  /* Collapsed proof: the rail shows a single node standing for the proof, not
-     the step graph the page is hiding. The card itself expands the proof. */
+  /* Collapsed proof: the rail shows the proof's name in place of the step
+     graph the page is hiding. The button that holds it expands the proof. It
+     has no box of its own and covers the card inside its border, so a click
+     anywhere in the card expands the proof: the card's padding and the
+     item's top margin move into the button. */
   .proof-rail-item .rail-collapsed-card { display: none; }
   .proof-rail.proof-collapsed .proof-rail-item.shown .rail-map,
   .proof-rail.proof-collapsed .proof-rail-item.shown .rail-state { display: none; }
+  .proof-rail.proof-collapsed .rail-proof:has(> .proof-rail-item.shown) { padding: 0; }
+  .proof-rail.proof-collapsed .proof-rail-item.shown { margin-top: 0; }
   .proof-rail.proof-collapsed .proof-rail-item.shown .rail-collapsed-card {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--chunk-twelfth);
     width: 100%;
-    padding: var(--chunk-quarter);
+    padding: calc(var(--chunk-sixth) + var(--chunk-twelfth));
+    padding-top: calc(2 * var(--chunk-sixth) + var(--chunk-twelfth));
     text-align: left;
     font: inherit;
-    background: var(--surface-primary);
-    border: var(--border-extrathin) solid var(--border-primary);
+    background: none;
+    border: 0;
     border-radius: var(--radius-lg);
     cursor: pointer;
-  }
-  .proof-rail.proof-collapsed .proof-rail-item.shown .rail-collapsed-card:hover {
-    background: var(--primary-50);
-    border-color: var(--primary-700);
   }
   .rail-collapsed-title { font-weight: 600; font-size: var(--text-small); color: var(--text-body); }
   .rail-collapsed-meta { font-size: var(--text-sm); color: var(--dark); }  /* --text-subtle fails 4.5:1 on the rail surface (esp. dark); --dark passes */
@@ -2921,21 +2885,24 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   }
   .rail-notation-edit { display: flex; align-items: center; gap: var(--chunk-sixth); }
   .rail-notation-actions { display: flex; align-items: center; gap: var(--chunk-sixth); }
+  /* Studio's small primary button. */
   .rail-notation-apply {
-    padding: var(--chunk-twelfth) var(--chunk-quarter);
-    border: var(--border-extrathin) solid var(--primary-800);
+    padding: calc(var(--chunk-twelfth) - var(--border-thin)) calc(var(--chunk-sixth) - var(--border-thin));
+    border: var(--border-thin) solid var(--primary-300);
     border-radius: var(--radius-lg);
-    /* primary-50 on primary-800 so the label keeps WCAG AA in both themes: in
-       dark mode primary-800 is a light accent, so a hard-coded #fff failed. */
-    background: var(--primary-800);
-    color: var(--primary-50);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    background: var(--primary-300);
+    color: var(--almost-black);
+    box-shadow: var(--shadow-soft), var(--shadow-strong);
+    font-family: var(--font-heading);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    line-height: 1.5;
+    text-transform: uppercase;
     cursor: pointer;
   }
   .rail-notation-apply:hover {
-    background: var(--primary-900);
-    border-color: var(--primary-900);
+    background: var(--primary-400);
+    border-color: var(--primary-400);
   }
   .rail-notation-input {
     flex: 1;
@@ -2991,11 +2958,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     background-color: var(--yellow-300) !important;
     box-shadow: 0 0 0 4px var(--yellow-300);
     border-radius: 3px;
-  }
-  .rail-notation-empty {
-    color: var(--gray-700);
-    font-style: italic;
-    font-size: var(--text-sm);
   }
 
   /* A graph larger than the room in the panel scales down, keeping its
@@ -3427,22 +3389,11 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     width: 2.25rem;
     height: 2.25rem;
     padding: 0;
-    border: var(--border-extrathin) solid var(--border-primary);
-    border-radius: var(--radius-lg);
-    background: none;
-    color: var(--text-subtle);
     font-family: var(--font-body);
     line-height: 1;
     cursor: pointer;
   }
   .reading-opt svg { width: 1.25rem; height: 1.25rem; }
-  .reading-opt:hover { color: var(--text-body); background: var(--surface-hover); }
-  .reading-opt.active {
-    color: var(--primary-800);
-    background: var(--primary-50);
-    border-color: var(--primary-700);
-    box-shadow: inset 0 0 0 var(--border-extrathin) var(--primary-700);
-  }
   .reading-opt:focus-visible { outline-offset: 1px; }
   .reading-ag { font-size: var(--text-base); }
   .reading-ag[data-face="sans"] { font-family: 'Source Sans 3', sans-serif; }
@@ -3452,6 +3403,30 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   .reading-a[data-size="2"] { font-size: var(--reading-preview-2); }
   .reading-a[data-size="3"] { font-size: var(--reading-preview-3); }
   .reading-a[data-size="4"] { font-size: var(--reading-preview-4); }
+}
+
+/* Studio's segmented control: gray tiles a twelfth chunk apart, with small
+   inner corners and round outer ends, and the chosen tile blue and raised.
+   The sidebar uses it for the phone sheet's tabs, the Contents list and graph
+   switch and each Reading row. */
+:is(.manuscriptwrapper .rail-tab, .manuscriptwrapper .rail-head .toc-switch-btn, .rail-reading .reading-opt) {
+  border: 0;
+  border-radius: var(--chunk-twelfth);
+  background: var(--gray-100);
+  color: var(--dark);
+  box-shadow: none;
+  &:first-child { border-radius: var(--radius-xl) var(--chunk-twelfth) var(--chunk-twelfth) var(--radius-xl); }
+  &:last-child { border-radius: var(--chunk-twelfth) var(--radius-xl) var(--radius-xl) var(--chunk-twelfth); }
+  &:hover {
+    background: var(--blue-100);
+    color: var(--extra-dark);
+    box-shadow: var(--shadow-strong);
+  }
+  &:is([aria-selected="true"], [aria-pressed="true"], .active) {
+    background: var(--blue-300);
+    color: var(--almost-black);
+    box-shadow: var(--shadow-soft), var(--shadow-strong);
+  }
 }
 
 
@@ -4871,7 +4846,7 @@ html.touch {
      fixed places, so their areas are sized to end before the next control, at
      the middle of the space between the two. */
   .manuscriptwrapper :is(
-    .rail-strip-btn, .rail-head-info, .toc-switch-btn, .rail-tab, .pin-unpin, .pin-goto,
+    .rail-strip-btn, .toc-switch-btn, .rail-tab, .pin-unpin, .pin-goto,
     .rail-notation-apply, .rail-notation-locate, .rail-notation-reset, .rail-goal-toggle
   ),
   .rail-reading .reading-opt,
@@ -4880,7 +4855,7 @@ html.touch {
     position: relative;
   }
   .manuscriptwrapper :is(
-    .rail-strip-btn, .rail-head-info, .toc-switch-btn, .rail-tab, .pin-unpin, .pin-goto,
+    .rail-strip-btn, .toc-switch-btn, .rail-tab, .pin-unpin, .pin-goto,
     .rail-notation-apply, .rail-notation-locate, .rail-notation-reset, .rail-goal-toggle
   )::after,
   .rail-reading .reading-opt::after,
@@ -4890,12 +4865,37 @@ html.touch {
     position: absolute;
     inset: min(0px, (100% - var(--chunk)) / 2);
   }
-  /* The two buttons of the list and graph switch are 2px apart. */
+  /* The two buttons of the page's list and graph switch are 2px apart. */
   .manuscriptwrapper .toc-switch-btn:first-child::after { right: -1px; }
   .manuscriptwrapper .toc-switch-btn:last-child::after { left: -1px; }
-  /* The Reading tiles of a row are a twelfth chunk apart. */
-  .rail-reading .reading-opt:not(:first-child)::after { left: calc(var(--chunk-twelfth) / -2); }
-  .rail-reading .reading-opt:not(:last-child)::after { right: calc(var(--chunk-twelfth) / -2); }
+  /* The tiles of a segmented control are a twelfth chunk apart: the Reading
+     tiles of a row, the sheet's tabs and the sidebar's list and graph switch.
+     In Contents the switch follows the sheet's tabs on a phone, and Close
+     follows the switch beside the text, at the same gap. */
+  .rail-reading .reading-opt:not(:first-child)::after,
+  .manuscriptwrapper :is(.rail-tab, .rail-head .toc-switch-btn):not(:first-child)::after {
+    left: calc(var(--chunk-twelfth) / -2);
+  }
+  .rail-reading .reading-opt:not(:last-child)::after,
+  .manuscriptwrapper :is(.rail-tab, .rail-head .toc-switch-btn):not(:last-child)::after {
+    right: calc(var(--chunk-twelfth) / -2);
+  }
+  @container rsm-page (width < 768px) {
+    .manuscriptwrapper .proof-rail.scope-document.doc-view-map .rail-tab:last-child::after {
+      right: calc(var(--chunk-twelfth) / -2);
+    }
+    .manuscriptwrapper .proof-rail.scope-document.doc-view-map .rail-head .toc-switch-btn:first-child::after {
+      left: calc(var(--chunk-twelfth) / -2);
+    }
+  }
+  @container rsm-page (width >= 768px) {
+    .manuscriptwrapper .proof-rail.scope-document.doc-view-map .rail-head .toc-switch-btn:last-child::after {
+      right: calc(var(--chunk-twelfth) / -2);
+    }
+    .manuscriptwrapper .proof-rail.scope-document.doc-view-map .rail-head-close::after {
+      left: calc(var(--chunk-twelfth) / -2);
+    }
+  }
   /* Unpin is right above Go to. Both are above the cell of the block's
      number, which is under them, and under the sign of a calc's reason mark. */
   .manuscriptwrapper :is(.pin-unpin, .pin-goto) { z-index: 3; }
@@ -4924,13 +4924,6 @@ html.touch .toc-tree .toc-hit {
   stroke-linecap: square;
   vector-effect: non-scaling-stroke;
   pointer-events: stroke;
-}
-/* Beside the text, the panel's Close button follows the switch at the gap of
-   the heading row. */
-@container rsm-page (width >= 768px) {
-  html.touch .manuscriptwrapper .rail-head .toc-switch-btn:last-child::after {
-    right: calc(var(--chunk-quarter) / -2);
-  }
 }
 
 /* Rows on a touch page (rsm-p8w3).
@@ -5192,13 +5185,10 @@ html.touch {
   --rsm-text-max: calc(var(--content-max-width) - 4rem);
   /* One gap from the window's edge, until the panel is at its widest. */
   --rail-strip-left: max(var(--chunk-third), (100cqw - var(--rsm-text-max)) / 2 - var(--chunk-third) - var(--rail-panel-width));
-  /* A 1-chunk button, the strip's padding and its border on each side. */
-  --rail-strip-width: calc(var(--chunk) + 2 * var(--chunk-twelfth) + 2 * var(--border-extrathin));
+  /* A 1-chunk button and the strip's padding on each side. */
+  --rail-strip-width: calc(var(--chunk) + 2 * var(--chunk-twelfth));
   --rail-top: calc(var(--chunk) + 2 * var(--chunk-third));
   --rail-panel-width: max(6 * var(--chunk), min(var(--rsm-side-max), (100cqw - var(--rsm-text-max)) / 2 - 2 * var(--chunk-third)));
-  /* Every gap inside the panel: its edge to the heading row and to the pins,
-     between pins, and the heading row's line to the first pin's text. */
-  --rail-gap: var(--chunk-quarter);
 }
 
 /* The strip and the phone bottom bar are rendered by the HTML but only work
@@ -5333,8 +5323,9 @@ html:has(> body > main.manuscriptwrapper) {
     padding: var(--chunk-sixth) max(var(--chunk-sixth), env(safe-area-inset-left, 0px))
       calc(var(--chunk-sixth) + env(safe-area-inset-bottom, 0px))
       max(var(--chunk-sixth), env(safe-area-inset-right, 0px));
-    border-width: var(--border-extrathin) 0 0;
-    border-radius: 0;
+    background: var(--surface-hover);
+    border-top: var(--border-extrathin) solid var(--border-primary);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     box-shadow: none;
   }
   .manuscriptwrapper .rail-strip-sep,
@@ -5354,13 +5345,29 @@ html:has(> body > main.manuscriptwrapper) {
   }
   .manuscriptwrapper .rail-strip-btn[data-mode="split"] { display: none; }
   /* The bar is always there, so nothing unfolds it. */
-  .manuscriptwrapper .rail-strip-btn:is(.rail-strip-fold, .rail-head-views, .rail-head-close),
-  .manuscriptwrapper .proof-rail .rail-head-info { display: none; }
-  .manuscriptwrapper .rail-strip-btn svg { width: 24px; height: 24px; }
+  .manuscriptwrapper .rail-strip-btn:is(.rail-strip-fold, .rail-head-views, .rail-head-close) { display: none; }
+  .manuscriptwrapper .rail-strip-btn svg {
+    box-sizing: content-box;
+    width: 24px;
+    height: 24px;
+    padding: calc(var(--chunk-sixth) - var(--border-thin));
+    border-radius: var(--radius-lg);
+  }
   .manuscriptwrapper .rail-strip-label {
     display: block;
-    font: var(--weight-semi) var(--text-xs)/1.1 var(--font-body);
+    font: var(--weight-regular) var(--text-sm)/1.1 var(--font-body);
   }
+  /* Only the open button's icon is filled. */
+  .manuscriptwrapper .rail-strip-btn[aria-pressed="true"] {
+    color: var(--almost-black);
+    background: none;
+    box-shadow: none;
+  }
+  .manuscriptwrapper .rail-strip-btn[aria-pressed="true"] svg {
+    background: var(--blue-300);
+    box-shadow: var(--shadow-strong);
+  }
+  .manuscriptwrapper .rail-strip-btn[aria-pressed="true"] .rail-strip-label { font-weight: var(--weight-semi); }
 
   .manuscriptwrapper .proof-rail.active.open {
     left: var(--chunk-sixth);
@@ -5370,42 +5377,28 @@ html:has(> body > main.manuscriptwrapper) {
     width: auto;
     height: auto;
     max-height: 62vh;
-    padding: 0;
     overflow: auto;
     z-index: 42;
   }
-  /* One inset for the head and the content. */
-  .manuscriptwrapper .proof-rail.active.open > .rail-section {
-    padding: 0 var(--chunk-half) var(--chunk-half);
-  }
-  .manuscriptwrapper .proof-rail .rail-head {
-    margin: 0 var(--chunk-half) var(--chunk-quarter);
-    padding: var(--chunk-quarter) 0;
-  }
+  /* The sheet's heading box has no buttons at its ends, so the name starts
+     a third chunk in. */
+  .manuscriptwrapper .proof-rail .rail-head { padding: 0 var(--chunk-sixth) 0 var(--chunk-third); }
   .manuscriptwrapper .proof-rail .rail-reading-panel { padding-left: 0; padding-right: 0; }
   /* The two graph views keep a usable height; the others fit their content. */
   .manuscriptwrapper .proof-rail.active.open.scope-document.doc-view-map,
   .manuscriptwrapper .proof-rail.active.open.scope-proof.proof-view-map:not(.no-proof) {
     height: 62vh;
   }
-  /* Text tabs replace the title for a scope with two views. */
+  /* The graph's card fills that height. */
+  .manuscriptwrapper .proof-rail.active.open.scope-document.doc-view-map > .rail-document,
+  .manuscriptwrapper .proof-rail.active.open.scope-proof.proof-view-map:not(.no-proof) > .rail-proof {
+    flex: 1 1 auto;
+  }
+  /* A scope with two views has the name of its bar button (Document, Proof)
+     at the left of the heading box and its tabs at the right. */
   .manuscriptwrapper .proof-rail.scope-document .rail-subtabs-document,
   .manuscriptwrapper .proof-rail.scope-proof .rail-subtabs-proof { display: flex; }
-  .manuscriptwrapper .proof-rail.has-tabs .rail-title { display: none; }
-  /* With tabs in place of the title, the hint shares their row, at the right. */
-  .manuscriptwrapper .proof-rail.has-tabs .rail-head {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: var(--chunk-third);
-  }
-  .manuscriptwrapper .proof-rail.has-tabs .rail-hint {
-    flex: 1 1 auto;
-    min-width: 0;
-    text-align: right;
-    order: 2;
-  }
-  .manuscriptwrapper .proof-rail.has-tabs .rail-toc-switch { order: 3; }
+  .manuscriptwrapper .proof-rail .rail-title { order: -1; }
 
   /* Reading in the sheet: label beside its tiles; no Width (the column already
      fills the screen). */

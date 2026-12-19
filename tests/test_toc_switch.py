@@ -117,7 +117,11 @@ def _sidebar(src):
 
 
 def _rail_head(html):
-    m = re.search(r'<div class="rail-head">(.*?)<p class="rail-hint"', html, re.DOTALL)
+    m = re.search(
+        r'<div class="rail-head">(.*?)<button type="button" class="rail-strip-btn rail-head-close"',
+        html,
+        re.DOTALL,
+    )
     assert m, "no rail head"
     return m.group(1)
 
@@ -175,7 +179,7 @@ def test_sidebar_list_built_without_a_toc():
     assert '<a class="reference" href="#sec-one">1. One</a>' in ul
 
 
-def test_contents_view_has_no_hint():
+def test_no_view_has_a_hint():
     html = _sidebar(SIDEBAR_SRC)
-    btn = re.search(r'<button[^>]*data-view="contents"[^>]*>', html).group(0)
-    assert "data-hint" not in btn
+    assert "data-hint" not in html
+    assert "rail-hint" not in html

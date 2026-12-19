@@ -19,8 +19,8 @@ rsm-j51):
    below 4 chunks it turns off and the text is centred in the space right of
    the panel.
 6 to 11. Pins are scaled by 0.8 as a whole, have no collapse zone and no menu
-   dots, and sit 1/3 chunk from the panel edge, from each other and (their
-   text) from the heading row's line.
+   dots. Each pin is a card, 1/3 chunk from the panel edge and from the
+   heading box, and the cards are 1/6 chunk apart (rsm-0m3u).
 12. With scripting off the text is dead centre, with no strip and no margin
    column.
 
@@ -123,9 +123,8 @@ class TestOffsetHandrailZones:
 MEASURES = {"narrow": 40, "normal": 46, "wide": 52}
 PAD_REM = 2
 GAP_REM = 1  # 1/3 chunk
-# A 1-chunk button, the strip's 1/12 chunk padding and 1px border each side.
+# A 1-chunk button and the strip's 1/12 chunk padding on each side.
 STRIP_REM = 3 + 2 * 0.25
-STRIP_BORDER_PX = 2
 PANEL_MIN_REM = 18  # 6 chunks
 MARGIN_MIN_REM = 12  # 4 chunks
 
@@ -148,7 +147,7 @@ def _expected(vw: float, rem: float, measure: str, rail: str) -> dict:
         reserve = 2 * g + panel
         need = base + (PANEL_MIN_REM + MARGIN_MIN_REM + 4 * GAP_REM) * rem
     else:
-        reserve = 2 * g + STRIP_REM * rem + STRIP_BORDER_PX if rail == "closed" else g
+        reserve = 2 * g + STRIP_REM * rem if rail == "closed" else g
         need = base + 2 * (MARGIN_MIN_REM + 2 * GAP_REM) * rem
     margin = vw >= need - 0.01
     if margin:
@@ -389,11 +388,13 @@ def test_head_button_unfolds_the_strip(page: Page, interactive_server: str):
     fold = page.locator(FOLD_BTN)
     expect(fold).to_be_visible()
     assert fold.get_attribute("aria-pressed") == "true"
-    # The strip's first item is the pressed button, in the same place.
+    # The strip's first item is the pressed button, centred on the smaller
+    # button in the heading box, so the strip seems to grow from it.
     first = page.locator(".rail-strip > *").first
     assert first.evaluate("e => e.classList.contains('rail-strip-fold')")
     a, b = _box(page, HEAD_BTN), _box(page, FOLD_BTN)
-    assert all(abs(x - y) < 0.6 for x, y in zip(a, b, strict=True)), (a, b)
+    assert abs(a[0] + a[2] / 2 - b[0] - b[2] / 2) < 0.6, (a, b)
+    assert abs(a[1] + a[3] / 2 - b[1] - b[3] / 2) < 0.6, (a, b)
     expect(page.locator('.rail-strip-btn[data-view="contents"]')).to_have_attribute(
         "aria-pressed", "true"
     )
@@ -440,53 +441,33 @@ _HEAD_GEOM = """() => {
     const t = title.getBoundingClientRect();
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const hb = h.getBoundingClientRect();
-    // The size of --h5-size where the title is.
-    const probe = document.createElement('span');
-    probe.style.fontSize = 'var(--h5-size)';
-    h.appendChild(probe);
-    const h5 = getComputedStyle(probe).fontSize;
-    probe.remove();
-    const after = getComputedStyle(h, '::after');
-    const hint = h.querySelector('.rail-hint');
-    const hintShown = !!hint && hint.getClientRects().length > 0;
-    const info = h.querySelector('.rail-head-info');
-    const infoShown = !!info && info.getClientRects().length > 0;
-    const ib = info ? info.getBoundingClientRect() : null;
+    const cs = getComputedStyle(h);
+    const border = parseFloat(cs.borderLeftWidth);
     const close = h.querySelector('.rail-head-close');
     const cb = close.getBoundingClientRect();
-    const shown = [...h.children].filter(c => c.getClientRects().length
-        && c.getBoundingClientRect().top < hb.top + 3 * rem && c !== close);
-    const before = shown.length ? Math.max(...shown.map(c => c.getBoundingClientRect().right)) : null;
-    return {rem, dl: hb.left - r.left, dt: hb.top - r.top, bl: b.left - hb.left,
-        bw: b.width, bh: b.height, headTop: hb.top, headBottom: hb.bottom,
-        btnTop: b.top, btnBottom: b.bottom,
-        border: getComputedStyle(h).borderBottomWidth,
-        afterLine: after.content !== 'none' && parseFloat(after.borderTopWidth) > 0,
-        titleSize: getComputedStyle(title).fontSize, h5,
-        hintTop: hintShown ? hint.getBoundingClientRect().top : null,
-        info: infoShown ? {l: ib.left, top: ib.top, bottom: ib.bottom, tip: info.dataset.tip,
-            label: info.getAttribute('aria-label')} : null,
-        titleRight: t.right, headRight: hb.right,
-        close: {l: cb.left, r: cb.right, t: cb.top, w: cb.width, h: cb.height,
+    const shown = [...h.children].filter(c => c.getClientRects().length && c !== close);
+    const before = Math.max(...shown.map(c => c.getBoundingClientRect().right));
+    return {rem, border, dl: hb.left - r.left, dt: hb.top - r.top,
+        bl: b.left - hb.left - border, bw: b.width, bh: b.height,
+        headTop: hb.top, headBottom: hb.bottom, headRight: hb.right,
+        btnMid: (b.top + b.bottom) / 2, headMid: (hb.top + hb.bottom) / 2,
+        close: {l: cb.left, r: cb.right, w: cb.width, h: cb.height, mid: (cb.top + cb.bottom) / 2,
             label: close.getAttribute('aria-label'), tip: close.dataset.tip},
-        beforeClose: before,
-        toName: t.left - b.right};
+        beforeClose: before, toName: t.left - b.right,
+        children: [...h.children].map(c => c.className)};
 }"""
 
 
 def test_head_button_in_every_view(page: Page, interactive_server: str):
     _load(page, interactive_server, "sidebar", width=1600)
-    strip_btn = _box(page, '.rail-strip-btn[data-view="reading"]')
     page.click('.rail-strip-btn[data-view="contents"]')
     where = _box(page, HEAD_BTN)
-    # The heading row starts a panel gap (1/4 chunk) in from the panel's left
-    # and top edges. It is exactly 1 chunk tall, with no dividing line. The
-    # button is a strip button, 1 chunk square, filling the row's height. The
-    # view name, at --h5-size, is 1/4 chunk after the button and does not
-    # stretch. A view with a hint shows no hint line, but an info button 1/4
-    # chunk after the name, whose tooltip is the hint. The Close button, a strip
-    # button, ends the row, 1/4 chunk after what comes before it, and reaches
-    # past the row's end by the amount that centres it over a pin's icons.
+    # The heading box starts a third chunk in from the panel's left and top
+    # edges and is one chunk tall (rsm-0m3u). Inside its border it has a sixth
+    # chunk of padding at each side. Its buttons are two thirds of a chunk
+    # square, centred on its height: the views button first, the view's name
+    # a twelfth chunk after it, and Close at the end, a twelfth chunk after
+    # what comes before it.
     for view in ("contents", "notation", "steps", "state", "pinned", "reading"):
         if view != "contents":
             page.locator(HEAD_BTN).click()
@@ -494,68 +475,36 @@ def test_head_button_in_every_view(page: Page, interactive_server: str):
         expect(page.locator(HEAD_BTN)).to_be_visible()
         assert _box(page, HEAD_BTN) == where, view
         g = page.evaluate(_HEAD_GEOM)
-        rem, q = g["rem"], 0.75 * g["rem"]
+        rem = g["rem"]
+        third, sixth, twelfth = rem, rem / 2, rem / 4
         where_g = (view, g)
-        assert abs(g["dl"] - q) < 0.6 and abs(g["dt"] - q) < 0.6, where_g
-        assert abs(g["bl"]) < 0.1, where_g
-        assert abs(g["bw"] - strip_btn[2]) < 0.1, where_g
-        assert abs(g["bh"] - strip_btn[3]) < 0.1, where_g
-        assert abs(g["bw"] - 3 * rem) < 0.1 and abs(g["bh"] - 3 * rem) < 0.1, where_g
-        assert g["border"] == "0px" and not g["afterLine"], where_g
-        assert abs(g["btnTop"] - g["headTop"]) < 0.1, where_g
-        assert abs(g["btnBottom"] - g["headTop"] - 3 * rem) < 0.1, where_g
-        assert g["titleSize"] == g["h5"], where_g
-        assert abs(g["toName"] - q) < 0.6, where_g
-        assert g["hintTop"] is None, where_g
-        if view != "state":
-            assert abs(g["headBottom"] - g["headTop"] - 3 * rem) < 0.1, where_g
-        if view == "contents":
-            assert g["info"] is None, where_g
-        else:
-            assert g["info"] is not None, where_g
-            assert g["info"]["tip"].strip(), where_g
-            assert g["info"]["label"] == "About this view", where_g
-            assert abs(g["info"]["l"] - g["titleRight"] - q) < 0.6, where_g
+        assert abs(g["dl"] - third) < 0.6 and abs(g["dt"] - third) < 0.6, where_g
+        assert abs(g["bl"] - sixth) < 0.1, where_g
+        assert abs(g["bw"] - 2 * third) < 0.1 and abs(g["bh"] - 2 * third) < 0.1, where_g
+        assert abs(g["headBottom"] - g["headTop"] - 3 * rem) < 0.1, where_g
+        assert abs(g["btnMid"] - g["headMid"]) < 0.6, where_g
+        assert abs(g["toName"] - twelfth) < 0.6, where_g
+        assert not any("rail-head-info" in c or "rail-hint" in c for c in g["children"]), where_g
         c = g["close"]
         assert c["label"] == "Close" and c["tip"] == "Close", where_g
-        assert abs(c["w"] - 3 * rem) < 0.1 and abs(c["h"] - 3 * rem) < 0.1, where_g
-        # Close reaches past the row's end, so that its cross is centred over
-        # the icons of a pin, whose info zone is drawn at 0.8 scale.
-        past = 3 * rem / 2 - 0.8 * (rem / 2 + 16)
-        assert (
-            abs(c["r"] - g["headRight"] - past) < 0.6 and abs(c["t"] - g["headTop"]) < 0.1
-        ), where_g
-        assert (
-            abs(c["l"] - g["beforeClose"] - q) < 0.6 or c["l"] - g["beforeClose"] > q
-        ), where_g
+        assert abs(c["w"] - 2 * third) < 0.1 and abs(c["h"] - 2 * third) < 0.1, where_g
+        assert abs(c["mid"] - g["headMid"]) < 0.6, where_g
+        assert abs(g["headRight"] - g["border"] - sixth - c["r"]) < 0.6, where_g
+        assert c["l"] - g["beforeClose"] > twelfth - 0.6, where_g
     # In Contents the list/graph switch sits right before Close.
     page.locator(HEAD_BTN).click()
     page.click('.rail-strip-btn[data-view="contents"]')
     g = page.evaluate(_HEAD_GEOM)
-    assert abs(g["close"]["l"] - g["beforeClose"] - 0.75 * g["rem"]) < 0.6, g
+    assert abs(g["close"]["l"] - g["beforeClose"] - 0.25 * g["rem"]) < 0.6, g
 
 
-def test_phone_sheet_head_has_no_line(page: Page, interactive_server: str):
-    _load(page, interactive_server, "sidebar", width=375)
-    page.click('.rail-strip-btn[data-view="reading"]')
-    expect(page.locator(".proof-rail.open")).to_be_visible()
-    line = page.evaluate(
-        """() => { const h = document.querySelector('.proof-rail .rail-head');
-            const a = getComputedStyle(h, '::after');
-            return [getComputedStyle(h).borderBottomWidth,
-                a.content !== 'none' && parseFloat(a.borderTopWidth) > 0]; }"""
-    )
-    assert line == ["0px", False], line
-
-
-def test_info_button_on_pinned_only_while_nothing_is_pinned(
-    page: Page, interactive_server: str
-):
-    _load(page, interactive_server, "sidebar", width=1600)
+def test_phone_pinned_sheet_keeps_its_heading_box(page: Page, interactive_server: str):
+    _load(page, interactive_server, "sidebar", width=390)
     page.click('.rail-strip-btn[data-view="pinned"]')
-    expect(page.locator(".proof-rail .rail-head-info")).to_be_visible()
+    expect(page.locator(".proof-rail .rail-head")).to_be_visible()
     _pin_ref(page, "#thm-x")
-    expect(page.locator(".proof-rail .rail-head-info")).to_be_hidden()
+    expect(page.locator(".proof-rail .rail-head")).to_be_visible()
+    assert page.locator(".proof-rail .rail-title").inner_text() == "Pinned"
 
 
 def test_close_button_closes_the_panel_and_the_strip(
@@ -591,8 +540,12 @@ def test_contents_switch_in_the_panel(page: Page, interactive_server: str):
                     title: b.getAttribute('title')}; })"""
         )
         assert len(info) == 2, info
+        rem = page.evaluate("() => parseFloat(getComputedStyle(document.documentElement).fontSize)")
+        # A tile of the segmented control: the 20px icon, a sixth chunk of
+        # padding at each side and a twelfth chunk above and below it.
         for b in info:
-            assert abs(b["w"] - 24) < 0.1 and abs(b["h"] - 24) < 0.1, (width, info)
+            assert abs(b["w"] - (20 + rem)) < 0.1 and abs(b["h"] - (20 + rem / 2)) < 0.1, (
+                width, info)
             assert b["tip"] and b["title"] is None, info
     # The contents block in the page keeps the browser's title tooltip.
     page_btns = page.locator(".manuscript .toc .toc-switch-btn")
@@ -610,10 +563,11 @@ def test_contents_switch_in_the_panel(page: Page, interactive_server: str):
 _WHERE = """() => {
     const w = document.querySelector('.proof-rail .rail-proof-where');
     if (!w || !w.getClientRects().length) return null;
-    const h = document.querySelector('.proof-rail .rail-head');
-    const row = h.querySelector('.rail-head-views').getBoundingClientRect();
+    const card = document.querySelector('.proof-rail .rail-proof');
+    const cardTop = card.getBoundingClientRect().top + parseFloat(getComputedStyle(card).borderTopWidth)
+        + parseFloat(getComputedStyle(card).paddingTop);
     const probe = document.createElement('span');
-    probe.style.cssText = 'font-size: var(--h6-size); color: var(--text-subtle)';
+    probe.style.cssText = 'font-size: var(--text-sm); color: var(--text-subtle)';
     w.appendChild(probe);
     const want = getComputedStyle(probe);
     const wantSize = want.fontSize, wantColor = want.color;
@@ -622,7 +576,7 @@ _WHERE = """() => {
     probe.remove();
     const cs = getComputedStyle(w);
     const links = [...w.querySelectorAll('a')];
-    return {text: w.textContent, top: w.getBoundingClientRect().top, rowBottom: row.bottom,
+    return {text: w.textContent, top: w.getBoundingClientRect().top, cardTop,
         rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
         size: cs.fontSize, color: cs.color, wantSize, wantColor, wantLink,
         links: links.map(a => ({text: a.textContent, color: getComputedStyle(a).color,
@@ -654,7 +608,7 @@ def test_proof_state_names_the_proof_and_the_step(page: Page, interactive_server
     assert g["plainColors"] and all(c == g["wantColor"] for c in g["plainColors"]), g
     assert g["size"] == g["wantSize"] and g["color"] == g["wantColor"], g
     assert all(a["color"] == g["wantLink"] for a in g["links"]), g
-    assert abs(g["top"] - g["rowBottom"] - 0.75 * g["rem"]) < 0.6, g
+    assert abs(g["top"] - g["cardTop"]) < 0.6, g
     # Clicking the step link jumps to it, as the rows of this view do.
     page.evaluate("() => window.scrollTo(0, 0)")
     page.locator(".proof-rail .rail-proof-where a").nth(1).click()
@@ -811,28 +765,16 @@ _PINS_GEOM = """() => {
     const head = rail.querySelector('.rail-head');
     const pins = [...rail.querySelectorAll('.rail-pinned-body > [data-pin-target]')];
     const r = rail.getBoundingClientRect();
-    // The panel's gap, measured as the width of a box that uses it.
-    const probe = document.createElement('div');
-    probe.style.width = 'var(--rail-gap)';
-    rail.appendChild(probe);
-    const gap = probe.getBoundingClientRect().width;
-    probe.remove();
-    const label = pins[0].querySelector('.hr-label p') || pins[0].querySelector('.hr-label');
-    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
-    let t = walker.nextNode();
-    while (t && !t.textContent.trim()) t = walker.nextNode();
-    const range = document.createRange();
-    range.selectNodeContents(t);
     const zones = (p) => [...p.children].filter(z => /-zone\\b/.test(z.className)).map(z => ({
         cls: z.className.split(' ')[0], w: z.getBoundingClientRect().width,
         shown: getComputedStyle(z).display !== 'none'}));
     const dots = [...rail.querySelectorAll('.hr-border-dots')];
     return {
-        gap, rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+        rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
         headShown: getComputedStyle(head).display !== 'none',
         title: rail.querySelector('.rail-title').textContent,
         line: head.getBoundingClientRect().bottom,
-        textTop: range.getClientRects()[0].top,
+        firstTop: pins[0].getBoundingClientRect().top,
         panelLeft: r.left,
         pinLefts: pins.map(p => p.getBoundingClientRect().left),
         between: pins.slice(1).map((p, i) => p.getBoundingClientRect().top - pins[i].getBoundingClientRect().bottom),
@@ -851,18 +793,17 @@ def test_pins(page: Page, interactive_server: str):
     _pin_ref(page, "#thm-x")
     g = page.evaluate(_PINS_GEOM)
     rem = g["rem"]
-    assert g["gap"] > 0, g
+    third, sixth = rem, rem / 2
     # Decision 3: the Pinned view keeps a heading row.
     assert g["headShown"] and g["title"] == "Pinned", g
-    # Decision 7: the first pin's text (the top of its first line) starts the
-    # gap below the heading row's bottom edge.
-    assert abs(g["textTop"] - g["line"] - g["gap"]) < 0.6, g
-    # Decision 9: each pin starts the gap from the panel's outer edge.
+    # Each pin is a card (rsm-0m3u). The first starts the panel's gap, a third
+    # chunk, below the heading box, each starts the panel's padding from its
+    # outer edge, and the cards are a sixth chunk apart.
+    assert abs(g["firstTop"] - g["line"] - third) < 0.6, g
     for left in g["pinLefts"]:
-        assert abs(left - g["panelLeft"] - g["gap"]) < 0.6, g
-    # Decision 11: the gap between pins.
+        assert abs(left - g["panelLeft"] - third) < 0.6, g
     for d in g["between"]:
-        assert abs(d - g["gap"]) < 0.6, g
+        assert abs(d - sixth) < 0.6, g
     # Decision 6: everything in a pin is scaled by 0.8.
     assert g["zoom"] == ["0.8"] * len(g["zoom"]), g
     # Decision 8: no collapse zone, so the left column is the border and the
