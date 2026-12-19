@@ -752,6 +752,7 @@ var RSM = (() => {
   function spendPress() {
     spent = true;
   }
+  var pressIsSpent = () => spent || toClose.length > 0;
   window.addEventListener("pointerdown", (ev) => {
     keyLast = false;
     pressStart = ev.timeStamp;
@@ -1363,15 +1364,15 @@ var RSM = (() => {
       for (const m of document.querySelectorAll(".manuscript")) resizeObs.observe(m);
     }
     let sliding = 0;
-    const follow = () => {
+    const follow2 = () => {
       layoutMargin();
-      if (sliding) frame = requestAnimationFrame(follow);
+      if (sliding) frame = requestAnimationFrame(follow2);
     };
     document.addEventListener("transitionrun", (ev) => {
       if (!ev.target.matches || !ev.target.matches("main.manuscriptwrapper")) return;
       if (!sliding++) {
         cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(follow);
+        frame = requestAnimationFrame(follow2);
       }
     });
     const stop = (ev) => {
@@ -1884,6 +1885,10 @@ var RSM = (() => {
   var rowPressed = false;
   var pointerDown = false;
   var dismissed = false;
+  var editing = null;
+  var touchStartAt = 0;
+  var touchMoved = false;
+  var skipClick = false;
   var bound = false;
   var copyWatch = null;
   var pendingCopies = /* @__PURE__ */ new Set();
@@ -2295,6 +2300,103 @@ var RSM = (() => {
     renderAll();
     fireChange("remove", h);
   }
+  function samePoint(a, b) {
+    return a.src === b.src && a.offset === b.offset;
+  }
+  function marksRange(id, root2) {
+    const pieces = within3(root2, `mark.rsm-hl[data-hl-id="${id}"], .mathblock[data-hl-id="${id}"]`);
+    if (!pieces.length) return null;
+    const first = pieces[0];
+    const last = pieces[pieces.length - 1];
+    const r = document.createRange();
+    if (first.matches("mark")) r.setStart(first, 0);
+    else r.setStartBefore(first);
+    if (last.matches("mark")) r.setEnd(last, last.childNodes.length);
+    else r.setEndAfter(last);
+    return r;
+  }
+  function pointKey(node, offset, root2) {
+    if (!node) return null;
+    const f = frameOf(node, root2);
+    return f ? f.src + ":" + (f.base + offsetIn(f.el, node, offset, false)) : null;
+  }
+  function endsOf(sel, root2) {
+    return [pointKey(sel.anchorNode, sel.anchorOffset, root2), pointKey(sel.focusNode, sel.focusOffset, root2)];
+  }
+  function isBackward(sel) {
+    const r = document.createRange();
+    r.setStart(sel.anchorNode, sel.anchorOffset);
+    return r.comparePoint(sel.focusNode, sel.focusOffset) < 0;
+  }
+  function selectWords(id, root2) {
+    const r = marksRange(id, root2);
+    if (!r) return;
+    const sel = document.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    if (editing) editing.ends = endsOf(sel, root2);
+  }
+  function startEdit(id, root2, mark) {
+    const h = list.find((x) => x.id === id);
+    if (!h) return;
+    if (editing && editing.id !== id) finishEdit();
+    if (!editing) editing = { id, root: root2, before: { start: { ...h.start }, end: { ...h.end } }, ends: [] };
+    editing.root = root2;
+    focusBefore = document.activeElement;
+    openRow({ kind: "edit", id, root: root2 }, rectOf(id, root2) || mark.getBoundingClientRect());
+    selectWords(id, root2);
+  }
+  function finishEdit(clear2 = true) {
+    if (!editing) return;
+    follow(true);
+    if (!editing) return;
+    const { id, before: before2 } = editing;
+    editing = null;
+    const h = list.find((x) => x.id === id);
+    if (h && (!samePoint(h.start, before2.start) || !samePoint(h.end, before2.end))) {
+      save();
+      fireChange("move", h);
+    }
+    if (clear2) document.getSelection().removeAllRanges();
+  }
+  function follow(closing = false) {
+    const sel = document.getSelection();
+    const now = currentSelection();
+    if (!now || now.root !== editing.root) return;
+    const h = list.find((x) => x.id === editing.id);
+    if (!h) return;
+    const ends = endsOf(sel, now.root);
+    if (!ends.some((k) => k && editing.ends.includes(k))) {
+      if (closing) return;
+      finishEdit(false);
+      closeRow();
+      onSelectionChange();
+      return;
+    }
+    const a = anchorOf(now.range, now.root);
+    if (!a) return;
+    if (samePoint(a.start, h.start) && samePoint(a.end, h.end)) {
+      editing.ends = ends;
+      return;
+    }
+    const r = rangeOf({ start: a.start, end: a.end });
+    const text = r && textOf(r);
+    if (!text) return;
+    const backward = isBackward(sel);
+    h.start = a.start;
+    h.end = a.end;
+    h.text = text;
+    renderAll();
+    const nr = marksRange(h.id, now.root);
+    if (nr) {
+      const s = [nr.startContainer, nr.startOffset];
+      const e = [nr.endContainer, nr.endOffset];
+      if (backward) sel.setBaseAndExtent(...e, ...s);
+      else sel.setBaseAndExtent(...s, ...e);
+    }
+    editing.ends = endsOf(sel, now.root);
+    if (!closing) replace();
+  }
   function remember(color) {
     lastColor = color;
     try {
@@ -2328,6 +2430,10 @@ var RSM = (() => {
   function onSelectionChange() {
     clearTimeout(showTimer);
     dismissed = false;
+    if (editing) {
+      follow();
+      return;
+    }
     if (rowFor && rowFor.kind === "edit") return;
     showTimer = setTimeout(() => {
       if (pointerDown || dismissed) return;
@@ -2368,9 +2474,9 @@ var RSM = (() => {
     const host = bar() || document.body;
     if (row.parentNode !== host) host.appendChild(row);
     rowFor = what;
-    const editing = what.kind === "edit";
-    const current = editing ? list.find((h) => h.id === what.id)?.color : null;
-    row.classList.toggle("is-editing", editing);
+    const editing2 = what.kind === "edit";
+    const current = editing2 ? list.find((h) => h.id === what.id)?.color : null;
+    row.classList.toggle("is-editing", editing2);
     row.querySelectorAll(".rsm-hl-swatch").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.color === current));
     });
@@ -2380,6 +2486,7 @@ var RSM = (() => {
     else row.style.left = row.style.top = "";
   }
   function closeRow() {
+    finishEdit();
     rowFor = null;
     selected = null;
     rowPressed = false;
@@ -2426,6 +2533,7 @@ var RSM = (() => {
       if (now && sw) create(now.range, sw.dataset.color, now.root);
       document.getSelection().removeAllRanges();
     } else if (sw) {
+      finishEdit();
       recolor(what.id, sw.dataset.color);
     } else if (rm) {
       remove(what.id);
@@ -2500,19 +2608,35 @@ var RSM = (() => {
   function onClick2(ev) {
     if (!main || ev.button !== 0) return;
     if (row && row.contains(ev.target)) return;
+    if (skipClick) {
+      skipClick = false;
+      return;
+    }
     const t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
     if (!t) return;
     const mark = t.closest("mark.rsm-hl, .mathblock[data-hl-id]");
     const root2 = mark && surfaceOf(mark);
     const sel = document.getSelection();
     const selecting = sel && !sel.isCollapsed;
+    if (editing && selecting && !t.closest("a")) return;
     if (!mark || !root2 || t.closest("a") || selecting) {
       if (rowFor && rowFor.kind === "edit") closeRow();
       return;
     }
-    const id = mark.dataset.hlId;
-    focusBefore = document.activeElement;
-    openRow({ kind: "edit", id, root: root2 }, rectOf(id, root2) || mark.getBoundingClientRect());
+    startEdit(mark.dataset.hlId, root2, mark);
+  }
+  function onTouchEnd(ev) {
+    if (!main || touchMoved || ev.touches.length) return;
+    if (ev.timeStamp - touchStartAt > LONG_PRESS_MS || pressIsSpent()) return;
+    if (row && row.contains(ev.target)) return;
+    const t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
+    const mark = t && t.closest("mark.rsm-hl, .mathblock[data-hl-id]");
+    const root2 = mark && surfaceOf(mark);
+    if (!mark || !root2 || t.closest("a")) return;
+    const sel = document.getSelection();
+    if (!editing && sel && !sel.isCollapsed) return;
+    startEdit(mark.dataset.hlId, root2, mark);
+    skipClick = true;
   }
   function rectOf(id, root2) {
     if (!main || !root2 || !root2.isConnected) return null;
@@ -2536,6 +2660,7 @@ var RSM = (() => {
     bound = true;
     document.addEventListener("selectionchange", onSelectionChange);
     document.addEventListener("pointerdown", (ev) => {
+      skipClick = false;
       if (row && row.contains(ev.target)) return;
       pointerDown = true;
     }, true);
@@ -2545,8 +2670,14 @@ var RSM = (() => {
     }, true);
     document.addEventListener("pointercancel", () => {
       pointerDown = false;
+      touchMoved = true;
       onSelectionChange();
     }, true);
+    document.addEventListener("touchstart", (ev) => {
+      touchStartAt = ev.timeStamp;
+      touchMoved = false;
+    }, { capture: true, passive: true });
+    document.addEventListener("touchend", onTouchEnd, { passive: true });
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("click", onClick2);
     document.addEventListener("scroll", replace, { capture: true, passive: true });
@@ -3290,6 +3421,7 @@ var RSM = (() => {
     pressHadSelection = false;
     if (selecting) return;
     if (target.closest(TAP_TARGETS)) return;
+    if (target.closest("mark.rsm-hl, .mathblock[data-hl-id]")) return;
     if (target.matches(FOLD_LABEL)) {
       openHandrail(target.closest(".hr"));
       return;
@@ -3453,10 +3585,12 @@ var RSM = (() => {
         ev.preventDefault();
         return;
       }
-      const zone = ev.target.closest(".as-paragraph > .hr-content-zone");
+      const zone = ev.target.closest(
+        ".as-paragraph > .hr-content-zone, mark.rsm-hl, .mathblock[data-hl-id]"
+      );
       if (!zone) return;
       const blocks = [];
-      for (let el = zone.parentElement.closest(".hr[tabindex]"); el; el = el.parentElement.closest(".hr[tabindex]")) {
+      for (let el = zone.closest(".hr[tabindex]"); el; el = el.parentElement.closest(".hr[tabindex]")) {
         blocks.push([el, el.getAttribute("tabindex")]);
         el.removeAttribute("tabindex");
       }

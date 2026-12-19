@@ -38,6 +38,15 @@ row is open also removes the highlight, and so does selecting text inside a
 highlight and pressing ``m``. Where two highlights overlap, a click there
 picks the newer one.
 
+Clicking a highlight also selects its words. While the row is open, the
+highlight follows the selection: Shift+click, or Shift and the arrow keys,
+change which words it covers. On a phone, a tap on a highlight selects its
+words, and dragging the phone's selection handles changes them. A new
+selection made elsewhere ends the change, and the row of colors then makes a
+new highlight. The change is saved when the row closes, by a click or tap
+outside, ``Escape`` or a color. A highlight keeps its last words when the
+selection is emptied or moves out of the page's text.
+
 A link inside a highlight works as it does elsewhere: a click on it shows its
 tooltip or follows it. A click on any other part of the highlight shows the
 row of colors.

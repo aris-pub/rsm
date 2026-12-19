@@ -49,6 +49,10 @@ export function spendPress() {
   spent = true;
 }
 
+// Whether the click of the press that is under way is to do nothing. Code
+// that acts before the click, such as on touchend, asks this.
+export const pressIsSpent = () => spent || toClose.length > 0;
+
 // These listeners are on window, in the capture phase, so they run before
 // every other handler of the tap. The press is stopped too: the minimap acts
 // on presses, not on clicks. A press that becomes a scroll ends without a

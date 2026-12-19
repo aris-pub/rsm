@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Readers can change which words a highlight covers. Clicking or tapping a highlight selects its words with the browser's selection, and the highlight follows the selection while its row of colors is open: Shift+click or Shift and the arrow keys on a computer, or the selection handles on a phone, change its words. A new selection made elsewhere, where both ends move at once, ends the change and shows the row for a new highlight. The change is saved when the row closes, and the selection is then removed. A page that stores readers' highlights itself gets the event `rsm:highlight` with the action `move` once, when the row closes and only if the words changed, with a copy of the whole highlight with its new `start`, `end` and `text`.
+
+### Changed
+
+- Clicking or tapping a highlight no longer gives its block the focus band. A click or tap elsewhere in the block still gives the band.
+
 ## [2.6.0] - 2026-12-19
 
 ### Added

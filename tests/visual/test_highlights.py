@@ -119,6 +119,28 @@ class TestHighlights:
         page.wait_for_timeout(300)
         assert_snapshot(page.screenshot(clip=_clip(page)))
 
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    def test_highlight_that_follows_the_selection(
+        self, serve_rsm_html, page: Page, assert_snapshot, dark
+    ):
+        # Clicking the blue highlight selects its words. Moving the end of
+        # the selection to "The term" makes the highlight cover those words too.
+        _serve(serve_rsm_html, page, dark)
+        _make_all(page)
+        page.locator('mark.rsm-hl[data-color="blue"]').first.click()
+        page.locator(".rsm-hl-row").wait_for(state="visible")
+        page.evaluate(
+            """() => {
+            const p = document.querySelector('#par-c');
+            const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+            let n; while ((n = w.nextNode())) if (n.textContent.includes('The term')) break;
+            getSelection().extend(n, n.textContent.indexOf('The term') + 8);
+        }"""
+        )
+        page.mouse.move(5, 5)
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot(clip=_clip(page)))
+
 
 PHONE = {"width": 390, "height": 844}
 

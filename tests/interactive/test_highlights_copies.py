@@ -10,7 +10,7 @@ paper's highlights get dots on the minimap.
 import pytest
 from playwright.sync_api import Page, expect
 
-from .test_highlights import SELECT, SRC
+from .test_highlights import EXTEND, SELECT, SELECTED, SRC, STORED
 
 pytestmark = pytest.mark.interactive
 
@@ -153,6 +153,40 @@ def test_a_pin_shows_highlights_and_takes_changes_both_ways(loaded: Page):
     assert _marks(loaded, "pin") == [{"color": "pink", "text": "Another"}]
 
 
+def test_the_words_of_a_highlight_change_in_a_pin(loaded: Page):
+    _make_in_paper(loaded, "green")
+    _pin_section(loaded)
+    loaded.locator(f"{PIN} mark.rsm-hl").first.click()
+    expect(_row(loaded)).to_be_visible()
+    assert loaded.evaluate(SELECTED) == "enough words"
+    in_pin = loaded.evaluate(
+        f"() => !!getSelection().anchorNode.parentElement.closest('{PIN}')"
+    )
+    assert in_pin
+    loaded.evaluate(EXTEND, [PIN, "select", True])
+    loaded.wait_for_timeout(200)
+    assert _marks(loaded, "pin") == [{"color": "green", "text": "enough words to select"}]
+    assert _marks(loaded, "paper") == [{"color": "green", "text": "enough words to select"}]
+    loaded.keyboard.press("Escape")
+    expect(_row(loaded)).to_be_hidden()
+    stored = loaded.evaluate(STORED)
+    assert [h["text"] for h in stored] == ["enough words to select"]
+
+
+def test_the_words_of_a_highlight_change_in_a_tooltip(loaded: Page):
+    _make_in_paper(loaded, "green")
+    _open_tooltip(loaded)
+    loaded.locator(f"{TIP} mark.rsm-hl").first.click()
+    expect(_row(loaded)).to_be_visible()
+    assert loaded.evaluate(SELECTED) == "enough words"
+    loaded.evaluate(EXTEND, [".tooltipster-base", "select", True])
+    loaded.wait_for_timeout(200)
+    expect(loaded.locator(TIP)).to_be_visible()
+    assert _marks(loaded, "tip") == [{"color": "green", "text": "enough words to select"}]
+    loaded.keyboard.press("Escape")
+    assert [h["text"] for h in loaded.evaluate(STORED)] == ["enough words to select"]
+
+
 def test_copies_get_no_minimap_dots(loaded: Page):
     _make_in_paper(loaded, "green")
     _pin_section(loaded)
@@ -211,3 +245,28 @@ def test_the_state_view_shows_highlights_and_takes_changes(state: Page):
     state.keyboard.press("m")
     expect(state.locator("#lp-10 mark.rsm-hl", has_text="Step")).to_have_count(1)
     assert state.evaluate("() => scrollY") == scroll
+
+
+def test_the_words_of_a_highlight_change_in_the_state_view(state: Page):
+    state.evaluate(SELECT, ["#lp-10", "ten uses", "#lp-10", "ten uses"])
+    expect(_row(state)).to_be_visible()
+    state.locator('.rsm-hl-row button[aria-label="Highlight green"]').click()
+    _open_state(state)
+    state.locator(f"{STATE_GOAL} mark.rsm-hl").first.click()
+    expect(_row(state)).to_be_visible()
+    assert state.evaluate(SELECTED) == "ten uses"
+    state.evaluate(
+        """(goal) => {
+        const root = document.querySelector(goal);
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let n; while ((n = w.nextNode())) if (n.textContent.includes('ten uses')) break;
+        const i = n.textContent.indexOf('ten uses');
+        getSelection().setBaseAndExtent(n, i, n, i + 7);
+    }""",
+        STATE_GOAL,
+    )
+    state.wait_for_timeout(200)
+    expect(state.locator(f"{STATE_GOAL} mark.rsm-hl")).to_have_text("ten use")
+    expect(state.locator("#lp-10 mark.rsm-hl")).to_have_text("ten use")
+    state.keyboard.press("Escape")
+    expect(_row(state)).to_be_hidden()
