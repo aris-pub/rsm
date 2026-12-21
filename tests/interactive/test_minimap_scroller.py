@@ -368,3 +368,31 @@ def test_attribute_marks_on_a_built_page(page: Page, folder_build):
     }"""
     )
     assert abs(_dots(page)[0]["y"] - want) < 2
+
+
+def _map_rows_in_view(page: Page) -> list[str]:
+    return page.evaluate(
+        """() => [...document.querySelectorAll('#mount .rsm-map-step.in-view .rsm-map-row')]
+            .map((a) => a.textContent.trim())"""
+    )
+
+
+def test_map_view_follows_the_element_that_scrolls(host: Page):
+    host.click('#mount .rail-strip-btn[data-view="contents"]')
+    host.wait_for_selector("#mount .proof-rail.open")
+    host.click('#mount .rail-toc-switch .toc-switch-btn[data-toc-view="map"]')
+    host.wait_for_selector("#mount .rsm-map-row")
+    host.wait_for_timeout(300)
+    labels = host.locator("#mount .rsm-map-row").all_text_contents()
+    assert labels == ["1. Introduction", "2. Results", "3. Discussion"]
+    assert "1. Introduction" in _map_rows_in_view(host)
+    host.evaluate(
+        """() => {
+        const sc = document.getElementById('scroller');
+        const el = document.getElementById('sec-discussion');
+        sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+    }"""
+    )
+    host.wait_for_timeout(300)
+    rows = _map_rows_in_view(host)
+    assert "3. Discussion" in rows and "1. Introduction" not in rows

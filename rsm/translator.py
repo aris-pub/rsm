@@ -163,10 +163,19 @@ _TOC_LIST_ICON = _tabler(
     '<path d="M9 6l11 0"/><path d="M9 12l11 0"/><path d="M9 18l11 0"/>'
     '<path d="M5 6l0 .01"/><path d="M5 12l0 .01"/><path d="M5 18l0 .01"/>'
 )
+# Tabler map: the Map button of the sidebar's Contents switch.
+_TOC_MAP_ICON = _tabler(
+    '<path d="M3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3v-13"/>'
+    '<path d="M9 4v13"/><path d="M15 7v13"/>'
+)
 
 
 def _toc_switch(
-    tree: bool, extra_class: str = "", app_tip: bool = False, graph_switch: bool = False
+    tree: bool,
+    extra_class: str = "",
+    app_tip: bool = False,
+    graph_switch: bool = False,
+    map_view: bool = False,
 ) -> str:
     """The list/graph buttons of a table of contents. *tree* is the view shown
     first. braiid.css hides the page's buttons until html.has-toc-switch is
@@ -175,13 +184,19 @@ def _toc_switch(
 
     With *graph_switch* the box also holds one switch labelled Graph. BRAIID
     shows the two buttons and hides the switch. Book shows the switch, which
-    adds the graph beside a list that is always shown."""
-    buttons = []
-    for view, label, icon in (
+    adds the graph beside a list that is always shown.
+
+    With *map_view* (the sidebar panel) a third button shows the Map, which
+    minimap.js draws. It is never the view shown first."""
+    views = [
         ("list", "Show as list", _TOC_LIST_ICON),
         ("tree", "Show as graph", _RAIL_CONTENTS_ICON),
-    ):
-        pressed = "true" if (view == "tree") == tree else "false"
+    ]
+    if map_view:
+        views.append(("map", "Show as map", _TOC_MAP_ICON))
+    buttons = []
+    for view, label, icon in views:
+        pressed = "true" if view != "map" and (view == "tree") == tree else "false"
         buttons.append(
             f'<button type="button" class="toc-switch-btn" data-toc-view="{view}" '
             + (f'data-tip="{label}" ' if app_tip else f'title="{label}" ')
@@ -285,7 +300,7 @@ _READING_CONTROLS = [
     # Left out when the author turned the map off with :no-minimap:.
     (
         "minimap",
-        "Map",
+        "Minimap",
         [("on", "Show the document map"), ("off", "Hide the document map")],
         "on",
     ),
@@ -360,7 +375,7 @@ def reading_panel(
     .rail-reading element.
 
     typeface_default is the tile that rests pressed when the reader has saved
-    no typeface: the document's own typography. minimap leaves out the Map row
+    no typeface: the document's own typography. minimap leaves out the Minimap row
     when False. standalone leaves out the Legible typeface, whose font a
     standalone page does not have."""
     from html import escape
@@ -4426,6 +4441,7 @@ class HandrailsTranslator(Translator):
             assert graph is not None
             doc_panels.append(
                 f'<div class="rail-panel rail-doc-map{" tree" if rail_tree else ""}">'
+                '<div class="rsm-map"></div>'
                 f"{self._toc_tree_svg(graph)}{self._rail_toc_list()}</div>"
             )
         if has_notation:
@@ -4600,7 +4616,7 @@ class HandrailsTranslator(Translator):
         document_section = (
             '<div class="rail-section rail-document">'
             + (
-                _toc_switch(rail_tree, "rail-toc-switch", app_tip=True)
+                _toc_switch(rail_tree, "rail-toc-switch", app_tip=True, map_view=True)
                 if has_contents
                 else ""
             )

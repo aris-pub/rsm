@@ -536,7 +536,7 @@ def test_contents_switch_in_the_panel(page: Page, interactive_server: str):
                 return {w: r.width, h: r.height, tip: b.dataset.tip || null,
                     title: b.getAttribute('title')}; })"""
         )
-        assert len(info) == 2, info
+        assert len(info) == 3, info
         rem = page.evaluate("() => parseFloat(getComputedStyle(document.documentElement).fontSize)")
         # A tile of the segmented control: the 20px icon, a sixth chunk of
         # padding at each side and a twelfth chunk above and below it.

@@ -194,3 +194,32 @@ def test_no_view_has_a_hint():
     html = _sidebar(SIDEBAR_SRC)
     assert "data-hint" not in html
     assert "rail-hint" not in html
+
+
+def test_sidebar_switch_has_map_as_its_third_choice():
+    card = _rail_card_top(_sidebar(SIDEBAR_SRC))
+    assert re.findall(r'data-toc-view="(\w+)"', card) == ["list", "tree", "map"]
+    btn = _button(card, "map")
+    assert 'aria-label="Show as map"' in btn
+    assert 'data-tip="Show as map"' in btn
+    assert 'aria-pressed="false"' in btn
+
+
+def test_page_switch_has_no_map():
+    html = rsm.render(LIST_SRC, handrails=True, source_offsets=False)
+    nav = html[html.index('<nav class="toc') :]
+    nav = nav[: nav.index("</nav>")]
+    assert 'data-toc-view="map"' not in _switch(nav)
+
+
+def test_contents_panel_holds_the_map():
+    html = _sidebar(SIDEBAR_SRC)
+    panel = html[html.index('<div class="rail-panel rail-doc-map') :]
+    panel = panel[: panel.index("</ul></div>")]
+    assert '<div class="rsm-map"' in panel
+
+
+def test_no_map_without_numbered_sections():
+    html = _sidebar("# Plain\n\nJust text.\n")
+    assert "rsm-map" not in html
+    assert 'data-toc-view="map"' not in html

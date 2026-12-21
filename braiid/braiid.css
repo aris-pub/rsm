@@ -2804,6 +2804,198 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     text-overflow: ellipsis;
   }
 
+  /* The Map view (minimap.js) shows the marks of the minimap in columns that
+     fill top to bottom, each with its name. A column is a flex column of
+     steps: a row, a highlight dot, an end of the grey box or the column's
+     end. minimap.js gives each step its share of the column's stretch of
+     paper in --map-share, and the step takes that share of the column's free
+     room as the gap above it, so the gaps follow the paper's length and rows
+     never overlap. --rsm-map-per-view is how many columns show at a time:
+     two on phones and in the wide panel, one in the normal panel. The next
+     column's edge shows faded at the right, and the columns scroll sideways
+     one group at a time. */
+  .rail-doc-map:not(.map) > .rsm-map { display: none; }
+  .rail-doc-map.map {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: hidden;
+  }
+  .rail-doc-map.map > :is(ul.contents, svg.toc-tree) { display: none; }
+  .rsm-map {
+    --rsm-map-gap: var(--chunk-third);
+    --rsm-map-peek: calc(var(--chunk-half) + var(--chunk-twelfth));
+    /* The left edge of a column's line, and of the names. */
+    --rsm-map-line: var(--chunk-third);
+    --rsm-map-text: calc(var(--rsm-map-line) + var(--chunk-quarter));
+    container: rsm-map / inline-size;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--chunk-sixth);
+    padding-top: var(--chunk-sixth);
+  }
+  .rsm-map-cols {
+    --rsm-map-per-view: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    gap: var(--rsm-map-gap);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--chunk)), transparent calc(100% - var(--chunk-twelfth)));
+  }
+  .rsm-map-cols::-webkit-scrollbar { display: none; }
+  /* Room after the last column, so that the last group scrolls to the left
+     edge as the others do. */
+  .rsm-map-cols::after { content: ""; flex: none; width: var(--rsm-map-peek); }
+  .rsm-map-col {
+    position: relative;
+    flex: none;
+    width: calc((100% - var(--rsm-map-per-view) * var(--rsm-map-gap) - var(--rsm-map-peek)) / var(--rsm-map-per-view));
+    display: flex;
+    flex-direction: column;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  /* The normal panel is at most --rsm-side-max (28rem) wide and the wide one
+     at least twice 6 chunks (36rem), so the map is wide only in the wide
+     panel. */
+  @container rsm-map (width >= 30rem) {
+    .rsm-map-cols { --rsm-map-per-view: 2; }
+    .rsm-map-col:nth-child(even) { scroll-snap-align: none; }
+  }
+  @container rsm-page (width < 768px) {
+    .rsm-map-cols { --rsm-map-per-view: 2; }
+    .rsm-map-col:nth-child(even) { scroll-snap-align: none; }
+  }
+  .rsm-map-col::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--rsm-map-line);
+    width: var(--border-thin);
+    border-radius: var(--border-extrathin);
+    background: var(--border-primary);
+  }
+  .rsm-map-step {
+    position: relative;
+    isolation: isolate;
+    flex: var(--map-share, 0) 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  /* The paper's link rules give a link padding and a negative margin. */
+  .rsm-map .rsm-map-row {
+    position: relative;
+    display: block;
+    margin: calc(var(--chunk-sixth) - var(--border-thin)) 0 0;
+    padding: 0;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  /* The mark on the line, centred on the name's first line: the shapes and
+     colours of the minimap's marks. */
+  .rsm-map-row::before {
+    content: "";
+    position: absolute;
+    top: var(--chunk-sixth);
+    left: calc(var(--rsm-map-line) + var(--border-thin) / 2);
+    width: var(--chunk-sixth);
+    height: var(--mm-mark);
+    border-radius: var(--radius-sm);
+    transform: translate(-50%, -50%);
+    background: var(--text-subtle);
+    opacity: 0.6;
+  }
+  .rsm-map-row.mm-top::before { width: var(--chunk-quarter); height: var(--mm-mark-top); opacity: 0.9; }
+  .rsm-map-row.mm-figure::before { background: var(--primary-500); opacity: 1; }
+  .rsm-map-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    margin-left: var(--rsm-map-text);
+    font: var(--weight-regular) var(--text-sm)/var(--chunk-third) var(--font-body);
+    color: var(--text-subtle);
+  }
+  .rsm-map-row.mm-top .rsm-map-name {
+    font-size: var(--text-small);
+    font-weight: var(--weight-semi);
+    color: var(--text-body);
+  }
+  .rsm-map-row.mm-figure .rsm-map-name { color: var(--primary-600); }
+  /* A highlight's dot, in a strip left of the line, in its swatch colour. */
+  .rsm-map-dot {
+    position: absolute;
+    left: var(--chunk-twelfth);
+    bottom: 0;
+    z-index: 1;
+    width: var(--chunk-sixth);
+    height: var(--chunk-sixth);
+    border-radius: 50%;
+    transform: translateY(50%);
+    background: var(--text-subtle);
+  }
+  /* The grey box over the part of the paper on screen, as on the minimap. It
+     reaches a little past its two ends, so that it shows when the part on
+     screen is a short stretch of the paper. */
+  .rsm-map-step.in-view::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--gray-600);
+    opacity: 0.25;
+  }
+  .rsm-map-step.view-first::before {
+    top: calc(-1 * var(--chunk-quarter));
+    border-top-left-radius: var(--radius-md);
+    border-top-right-radius: var(--radius-md);
+  }
+  .rsm-map-step.view-last::before {
+    bottom: calc(-1 * var(--chunk-quarter));
+    border-bottom-left-radius: var(--radius-md);
+    border-bottom-right-radius: var(--radius-md);
+  }
+  /* The dots under the map, one per group of columns. With one group they
+     keep their room, and so does the empty pager before the dots are made,
+     so that the columns do not change height. */
+  .rsm-map-pager {
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--chunk-sixth) - var(--border-thin));
+    min-height: calc(var(--chunk-sixth) - var(--border-thin));
+  }
+  .rsm-map-pager.is-single { visibility: hidden; }
+  .rsm-map-pager button {
+    flex: none;
+    width: calc(var(--chunk-sixth) - var(--border-thin));
+    height: calc(var(--chunk-sixth) - var(--border-thin));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--border-primary);
+    cursor: pointer;
+  }
+  .rsm-map-pager button[aria-pressed="true"] { background: var(--text-subtle); }
+  /* While Map is chosen the panel is as tall as it can be, and the card
+     fills it. */
+  .proof-rail.active.open.scope-document.doc-view-map:has(> .rail-document > .rail-doc-map.map) {
+    height: calc(100vh - var(--rail-top) - var(--chunk-third));
+  }
+  .proof-rail.active.open.scope-document.doc-view-map > .rail-document:has(> .rail-doc-map.map) {
+    flex: 1 1 auto;
+  }
+
   .proof-rail-item { display: none; min-height: 0; }
   /* A little more breathing room below the sub-tabs than the row gap alone. */
   .proof-rail-item.shown {
@@ -5187,7 +5379,18 @@ html.touch {
   /* A 1-chunk button and the strip's padding on each side. */
   --rail-strip-width: calc(var(--chunk) + 2 * var(--chunk-twelfth));
   --rail-top: calc(var(--chunk) + 2 * var(--chunk-third));
-  --rail-panel-width: max(6 * var(--chunk), min(var(--rsm-side-max), (100cqw - var(--rsm-text-max)) / 2 - 2 * var(--chunk-third)));
+  --rail-panel-base: max(6 * var(--chunk), min(var(--rsm-side-max), (100cqw - var(--rsm-text-max)) / 2 - 2 * var(--chunk-third)));
+  --rail-panel-width: var(--rail-panel-base);
+}
+/* While the Contents card shows the Map, the panel is twice as wide, but
+   only when the text keeps its full width beside it: when the window holds
+   the text column, three gaps and the wide panel. The clamp is 0 below that
+   width and the normal width from 1px less than it, so the panel is either
+   wide or normal. */
+html.rail-open:has(.proof-rail.open.scope-document.doc-view-map > .rail-document > .rail-doc-map.map) {
+  --rail-panel-width: calc(var(--rail-panel-base) + clamp(0px,
+    (100cqw - var(--rsm-text-max) - 3 * var(--chunk-third) - 2 * var(--rail-panel-base) + var(--border-extrathin)) * 1000,
+    var(--rail-panel-base)));
 }
 
 /* The strip and the phone bottom bar are rendered by the HTML but only work
@@ -5390,6 +5593,12 @@ html:has(> body > main.manuscriptwrapper) {
   .manuscriptwrapper .proof-rail.active.open.scope-proof.proof-view-map:not(.no-proof) {
     height: 62vh;
   }
+  /* While Map is chosen the sheet reaches the top of the screen. */
+  .manuscriptwrapper .proof-rail.active.open.scope-document.doc-view-map:has(> .rail-document > .rail-doc-map.map) {
+    top: var(--chunk-sixth);
+    height: auto;
+    max-height: none;
+  }
   /* The graph's card fills that height. */
   .manuscriptwrapper .proof-rail.active.open.scope-document.doc-view-map > .rail-document,
   .manuscriptwrapper .proof-rail.active.open.scope-proof.proof-view-map:not(.no-proof) > .rail-proof {
@@ -5447,6 +5656,11 @@ html.has-rail.rail-phone:has(> body > main.manuscriptwrapper > .rail-strip) { sc
 html.has-rail.rail-phone.rail-open body:has(> main.manuscriptwrapper > .rail-strip) {
   padding-bottom: calc(48px + 3 * var(--chunk-sixth) + var(--border-extrathin)
     + var(--rail-sheet-h, 62vh) + var(--chunk-half) + env(safe-area-inset-bottom, 0px));
+}
+/* A sheet that reaches the top of the screen, as it does while Map is chosen,
+   covers the whole paper, so the page leaves no room for it. */
+html.has-rail.rail-phone.rail-open:has(.proof-rail.open.scope-document.doc-view-map > .rail-document > .rail-doc-map.map) body:has(> main.manuscriptwrapper > .rail-strip) {
+  padding-bottom: calc(48px + 2 * var(--chunk-sixth) + var(--chunk-half) + env(safe-area-inset-bottom, 0px));
 }
 
 
@@ -5577,6 +5791,8 @@ html.has-rail.rail-phone.rail-open body:has(> main.manuscriptwrapper > .rail-str
    element that scrolls when a page passes one), so with scripting off the page
    keeps it. Below the sidebar (z-index 40 to 42), menus and modals. */
 .rsm-minimap-on { scrollbar-width: none; }
+/* The heights of the marks, on the strip and in the Map view. */
+:root { --mm-mark: 3px; --mm-mark-top: 4px; }
 .rsm-minimap-on::-webkit-scrollbar { display: none; }
 
 .rsm-minimap {
@@ -5635,14 +5851,14 @@ html.has-rail.rail-phone.rail-open body:has(> main.manuscriptwrapper > .rail-str
 }
 .rsm-minimap-mark.mm-section::after {
   flex: 1 1 auto;
-  height: 3px;
+  height: var(--mm-mark);
   margin-inline: 4px;
   background: var(--text-subtle);
 }
-.rsm-minimap-mark.mm-section.mm-top::after { height: 4px; margin-inline: 2px; }
+.rsm-minimap-mark.mm-section.mm-top::after { height: var(--mm-mark-top); margin-inline: 2px; }
 .rsm-minimap-mark.mm-figure::after {
   width: 60%;
-  height: 3px;
+  height: var(--mm-mark);
   margin-inline: auto;
   background: var(--primary-500);
 }
@@ -5914,6 +6130,11 @@ mark.rsm-hl[data-color="purple"],
 .rsm-minimap .rsm-minimap-mark.mm-dot[data-mark="blue"]::after { background: var(--blue-300); }
 .rsm-minimap .rsm-minimap-mark.mm-dot[data-mark="pink"]::after { background: var(--pink-300); }
 .rsm-minimap .rsm-minimap-mark.mm-dot[data-mark="purple"]::after { background: var(--purple-300); }
+.rsm-map-dot[data-mark="yellow"] { background: var(--yellow-300); }
+.rsm-map-dot[data-mark="green"] { background: var(--green-300); }
+.rsm-map-dot[data-mark="blue"] { background: var(--blue-300); }
+.rsm-map-dot[data-mark="pink"] { background: var(--pink-300); }
+.rsm-map-dot[data-mark="purple"] { background: var(--purple-300); }
 
 @media print {
   .rsm-hl-row { display: none; }

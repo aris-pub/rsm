@@ -95,11 +95,12 @@ SIDEBAR_FIXTURES = {
     "pinned_wide",
     "nested_menus",
     "pin_nested",
+    "map_long",
 }
 
 # Fixtures whose :figure: assets must be read at build time. Asset paths resolve
 # from the working directory, so these build from inside the fixtures folder.
-ASSET_FIXTURES = {"minimap"}
+ASSET_FIXTURES = {"minimap", "map_long"}
 
 
 @pytest.fixture(scope="session")

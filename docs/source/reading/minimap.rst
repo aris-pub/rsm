@@ -74,15 +74,30 @@ On a touch screen
 -----------------
 
 On a phone, the map shows only while the page scrolls or the strip is
-touched. The first tap on a mark shows its title, and a second tap goes
+touched, and it has a mark for each top-level section only, so that a finger
+can pick one. The dots of highlights stay.
+
+- Tap the strip to see the title of the nearest section. Tap the same mark
+  again, or tap the title, to go there.
+- Drag along the strip to scroll, as with a scroll bar. While you drag, the
+  title of the section that you pass shows.
+- The title stays for three seconds after you lift your finger, and the
+  strip stays while the title shows.
+
+On a tablet, the first tap on a mark shows its title, and a second tap goes
 there.
+
+The **Map** choice of the Contents view in the sidebar shows every section,
+subsection and figure of the document with its name, in columns that fill
+the screen. See :ref:`reading-sidebar`.
 
 
 Turn the map off
 ----------------
 
-A reader can hide the map with the **Map** setting in the Reading view of the
-sidebar (see :ref:`reading-sidebar`). The choice applies to every RSM page from
-the same website. An author can leave the map out of a document with
-``:no-minimap:`` in its ``:config:`` block. Without JavaScript, the page has
-the browser's own scroll bar.
+A reader can hide the map with the **Minimap** setting in the Reading view of
+the sidebar (see :ref:`reading-sidebar`). The setting applies to every RSM
+page from the same website. An author can leave the map out of a document
+with ``:no-minimap:`` in its ``:config:`` block. In both cases the Map choice
+of the Contents view stays. Without JavaScript, the page has the browser's own
+scroll bar.

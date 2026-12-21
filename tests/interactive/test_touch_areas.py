@@ -536,7 +536,7 @@ SHEET_TAB_ROW = ["sheet tab", ".rail-tab", ALONE, ALONE, "half", 2]
 # The rows of each sidebar view, by the name of the view.
 VIEW_ROWS = {
     "contents": [
-        ["list and graph switch", ".toc-switch-btn", ALONE, ALONE, "half", 2],
+        ["Contents switch", ".toc-switch-btn", ALONE, ALONE, "half", 3],
         ["Contents graph node", ".rail-doc-map a.toc-node", ALONE, ALONE, "half", 4],
     ],
     "notation": [
