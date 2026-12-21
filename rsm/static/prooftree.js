@@ -20,6 +20,7 @@ import { setupStrip, resetStrip } from "./sidebar.js";
 import { listen, drop } from "./latest.js";
 import { cloneWithoutRawHtml } from "./rawhtml.js";
 import { wireReadingPanel } from "./reading.js";
+import { isPhone } from "./phone.js";
 
 export function setup(root = document) {
   drop("prooftree:");
@@ -118,7 +119,7 @@ export function setup(root = document) {
     const layout = Object.assign(saved, {
       docView: rail.classList.contains("doc-view-notation") ? "notation" : "doc-map",
       proofView: rail.classList.contains("proof-view-state") ? "state" : "proof-map",
-    }, docMap ? { contentsView: docMap.classList.contains("tree") ? "tree" : "list" } : {},
+    }, docMap ? { contentsView: contentsView() } : {},
     extra || {});
     try {
       localStorage.setItem(lsKey, JSON.stringify(layout));
@@ -127,20 +128,26 @@ export function setup(root = document) {
     }
   }
 
-  // The Contents view shows the sections as a graph or as a list. This choice
-  // is separate from the one for the table of contents in the page.
+  // The Contents view shows the sections as a list, a graph ("tree") or a map
+  // (drawn by minimap.js). This choice is separate from the one for the table
+  // of contents in the page.
   const docMap = rail.querySelector(".rail-doc-map");
   const contentsButtons = rail.querySelectorAll(".rail-toc-switch .toc-switch-btn");
-  function setContentsView(tree) {
+  function contentsView() {
+    if (docMap.classList.contains("map")) return "map";
+    return docMap.classList.contains("tree") ? "tree" : "list";
+  }
+  function setContentsView(view) {
     if (!docMap) return;
-    docMap.classList.toggle("tree", tree);
+    docMap.classList.toggle("tree", view === "tree");
+    docMap.classList.toggle("map", view === "map");
     for (const btn of contentsButtons) {
-      btn.setAttribute("aria-pressed", String((btn.dataset.tocView === "tree") === tree));
+      btn.setAttribute("aria-pressed", String(btn.dataset.tocView === view));
     }
   }
   for (const btn of contentsButtons) {
     btn.addEventListener("click", () => {
-      setContentsView(btn.dataset.tocView === "tree");
+      setContentsView(btn.dataset.tocView);
       saveLayout();
     });
   }
@@ -201,7 +208,7 @@ export function setup(root = document) {
         selectSubview(saved.docView === "notation" ? "notation" : "doc-map");
       }
       if (saved.proofView) selectSubview(saved.proofView === "state" ? "state" : "proof-map");
-      if (saved.contentsView) setContentsView(saved.contentsView === "tree");
+      if (["list", "tree", "map"].includes(saved.contentsView)) setContentsView(saved.contentsView);
     }
   } catch (e) {
     /* ignore malformed saved layout */
@@ -209,8 +216,9 @@ export function setup(root = document) {
 
   // The strip (desktop) / bottom bar (phones) that opens this panel.
   const strip = root.querySelector(".rail-strip");
+  let stripApi = null;
   if (strip) {
-    setupStrip(strip, rail, {
+    stripApi = setupStrip(strip, rail, {
       selectScope,
       selectSubview,
       currentScope,
@@ -224,6 +232,13 @@ export function setup(root = document) {
       },
     });
   }
+
+  // A row of the Map goes to its place in the paper (its link changes the
+  // hash). On phones the sheet covers the paper while Map is chosen, so the
+  // sheet closes.
+  rail.addEventListener("click", (ev) => {
+    if (stripApi && ev.target.closest(".rsm-map-row") && isPhone(rail)) stripApi.close();
+  });
 
   // ---- proof auto-follow ----
 

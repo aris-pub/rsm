@@ -120,3 +120,19 @@ class TestMinimapPhone:
     def test_hidden_at_rest(self, serve_rsm_html, page: Page, assert_snapshot, dark):
         _serve(serve_rsm_html, page, PHONE, dark)
         assert_snapshot(page.screenshot())
+
+    # A param that starts with "phone" gives the test a touch context.
+    @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+    @pytest.mark.parametrize("form", ["phone"])
+    def test_name_after_a_tap(
+        self, serve_rsm_html, page: Page, assert_snapshot, form, dark
+    ):
+        _serve(serve_rsm_html, page, PHONE, dark)
+        page.evaluate("() => window.scrollTo(0, 1500)")
+        page.wait_for_timeout(200)
+        idx = page.locator(".rsm-minimap-links a").all_text_contents().index("2. Results")
+        box = page.locator(".rsm-minimap-mark").nth(idx).bounding_box()
+        page.touchscreen.tap(PHONE["width"] - 6, box["y"] + box["height"] / 2 + 30)
+        page.wait_for_selector(".rsm-minimap-tip.is-visible")
+        page.wait_for_timeout(300)
+        assert_snapshot(page.screenshot())

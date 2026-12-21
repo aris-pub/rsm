@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- The Contents view of the sidebar has a third choice beside List and Graph: Map. The map shows every section, subsection and figure that the minimap marks, each with its name, at its place in the paper, so that the space between two names follows the length of the paper between them. The names fill columns from top to bottom, a column ends before a section once it is about three quarters full, and the map continues in the next column. Two columns show at a time with the edge of the next one at the right, and dots under the map show which columns are showing. Readers move to other columns by swiping, by clicking the dots or with the left and right arrow keys, and the map opens on the columns that hold the reader's place. The part of the paper on screen has a grey box and highlights show as dots, as on the minimap. A click or tap on a name goes there and changes the address as a Contents entry does, and the up and down arrow keys move between names. On phones the sheet reaches the top of the screen while Map is chosen and closes after a tap on a name. On computers the panel is twice as wide while Map is chosen when the window has room for that beside the text, and otherwise shows one column at a time. The choice is remembered with the other sidebar views, and the map works when the minimap is turned off. The Book theme has the map too, drawn with its own thread and nodes.
+
+### Changed
+
+- On phones the minimap marks only the top-level sections, and a tap anywhere on the strip shows the name of the nearest one. A second tap on the same mark, or a tap on the name, goes there. Dragging along the strip still scrolls, and it now shows the name of the section that it passes. The name stays three seconds after the finger lifts, takes taps over a band one chunk tall, and keeps the strip showing. Highlight dots stay on the phone strip, and the strip on computers is unchanged.
+- The Reading setting that hides the minimap is called Minimap, as Map is now a choice of the Contents view.
+
 ## [2.7.0] - 2026-12-19
 
 ### Added

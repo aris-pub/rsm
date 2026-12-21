@@ -770,32 +770,182 @@ def test_phone_touch_drag_scrolls_the_page(touch_page: Page, interactive_server:
     assert seen[-1] > max_y * 0.9
 
 
-def test_phone_first_tap_shows_the_label_second_tap_goes_there(
-    touch_page: Page, interactive_server: str
+PHONE_LABELS = ["1. Introduction", "2. Results", "3. Discussion"]
+
+
+def test_phone_strip_marks_only_top_level_sections(page: Page, interactive_server: str):
+    _load(page, interactive_server, size=PHONE)
+    assert page.locator(".rsm-minimap-links a").all_text_contents() == PHONE_LABELS
+    assert page.locator(".rsm-minimap-marks .rsm-minimap-mark").count() == 3
+
+
+def test_phone_strip_keeps_the_dots(page: Page, interactive_server: str):
+    _load(page, interactive_server, size=PHONE)
+    page.evaluate(
+        """() => {
+        const ps = [...document.querySelectorAll('.manuscript p')]
+            .filter((p) => p.getClientRects().length);
+        for (const i of [0, Math.floor(ps.length / 2), ps.length - 1])
+            ps[i].setAttribute('data-minimap-mark', 'yellow');
+    }"""
+    )
+    page.wait_for_function(
+        "() => document.querySelectorAll('.rsm-minimap-dots .rsm-minimap-mark').length === 3"
+    )
+
+
+def test_strip_marks_everything_again_when_the_page_widens(
+    page: Page, interactive_server: str
 ):
-    """As with notes: a finger cannot hover, so the first tap on a mark shows
-    its label without moving the page, and a second tap on it goes there."""
-    page = touch_page
-    _load_touch(page, interactive_server)
+    _load(page, interactive_server, size=PHONE)
+    page.set_viewport_size(DESKTOP)
+    page.wait_for_function(
+        f"() => document.querySelectorAll('.rsm-minimap-links a').length === {len(LABELS)}"
+    )
+    assert page.locator(".rsm-minimap-links a").all_text_contents() == LABELS
+
+
+def _tap(cdp, x: float, y: float) -> None:
+    _touch(cdp, "touchStart", x, y)
+    _touch(cdp, "touchEnd", 0, 0)
+
+
+def _tip(page: Page):
+    return page.locator(".rsm-minimap-tip")
+
+
+def _awake_touch_page(page: Page, server: str):
+    _load_touch(page, server)
     cdp = page.context.new_cdp_session(page)
     page.evaluate("() => window.scrollBy(0, 1)")
     page.wait_for_timeout(150)
-    m = _mark(page, "2. Results")
-    track = _track(page)
-    y = track["y"] + m["y"] + 20  # within the 24px touch reach, not the 12px mouse one
+    return cdp
+
+
+def _between_results_and_discussion(page: Page) -> float:
+    """A point on the strip well away from every mark, nearest to 2. Results."""
+    results = _mark(page, "2. Results")
+    discussion = _mark(page, "3. Discussion")
+    gap = discussion["y"] - results["y"]
+    assert gap * 0.4 > 24, "the point must be out of the old touch reach"
+    return _track(page)["y"] + results["y"] + gap * 0.4
+
+
+def test_phone_tap_shows_the_nearest_section_name(
+    touch_page: Page, interactive_server: str
+):
+    page = touch_page
+    cdp = _awake_touch_page(page, interactive_server)
+    y = _between_results_and_discussion(page)
     before = page.evaluate("() => window.scrollY")
-    _touch(cdp, "touchStart", PHONE["width"] - 6, y)
-    _touch(cdp, "touchEnd", 0, 0)
-    page.wait_for_timeout(400)
-    assert page.locator(".rsm-minimap-tip").inner_text() == "2. Results"
-    assert page.locator(".rsm-minimap-tip").is_visible()
-    assert page.evaluate("() => window.scrollY") == before, (
-        "the first tap moved the page"
-    )
-    _touch(cdp, "touchStart", PHONE["width"] - 6, y)
-    _touch(cdp, "touchEnd", 0, 0)
+    _tap(cdp, PHONE["width"] - 6, y)
+    page.wait_for_timeout(300)
+    assert _tip(page).inner_text() == "2. Results"
+    assert _tip(page).is_visible()
+    assert page.evaluate("() => window.scrollY") == before, "the tap moved the page"
+
+
+def test_phone_second_tap_on_the_same_mark_goes_there(
+    touch_page: Page, interactive_server: str
+):
+    page = touch_page
+    cdp = _awake_touch_page(page, interactive_server)
+    y = _between_results_and_discussion(page)
+    _tap(cdp, PHONE["width"] - 6, y)
+    page.wait_for_timeout(300)
+    _tap(cdp, PHONE["width"] - 6, y)
     _settle_scroll(page)
     assert abs(_top_in_viewport(page, "sec-results") - PHONE["height"] / 2) <= 2
+
+
+def test_phone_tap_on_the_name_goes_there(touch_page: Page, interactive_server: str):
+    page = touch_page
+    cdp = _awake_touch_page(page, interactive_server)
+    _tap(cdp, PHONE["width"] - 6, _between_results_and_discussion(page))
+    page.wait_for_timeout(300)
+    box = _tip(page).bounding_box()
+    _tap(cdp, box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    _settle_scroll(page)
+    assert abs(_top_in_viewport(page, "sec-results") - PHONE["height"] / 2) <= 2
+
+
+def _chunk_px(page: Page) -> float:
+    return page.evaluate(
+        """() => {
+        const d = document.createElement('div');
+        d.style.cssText = 'position:absolute;height:var(--chunk)';
+        document.querySelector('.manuscriptwrapper').appendChild(d);
+        const h = d.getBoundingClientRect().height;
+        d.remove();
+        return h;
+    }"""
+    )
+
+
+def test_phone_name_takes_taps_one_chunk_tall(
+    touch_page: Page, interactive_server: str
+):
+    page = touch_page
+    cdp = _awake_touch_page(page, interactive_server)
+    _tap(cdp, PHONE["width"] - 6, _between_results_and_discussion(page))
+    page.wait_for_timeout(300)
+    box = _tip(page).bounding_box()
+    reach = _chunk_px(page) / 2 - 1
+    assert box["height"] < 2 * reach, "the label itself stays small"
+    cx = box["x"] + box["width"] / 2
+    cy = box["y"] + box["height"] / 2
+    for dy in (-reach, reach):
+        hit = page.evaluate(
+            "([x, y]) => !!document.elementFromPoint(x, y).closest('.rsm-minimap-tip')",
+            [cx, cy + dy],
+        )
+        assert hit, f"a tap {dy:+.0f}px from the label's middle reaches it"
+
+
+def _strip_showing(page: Page) -> bool:
+    s = _phone_state(page)
+    return s["opacity"] == 1 and s["events"] == "auto"
+
+
+def test_phone_name_stays_three_seconds_with_the_strip_awake(
+    touch_page: Page, interactive_server: str
+):
+    page = touch_page
+    cdp = _awake_touch_page(page, interactive_server)
+    _tap(cdp, PHONE["width"] - 6, _between_results_and_discussion(page))
+    page.wait_for_timeout(2600)
+    assert _tip(page).is_visible()
+    assert _strip_showing(page), "the strip stays awake while the name shows"
+    page.wait_for_timeout(1000)
+    assert not _tip(page).is_visible()
+
+
+def test_phone_drag_shows_the_section_being_passed(
+    touch_page: Page, interactive_server: str
+):
+    page = touch_page
+    cdp = _awake_touch_page(page, interactive_server)
+    track = _track(page)
+    results = _mark(page, "2. Results")
+    discussion = _mark(page, "3. Discussion")
+    x = PHONE["width"] - 6
+    _touch(cdp, "touchStart", x, track["y"] + 4)
+    names = {}
+    for y in (results["y"] + 10, discussion["y"] + 10):
+        steps = 8
+        start = track["y"] + 4
+        for i in range(1, steps + 1):
+            _touch(cdp, "touchMove", x, start + (track["y"] + y - start) * i / steps)
+        page.wait_for_timeout(100)
+        names[y] = (_tip(page).is_visible(), _tip(page).inner_text())
+    assert list(names.values()) == [(True, "2. Results"), (True, "3. Discussion")]
+    assert page.evaluate("() => window.scrollY") > 0, "the drag still scrolls"
+    _touch(cdp, "touchEnd", 0, 0)
+    page.wait_for_timeout(2600)
+    assert _tip(page).is_visible() and _tip(page).inner_text() == "3. Discussion"
+    assert _strip_showing(page)
+    page.wait_for_timeout(1000)
+    assert not _tip(page).is_visible()
 
 
 def test_phone_reduced_motion_has_no_fade(page: Page, interactive_server: str):

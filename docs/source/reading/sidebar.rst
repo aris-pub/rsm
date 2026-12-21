@@ -42,10 +42,31 @@ computer:
 Contents
 --------
 
-The sections of the document, as a list or as a graph. Switch between the
-two with the buttons next to the title of the view. In the graph, point at a
-section to light the sections that it depends on and to read its beginning
-in a tooltip, and click it to go there.
+The sections of the document, as a list, as a graph or as a map. Switch
+between the three with the buttons at the top right of the view. In the
+graph, point at a section to light the sections that it depends on and to
+read its beginning in a tooltip, and click it to go there.
+
+The map shows the same marks as the map at the right edge of the window (see
+:ref:`reading-minimap`): every section, subsection and figure, each with its
+name, at its place in the document. The space between two names follows the
+length of the document between them. The marks fill a column from top to
+bottom, and a column ends before a section once it is about three quarters
+full, so the map continues in the next column. Two columns show at a time,
+and the edge of the next one shows at the right. The dots under the map show
+which columns are showing. Swipe sideways, click a dot, or press the left and
+right arrow keys to see other columns. The map opens on the columns that
+hold the part you are reading, which has a grey box, as on the map at the
+right edge. Highlights show as dots left of each column's line.
+
+Click or tap a name to go there. On a phone the sheet reaches the top of the
+screen while the map is chosen, and it closes when you tap a name. On a
+computer the panel is twice as wide while the map is chosen, when the window
+has room for that next to the text. Otherwise the panel keeps its width and
+shows one column at a time. On the map the up and down arrow keys move to the
+next or the previous name, and ``Enter`` goes there.
+
+A document without numbered sections has no Contents view, and no map.
 
 
 Notation
@@ -114,8 +135,9 @@ The settings for the text:
      - Narrow, Normal, Wide (not on phones)
    * - Theme
      - System, Light, Dark
-   * - Map
-     - Show or hide the map of the document. See :ref:`reading-minimap`.
+   * - Minimap
+     - Show or hide the map at the right edge of the window. See
+       :ref:`reading-minimap`.
 
 The settings apply to every RSM page from the same website, and the browser
 remembers them. **System** follows the light or dark mode of the computer,

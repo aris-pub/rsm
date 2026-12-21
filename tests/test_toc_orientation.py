@@ -161,18 +161,20 @@ def test_horizontal_marker_ids_are_unique():
         assert used and used <= own
 
 
+# The sidebar's Contents panel. It starts with the empty host of the Map view.
+PANEL = r'<div class="rail-panel rail-doc-map[^"]*"><div class="rsm-map"></div>(.*?)</div>'
+
+
 def test_sidebar_copy_stays_vertical():
     html = rsm.render(
         _src(":view: tree, :orientation: horizontal"), handrails=True, sidebar=True
     )
-    m = re.search(r'<div class="rail-panel rail-doc-map[^"]*">(.*?)</div>', html, re.S)
+    m = re.search(PANEL, html, re.S)
     rail = _svgs(m.group(1))
     assert len(rail) == 1
     assert rail[0].startswith('<svg class="toc-tree" ')
     default = rsm.render(_src(":view: tree"), handrails=True, sidebar=True)
-    m2 = re.search(
-        r'<div class="rail-panel rail-doc-map[^"]*">(.*?)</div>', default, re.S
-    )
+    m2 = re.search(PANEL, default, re.S)
     assert _svgs(m2.group(1)) == rail
 
 

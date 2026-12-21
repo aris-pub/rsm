@@ -3,7 +3,7 @@
 The strip itself is drawn by rsm/static/minimap.js (covered by
 tests/interactive/test_minimap.py). At build time the translator carries the
 author's :config: { :no-minimap: } as body[data-minimap="false"], which the
-script reads to stay off, and leaves the reader's Map toggle out of the
+script reads to stay off, and leaves the reader's Minimap toggle out of the
 sidebar's Reading view, since there is nothing to toggle.
 """
 
@@ -51,13 +51,14 @@ def test_plain_translator_carries_the_flag_too():
     assert 'data-minimap="false"' in _body_tag(html)
 
 
-def test_reading_view_has_a_map_toggle():
+def test_reading_view_has_a_minimap_toggle():
     html = _translate()
     row = re.search(
         r'<div class="reading-row" data-control="minimap">.*?</div></div>', html
     )
-    assert row, "the Reading view should have a Map row"
+    assert row, "the Reading view should have a Minimap row"
     row = row.group(0)
+    assert '<span class="reading-label">Minimap</span>' in row
     assert 'data-value="on"' in row and 'data-value="off"' in row
     # On is the resting choice.
     assert re.search(
