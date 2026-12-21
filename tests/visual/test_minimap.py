@@ -123,9 +123,9 @@ class TestMinimapPhone:
 
     # A param that starts with "phone" gives the test a touch context.
     @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
-    @pytest.mark.parametrize("device", ["phone"])
+    @pytest.mark.parametrize("form", ["phone"])
     def test_name_after_a_tap(
-        self, serve_rsm_html, page: Page, assert_snapshot, device, dark
+        self, serve_rsm_html, page: Page, assert_snapshot, form, dark
     ):
         _serve(serve_rsm_html, page, PHONE, dark)
         page.evaluate("() => window.scrollTo(0, 1500)")
