@@ -5754,10 +5754,8 @@ html.rsm-minimap-on::-webkit-scrollbar { display: none; }
 .rsm-minimap-tip {
   position: absolute;
   right: calc(100% + 6px);
+  display: flex;
   max-width: 18rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   transform: translateY(-50%);
   padding: var(--chunk-twelfth) var(--chunk-sixth);
   border-radius: var(--radius-md);
@@ -5769,6 +5767,19 @@ html.rsm-minimap-on::-webkit-scrollbar { display: none; }
   visibility: hidden;
 }
 .rsm-minimap-tip.is-visible { visibility: visible; }
+.rsm-minimap-tip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* On phones the name takes taps (it goes to the section), over a band one
+   chunk tall: the name itself is smaller than a finger. */
+.rsm-minimap-tip::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block: min(0px, (100% - var(--chunk)) / 2);
+}
 
 /* The marks as a list of links for screen readers and the keyboard. The links
    are visually hidden: the focused one shows as its mark's focus ring. */
@@ -5803,6 +5814,7 @@ html.rsm-minimap-on::-webkit-scrollbar { display: none; }
     pointer-events: auto;
     transition: opacity 0.1s ease;
   }
+  .rsm-minimap.is-awake .rsm-minimap-tip.is-visible { pointer-events: auto; }
   /* Stop above the sidebar's bottom bar. */
   .rail-strip ~ .rsm-minimap {
     bottom: calc(48px + 2 * var(--chunk-sixth) + var(--border-extrathin) + env(safe-area-inset-bottom, 0px));

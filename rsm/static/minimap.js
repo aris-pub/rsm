@@ -4,6 +4,10 @@
 // right edge of the viewport with a mark per section and figure and a box over
 // the part of the document on screen. It works as a scrollbar (click or drag to
 // scroll) and as a map (hover a mark to see its label, click it to go there).
+// On phones the strip marks only the top-level sections, since a finger cannot
+// pick one of many close marks. A tap shows the nearest section's name, and a
+// second tap on the same mark or a tap on the name goes there. A drag scrolls
+// and shows the name of the section that it passes.
 // Any element with a data-minimap-mark attribute also gets a mark (a dot) that
 // carries the attribute's value as data-mark, so that a page can style it.
 //
@@ -29,6 +33,7 @@ const TOUCH_HOVER_PX = 24;
 const NEAR_PX = 8;
 const DRAG_PX = 3;
 const FADE_MS = 1200;
+const NAME_MS = 3000;
 const DEBOUNCE_MS = 100;
 const READING_KEY = "rsm-reading";
 
@@ -230,7 +235,7 @@ function build(main, scroller) {
     '<div class="rsm-minimap-box"></div>' +
     '<div class="rsm-minimap-marks"></div>' +
     '<div class="rsm-minimap-dots"></div>' +
-    '<div class="rsm-minimap-tip"></div>' +
+    '<div class="rsm-minimap-tip"><span class="rsm-minimap-tip-text"></span></div>' +
     "</div>" +
     '<ul class="rsm-minimap-links"></ul>';
   const track = nav.querySelector(".rsm-minimap-track");
@@ -238,6 +243,7 @@ function build(main, scroller) {
   const marksEl = nav.querySelector(".rsm-minimap-marks");
   const dotsEl = nav.querySelector(".rsm-minimap-dots");
   const tip = nav.querySelector(".rsm-minimap-tip");
+  const tipText = nav.querySelector(".rsm-minimap-tip-text");
   const list = nav.querySelector(".rsm-minimap-links");
 
   // Right after the sidebar strip, so Tab reaches the map before the text (the
@@ -248,7 +254,11 @@ function build(main, scroller) {
   else main.prepend(nav);
 
   let phone = isPhone(nav);
-  const phoneWatch = watchPhone(nav, (now) => { phone = now; });
+  const phoneWatch = watchPhone(nav, (now) => {
+    phone = now;
+    armed = -1;
+    compute();
+  });
   let marks = [];
   let hovered = -1;
   let focused = -1;
@@ -258,7 +268,8 @@ function build(main, scroller) {
   let sleepTimer = null;
   let tipTimer = null;
   // On touch the first tap on a mark shows its label and the second goes
-  // there, as with notes: a finger cannot hover to read the label first.
+  // there, as with notes: a finger cannot hover to read the label first. On a
+  // phone this is also the mark whose name shows after a drag.
   let armed = -1;
   let computeTimer = null;
   let frame = 0;
@@ -326,7 +337,8 @@ function build(main, scroller) {
   }
 
   function compute() {
-    render(collectMarks(main, view));
+    const all = collectMarks(main, view);
+    render(phone ? all.filter((m) => m.type === "section" && m.top) : all);
     renderDots(collectDots(main, view));
     updateViewport();
   }
@@ -352,12 +364,31 @@ function build(main, scroller) {
   function wake() {
     nav.classList.add("is-awake");
     clearTimeout(sleepTimer);
-    sleepTimer = setTimeout(sleep, FADE_MS);
+    sleepTimer = setTimeout(() => {
+      sleepTimer = null;
+      sleep();
+    }, FADE_MS);
   }
   function sleep() {
-    if (drag) return;
+    if (drag || (phone && armed >= 0)) return;
     nav.classList.remove("is-awake");
     setHovered(-1);
+  }
+
+  // A name shown on a phone stays for a while after the finger lifts, and the
+  // strip stays awake while it shows, so that the reader can tap it.
+  function holdName(i) {
+    armed = i;
+    setHovered(i);
+    clearTimeout(tipTimer);
+    if (i < 0) return;
+    tipTimer = setTimeout(releaseName, NAME_MS);
+  }
+  function releaseName() {
+    clearTimeout(tipTimer);
+    armed = -1;
+    setHovered(-1);
+    if (!sleepTimer) sleep();
   }
 
   // ---- hover and labels ----
@@ -376,12 +407,11 @@ function build(main, scroller) {
   }
 
   function showTip(i) {
-    clearTimeout(tipTimer);
     if (i < 0 || !marks[i]) {
       tip.classList.remove("is-visible");
       return;
     }
-    tip.textContent = marks[i].label;
+    tipText.textContent = marks[i].label;
     tip.style.top = marks[i].pos * 100 + "%";
     tip.classList.add("is-visible");
   }
@@ -428,6 +458,17 @@ function build(main, scroller) {
     return ev.clientY - trackRect().top;
   }
 
+  // The section that the page passes while a finger drags at y: the last mark
+  // above it.
+  function passing(y) {
+    const h = trackRect().height;
+    let best = -1;
+    marks.forEach((m, i) => {
+      if (m.pos * h <= y) best = i;
+    });
+    return best;
+  }
+
   function onPointerDown(ev) {
     if (ev.button !== 0) return;
     ev.preventDefault();
@@ -437,21 +478,31 @@ function build(main, scroller) {
       /* capture is best effort */
     }
     const y = localY(ev);
-    drag = { startY: y, moved: false, touch: fingerLike(ev) };
+    const touch = fingerLike(ev);
+    const onName = phone && touch && armed >= 0 && !!ev.target.closest(".rsm-minimap-tip");
+    drag = { startY: y, moved: false, touch, onName };
     nav.classList.add("is-touching");
     if (phone) wake();
-    if (drag.touch) setHovered(nearest(y, TOUCH_HOVER_PX));
+    if (onName) return;
+    if (phone && touch) {
+      clearTimeout(tipTimer);
+      setHovered(nearest(y, Infinity));
+    } else if (touch) setHovered(nearest(y, TOUCH_HOVER_PX));
   }
 
   function onPointerMove(ev) {
     const y = localY(ev);
     if (drag) {
+      if (drag.onName) return;
       if (!drag.moved && Math.abs(y - drag.startY) > DRAG_PX) {
         drag.moved = true;
         nav.classList.add("is-dragging");
         setHovered(-1);
       }
-      if (drag.moved) scrollToY(y, "instant");
+      if (drag.moved) {
+        scrollToY(y, "instant");
+        if (phone && drag.touch) setHovered(passing(y));
+      }
       return;
     }
     setHovered(nearest(y, fingerLike(ev) ? TOUCH_HOVER_PX : HOVER_PX));
@@ -467,6 +518,27 @@ function build(main, scroller) {
     if (!drag) return;
     const d = drag;
     const y = localY(ev);
+    if (d.onName) {
+      const i = armed;
+      releaseName();
+      jumpTo(i);
+      endDrag();
+      return;
+    }
+    if (phone && d.touch) {
+      endDrag();
+      if (d.moved) {
+        holdName(passing(y));
+        return;
+      }
+      const i = nearest(y, Infinity);
+      if (i < 0) scrollToY(y, "instant");
+      else if (i === armed) {
+        releaseName();
+        jumpTo(i);
+      } else holdName(i);
+      return;
+    }
     if (!d.moved) {
       const i = nearest(y, d.touch ? TOUCH_HOVER_PX : HOVER_PX);
       if (d.touch && i >= 0 && i !== armed) {
@@ -491,7 +563,10 @@ function build(main, scroller) {
   }
 
   function onPointerCancel() {
-    if (drag) endDrag();
+    if (!drag) return;
+    const d = drag;
+    endDrag();
+    if (phone && d.touch) holdName(armed);
   }
 
   function onPointerLeave() {
