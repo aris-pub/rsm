@@ -37,6 +37,25 @@ def _load(page: Page, server: str, size=WIDE, clear: bool = True) -> None:
     page.wait_for_timeout(300)
 
 
+def _load_theme(page: Page, server: str, folder_build, size, theme: str) -> None:
+    """Load the fixture in BRAIID from the shared server, or build it in Book."""
+    if theme != "book":
+        _load(page, server, size)
+        return
+    fixtures = Path(__file__).parent / "fixtures"
+    url = folder_build(
+        name="map-book",
+        source=(fixtures / "map_long.rsm").read_text(),
+        files=(fixtures / "figure-light.png",),
+        theme="book",
+        sidebar=True,
+    )
+    page.set_viewport_size(size)
+    page.goto(url)
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    page.wait_for_timeout(300)
+
+
 def _phone(page: Page) -> bool:
     return page.evaluate(
         "() => document.documentElement.classList.contains('rail-phone')"
@@ -208,21 +227,7 @@ def test_columns_are_the_same_when_the_map_is_drawn_again(
     # The first drawing measures the columns before the dots under the map
     # exist, so the dots must not change the room in a column. In Book a
     # name of the phone map then took a line more than its column had.
-    if theme == "book":
-        fixtures = Path(__file__).parent / "fixtures"
-        url = folder_build(
-            name="map-book",
-            source=(fixtures / "map_long.rsm").read_text(),
-            files=(fixtures / "figure-light.png",),
-            theme="book",
-            sidebar=True,
-        )
-        page.set_viewport_size(size)
-        page.goto(url)
-        page.wait_for_function(RSM_READY, timeout=10_000)
-        page.wait_for_timeout(300)
-    else:
-        _load(page, interactive_server, size)
+    _load_theme(page, interactive_server, folder_build, size, theme)
     _open_map(page)
     before = [[r["label"] for r in c["rows"]] for c in _columns(page)]
     page.evaluate("() => document.dispatchEvent(new Event('rsm:handrail-toggle'))")
@@ -471,6 +476,82 @@ def test_highlights_show_as_dots_left_of_the_line(
     assert len({m["bg"] for m in marks}) == 3, "each in its swatch colour"
 
 
+@pytest.mark.parametrize("theme", ["braiid", "book"])
+def test_grey_box_is_a_fill_with_no_line(
+    page: Page, interactive_server: str, folder_build, theme
+):
+    # Book's strip draws its box as an outline. On the map an outline would
+    # cross the names, so the map's box is a fill in both themes.
+    _load_theme(page, interactive_server, folder_build, WIDE, theme)
+    _open_map(page)
+    boxes = page.evaluate(
+        """() => [...document.querySelectorAll('.rsm-map-step.in-view')].map((s) => {
+            const b = getComputedStyle(s, '::before');
+            return { bg: b.backgroundColor, opacity: b.opacity,
+                     border: ['Top', 'Right', 'Bottom', 'Left']
+                         .map((e) => b[`border${e}Width`]).join(' ') };
+        })"""
+    )
+    assert boxes
+    for b in boxes:
+        assert b["border"] == "0px 0px 0px 0px", b
+        assert b["bg"] not in ("rgba(0, 0, 0, 0)", "transparent"), b
+    # One solid colour, so that two pieces that meet draw no darker line.
+    assert len({(b["bg"], b["opacity"]) for b in boxes}) == 1, boxes
+    assert boxes[0]["opacity"] == "1", boxes
+
+
+SWATCHES = ["yellow", "green", "blue", "pink", "purple"]
+
+
+@pytest.mark.parametrize("theme", ["braiid", "book"])
+def test_highlight_dots_have_the_swatch_colours_on_the_strip_and_the_map(
+    page: Page, interactive_server: str, folder_build, theme
+):
+    _load_theme(page, interactive_server, folder_build, WIDE, theme)
+    page.evaluate(
+        """(colors) => {
+        const ps = [...document.querySelectorAll('.manuscript p')]
+            .filter((p) => p.getClientRects().length);
+        colors.forEach((c, k) => ps[Math.floor(ps.length * (k + 1) / 7)]
+            .setAttribute('data-minimap-mark', c));
+    }""",
+        SWATCHES,
+    )
+    _open_map(page)
+    page.wait_for_function("() => document.querySelectorAll('.rsm-map-dot').length === 5")
+    seen = page.evaluate(
+        """(colors) => {
+        const probe = document.createElement('div');
+        document.body.appendChild(probe);
+        const want = {};
+        for (const c of colors) {
+            probe.style.background = `var(--${c}-300)`;
+            want[c] = getComputedStyle(probe).backgroundColor;
+        }
+        probe.remove();
+        const out = {};
+        for (const c of colors) {
+            const map = document.querySelector(`.rsm-map-dot[data-mark="${c}"]`);
+            const strip = document.querySelector(`.rsm-minimap-mark.mm-dot[data-mark="${c}"]`);
+            const after = getComputedStyle(strip, '::after');
+            out[c] = {
+                want: want[c],
+                map: getComputedStyle(map).backgroundColor,
+                strip: after.backgroundColor,
+                round: after.borderRadius,
+            };
+        }
+        return out;
+    }""",
+        SWATCHES,
+    )
+    for c, v in seen.items():
+        assert v["map"] == v["want"], (c, v)
+        assert v["strip"] == v["want"], (c, v)
+        assert v["round"] == "50%", (c, v)
+
+
 # ---------------------------------------------------------------------------
 # Going to a row
 
@@ -531,6 +612,49 @@ def test_phone_sheet_reaches_the_top_and_adds_no_room_below_the_page(
     _choose(page, "list")
     page.wait_for_timeout(300)
     assert page.locator(".proof-rail").bounding_box()["y"] > PHONE["height"] / 4
+
+
+_PILLS = [".rsm-back-pill", ".rsm-shared-pill", ".deplens-bar"]
+
+
+def _pills_drawn(page: Page) -> list[bool]:
+    return page.evaluate(
+        """(sels) => sels.map((s) => document.querySelector(s).getClientRects().length > 0)""",
+        _PILLS,
+    )
+
+
+@pytest.mark.parametrize("theme", ["braiid", "book"])
+def test_phone_map_hides_the_pills_over_the_sheet(
+    page: Page, interactive_server: str, folder_build, theme
+):
+    # The Back pill, the shared view pill and the dependency lens bar float
+    # above the sheet. While Map is chosen the sheet covers the whole page,
+    # so they are hidden, and they come back when the reader leaves Map.
+    _load_theme(page, interactive_server, folder_build, PHONE, theme)
+    page.evaluate(
+        """() => {
+        const back = document.createElement('button');
+        back.className = 'rsm-back-pill is-visible';
+        back.textContent = 'Back';
+        const shared = document.createElement('div');
+        shared.className = 'rsm-shared-pill';
+        shared.textContent = 'Shared view';
+        const lens = document.createElement('div');
+        lens.className = 'deplens-bar';
+        lens.textContent = 'Lens';
+        document.body.append(back, shared, lens);
+    }"""
+    )
+    _open_contents(page)
+    _choose(page, "list")
+    page.wait_for_timeout(200)
+    assert _pills_drawn(page) == [True, True, True]
+    _choose(page, "map")
+    assert _pills_drawn(page) == [False, False, False]
+    _choose(page, "list")
+    page.wait_for_timeout(200)
+    assert _pills_drawn(page) == [True, True, True]
 
 
 # ---------------------------------------------------------------------------

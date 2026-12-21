@@ -2853,8 +2853,11 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   /* Room after the last column, so that the last group scrolls to the left
      edge as the others do. */
   .rsm-map-cols::after { content: ""; flex: none; width: var(--rsm-map-peek); }
+  /* The column is a stacking context, so that the grey box of every step
+     is drawn under the names and marks of all the steps. */
   .rsm-map-col {
     position: relative;
+    isolation: isolate;
     flex: none;
     width: calc((100% - var(--rsm-map-per-view) * var(--rsm-map-gap) - var(--rsm-map-peek)) / var(--rsm-map-per-view));
     display: flex;
@@ -2885,7 +2888,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   }
   .rsm-map-step {
     position: relative;
-    isolation: isolate;
     flex: var(--map-share, 0) 0 auto;
     display: flex;
     flex-direction: column;
@@ -2947,14 +2949,15 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   }
   /* The grey box over the part of the paper on screen, as on the minimap. It
      reaches a little past its two ends, so that it shows when the part on
-     screen is a short stretch of the paper. */
+     screen is a short stretch of the paper. Each step draws its own piece.
+     The colour is solid, the minimap's grey at a quarter over the card, so
+     that two pieces that meet on the same pixel do not draw a darker line. */
   .rsm-map-step.in-view::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: var(--gray-600);
-    opacity: 0.25;
+    background: color-mix(in srgb, var(--gray-600) 25%, var(--surface-page));
   }
   .rsm-map-step.view-first::before {
     top: calc(-1 * var(--chunk-quarter));
@@ -5630,6 +5633,10 @@ html:has(> body > main.manuscriptwrapper) {
   html.has-rail.rail-open body:has(.rail-strip) :is(.rsm-back-pill, .rsm-shared-pill, .deplens-bar) {
     --float-bottom: calc(48px + 3 * var(--chunk-sixth) + var(--border-extrathin)
       + var(--rail-sheet-h, 62vh) + var(--chunk-third) + env(safe-area-inset-bottom, 0px));
+  }
+  /* While Map is chosen the sheet covers the whole page, so they are hidden. */
+  html.has-rail.rail-open body:has(.rail-strip):has(.proof-rail.open.scope-document.doc-view-map > .rail-document > .rail-doc-map.map) :is(.rsm-back-pill, .rsm-shared-pill, .deplens-bar) {
+    display: none;
   }
   /* A pill that shows while the lens is on is above the lens bar. The sum is
      the height of the bar (its padding, its border and its Clear button) and
