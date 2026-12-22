@@ -1,0 +1,176 @@
+# Graphs with no triangle
+
+:author: {
+  :name: Ada Example
+  :affiliation: Example University
+} ::
+
+:abstract:
+
+  We give a step by step proof that a graph with no triangle has at most a quarter of the square of its number of vertices as edges, and we look at the graphs that come close to this bound.
+
+::
+
+:toc: ::
+
+## Introduction
+  {:label: sec-intro}
+
+The graphs in this note are finite and simple. We write $d(v)$ for the degree of a vertex $v$ and $N(v)$ for its set of neighbours.
+
+The question is how many edges a graph can have before it must have a triangle. The answer is in :ref:sec-bound::, and the graphs that reach it are in :ref:sec-extremal::.
+
+The question is one of the oldest in the theory of extremal graphs. It is often the first one that a course on the subject treats, because the answer is short and the methods of proof are many.
+
+## Preliminaries
+  {:label: sec-prelim}
+
+The counting of this section is used throughout the note.
+
+### Degrees and neighbours
+  {:label: sec-degrees}
+
+Each edge has two ends, so the degrees of all vertices add up to twice the number of edges.
+
+:lemma: {:label: lem-hand}
+In a graph with $m$ edges, $\sum_{v} d(v) = 2m$.
+::
+
+The lemma holds for every graph, with or without triangles. We use it to go from a sum over the edges to a sum over the vertices and back.
+
+### Common neighbours of the two ends of an edge
+  {:label: sec-common}
+
+By :ref:sec-degrees::, a vertex with many neighbours is an end of many edges. Two ends of one edge that share a neighbour are in a triangle with it.
+
+#### An example with five vertices
+  {:label: sec-example}
+
+The cycle on five vertices has no triangle, and it has five edges. The two ends of an edge have no neighbour in common, as in :ref:sec-common::.
+
+:figure: {
+  :label: fig-cycle
+  :path: figure-light.png
+  :scale: 0.3
+}
+:caption: Two ends of an edge.
+::
+
+The figure shows the two ends of one edge, with their neighbours on both sides.
+
+## The bound for $n$ vertices
+  {:label: sec-bound}
+
+This section has the main result.
+
+### Statement
+  {:label: sec-statement}
+
+:theorem: {:label: thm-mantel}
+A graph with $n$ vertices and no triangle has at most $n^2/4$ edges.
+::
+
+The bound is a number that need not be whole. For an odd number of vertices the largest number of edges is the next whole number below it.
+
+### Proof by counting $d(u) + d(v)$
+  {:label: sec-proof}
+
+The proof uses the lemma of :ref:sec-degrees:: and the remark of :ref:sec-common:: for the graph of :ref:sec-statement::.
+
+:proof: {:label: prf-mantel, :of: thm-mantel}
+
+  :step: {:label: st-g} :let: $G$ be a graph with $n$ vertices, $m$ edges and no triangle ::.
+  ::
+
+  :step: {:label: st-deg} :claim: $d(u) + d(v) \le n$ for each edge $uv$ of $G$ ::.
+
+    :pf:
+
+      :step: {:label: st-disj} :claim: $N(u)$ and $N(v)$ have no vertex in common ::.
+
+        :pf: A common neighbour $w$ gives the triangle $uvw$, which :ref:st-g:: rules out. ::
+
+      ::
+
+      :step: {:label: st-size} :claim: $|N(u)| + |N(v)| \le n$ ::.
+
+        :pf: By :prev:, the two sets are disjoint subsets of the $n$ vertices. ::
+
+      ::
+
+    ::
+
+  ::
+
+  :step: {:label: st-sum} :claim: $\sum_{v} d(v)^2 \le mn$ ::.
+
+    :pf:
+
+      :step: {:label: st-count} :claim: $\sum_{uv \in E} (d(u) + d(v)) = \sum_{v} d(v)^2$ ::.
+
+        :pf: Each vertex $v$ is an end of $d(v)$ edges, so $d(v)$ is counted $d(v)$ times. ::
+
+      ::
+
+      :step: {:label: st-add} :claim: $\sum_{uv \in E} (d(u) + d(v)) \le mn$ ::.
+
+        :pf: Add :ref:st-deg:: over the $m$ edges. ::
+
+      ::
+
+    ::
+
+  ::
+
+  :step: {:label: st-hand} :claim: $\sum_{v} d(v) = 2m$ ::.
+
+    :pf: This is :ref:lem-hand::. ::
+
+  ::
+
+  :step: {:label: st-cs} :claim: $4m^2 \le n \sum_{v} d(v)^2$ ::.
+
+    :pf: By the Cauchy-Schwarz inequality and :ref:st-hand::. ::
+
+  ::
+
+  :step: {:label: st-qed} :qed:
+
+    :pf: By :prev: and :ref:st-sum::, $4m^2 \le n \cdot mn$, so $m \le n^2/4$. ::
+
+  ::
+
+::
+
+## Graphs that reach the bound
+  {:label: sec-extremal}
+
+The bound of :ref:sec-bound:: is reached when the number of vertices is even.
+
+### Complete bipartite graphs
+  {:label: sec-bipartite}
+
+Split the vertices into two halves, and join each vertex of one half to each vertex of the other. The graph has no triangle, because two of any three vertices are in the same half.
+
+### Graphs close to the bound
+  {:label: sec-close}
+
+A graph with almost as many edges as the bound of :ref:sec-statement:: is almost one of the graphs of :ref:sec-bipartite::. It can be turned into one of them by a change of a few edges.
+
+How few depends on the distance from the bound. The proof follows the steps of :ref:sec-proof:: and keeps track of what is lost in each of them.
+
+## Remarks
+  {:label: sec-remarks}
+
+The same question for larger complete graphs has an answer of the same kind. It is found by a split of the vertices into more parts.
+
+The proof here is not the shortest one. It is the one in which each step can be checked on its own, and its steps are used again in :ref:sec-close::.
+
+A second proof removes the two ends of an edge and uses induction on the number of vertices. A third one moves edges from vertices of small degree to vertices of large degree.
+
+The three proofs give more than the bound. Each of them shows that a graph that reaches it is a complete bipartite graph with two equal halves.
+
+## Acknowledgements
+  {:label: sec-thanks, :nonum:}
+
+We thank the readers of a first version of this note for their remarks.

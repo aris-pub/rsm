@@ -17,7 +17,7 @@ pytestmark = pytest.mark.interactive
 
 SHOWN = r"""() => {
   const de = document.documentElement;
-  const shown = [...document.querySelectorAll('.toc.tree svg.toc-tree')]
+  const shown = [...document.querySelectorAll('.toc.tree .toc-tree')]
     .filter((s) => getComputedStyle(s).display !== 'none');
   const svg = shown[0];
   const box = (el) => el.getBoundingClientRect();
@@ -87,7 +87,7 @@ def test_hover_highlights_the_same_cone_in_both_layouts(
     browser: Browser, interactive_server: str
 ):
     results = {}
-    for width, sel in [(1280, "svg.toc-tree-h"), (375, "svg.toc-tree-v")]:
+    for width, sel in [(1280, ".toc-tree-h"), (375, ".toc-tree-v")]:
         ctx, page = _open(browser, interactive_server, width, "light")
         try:
             assert _faded(page, sel) == []
@@ -133,20 +133,20 @@ def test_focus_outlines_nodes_and_lights_root_dot(
 ):
     ctx, page = _open(browser, interactive_server, 1280, theme)
     try:
-        assert _focus_outline(page, "svg.toc-tree-h", "3") == "solid"
+        assert _focus_outline(page, ".toc-tree-h", "3") == "solid"
         accent = page.evaluate(
             "() => { const p = document.createElement('span');"
             " p.style.color = 'var(--primary-700)'; document.body.appendChild(p);"
             " const c = getComputedStyle(p).color; p.remove(); return c; }"
         )
         root = page.evaluate(
-            "() => document.querySelector('.toc.tree svg.toc-tree-h .toc-node.level-0')"
+            "() => document.querySelector('.toc.tree .toc-tree-h .toc-node.level-0')"
             ".dataset.idx"
         )
-        _focus_outline(page, "svg.toc-tree-h", root)
+        _focus_outline(page, ".toc-tree-h", root)
         page.wait_for_function(
             "(a) => getComputedStyle(document.querySelector("
-            "'.toc.tree svg.toc-tree-h circle.toc-root-dot')).fill === a",
+            "'.toc.tree .toc-tree-h circle.toc-root-dot')).fill === a",
             arg=accent,
             timeout=2_000,
         )
@@ -160,7 +160,7 @@ def test_hidden_layout_is_not_in_tab_order(browser: Browser, interactive_server:
     ctx, page = _open(browser, interactive_server, 1280, "light")
     try:
         page.evaluate(
-            "() => document.querySelector('.toc.tree svg.toc-tree-h .toc-node').focus()"
+            "() => document.querySelector('.toc.tree .toc-tree-h .toc-node').focus()"
         )
         seen = set()
         for _ in range(30):

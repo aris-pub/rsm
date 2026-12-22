@@ -161,7 +161,7 @@ def test_map_is_the_third_choice_and_hides_the_list_and_graph(
         )
     assert page.locator(".rsm-map").is_visible()
     assert page.locator(".rail-doc-map ul.contents").is_hidden()
-    assert page.locator(".rail-doc-map svg.toc-tree").is_hidden()
+    assert page.locator(".rail-doc-map .toc-tree").is_hidden()
     _choose(page, "list")
     assert page.locator(".rsm-map").is_hidden()
     assert page.locator(".rail-doc-map ul.contents").is_visible()

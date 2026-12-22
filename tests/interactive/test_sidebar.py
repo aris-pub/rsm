@@ -568,12 +568,12 @@ def test_proof_dag_pins_current_step_path(page: Page, interactive_server: str):
         }"""
     )
     cur = page.wait_for_selector(
-        ".rail-map svg.toc-tree .toc-node.current-step", timeout=5_000
+        ".rail-map .toc-tree .toc-node.current-step", timeout=5_000
     )
     assert "toc-faded" not in (cur.get_attribute("class") or "")
     # at least one node is off the current path and faded (path pinned, not all lit)
     page.wait_for_function(
-        "() => document.querySelectorAll('.rail-map svg.toc-tree .toc-node.toc-faded')"
+        "() => document.querySelectorAll('.rail-map .toc-tree .toc-node.toc-faded')"
         ".length > 0",
         timeout=5_000,
     )
@@ -987,12 +987,12 @@ def test_contents_graph_labels_are_sized_when_the_panel_opens(
     """The Contents graph is hidden while the panel is closed, so its labels can
     be sized only once the panel opens and the graph has a width."""
     _load(page, interactive_server)
-    graph = page.locator(".proof-rail .rail-doc-map svg.toc-tree")
+    graph = page.locator(".proof-rail .rail-doc-map .toc-tree")
     assert graph.evaluate("el => el.style.getPropertyValue('--toc-label-px')") == ""
     _show(page, "contents")
     page.wait_for_function(
         """() => {
-          const svg = document.querySelector('.proof-rail .rail-doc-map svg.toc-tree');
+          const svg = document.querySelector('.proof-rail .rail-doc-map .toc-tree');
           return svg.getBoundingClientRect().width > 0
             && svg.style.getPropertyValue('--toc-label-px') !== '';
         }""",

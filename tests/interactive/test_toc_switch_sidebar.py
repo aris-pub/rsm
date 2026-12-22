@@ -52,7 +52,7 @@ def test_sidebar_switch_shows_list_and_graph(page: Page, interactive_server: str
     _show(page, "contents")
     panel = page.locator(".rail-doc-map")
     rail_list = panel.locator("ul.contents")
-    rail_svg = panel.locator("svg.toc-tree")
+    rail_svg = panel.locator(".toc-tree")
 
     expect(_rail_btn(page, "list")).to_be_visible()
     expect(_rail_btn(page, "list")).to_have_attribute("aria-pressed", "true")
