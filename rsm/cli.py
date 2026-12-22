@@ -154,6 +154,15 @@ def _cmd_export(args: Namespace) -> int:
     return 0
 
 
+_IMPORT_FORMATS = {
+    ".tex": "latex",
+    ".md": "markdown",
+    ".markdown": "markdown",
+    ".docx": "docx",
+    ".html": "html",
+}
+
+
 def _cmd_import(args: Namespace) -> int:
     """Handle 'rsm import' subcommand."""
     logkw = {
@@ -163,20 +172,33 @@ def _cmd_import(args: Namespace) -> int:
         "log_lineno": args.log_lineno,
     }
     if args.string:
-        result = app.pandoc_import(source=args.src, from_format=args.frm, **logkw)
+        result = app.pandoc_import(
+            source=args.src, from_format=args.frm or "markdown", **logkw
+        )
     else:
         from rsm.importer import ImporterError, is_archive
 
         src = Path(args.src)
+        frm = args.frm
+        if frm is None:
+            if src.is_dir() or is_archive(src):
+                frm = "latex"
+            else:
+                frm = _IMPORT_FORMATS.get(src.suffix.lower())
+            if frm is None:
+                print(
+                    f"import error: cannot tell the input format of {args.src!r} "
+                    "from its extension, give it with --from",
+                    file=sys.stderr,
+                )
+                return 1
         try:
-            if src.is_dir() or is_archive(src) or args.frm == "latex":
+            if src.is_dir() or is_archive(src) or frm == "latex":
                 result = app.import_project(
-                    str(src), main=args.main, from_format=args.frm, **logkw
+                    str(src), main=args.main, from_format=frm, **logkw
                 )
             else:
-                result = app.pandoc_import(
-                    path=args.src, from_format=args.frm, **logkw
-                )
+                result = app.pandoc_import(path=args.src, from_format=frm, **logkw)
         except (ImporterError, app.RSMApplicationError) as exc:
             print(f"import error: {exc}", file=sys.stderr)
             return 1
@@ -831,8 +853,13 @@ def main() -> int:
     import_group.add_argument(
         "--from",
         dest="frm",
-        help="input format (e.g. markdown, latex, docx)",
-        default="markdown",
+        help=(
+            "input format (e.g. markdown, latex, docx). Without it, the format "
+            "comes from the file extension (.tex, .md, .markdown, .docx, "
+            ".html), a folder or archive is read as LaTeX, and a string from "
+            "-c is read as Markdown"
+        ),
+        default=None,
         metavar="FORMAT",
     )
     import_group.add_argument(

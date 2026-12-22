@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Without `--from`, `rsm import` takes the input format from the file extension: `.tex` is LaTeX, `.md` and `.markdown` are Markdown, `.docx` is Word and `.html` is HTML. A folder or an archive is read as LaTeX. For a file with another extension, the import stops with an error that asks for `--from`. It read every file, folder and archive as Markdown, so a LaTeX paper gave an empty file with no error.
+
 ## [2.8.0] - 2026-12-21
 
 ### Added

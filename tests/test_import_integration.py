@@ -11,7 +11,7 @@ import shutil
 
 import pytest
 
-from rsm import app
+from rsm import app, cli
 
 HAS_PANDOC = shutil.which("pandoc") is not None
 
@@ -554,8 +554,6 @@ def test_import_stops_with_an_error_when_pandoc_runs_too_long(monkeypatch):
 def test_rsm_import_prints_the_time_limit_error_without_a_traceback(
     monkeypatch, tmp_path, capsys
 ):
-    from rsm import cli
-
     monkeypatch.setattr(app, "PANDOC_IMPORT_TIMEOUT", 2)
     src = tmp_path / "loop.tex"
     src.write_text(
@@ -568,3 +566,76 @@ def test_rsm_import_prints_the_time_limit_error_without_a_traceback(
     err = capsys.readouterr().err
     assert "import error: pandoc did not finish" in err
     assert "Traceback" not in err
+
+
+# Without --from, `rsm import` reads the input format from the file's extension.
+
+
+def _run_import(monkeypatch, *argv):
+    monkeypatch.setattr("sys.argv", ["rsm", "import", *argv])
+    return cli.main()
+
+
+def test_rsm_import_reads_a_tex_file_as_latex_without_from(monkeypatch, tmp_path):
+    src = tmp_path / "paper.tex"
+    src.write_text(_INLINE, encoding="utf-8")
+    out = tmp_path / "paper.rsm"
+    assert _run_import(monkeypatch, str(src), "-o", str(out)) == 0
+    text = out.read_text()
+    assert ":cite:knuth::" in text
+    assert ":references:" in text
+
+
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("draft.md", "# Intro\n\nSome *text*.\n"),
+        ("draft.markdown", "# Intro\n\nSome *text*.\n"),
+        ("page.html", "<h1>Intro</h1><p>Some <em>text</em>.</p>"),
+    ],
+)
+def test_rsm_import_reads_the_format_from_the_extension(
+    monkeypatch, tmp_path, name, content
+):
+    src = tmp_path / name
+    src.write_text(content, encoding="utf-8")
+    out = tmp_path / "out.rsm"
+    assert _run_import(monkeypatch, str(src), "-o", str(out)) == 0
+    text = out.read_text()
+    assert "Intro" in text
+    assert "*text*" in text
+
+
+def test_rsm_import_of_an_unknown_extension_without_from_is_an_error(
+    monkeypatch, tmp_path, capsys
+):
+    src = tmp_path / "notes.txt"
+    src.write_text("# Intro\n", encoding="utf-8")
+    out = tmp_path / "notes.rsm"
+    assert _run_import(monkeypatch, str(src), "-o", str(out)) == 1
+    assert "--from" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_rsm_import_with_an_explicit_from_ignores_the_extension(
+    monkeypatch, tmp_path
+):
+    src = tmp_path / "notes.txt"
+    src.write_text("# Intro\n\nSome *text*.\n", encoding="utf-8")
+    out = tmp_path / "notes.rsm"
+    assert _run_import(monkeypatch, str(src), "--from", "markdown", "-o", str(out)) == 0
+    assert "*text*" in out.read_text()
+
+
+def test_rsm_import_of_a_string_defaults_to_markdown(monkeypatch, capsys):
+    assert _run_import(monkeypatch, "-c", "# Intro\n\nSome *text*.\n") == 0
+    assert "*text*" in capsys.readouterr().out
+
+
+def test_rsm_import_reads_a_folder_as_latex_without_from(monkeypatch, tmp_path):
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "main.tex").write_text(_INLINE, encoding="utf-8")
+    out = tmp_path / "paper.rsm"
+    assert _run_import(monkeypatch, str(proj), "-o", str(out)) == 0
+    assert ":cite:knuth::" in out.read_text()
