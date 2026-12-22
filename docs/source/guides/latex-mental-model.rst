@@ -187,7 +187,7 @@ LaTeX project, into RSM source:
 
 .. code-block:: bash
 
-   rsm import paper.tex --from latex -o paper.rsm
+   rsm import paper.tex -o paper.rsm
 
 See :ref:`converting-guide` for what the import writes and what to check
 afterwards.

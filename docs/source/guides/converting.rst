@@ -151,7 +151,8 @@ Import a Markdown file
 
    rsm import draft.md -o paper.rsm
 
-Markdown is the default input format. RSM writes:
+RSM reads a file that ends in ``.md`` or ``.markdown`` as Markdown. RSM
+writes:
 
 - the ``title`` and ``author`` from the YAML block at the top of the file as
   the title and the ``:author:`` blocks,
@@ -171,7 +172,7 @@ Import a LaTeX paper
 
 .. code-block:: bash
 
-   rsm import paper.tex --from latex -o paper.rsm
+   rsm import paper.tex -o paper.rsm
 
 The source can also be a folder that holds a LaTeX project of several files,
 or an archive of one (``.zip``, ``.tar``, ``.tar.gz``). RSM finds the main
@@ -182,7 +183,7 @@ you name it with ``--main``:
 
 .. code-block:: bash
 
-   rsm import project.zip --from latex --main paper.tex -o paper.rsm
+   rsm import project.zip --main paper.tex -o paper.rsm
 
 RSM writes:
 
@@ -223,12 +224,20 @@ its place.
 Import other formats
 --------------------
 
-Give the format to ``--from``, such as ``docx`` or ``html``:
+RSM reads a file that ends in ``.docx`` as Word and a file that ends in
+``.html`` as HTML:
 
 .. code-block:: bash
 
-   rsm import notes.docx --from docx -o notes.rsm
+   rsm import notes.docx -o notes.rsm
 
-``--from`` takes any format that Pandoc can read.
+For a file with another extension, give the format to ``--from``. It takes
+any format that Pandoc can read:
+
+.. code-block:: bash
+
+   rsm import notes.txt --from markdown -o notes.rsm
+
+Without ``--from``, the import of such a file stops with an error.
 
 See :ref:`ref-cli` for every option of ``rsm export`` and ``rsm import``.

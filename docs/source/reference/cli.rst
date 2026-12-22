@@ -251,13 +251,17 @@ holds a project of several files.
 
 .. code-block:: bash
 
-   rsm import paper.tex --from latex -o paper.rsm
+   rsm import paper.tex -o paper.rsm
 
 .. rubric:: Options
 
 ``--from``
-   The input format, such as ``markdown``, ``latex`` or ``docx``. The default
-   is ``markdown``.
+   The input format, such as ``markdown``, ``latex`` or ``docx``. Without it,
+   RSM takes the format from the file extension: ``.tex`` is LaTeX, ``.md``
+   and ``.markdown`` are Markdown, ``.docx`` is Word and ``.html`` is HTML. A
+   folder or an archive is read as LaTeX, and a string given with ``-c`` is
+   read as Markdown. For a file with another extension, ``--from`` is
+   required, and without it the import stops with an error.
 
 ``--main``
    For a LaTeX project of several files, the main ``.tex`` file.
