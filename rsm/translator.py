@@ -2185,223 +2185,132 @@ class Translator:
                     + "</div>"
                 ),
                 AppendOpenTag(classes=["toc-wrapper"]),
-                AppendText(text=self._text_toc_tree_svg(node)),
+                AppendText(text=self._text_toc_tree(node)),
                 AppendNodeTag(node, "ul"),
             ]
         )
 
-    def _text_toc_tree_svg(self, node: nodes.Contents) -> str:
+    def _text_toc_tree(self, node: nodes.Contents) -> str:
         if node.orientation != "horizontal":
-            return self._toc_tree_svg(node)
+            return self._toc_tree(node)
         # A left-to-right graph is too wide for a phone, so the page carries
         # both layouts and braiid.css shows the horizontal one from 768px.
-        # Each copy has its own arrowhead ids: a marker found inside the hidden
-        # copy would not be drawn.
-        vertical = self._toc_tree_svg(
-            node, svg_class="toc-tree toc-tree-v", marker_id="toc-v-arr"
+        return self._toc_tree(node, extra_class="toc-tree-v") + self._toc_tree(
+            node, across=True, extra_class="toc-tree-h"
         )
-        horizontal = self._toc_tree_svg(
-            node,
-            orient="horizontal",
-            svg_class="toc-tree toc-tree-h",
-            marker_id="toc-h-arr",
-        )
-        return vertical + horizontal
 
-    def _toc_tree_svg(
-        self,
-        node: nodes.Contents,
-        orient: str = "vertical",
-        svg_class: str = "toc-tree",
-        marker_id: str = "toc-arr",
+    def _toc_tree(
+        self, node: nodes.Contents, across: bool = False, extra_class: str = ""
     ) -> str:
-        # The TOC graph root stands in for the title/abstract and is drawn as a
-        # small muted dot with no label, so the manuscript title no longer sizes
-        # or overflows the drawing. The full title stays the dot's accessible name
-        # and hover tooltip.
-        return self._build_tree_svg(
+        """The graph of sections. Its boxes are references to the sections, so
+        each has the tooltip of a reference."""
+        return self._tree_html(
             node.tree_nodes,
             node.toc_edges,
-            node.tree_root_title,
             "Section dependency graph",
-            orient=orient,
-            svg_class=svg_class,
-            marker_id=marker_id,
+            across=across,
+            extra_class=extra_class,
         )
 
-    def _build_tree_svg(
+    def _tree_html(
         self,
         tree_nodes: list[dict],
-        ref_edges: list[dict],
-        root_title: str,
+        refs: list[dict],
         aria_label: str,
-        orient: str = "vertical",
-        bracket_nums: bool = False,
-        root_label: str | None = None,
-        svg_class: str = "toc-tree",
-        marker_id: str = "toc-arr",
+        across: bool = False,
+        extra_class: str = "",
+        goal_title: str | None = None,
     ) -> str:
-        """Pre-rendered dependency-graph SVG, shared by the TOC and proof trees.
+        """A drawing of numbered boxes in layers, with the lines between them.
+        The sections and the steps of a proof are both drawn here.
 
-        Layout is computed here at build time (grandalf), so no layout library
-        ships to the browser; the hover/focus JS works on the static SVG. A
-        synthetic root node holds `root_title`; every node hangs from its
-        outline parent (depth-1 nodes from the root), reconstructed from the
-        depth sequence, so the graph is one connected tree with no isolated
-        nodes. Containment edges are drawn subtly; reference edges stay
-        prominent.
+        The places are computed here, when the paper is built, so the drawing
+        is right without scripts. They are plain numbers in custom properties,
+        and braiid.css sets the sizes. The lines are an SVG that is stretched
+        over the boxes.
+
+        With *goal_title* the drawing is that of a proof: the numbers are in
+        angle brackets, as in the text, and a last box stands for the goal.
         """
-        from html import escape
+        from .toc_layout import GAP, UNITS_PER_CHUNK, box_width, layout_tree
 
-        from .toc_layout import ROOT_DOT_R, layout_tree, tap_cells
+        proof = goal_title is not None
 
-        secs = tree_nodes
-        if not secs:
-            return '<svg class="toc-tree" aria-hidden="true"></svg>'
-
-        root_idx = len(secs)
-        root = {"num": "", "title": root_title, "label": "", "depth": 0}
-        struct = []
-        for i, sec in enumerate(secs):
-            if sec.get("type") == "result":
-                continue  # result nodes hang off their dependency edge, not the outline
-            if sec["depth"] == 1:
-                parent = root_idx
-            else:
-                parent = root_idx
-                for j in range(i - 1, -1, -1):
-                    if secs[j]["depth"] < sec["depth"]:
-                        parent = j
-                        break
-            struct.append({"src": i, "dst": parent, "count": 1, "kind": "struct"})
+        def text(n: dict) -> str:
+            if not n["num"]:
+                return str(n["title"])
+            return f"⟨{n['num']}⟩" if proof else str(n["num"])
 
         layout = layout_tree(
-            secs + [root], ref_edges + struct, orient, root_label=root_label
+            [{**n, "text": text(n)} for n in tree_nodes],
+            refs,
+            across=across,
+            goal="Goal" if proof else None,
         )
         if layout is None:
-            return '<svg class="toc-tree" aria-hidden="true"></svg>'
-        horizontal = orient == "horizontal"
+            return ""
 
-        pad = 16
-        pad_x = 40
-        w = layout["width"] + 2 * pad_x
-        h = layout["height"] + 2 * pad
-        parts = [
-            f'<svg class="{svg_class}" width="{w:.0f}" height="{h:.0f}" '
-            f'viewBox="{-pad_x} {-pad} {w:.0f} {h:.0f}" role="group" '
-            f'aria-label="{escape(aria_label)}">',
-            "<defs>"
-            f'<marker id="{marker_id}-dep" viewBox="0 0 10 8" refX="8.5" refY="4" '
-            'markerWidth="8" markerHeight="6.5" markerUnits="userSpaceOnUse" '
-            'orient="auto-start-reverse">'
-            '<path d="M0,0 L10,4 L0,8 z" class="toc-arrowhead dep"/></marker>'
-            f'<marker id="{marker_id}-fwd" viewBox="0 0 10 8" refX="8.5" refY="4" '
-            'markerWidth="8" markerHeight="6.5" markerUnits="userSpaceOnUse" '
-            'orient="auto-start-reverse">'
-            '<path d="M0,0 L10,4 L0,8 z" class="toc-arrowhead fwd"/></marker>'
-            "</defs>",
-            '<g class="toc-edges-layer">',
-        ]
+        rows = layout["rows"]
+        style = f"--g-rows: {rows}"
+        if across:
+            slots = layout["width"] / (box_width("", True) + GAP)
+            style += f"; --g-slots: {slots:.2f}"
+        elif layout["wide"]:
+            style += f"; --g-need: {layout['width'] / UNITS_PER_CHUNK:.2f}"
+
+        def point(place: tuple[float, int]) -> tuple[float, float]:
+            x, y = place[0] * 1000, place[1] + 0.5
+            return (y, x) if across else (x, y)
+
+        lines = []
         for e in layout["edges"]:
-            x1, y1, x2, y2 = e["x1"], e["y1"], e["x2"], e["y2"]
-            if horizontal:  # curve bends along x so left-to-right edges read cleanly
-                mx = (x1 + x2) / 2
-                d = f"M {x1:.1f} {y1:.1f} C {mx:.1f} {y1:.1f}, {mx:.1f} {y2:.1f}, {x2:.1f} {y2:.1f}"
-            else:
-                my = (y1 + y2) / 2
-                d = f"M {x1:.1f} {y1:.1f} C {x1:.1f} {my:.1f}, {x2:.1f} {my:.1f}, {x2:.1f} {y2:.1f}"
-            if e["kind"] == "struct":
-                sw, marker = 1.0, ""
-            else:
-                sw = 1.1 + e["count"] * 0.7
-                marker = f' marker-end="url(#{marker_id}-{e["kind"]})"'
-            parts.append(
-                f'<path class="toc-edge {e["kind"]}" d="{d}" '
-                f'stroke-width="{sw:.1f}" data-from="{e["src"]}" '
-                f'data-to="{e["dst"]}"{marker}></path>'
-            )
-        parts.append('</g><g class="toc-nodes-layer">')
-        # The drawn shape of each node: the root of the Contents graph is a dot
-        # on the face of its slot that points into the graph.
-        drawn = []
-        for n in layout["nodes"]:
-            if n["depth"] == 0 and not root_label:
-                if horizontal:
-                    dx, dy = n["x"] + n["w"], n["y"] + n["h"] / 2
-                else:
-                    dx, dy = n["x"] + n["w"] / 2, n["y"] + n["h"]
-                drawn.append((dx - ROOT_DOT_R, dy - ROOT_DOT_R, dx + ROOT_DOT_R, dy + ROOT_DOT_R))
-            else:
-                drawn.append((n["x"], n["y"], n["x"] + n["w"], n["y"] + n["h"]))
-        # On a touch page a node takes taps on a square of one chunk around its
-        # middle (braiid.css), cut to the node's cell so that it never reaches
-        # another node. The ids name the graph, as a page has several.
-        self._tree_svg_count = getattr(self, "_tree_svg_count", 0) + 1
-        cell_id = f"tree{self._tree_svg_count}-cell"
-        cells = tap_cells(drawn, (-pad_x, -pad, w - pad_x, h - pad))
-        clips = "".join(
-            f'<clipPath id="{cell_id}{k}"><rect x="{c[0]:.2f}" y="{c[1]:.2f}" '
-            f'width="{c[2] - c[0]:.2f}" height="{c[3] - c[1]:.2f}"></rect></clipPath>'
-            for k, c in enumerate(cells)
-        )
-        parts.insert(2, f"<defs>{clips}</defs>")
-        for k, n in enumerate(layout["nodes"]):
-            href = f"#{_tree_node_anchor(n)}" if n["depth"] else "#"
-            cx = n["x"] + n["w"] / 2
-            cy = n["y"] + n["h"] / 2
-            box = drawn[k]
-            hit = (
-                f'<path class="toc-hit" d="M {(box[0] + box[2]) / 2:.2f} '
-                f'{(box[1] + box[3]) / 2:.2f} h 0" clip-path="url(#{cell_id}{k})"></path>'
-            )
-            full = f"{n['num']}. {n['title']}" if n["num"] else n["title"]
-            ncls = "toc-node level-{}".format(n["depth"])
-            if n.get("type") == "result":
-                ncls += " toc-node-result"
-            # aria-label gives the link its full "num. title" accessible name;
-            # without it the only name is the visible secnum text ("2."), so a
-            # screen reader cannot tell the section links apart. The root's name
-            # is the manuscript title.
-            open_a = (
-                f'<a href="{escape(href)}" class="{ncls}" '
-                f'data-idx="{n["idx"]}" data-tooltip="{escape(full)}" '
-                f'aria-label="{escape(full)}">'
-            )
-            if n["depth"] == 0 and not root_label:
-                # The TOC root is a small muted dot, not a box with a label. It is
-                # drawn at the point where the structural edges meet it (the face
-                # of its slot that points into the graph: the bottom when the root
-                # leads at the top, the right side when it leads at the left), so
-                # the edges touch the dot instead of ending in empty space.
-                if horizontal:
-                    dx, dy = n["x"] + n["w"], cy
-                else:
-                    dx, dy = cx, n["y"] + n["h"]
-                parts.append(
-                    f'{open_a}{hit}<circle class="toc-root-dot" cx="{dx:.1f}" '
-                    f'cy="{dy:.1f}" r="{ROOT_DOT_R:.0f}"></circle></a>'
+            points = [point(p) for p in e["points"]]
+            d = f"M {points[0][0]:g} {points[0][1]:g}"
+            for (x0, y0), (x1, y1) in zip(points, points[1:], strict=False):
+                xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+                bend = (
+                    f"{xm:g} {y0:g}, {xm:g} {y1:g}"
+                    if across
+                    else f"{x0:g} {ym:g}, {x1:g} {ym:g}"
                 )
-                continue
-            # The compact horizontal-rail root shows a short "Goal" marker; its
-            # full statement is on hover. Other nodes show their number/title.
-            if root_label and n["depth"] == 0:
-                inner = escape(root_label)
-            elif n["num"]:
-                # Match the State panel's step markers: ⟨X.Y⟩ for the proof DAG,
-                # the bare number for the document TOC.
-                inner = f"⟨{escape(n['num'])}⟩" if bracket_nums else escape(n["num"])
-            else:
-                inner = escape(n["title"])
-            parts.append(
-                f"{open_a}{hit}"
-                f'<rect x="{n["x"]:.1f}" y="{n["y"]:.1f}" width="{n["w"]}" '
-                f'height="{n["h"]}" rx="6"></rect>'
-                f'<text class="toc-secnum" x="{cx:.1f}" y="{cy:.1f}" '
-                f'text-anchor="middle" dominant-baseline="central">{inner}</text></a>'
+                d += f" C {bend}, {x1:g} {y1:g}"
+            lines.append(
+                f'<path class="toc-edge {e["kind"]}" d="{d}" '
+                f'data-from="{e["src"]}" data-to="{e["dst"]}"></path>'
             )
-        parts.append("</g>")
-        parts.append("</svg>")
-        return "".join(parts)
+
+        goal = {"num": "", "title": goal_title, "depth": 0}
+        boxes = []
+        for box in layout["nodes"]:
+            n = [*tree_nodes, goal][box["idx"]]
+            href = f"#{_tree_node_anchor(n)}" if n["depth"] else "#"
+            full = html_escape(f"{n['num']}. {n['title']}" if n["num"] else n["title"])
+            classes = f"toc-node level-{n['depth']}"
+            if not proof:
+                classes = f"reference {classes}"
+            if n.get("type") == "result":
+                classes += " toc-node-result"
+            # The box shows only the number, so aria-label gives the link its
+            # name. data-tooltip is the tooltip of a box whose target has
+            # nothing to show, such as the goal.
+            boxes.append(
+                f'<a href="{html_escape(href)}" class="{classes}" '
+                f'data-idx="{box["idx"]}" '
+                + (f'data-tooltip="{full}" ' if proof else "")
+                + f'aria-label="{full}" '
+                f'style="--gx: {box["x"]:g}; --gy: {box["row"]}; '
+                f'--g-before: {box["before"]:g}; --g-after: {box["after"]:g}">'
+                f'<span class="toc-num">{html_escape(box["text"])}</span></a>'
+            )
+
+        view_box = f"0 0 {rows} 1000" if across else f"0 0 1000 {rows}"
+        return (
+            f'<div class="toc-tree{" " + extra_class if extra_class else ""}" '
+            f'role="group" aria-label="{html_escape(aria_label)}" style="{style}">'
+            f'<svg class="toc-lines" viewBox="{view_box}" '
+            f'preserveAspectRatio="none" aria-hidden="true">{"".join(lines)}</svg>'
+            f"{''.join(boxes)}</div>"
+        )
 
     def visit_notecall(self, node: nodes.NoteCall) -> EditCommand:
         if node.kind == "aside":
@@ -2723,6 +2632,14 @@ class Translator:
         if node.title_nodes:
             return self._render_inline_nodes(node.title_nodes)
         return _wrap_hyphenated_words(html_escape(node.title, quote=False))
+
+    def _title_copy_html(self, node: nodes.Heading) -> str:
+        """The title as its heading shows it, for a second place on the page.
+        Rendering changes the title's nodes (math takes the punctuation after
+        it), and the heading renders them too, so this renders a copy."""
+        if node.title_nodes:
+            return self._render_inline_nodes(copy.deepcopy(node.title_nodes))
+        return self._title_html(node)
 
     def _render_inline_nodes(self, inline_nodes: list[nodes.Node]) -> str:
         """Render a list of inline nodes to an HTML string using this
@@ -4396,7 +4313,12 @@ class HandrailsTranslator(Translator):
         def items(key: int | None) -> str:
             out = []
             for sec in children.get(key, []):
-                text = sec.title if sec.nonum else f"{sec.full_number}. {sec.title}"
+                number = (
+                    ""
+                    if sec.nonum
+                    else f'<span class="span toc-num">{sec.full_number}</span>'
+                    '<span class="span toc-punct">. </span>'
+                )
                 nested = (
                     f'<ul class="itemize">{items(id(sec))}</ul>'
                     if id(sec) in children
@@ -4404,8 +4326,9 @@ class HandrailsTranslator(Translator):
                 )
                 out.append(
                     '<li class="item"><a class="reference" '
-                    f'href="#{html_escape(_section_anchor_id(sec))}">'
-                    f"{_wrap_hyphenated_words(html_escape(text, quote=False))}</a>{nested}</li>"
+                    f'href="#{html_escape(_section_anchor_id(sec))}">{number}'
+                    f'<span class="span toc-title">{self._title_copy_html(sec)}</span>'
+                    f"</a>{nested}</li>"
                 )
             return "".join(out)
 
@@ -4446,7 +4369,7 @@ class HandrailsTranslator(Translator):
             doc_panels.append(
                 f'<div class="rail-panel rail-doc-map{" tree" if rail_tree else ""}">'
                 '<div class="rsm-map"></div>'
-                f"{self._toc_tree_svg(graph)}{self._rail_toc_list()}</div>"
+                f"{self._toc_tree(graph)}{self._rail_toc_list()}</div>"
             )
         if has_notation:
             doc_panels.append('<div class="rail-panel rail-notation"></div>')
@@ -4459,19 +4382,16 @@ class HandrailsTranslator(Translator):
             if not proof.tree_nodes:
                 continue
             proof_links.append(self._rail_proof_link(proof))
-            svg = self._build_tree_svg(
+            graph_html = self._tree_html(
                 proof.tree_nodes,
                 proof.tree_edges,
-                proof.tree_root_title,
                 "Proof step dependency graph",
-                orient="horizontal",
-                bracket_nums=True,
-                root_label="Goal",
+                goal_title=proof.tree_root_title,
             )
             proof_items.append(
                 self._rail_item(
                     str(proof.nodeid),
-                    svg,
+                    graph_html,
                     proofmodel.serialize_state(proof),
                     proof.tree_root_title,
                     len(proof.tree_nodes),
@@ -4696,7 +4616,7 @@ class HandrailsTranslator(Translator):
     def _rail_item(
         self,
         key: str,
-        svg: str,
+        graph_html: str,
         step_state: list[dict[str, Any]] | None,
         root_title: str,
         step_count: int,
@@ -4730,7 +4650,7 @@ class HandrailsTranslator(Translator):
             f'<div class="proof-rail-item" data-proof="{key}"'
             + ("" if named else " data-unnamed")
             + ">"
-            f'<div class="rail-panel rail-map">{svg}</div>'
+            f'<div class="rail-panel rail-map">{graph_html}</div>'
             f'<div class="rail-panel rail-state"></div>'
             f"{collapsed_card}{data}</div>"
         )

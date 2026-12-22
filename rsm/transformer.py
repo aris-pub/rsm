@@ -1157,7 +1157,6 @@ class Transformer:
             }
             for sec in sections
         ]
-        toc.tree_root_title = self.tree.title or "Document"
 
         def nearest_section(node: nodes.Node) -> nodes.Section | None:
             # first_ancestor_of_type matches exact types by design; here the

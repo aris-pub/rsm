@@ -2388,9 +2388,6 @@ class Contents(Itemize):
         # Filled by the transformer: ordered TOC entries as dicts
         # {"num", "title", "label", "depth"}, index = document order.
         self.tree_nodes: list[dict] = []
-        # Filled by the transformer: the manuscript title, shown as the root
-        # node of the dependency graph so no section is left isolated.
-        self.tree_root_title: str = ""
 
 
 class Item(BaseParagraph):
