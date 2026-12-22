@@ -41,9 +41,13 @@ def _hover_ref(page: Page, href: str):
 
 def _pin_button(page: Page, href: str):
     # Target the pin control for THIS reference: tooltipster leaves closed
-    # tooltips in the DOM, so a bare .first can match a stale one.
+    # tooltips in the DOM, so a bare .first can match a stale one. A tooltip
+    # that is still fading out from an earlier hover is visible but about to be
+    # removed, and a click on it lands on the page behind.
     _hover_ref(page, href)
-    pin = page.locator(f'.tooltipster-base .ref-pin[data-pin-target="{href}"]').last
+    pin = page.locator(
+        f'.tooltipster-base:not(.tooltipster-dying) .ref-pin[data-pin-target="{href}"]'
+    ).last
     expect(pin).to_be_visible(timeout=3000)
     return pin
 

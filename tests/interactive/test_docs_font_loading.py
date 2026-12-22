@@ -60,15 +60,15 @@ def test_a_docs_page_shows_while_google_fonts_does_not_answer(
 ):
     held: list[Route] = []
     page.route(GOOGLE_CSS, lambda route: held.append(route))
-    page.goto(docs_url + path, wait_until="commit")
-    page.wait_for_function(
-        "() => performance.getEntriesByType('paint')"
-        ".some(e => e.name === 'first-contentful-paint')",
-        timeout=6_000,
-    )
+    with page.expect_request(GOOGLE_CSS, timeout=6_000):
+        page.goto(docs_url + path, wait_until="commit")
+        page.wait_for_function(
+            "() => performance.getEntriesByType('paint')"
+            ".some(e => e.name === 'first-contentful-paint')",
+            timeout=6_000,
+        )
     assert _first_paint(page) < 1500
     assert page.locator("article p").first.is_visible()
-    assert held, "the page did not ask Google for its fonts"
     for route in held:
         route.abort()
 
@@ -118,24 +118,24 @@ def test_an_example_frame_shows_while_google_fonts_does_not_answer(
     page: Page, docs_url
 ):
     held = _hold_google(page)
-    page.goto(docs_url + "guides/page.html", wait_until="commit")
-    frame = page.wait_for_selector(
-        "iframe.rsm-example-iframe", state="attached", timeout=6_000
-    ).content_frame()
-    page.wait_for_function(
-        """() => {
-          const doc = document.querySelector('iframe.rsm-example-iframe').contentDocument;
-          return doc && doc.defaultView.__rsmShown === true;
-        }""",
-        timeout=6_000,
-    )
+    with page.expect_request(GOOGLE_CSS, timeout=6_000):
+        page.goto(docs_url + "guides/page.html", wait_until="commit")
+        frame = page.wait_for_selector(
+            "iframe.rsm-example-iframe", state="attached", timeout=6_000
+        ).content_frame()
+        page.wait_for_function(
+            """() => {
+              const doc = document.querySelector('iframe.rsm-example-iframe').contentDocument;
+              return doc && doc.defaultView.__rsmShown === true;
+            }""",
+            timeout=6_000,
+        )
     paint = frame.evaluate(
         "() => (performance.getEntriesByType('paint')"
         ".find(e => e.name === 'first-contentful-paint') || {}).startTime ?? null"
     )
     assert paint is not None and paint < 1500, paint
     assert frame.locator(".manuscript h1").is_visible()
-    assert held, "the example did not ask Google for its fonts"
     for route in held:
         route.abort()
 
