@@ -1,7 +1,7 @@
 """The :theme: config key and the --theme build option pick the design system
 of the HTML page: BRAIID (the default) or Book (rsm-orhf).
 
-The translator writes the choice on the body as data-theme, the build moves it
+The translator writes the choice on the body as data-theme, the build copies it
 to the html element as it does data-accent, and the build loads the stylesheet
 of that design system only.
 """
@@ -26,6 +26,12 @@ def _config(body: str) -> str:
 
 def _body_tag(html: str) -> str:
     match = re.search(r"<body[^>]*>", html)
+    assert match, html[:400]
+    return match.group(0)
+
+
+def _main_tag(html: str) -> str:
+    match = re.search(r'<main class="manuscriptwrapper"[^>]*>', html)
     assert match, html[:400]
     return match.group(0)
 
@@ -60,12 +66,12 @@ def test_no_accent_key_writes_no_data_accent():
     """Each design system keeps its own default accent in its stylesheet, so
     the page carries data-accent only when the document sets one."""
     html = rsm.render("# T\n\nText.\n", handrails=True)
-    assert "data-accent" not in _body_tag(html)
+    assert "data-accent" not in _main_tag(html)
 
 
 def test_accent_key_still_writes_data_accent():
     html = rsm.render(_config("  :accent: blue\n"), handrails=True)
-    assert 'data-accent="blue"' in _body_tag(html)
+    assert 'data-accent="blue"' in _main_tag(html)
 
 
 def test_bad_theme_is_logged_and_default_used(caplog):

@@ -477,8 +477,9 @@ body {
   --icon-action: light-dark(var(--information-600), var(--primary-500));
 }
 
-/* Typography */
-[data-typography="serif"] {
+/* Typography. The author's face applies only while the reader has chosen no
+   face in the Reading panel, so that the reader's choice on :root wins. */
+:root:not([data-reading-typeface]) [data-typography="serif"] {
   --font-heading: 'Source Serif 4', serif;
   --font-body: 'Source Serif 4', serif;
 }

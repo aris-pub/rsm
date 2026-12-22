@@ -15,9 +15,9 @@ def test_reftext():
         This is a paragraph that refers to :ref:sec-lbl::.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -64,9 +64,9 @@ def test_overwrite_reftext():
         This is a paragraph that refers to :ref:sec-lbl,The Section::.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -133,9 +133,9 @@ def test_ref_to_unknown_label(caplog):
         this doesn't exist :ref:foo::
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -165,9 +165,9 @@ def test_cite_to_unknown_label(caplog):
         This is an unknown cite :cite:foobar::.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -207,9 +207,9 @@ def test_bibitem_without_doi(caplog):
         ::
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -303,9 +303,9 @@ def test_bibitem_with_doi():
         ::
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 

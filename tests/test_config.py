@@ -18,9 +18,9 @@ def test_config_simple():
         This is content.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -59,9 +59,9 @@ def test_config_toc_depth_only():
         Content here.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -108,9 +108,9 @@ def test_config_numbering_document():
         ::
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -195,9 +195,9 @@ def test_config_numbering_section():
         ::
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -277,9 +277,9 @@ def test_config_numbering_none():
         ::
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -336,9 +336,9 @@ def test_config_anywhere_in_document():
         More content.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -426,9 +426,9 @@ def test_config_accent_purple():
         Content here.
         """,
         want="""\
-        <body data-accent="purple" data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-accent="purple" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -462,9 +462,9 @@ def test_config_accent_default_blue():
         Content here.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -507,9 +507,9 @@ def test_config_accent_with_numbering():
         ::
         """,
         want="""\
-        <body data-accent="red" data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-accent="red" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -575,9 +575,9 @@ def test_config_accent_all_colors():
             Content.
             """,
             want=f"""\
-            <body data-accent="{color}" data-lang="en" data-typography="sans-serif">
+            <body>
 
-            <main class="manuscriptwrapper">
+            <main class="manuscriptwrapper" lang="en" data-accent="{color}" data-typography="sans-serif">
 
             <div class="manuscript" data-nodeid="0">
 
@@ -633,9 +633,9 @@ def test_config_typography_serif():
         Content here.
         """,
         want="""\
-        <body data-lang="en" data-typography="serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -669,9 +669,9 @@ def test_config_typography_default_sans_serif():
         Content here.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -711,9 +711,9 @@ def test_config_typography_with_accent():
         Content here.
         """,
         want="""\
-        <body data-accent="purple" data-lang="en" data-typography="serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-accent="purple" data-typography="serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -768,9 +768,9 @@ def test_config_lang_spanish():
         Content here.
         """,
         want="""\
-        <body data-lang="es" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="es" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -809,9 +809,9 @@ def test_config_lang_with_region():
         Content here.
         """,
         want="""\
-        <body data-lang="en-US" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en-US" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -845,9 +845,9 @@ def test_config_lang_default_en():
         Content here.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 

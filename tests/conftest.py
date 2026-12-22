@@ -48,9 +48,9 @@ def pytest_collection_modifyitems(config, items):
 
 # Several tests use an empty manuscript.
 EMPTY_WANT = """\
-<body data-lang="en" data-typography="sans-serif">
+<body>
 
-<main class="manuscriptwrapper">
+<main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
 <div class="manuscript" data-nodeid="0">
 

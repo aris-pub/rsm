@@ -1041,15 +1041,19 @@ def test_print_hides_the_strip(page: Page, interactive_server: str):
     )
 
 
-def test_body_flag_keeps_the_strip_off(page: Page, interactive_server: str):
-    # What :config: { :no-minimap: } emits (body[data-minimap="false"]).
+def test_author_flag_keeps_the_strip_off(page: Page, interactive_server: str):
+    # What :config: { :no-minimap: } emits (main[data-minimap="false"]).
     page.set_viewport_size(DESKTOP)
     page.route(
         "**/minimap.html",
         lambda route: route.fulfill(
             body=route.fetch()
             .text()
-            .replace("<body ", '<body data-minimap="false" ', 1),
+            .replace(
+                '<main class="manuscriptwrapper" ',
+                '<main class="manuscriptwrapper" data-minimap="false" ',
+                1,
+            ),
             content_type="text/html",
         ),
     )

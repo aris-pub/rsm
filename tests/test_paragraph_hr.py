@@ -11,9 +11,9 @@ def test_paragraph_with_mathblock_ending_with_text():
         and it ends with text.
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -108,9 +108,9 @@ def test_paragraph_ending_with_mathblock():
         $$
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -208,9 +208,9 @@ def test_paragraph_with_icon_ending_with_mathblock():
         $$
         """,
         want=r"""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -312,9 +312,9 @@ def test_paragraph_with_icon_with_mathblock_ending_with_text():
         Lorem ipsum.
         """,
         want=r"""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -421,9 +421,9 @@ def test_two_paragraphs_with_icon():
         consequat.
         """,
         want=r"""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -562,9 +562,9 @@ def test_two_paragraphs_with_icon_no_mathblock():
         consequat.
         """,
         want=r"""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 

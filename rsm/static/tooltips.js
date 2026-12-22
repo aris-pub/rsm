@@ -10,6 +10,7 @@ import { isTouch, closesOnTapOutside } from "./touch.js";
 import { lightPath } from "./tocarcs.js";
 import * as mathscroll from "./mathscroll.js";
 import { holds as highlightHolds } from "./highlights.js";
+import { carryPaperLook } from "./paperlook.js";
 
 // Like $el.clone(), but an :html: or :htmlblock: in the copy shows its fallback (rawhtml.js).
 const copyOf = ($el) => $($el.toArray().map(cloneWithoutRawHtml));
@@ -632,9 +633,18 @@ function holdWhileHighlighting() {
   });
 }
 
+// Tooltipster puts each tooltip in <body>, outside main (see paperlook.js).
+let lookBound = false;
+function tooltipsCarryPaperLook() {
+  if (lookBound || !$.tooltipster) return;
+  lookBound = true;
+  $.tooltipster.on("created", (event) => carryPaperLook(event.tooltip));
+}
+
 export function createTooltips() {
   setupPinDelegation();
   holdWhileHighlighting();
+  tooltipsCarryPaperLook();
   stopPointingOnTouchPages();
   closeOnTapOutside();
   // Footnote markers get the same preview as references, and both open it on a

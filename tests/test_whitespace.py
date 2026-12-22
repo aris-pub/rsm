@@ -10,9 +10,9 @@ def test_period_after():
 
         Period after claim :claim:foo::.
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -56,9 +56,9 @@ def test_period_after_with_shortcut():
 
         Period after claim :|-:foo::.
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -101,9 +101,9 @@ def test_separate_words():
         Separate :span:{:strong:}words::.
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -140,9 +140,9 @@ def test_separate_words_with_shortcut():
         Separate **words**.
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -179,9 +179,9 @@ def test_span_multiline_content_middle_of_line():
         span :: that takes multiple lines
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -212,9 +212,9 @@ def test_span_multiline_content_beginning_of_line():
         span :: that takes multiple lines
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -245,9 +245,9 @@ def test_span_multiline_content_beginning_of_line_with_shortcut():
         span ** that takes multiple lines
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -278,9 +278,9 @@ def test_span_multiline_content_middle_of_line_with_shortcut():
         span ** that takes multiple lines
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -309,9 +309,9 @@ def test_math_start_of_line():
         This is a paragraph with
         :math:2+2=4:: at the start of a line.
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -340,9 +340,9 @@ def test_math_start_of_line_with_shortcut():
         This is a paragraph with
         $2+2=4$ at the start of a line.
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -379,9 +379,9 @@ def test_table_tr():
         ::
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -435,9 +435,9 @@ def test_table_trshort():
         ::
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -489,9 +489,9 @@ def test_ignore_space_within_inline():
         Ignore space :claim:   within   :: inline.
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -544,9 +544,9 @@ def test_ignore_space_within_inline_with_shortcut():
         Ignore space :|-:   within   ::. inline.
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -609,9 +609,9 @@ def test_consecutive_lines_should_be_joined_by_spaces():
         joined by spaces.
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -670,9 +670,9 @@ def test_span_span():
         :span: foo :: :span: bar ::
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -701,9 +701,9 @@ def test_span_construct():
         :span: foo :: :prove: bar ::
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -732,9 +732,9 @@ def test_construct_construct():
         :pick:foo :: :st: bar ::
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -763,9 +763,9 @@ def test_math_math():
         $2$ $2$
         """,
         want=r"""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 

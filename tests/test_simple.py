@@ -7,9 +7,9 @@ def test_no_manuscript_title():
         Lorem ipsum.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -40,9 +40,9 @@ def test_manuscript_title():
         Lorem ipsum.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -73,9 +73,9 @@ def test_manuscript_with_shortcut_title():
         # Title
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -108,9 +108,9 @@ def test_manuscript_meta():
         ::
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div id="mylbl" class="manuscript" data-nodeid="0">
 
@@ -142,9 +142,9 @@ def test_manuscript_eyebrow():
         Hello.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div id="mylbl" class="manuscript" data-nodeid="0">
 
@@ -181,9 +181,9 @@ def test_section_header():
         Lorem ipsum.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 

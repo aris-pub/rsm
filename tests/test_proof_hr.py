@@ -18,9 +18,9 @@ def test_two_steps():
         ::
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
         <div class="manuscript" data-nodeid="0">
 
         <section class="level-1">
@@ -285,9 +285,9 @@ def test_sub_step():
         ::
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
         <div class="manuscript" data-nodeid="0">
 
         <section class="level-1">
@@ -628,9 +628,9 @@ def test_theorem():
         ::
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -737,9 +737,9 @@ def test_proof():
         ::
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
         <div class="manuscript" data-nodeid="0">
 
         <section class="level-1">
@@ -923,9 +923,9 @@ def test_proof_with_sketch():
         ::
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
         <div class="manuscript" data-nodeid="0">
 
         <section class="level-1">

@@ -2,7 +2,7 @@
 
 The strip itself is drawn by rsm/static/minimap.js (covered by
 tests/interactive/test_minimap.py). At build time the translator carries the
-author's :config: { :no-minimap: } as body[data-minimap="false"], which the
+author's :config: { :no-minimap: } as main[data-minimap="false"], which the
 script reads to stay off, and leaves the reader's Minimap toggle out of the
 sidebar's Reading view, since there is nothing to toggle.
 """
@@ -30,25 +30,25 @@ def _translate(no_minimap=False, sidebar=True) -> str:
     return HandrailsTranslator(sidebar=sidebar).translate(tree)
 
 
-def _body_tag(html: str) -> str:
-    return re.search(r"<body[^>]*>", html).group(0)
+def _main_tag(html: str) -> str:
+    return re.search(r'<main class="manuscriptwrapper"[^>]*>', html).group(0)
 
 
 def test_minimap_is_on_by_default():
     html = _translate()
-    assert "data-minimap" not in _body_tag(html)
+    assert "data-minimap" not in _main_tag(html)
 
 
 def test_author_can_turn_the_minimap_off():
     html = _translate(no_minimap=True)
-    assert 'data-minimap="false"' in _body_tag(html)
+    assert 'data-minimap="false"' in _main_tag(html)
 
 
 def test_plain_translator_carries_the_flag_too():
     tree = rsm.app.ParserApp(plain=SRC).run()
     tree.no_minimap = True
     html = rsm.translator.Translator().translate(tree)
-    assert 'data-minimap="false"' in _body_tag(html)
+    assert 'data-minimap="false"' in _main_tag(html)
 
 
 def test_reading_view_has_a_minimap_toggle():
@@ -147,5 +147,5 @@ def test_config_block_turns_the_minimap_off():
     title, rest = SRC.split("\n", 1)
     src = title + "\n\n:config: {\n  :no-minimap:\n}\n::\n" + rest
     html = rsm.render(src, handrails=True, sidebar=True, strict=True)
-    assert 'data-minimap="false"' in _body_tag(html)
+    assert 'data-minimap="false"' in _main_tag(html)
     assert 'data-control="minimap"' not in html

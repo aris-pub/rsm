@@ -20,6 +20,8 @@ BRAIID = Path(__file__).parent.parent / "braiid"
 BOOK = Path(__file__).parent.parent / "rsm_book"
 
 _THEME_RE = re.compile(r'<body[^>]*data-theme="([^"]*)"')
+_MAIN_ACCENT_RE = re.compile(r'<main class="manuscriptwrapper"[^>]*\sdata-accent="([^"]*)"')
+_MAIN_LANG_RE = re.compile(r'<main class="manuscriptwrapper"[^>]*\slang="([^"]*)"')
 
 
 def _theme_of(body: str) -> str:
@@ -300,15 +302,16 @@ class HTMLBuilder(BaseBuilder):
         if self.theme_toggle:
             body = self._inject_dark_mode_button(body)
 
-        # Extract data-accent, data-theme and data-lang from body tag and move
-        # them to the html tag
-        accent_match = re.search(r'<body[^>]*data-accent="([^"]*)"', body)
+        # The paper's language and accent, from main, and the design system,
+        # from body, are copied to the html tag, so that they cover the whole
+        # page.
+        accent_match = _MAIN_ACCENT_RE.search(body)
         accent_attr = f' data-accent="{accent_match.group(1)}"' if accent_match else ""
         theme_match = _THEME_RE.search(body)
         if theme_match:
             accent_attr += f' data-theme="{theme_match.group(1)}"'
 
-        lang_match = re.search(r'<body[^>]*data-lang="([^"]*)"', body)
+        lang_match = _MAIN_LANG_RE.search(body)
         lang_value = lang_match.group(1) if lang_match else "en"
 
         html = str(

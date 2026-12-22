@@ -65,22 +65,21 @@ export function wireReadingPanel(panel) {
     }
     if (legacy === "light" || legacy === "dark") prefs.theme = legacy;
   }
-  // With no stored typeface choice, rest on the manuscript's built-in default
-  // (the body carries it as data-typography) so the pressed tile matches what
-  // the document actually renders, with no flash of the wrong tile.
-  // Book's text face is a serif whatever :typography: says.
-  if (!prefs.typeface) {
-    const book = document.documentElement.getAttribute("data-theme") === "book";
-    prefs.typeface =
-      book ||
-      (document.body && document.body.getAttribute("data-typography") === "serif")
-        ? "serif"
-        : "sans";
-  }
   for (const row of panel.querySelectorAll(".reading-row")) {
     const value = prefs[row.dataset.control];
     if (!value || !row.querySelector(`.reading-opt[data-value="${value}"]`)) continue;
     applyReading(row.dataset.control, value);
     syncReadingRow(row, value);
+  }
+  // With no stored typeface choice the pressed tile shows the manuscript's own
+  // face (main carries it as data-typography), and nothing is set on html, so
+  // that a page that shows the paper inside its own page keeps its own face.
+  // Book's text face is a serif whatever :typography: says.
+  if (!prefs.typeface) {
+    const main = document.querySelector("main.manuscriptwrapper");
+    const book = document.documentElement.getAttribute("data-theme") === "book";
+    const serif = book || (main && main.getAttribute("data-typography") === "serif");
+    const row = panel.querySelector('.reading-row[data-control="typeface"]');
+    if (row) syncReadingRow(row, serif ? "serif" : "sans");
   }
 }

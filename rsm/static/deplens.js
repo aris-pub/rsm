@@ -22,6 +22,7 @@
 import { coneOver } from "./tocarcs.js";
 import { closesOnTapOutside } from "./touch.js";
 import { listen } from "./latest.js";
+import { carryPaperLook } from "./paperlook.js";
 
 // Ends the lens on the HTML that setup saw last.
 let endPrevious = null;
@@ -366,6 +367,7 @@ export function setup(root = document) {
       if (t.classList.contains("deplens-exit")) exit();
       else toggleDir(t.dataset.dir);
     };
+    carryPaperLook(bar);
     if (!bar.isConnected) document.body.appendChild(bar);
     if (rail) rail.classList.add("deplensing");
   }

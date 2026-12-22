@@ -19,6 +19,7 @@ import { collapseKey, blockKey, blockByKey, openHandrail, closeHandrail, without
 import { extractModel, applyToBody, flatten, isValidOrder } from "./reorder.js";
 import { getNotationMacros, listNotation } from "./notation.js";
 import { currentPins, pinTarget } from "./tooltips.js";
+import { carryPaperLook } from "./paperlook.js";
 
 const SCHEMA = 1;
 
@@ -275,6 +276,7 @@ function showResetPill() {
   pill.querySelector(".rsm-shared-pill-x").addEventListener("click", () => {
     pill.remove();
   });
+  carryPaperLook(pill);
   document.body.appendChild(pill);
 }
 

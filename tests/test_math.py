@@ -17,9 +17,9 @@ def test_display_alone():
         ::
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -52,9 +52,9 @@ def test_inline_no_meta():
         have="""\
         This paragraph contains inline math :math: 2 + 2 = 4::.
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -83,9 +83,9 @@ def test_inline_with_meta():
         This paragraph contains inline math :math: {:label: bar, :class: smallequation} 2 + 2
         = 4::.
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -117,9 +117,9 @@ def test_math_with_shortcuts():
         When $a \ne 0$, there are two solutions to $ax^2 + bx + c = 0$ and they are
         $$x = {-b \pm \sqrt{b^2-4ac} \over 2a}.$$
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -165,9 +165,9 @@ def test_math_ref():
         ::
         And now we refer to :ref:eqn-foo::.
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -210,9 +210,9 @@ def test_mathblock_nonum():
           2+2=4
         ::
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -248,9 +248,9 @@ def test_mathblock_nonum_with_shortcut():
           2+2=4
         $$
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -283,9 +283,9 @@ def test_unclosed_dollar_sign():
         have=r"""
         There are three dollar signs here $2+2 $= 0$.
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -319,9 +319,9 @@ def test_preamble_mathblock():
         Some text.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -357,9 +357,9 @@ def test_preamble_math_inline():
         :math: {:preamble:} \\newcommand{\\op}{\\operatorname}:: is hidden.
         """,
         want="""\
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -427,9 +427,9 @@ def test_mathblock_fences_add_no_text():
           2+2=4
         $$
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 

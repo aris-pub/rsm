@@ -9,9 +9,9 @@ def test_simple():
           This paragraph contains a claim :claim: {:label: clm-lbl}all $X$ are $Y$ ::.
         """,
         want=r"""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -46,9 +46,9 @@ def test_with_math():
         This paragraph has math inside a claim :claim: :math:2+2=4:: ::.
         """,
         want=r"""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -84,9 +84,9 @@ def test_claim_within_list():
 
         ::
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 

@@ -1755,20 +1755,24 @@ class Translator:
         lang = getattr(node, "lang", "en")
         typography = getattr(node, "typography", "sans-serif")
         body_attrs: dict[str, Any] = {}
-        # Each design system has its own default accent in its stylesheet, so an
-        # accent is written only when the document sets one.
-        if accent:
-            body_attrs["data-accent"] = accent
-        body_attrs["data-lang"] = lang
         # Scripts read the design system from data-theme. Without it the page
         # uses BRAIID.
         if theme:
             body_attrs["data-theme"] = theme
-        body_attrs["data-typography"] = typography
+        # The paper's own attributes go on main, because a page such as Studio
+        # takes only the body's content. That page keeps its own language,
+        # accent and typeface for its own interface. Elements that the scripts
+        # append to body get a copy of the accent and typeface (paperlook.js).
+        main_attrs: dict[str, Any] = {"lang": lang}
+        # Each design system has its own default accent in its stylesheet, so an
+        # accent is written only when the document sets one.
+        if accent:
+            main_attrs["data-accent"] = accent
+        main_attrs["data-typography"] = typography
         if not minimap_enabled(node):
-            body_attrs["data-minimap"] = "false"
-        # On main, not body: a page such as Studio takes only the body's content.
-        main_attrs = {} if self.highlights else {"data-highlights": "false"}
+            main_attrs["data-minimap"] = "false"
+        if not self.highlights:
+            main_attrs["data-highlights"] = "false"
         batch = AppendBatchAndDefer(
             [
                 AppendOpenTag("body", **body_attrs),
