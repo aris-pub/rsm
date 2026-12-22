@@ -284,9 +284,11 @@ function redrawEarlyMath() {
       }
     }
     const copies = [];
-    for (const container of document.querySelectorAll('mjx-container')) {
-      const item = drawn.has(container) ? null : byDrawing.get(container.innerHTML);
-      if (item) copies.push([container, item]);
+    for (const root of [document, ...closedTooltipContent()]) {
+      for (const container of root.querySelectorAll('mjx-container')) {
+        const item = drawn.has(container) ? null : byDrawing.get(container.innerHTML);
+        if (item) copies.push([container, item]);
+      }
     }
     doc.rerender(MJ._.core.MathItem.STATE.METRICS);
     for (const [container, item] of copies) {
@@ -302,6 +304,18 @@ function redrawEarlyMath() {
   }).catch((err) => {
     console.error('Redrawing math for the arrived fonts FAILED!', err);
   }));
+}
+
+// tooltipster keeps the content of a closed tooltip out of the document, so
+// document.querySelectorAll does not find the math copied into it.
+function closedTooltipContent() {
+  const tooltipster = window.jQuery?.tooltipster;
+  if (!tooltipster) return [];
+  return tooltipster.instances().flatMap((instance) => {
+    const content = instance.content();
+    if (!content?.jquery) return [];
+    return content.toArray().filter((el) => el instanceof Element && !el.isConnected);
+  });
 }
 
 // Resolves once every font stylesheet is in the page or has failed, and the
