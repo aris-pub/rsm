@@ -6,6 +6,7 @@
 
 - Without `--from`, `rsm import` takes the input format from the file extension: `.tex` is LaTeX, `.md` and `.markdown` are Markdown, `.docx` is Word and `.html` is HTML. A folder or an archive is read as LaTeX. For a file with another extension, the import stops with an error that asks for `--from`. It read every file, folder and archive as Markdown, so a LaTeX paper gave an empty file with no error.
 - A :caption: outside a :figure:, a :table:, a :video: or a :codeblock: is reported as an error at its line, and the rest of the document is built. The page shows the error in place of the caption. Before, the build ended with a Python exception.
+- When the web fonts arrive late, the math in a reference tooltip is redrawn with them, as the math on the page is. It kept the size that it had with the fallback font.
 
 ## [2.8.0] - 2026-12-21
 
