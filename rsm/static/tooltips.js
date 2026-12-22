@@ -7,6 +7,7 @@ import { typesetMath } from "./libraries.js";
 import { previewWanted } from "./asides.js";
 import { cloneWithoutRawHtml, withoutRawHtml } from "./rawhtml.js";
 import { isTouch, closesOnTapOutside } from "./touch.js";
+import { isPhone } from "./phone.js";
 import { lightPath } from "./tocarcs.js";
 import * as mathscroll from "./mathscroll.js";
 import { holds as highlightHolds } from "./highlights.js";
@@ -641,6 +642,32 @@ function tooltipsCarryPaperLook() {
   $.tooltipster.on("created", (event) => carryPaperLook(event.tooltip));
 }
 
+// A pointer that rests on a box of a graph lights its path (tocarcs.js). A touch
+// page has no pointer, so there the path is lit while the tooltip is open. A
+// tooltip that closes passes through "disappearing".
+function lightWhileOpen(el) {
+  $(el).tooltipster("instance").on("state", (ev) => {
+    if (!isTouch()) return;
+    if (ev.state === "appearing") lightPath(el, true);
+    else if (ev.state === "disappearing") lightPath(el, false);
+  });
+}
+
+// The tooltip of a row or a box of the Contents card opens beside the panel,
+// level with the row, so that it covers no other row. braiid.css has the place
+// (.rsm-tip-beside). On a phone the panel is a sheet as wide as the page, and
+// the tooltip opens above or below as any other does.
+const SIDES = ["top", "bottom", "right", "left"];
+function openBesideThePanel(el) {
+  const instance = $(el).tooltipster("instance");
+  instance.on("before", () => {
+    instance.option("side", isPhone(el) ? SIDES : ["right", "bottom", "top"]);
+  });
+  instance.on("created", (ev) => {
+    ev.tooltip.classList.toggle("rsm-tip-beside", !isPhone(el));
+  });
+}
+
 export function createTooltips() {
   setupPinDelegation();
   holdWhileHighlighting();
@@ -655,6 +682,8 @@ export function createTooltips() {
   );
   $previewed.tooltipster(PREVIEW_OPTIONS);
   $previewed.each((_, el) => tapToPreview(el));
+  $previewed.filter(".toc-node").each((_, el) => lightWhileOpen(el));
+  $previewed.filter(".rail-doc-map a").each((_, el) => openBesideThePanel(el));
 
   // The Proof panel's list of proofs previews each proof, and an entry takes
   // two taps as a reference does.
@@ -717,13 +746,11 @@ export function createTooltips() {
   });
   $authorNames.each((_, el) => tapToPreview(el));
 
-  // DAG nodes: show the link target's rendered excerpt (math and all), the same
-  // way reference tooltips do, so the graph is not the odd one out. Falls back to
-  // the plain-text statement in data-tooltip when the target cannot be excerpted.
-  // A node takes two taps as a reference does.
-  const $nodes = $(
-    ".proof-rail a.toc-node:not(.tooltipstered), .manuscriptwrapper a.toc-node:not(.tooltipstered)"
-  );
+  // The boxes of a proof's graph: show the step's rendered excerpt (math and
+  // all), or the plain text in data-tooltip when the target has none, as the
+  // goal. A box takes two taps as a reference does. (The boxes of the graph of
+  // sections are references.)
+  const $nodes = $(".proof-rail a.toc-node:not(.reference):not(.tooltipstered)");
   $nodes.tooltipster({
     theme: ['tooltipster-shadow', 'tooltipster-shadow-rsm'],
     delay: 200,
@@ -731,14 +758,6 @@ export function createTooltips() {
     side: 'bottom',
     ...LINK_TRIGGERS,
     functionInit: function (instance, helper) {
-      // A pointer that rests on a node lights its path (tocarcs.js). A touch
-      // page has no pointer, so there the path is lit while the tooltip is
-      // open. A tooltip that closes passes through "disappearing".
-      instance.on("state", (ev) => {
-        if (!isTouch()) return;
-        if (ev.state === "appearing") lightPath(helper.origin, true);
-        else if (ev.state === "disappearing") lightPath(helper.origin, false);
-      });
       const rawHref = $(helper.origin).attr("href");
       const { content } = buildExcerpt(rawHref);
       if (content) {
@@ -752,7 +771,10 @@ export function createTooltips() {
     },
     functionReady: excerptReady,
   });
-  $nodes.each((_, el) => tapToPreview(el));
+  $nodes.each((_, el) => {
+    tapToPreview(el);
+    lightWhileOpen(el);
+  });
 
   // Sidebar controls carry data-tip and use the interface tooltip (uitip.js),
   // not these reference previews.

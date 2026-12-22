@@ -29,6 +29,7 @@
 
 import { isTouch } from "./touch.js";
 import { isPhone, watchPhone } from "./phone.js";
+import { createTooltips } from "./tooltips.js";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const HOVER_PX = 12;
@@ -88,11 +89,16 @@ function watchReaderSwitch() {
 // ---------------------------------------------------------------------------
 // Marks
 
-function headingText(section) {
-  const h =
+function headingOf(section) {
+  return (
     section.querySelector(":scope > .heading.hr .hr-content-zone :is(h1,h2,h3,h4,h5,h6)") ||
     section.querySelector(":scope > :is(h1,h2,h3,h4,h5,h6)") ||
-    section.querySelector(":scope > .heading :is(h1,h2,h3,h4,h5,h6)");
+    section.querySelector(":scope > .heading :is(h1,h2,h3,h4,h5,h6)")
+  );
+}
+
+function headingText(section) {
+  const h = headingOf(section);
   return h ? h.textContent.replace(/\s+/g, " ").trim() : "";
 }
 
@@ -757,6 +763,32 @@ function setupMap(main, scroller) {
   }
 }
 
+// The name of a row: for a section with a number, its box and a copy of its title,
+// so that math in the title is drawn as in the heading. The words of the row
+// are the same as those of the minimap's label.
+function rowName(m) {
+  const name = document.createElement("span");
+  name.className = "rsm-map-name";
+  const heading = m.type === "section" ? headingOf(m.el) : null;
+  const number = heading && heading.querySelector(":scope > .secnum");
+  const title = heading && heading.querySelector(":scope > .sectitle");
+  if (title) {
+    const words = title.cloneNode(true);
+    for (const el of words.querySelectorAll("[id]")) el.removeAttribute("id");
+    if (number) {
+      const box = document.createElement("span");
+      box.className = "toc-num";
+      box.textContent = number.textContent;
+      const punct = document.createElement("span");
+      punct.className = "toc-punct";
+      punct.textContent = ". ";
+      name.append(box, punct);
+    }
+    name.append(...words.childNodes);
+  } else name.textContent = m.label;
+  return name;
+}
+
 function setShare(step, share) {
   step.style.setProperty("--map-share", share.toFixed(6));
 }
@@ -840,14 +872,12 @@ function buildMap(host, main, scroller) {
   function makeRow(m) {
     const link = document.createElement("a");
     link.className =
-      "rsm-map-row " + (m.type === "section" ? "mm-section" : "mm-figure") +
+      "rsm-map-row reference " + (m.type === "section" ? "mm-section" : "mm-figure") +
       (m.top ? " mm-top" : "");
     if (m.el.id) link.href = "#" + m.el.id;
     else link.setAttribute("role", "link");
     link.tabIndex = -1;
-    const name = document.createElement("span");
-    name.className = "rsm-map-name";
-    name.textContent = m.label;
+    const name = rowName(m);
     link.appendChild(name);
     const step = mapStep("rsm-map-row-step");
     step.appendChild(link);
@@ -871,7 +901,10 @@ function buildMap(host, main, scroller) {
     if (same) {
       next.forEach((m, i) => {
         rows[i].pos = m.pos;
-        if (rows[i].name.textContent !== m.label) rows[i].name.textContent = m.label;
+        const name = rowName(m);
+        if (name.innerHTML === rows[i].name.innerHTML) return;
+        rows[i].name.replaceWith(name);
+        rows[i].name = name;
       });
     } else {
       const currentEl = rows[current] ? rows[current].el : null;
@@ -930,6 +963,8 @@ function buildMap(host, main, scroller) {
       col.el.appendChild(col.tail);
       colsEl.appendChild(col.el);
     }
+    // Rows that are new have no tooltip yet.
+    createTooltips();
     buildPager();
     placeView();
     if (focused) focused.link.focus({ preventScroll: true });

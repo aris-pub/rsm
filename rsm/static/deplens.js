@@ -49,8 +49,8 @@ const stepNumber = (st) => {
 };
 const resultLabel = (el) => (el && (el.dataset.menuLabel || el.id)) || "";
 
-const docMapSvg = () =>
-  document.querySelector(".rail-doc-map svg.toc-tree");
+const docMapGraph = () =>
+  document.querySelector(".rail-doc-map .toc-tree");
 const railItemForProof = (proof) => {
   const id = proof.dataset.nodeid;
   return id
@@ -116,7 +116,7 @@ function resultGraph() {
 
 // --- models --------------------------------------------------------------
 // A model exposes: units [{key, bodyEl}], anchorKey, coneUp()/coneDown()
-// (transitive sets of unit keys excluding the anchor), railSvg, applyRail(),
+// (transitive sets of unit keys excluding the anchor), railGraph, applyRail(),
 // and label/noun for the bar and announcements.
 
 function stepModel(step) {
@@ -127,8 +127,8 @@ function stepModel(step) {
   const railItem = rail.querySelector(
     `.proof-rail-item[data-proof="${proofEl.dataset.nodeid}"]`,
   );
-  const svg = railItem && railItem.querySelector("svg.toc-tree");
-  if (!svg) return null;
+  const graph = railItem && railItem.querySelector(".toc-tree");
+  if (!graph) return null;
   const steps = stepsOf(proofEl);
   const idx = steps.indexOf(step);
   if (idx < 0) return null;
@@ -144,12 +144,23 @@ function stepModel(step) {
   return {
     units: steps.map((bodyEl, i) => ({ key: String(i), bodyEl })),
     anchorKey: String(idx),
-    coneUp: () => toIdx(coneOver(svg, idx, "up")),
-    coneDown: () => toIdx(coneOver(svg, idx, "down")),
-    railSvg: svg,
+    coneUp: () => toIdx(coneOver(graph, idx, "up")),
+    coneDown: () => toIdx(coneOver(graph, idx, "down")),
+    railGraph: graph,
     scope: "proof",
-    applyRail: (up, down, upActive) =>
-      applyGraphRail(svg, up, down, String(idx), upActive, (n) => n.dataset.idx),
+    // The graph also has the results proved elsewhere and the goal, which are
+    // no steps of the proof, so its cones are taken from the graph itself.
+    applyRail: (up, down, upActive, downActive) => {
+      const cone = (dir, on) => {
+        const set = on ? coneOver(graph, idx, dir) : new Set();
+        set.delete(String(idx));
+        return set;
+      };
+      applyGraphRail(
+        graph, cone("up", upActive), cone("down", downActive), String(idx),
+        upActive, (n) => n.dataset.idx,
+      );
+    },
     label: (k) => `Step ${stepNumber(steps[Number(k)]) || Number(k) + 1}`,
     noun: "step",
   };
@@ -175,16 +186,16 @@ function resultModel(el) {
     anchorKey: el.id,
     coneUp: () => exclude(closureMap(g.up, el.id), el.id),
     coneDown: () => exclude(closureMap(g.down, el.id), el.id),
-    railSvg: docMapSvg(),
+    railGraph: docMapGraph(),
     scope: "document",
     applyRail: (up, down, upActive) => {
-      const svg = docMapSvg();
-      if (!svg) return;
+      const graph = docMapGraph();
+      if (!graph) return;
       const upSecs = new Set([...up].map(sectionOf).filter(Boolean));
       const downSecs = new Set([...down].map(sectionOf).filter(Boolean));
       const anchorSec = sectionOf(el.id);
       applyGraphRail(
-        svg,
+        graph,
         upSecs,
         downSecs,
         anchorSec,
@@ -215,8 +226,8 @@ function buildModel(anchorEl) {
 // those keys are themselves cone keys, which holds for the step graph; the doc
 // map's edges use section indices and stay unlit, which is the intended quiet
 // section echo.
-function applyGraphRail(svg, up, down, anchorKey, upActive, keyOf) {
-  for (const n of svg.querySelectorAll(".toc-node")) {
+function applyGraphRail(graph, up, down, anchorKey, upActive, keyOf) {
+  for (const n of graph.querySelectorAll(".toc-node")) {
     const k = keyOf(n);
     const isAnchor = k != null && k === anchorKey;
     const isUp = k != null && up.has(k);
@@ -228,7 +239,7 @@ function applyGraphRail(svg, up, down, anchorKey, upActive, keyOf) {
   }
   const upSet = new Set([...up, anchorKey]);
   const downSet = new Set([...down, anchorKey]);
-  for (const e of svg.querySelectorAll(".toc-edge")) {
+  for (const e of graph.querySelectorAll(".toc-edge")) {
     const fwd = e.classList.contains("fwd");
     const f = e.dataset.from;
     const t = e.dataset.to;
@@ -291,9 +302,9 @@ export function setup(root = document) {
   function clearMarks() {
     if (!active) return;
     for (const u of active.model.units) u.bodyEl.classList.remove(...MARK_CLASSES);
-    const svg = active.model.railSvg;
-    if (svg) {
-      svg
+    const graph = active.model.railGraph;
+    if (graph) {
+      graph
         .querySelectorAll("." + MARK_CLASSES.join(", ."))
         .forEach((x) => x.classList.remove(...MARK_CLASSES));
     }
@@ -316,7 +327,7 @@ export function setup(root = document) {
         upActive && !isAnchor && !isUp && !isDown,
       );
     }
-    model.applyRail(up, down, upActive);
+    model.applyRail(up, down, upActive, dirs.has("down"));
   }
 
   let bar = null;
