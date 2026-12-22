@@ -555,9 +555,11 @@ var RSM = (() => {
         }
       }
       const copies = [];
-      for (const container of document.querySelectorAll("mjx-container")) {
-        const item = drawn.has(container) ? null : byDrawing.get(container.innerHTML);
-        if (item) copies.push([container, item]);
+      for (const root2 of [document, ...closedTooltipContent()]) {
+        for (const container of root2.querySelectorAll("mjx-container")) {
+          const item = drawn.has(container) ? null : byDrawing.get(container.innerHTML);
+          if (item) copies.push([container, item]);
+        }
       }
       doc.rerender(MJ._.core.MathItem.STATE.METRICS);
       for (const [container, item] of copies) {
@@ -573,6 +575,15 @@ var RSM = (() => {
     }).catch((err) => {
       console.error("Redrawing math for the arrived fonts FAILED!", err);
     }));
+  }
+  function closedTooltipContent() {
+    const tooltipster = window.jQuery?.tooltipster;
+    if (!tooltipster) return [];
+    return tooltipster.instances().flatMap((instance) => {
+      const content = instance.content();
+      if (!content?.jquery) return [];
+      return content.toArray().filter((el) => el instanceof Element && !el.isConnected);
+    });
   }
   function fontsSettle() {
     if (fontsPromise) return fontsPromise;

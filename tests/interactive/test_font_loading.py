@@ -459,6 +459,43 @@ def test_pins_and_an_open_tooltip_are_drawn_again_and_still_work(
     expect(page.locator(TIP_MATH).last).to_be_visible(timeout=3_000)
 
 
+def _open_tooltip_scales(page: Page) -> list[str]:
+    """Open the tooltip of eq-main's reference without the pointer and return
+    MathJax's scale for each formula in it."""
+    page.evaluate(
+        """() => $(document.querySelector('.manuscript a.reference[href="#eq-main"]'))
+          .tooltipster('open')"""
+    )
+    expect(page.locator(TIP_MATH).last).to_be_visible(timeout=3_000)
+    return page.evaluate(
+        """() => [...document.querySelectorAll('.tooltipster-base mjx-container')]
+          .filter(c => c.checkVisibility()).map(c => c.style.fontSize)"""
+    )
+
+
+def test_a_tooltip_first_opened_after_the_fonts_arrive_is_drawn_at_todays_size(
+    page: Page, folder_build
+):
+    """tooltipster keeps the content of a closed tooltip out of the page. That
+    content holds a copy of the math made when the page was set up, so the copy
+    must be drawn again with the math in the text (rsm-yzfp)."""
+    page.set_viewport_size({"width": 1400, "height": 900})
+    url = folder_build(source=LATE_DOC, sidebar=True)
+    _todays_math(page, url, keep_routes=True)
+    today = _open_tooltip_scales(page)
+    page.unroute_all(behavior="ignoreErrors")
+
+    google = _Google(page)
+    page.goto(url, wait_until="commit")
+    page.wait_for_function(RSM_READY, timeout=6_000)
+    page.evaluate(MATH_IDLE)
+    early = page.evaluate(MATH_STATE)["scales"]
+    google.answer()
+    _settle_after_fonts(page)
+    assert page.evaluate(MATH_STATE)["scales"] != early
+    assert _open_tooltip_scales(page) == today
+
+
 def test_the_reader_keeps_their_place_and_focus_when_the_math_is_drawn_again(
     page: Page, folder_build
 ):
