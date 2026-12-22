@@ -8,6 +8,7 @@
 - A :caption: outside a :figure:, a :table:, a :video: or a :codeblock: is reported as an error at its line, and the rest of the document is built. The page shows the error in place of the caption. Before, the build ended with a Python exception.
 - When the web fonts arrive late, the math in a reference tooltip is redrawn with them, as the math on the page is. It kept the size that it had with the fallback font.
 - A page that shows a paper inside its own page, as Studio does, now shows the paper's `:typography:`, `:accent:` and `:no-minimap:`. The paper's `main` element carries its language (`lang`), `data-accent`, `data-typography` and `data-minimap`, and the tooltips, the handrail menu and the other boxes that RSM adds to the page get the paper's accent and typeface. The host page keeps its own accent, typeface and language. On an RSM page, `body` no longer carries `data-accent`, `data-lang`, `data-typography` or `data-minimap`, and the page looks the same as before.
+- On a paper with `:typography: serif`, the Sans and Legible choices of the Reading panel now change the typeface, in BRAIID and Book. A reader who has not chosen a typeface still sees the author's.
 
 ## [2.8.0] - 2026-12-21
 
