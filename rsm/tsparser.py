@@ -1227,6 +1227,21 @@ def _regroup_list(container: "nodes.NodeWithChildren") -> None:
             stack[-1].append(item)
 
 
+def _stray_caption_error(caption: TSNode) -> "nodes.Error":
+    """Log a :caption: that is not in a block that takes one, and return the
+    error that goes in the page in its place."""
+    pos = user_position(caption.start_point, caption.end_point)
+    message = (
+        f"The :caption: on line {pos['start_row']} is not inside a :figure:, a "
+        ":table:, a :video: or a :codeblock:. Move it into one of these blocks, "
+        "or delete it."
+    )
+    logger.error(message, extra=pos)
+    return nodes.Error(
+        f"[{message}]", start_point=caption.start_point, end_point=caption.end_point
+    )
+
+
 def _depth_jump_error(item: "nodes.Item") -> "nodes.Error":
     return nodes.Error(
         f"[list item at depth {getattr(item, 'depth', '?')} skips the level above]",
@@ -1923,6 +1938,14 @@ def _abstractify(cst: TSTree, invalid_values: list[str]) -> nodes.Manuscript | N
 
         else:
             ast_node_type = cst_node.type
+
+        if (
+            ast_node_type == "caption"
+            and type(parent) not in nodes.Caption.possible_parents
+            and isinstance(parent, nodes.NodeWithChildren)
+        ):
+            parent.append(_stray_caption_error(cst_node))
+            continue
 
         # make the correct type of AST node
         if ast_node_type in CST_TYPE_TO_AST_TYPE:
