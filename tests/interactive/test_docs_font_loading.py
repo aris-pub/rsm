@@ -146,17 +146,20 @@ def test_the_page_that_opens_an_example_shows_while_google_fonts_does_not_answer
     page.goto(docs_url + "guides/page.html")
     href = page.get_attribute("iframe.rsm-example-iframe", "src")
     held = _hold_google(page)
-    page.goto(
-        docs_url + "_static/example.html?page=../" + href.removeprefix("../"),
-        wait_until="commit",
-    )
-    page.wait_for_function(
-        "() => performance.getEntriesByType('paint')"
-        ".some(e => e.name === 'first-contentful-paint')",
-        timeout=6_000,
-    )
+    # The route handler fills held only when Playwright passes the request on
+    # to Python, which can come after the first paint is seen. So the test
+    # waits for the request itself.
+    with page.expect_request(GOOGLE_CSS, timeout=6_000):
+        page.goto(
+            docs_url + "_static/example.html?page=../" + href.removeprefix("../"),
+            wait_until="commit",
+        )
+        page.wait_for_function(
+            "() => performance.getEntriesByType('paint')"
+            ".some(e => e.name === 'first-contentful-paint')",
+            timeout=6_000,
+        )
     assert _first_paint(page) < 1500
     assert page.locator(".frame").is_visible()
-    assert held, "the page did not ask Google for its fonts"
     for route in held:
         route.abort()
