@@ -108,8 +108,8 @@ key. Section-form tags do not need a Halmos — they close implicitly.
 (`$...$`), `*italic*`, `**bold**`, code and `:span:`. Links (`:ref:`, `:url:`,
 `:cite:`), note and aside calls and `:html:` are not allowed in a heading: RSM
 leaves them out and logs an error. Where only plain text fits (the browser tab, the
-sidebar's Contents list, the section graph), the title is shown without markup, with
-math as its TeX source. A `:title:` meta value follows the same rules, as in
+names that screen readers read for the boxes of the section graph), the title has no
+markup, with math as its TeX source. A `:title:` meta value follows the same rules, as in
 `:theorem: {:title: Bounds on $x$ :label: thm-x}`.
 
 **Sections can carry meta** on the line after the heading:
