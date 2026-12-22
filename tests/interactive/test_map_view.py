@@ -743,7 +743,13 @@ def test_map_works_with_the_minimap_turned_off_by_the_author(
     page.route(
         "**/map_long.html",
         lambda route: route.fulfill(
-            body=route.fetch().text().replace("<body ", '<body data-minimap="false" ', 1),
+            body=route.fetch()
+            .text()
+            .replace(
+                '<main class="manuscriptwrapper" ',
+                '<main class="manuscriptwrapper" data-minimap="false" ',
+                1,
+            ),
             content_type="text/html",
         ),
     )

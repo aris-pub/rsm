@@ -11,9 +11,9 @@ def test_simple():
         ## Bar
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -54,9 +54,9 @@ def test_subsection():
         ### Sub Bar
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -113,9 +113,9 @@ def test_theorem():
         :theorem: ::
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -186,9 +186,9 @@ def test_section_reftext():
         ## Foo bar {:label: app}
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 

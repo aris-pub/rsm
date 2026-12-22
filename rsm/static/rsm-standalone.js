@@ -934,6 +934,22 @@ var RSM = (() => {
     }
   }
 
+  // rsm/static/paperlook.js
+  var ATTRS = ["data-accent", "data-typography"];
+  var MARK = "data-paper-look";
+  function carryPaperLook(el) {
+    const main2 = document.querySelector("main.manuscriptwrapper");
+    el.setAttribute(MARK, "");
+    for (const name of ATTRS) {
+      const value = main2 && main2.getAttribute(name);
+      if (value) el.setAttribute(name, value);
+      else el.removeAttribute(name);
+    }
+  }
+  function refreshPaperLook() {
+    for (const el of document.querySelectorAll(`[${MARK}]`)) carryPaperLook(el);
+  }
+
   // rsm/static/deplens.js
   var endPrevious = null;
   var closeOnTap = () => null;
@@ -1205,6 +1221,7 @@ var RSM = (() => {
         if (t.classList.contains("deplens-exit")) exit();
         else toggleDir(t.dataset.dir);
       };
+      carryPaperLook(bar2);
       if (!bar2.isConnected) document.body.appendChild(bar2);
       if (rail) rail.classList.add("deplensing");
     }
@@ -2473,6 +2490,7 @@ var RSM = (() => {
     el.addEventListener("mousedown", (ev) => ev.preventDefault());
     el.addEventListener("click", onRowClick);
     el.addEventListener("keydown", onRowKey);
+    carryPaperLook(el);
     document.body.appendChild(el);
     return el;
   }
@@ -3132,9 +3150,16 @@ var RSM = (() => {
       if (holds(event.tooltip)) event.stop();
     });
   }
+  var lookBound = false;
+  function tooltipsCarryPaperLook() {
+    if (lookBound || !$.tooltipster) return;
+    lookBound = true;
+    $.tooltipster.on("created", (event) => carryPaperLook(event.tooltip));
+  }
   function createTooltips() {
     setupPinDelegation();
     holdWhileHighlighting();
+    tooltipsCarryPaperLook();
     stopPointingOnTouchPages();
     closeOnTapOutside();
     const $previewed = $(
@@ -3958,6 +3983,7 @@ var RSM = (() => {
     const popup = menuPopup();
     if (!popup) return;
     const rect = popup.getBoundingClientRect();
+    carryPaperLook(singletonMenu);
     document.body.appendChild(singletonMenu);
     singletonMenu.classList.add("hr-menu-portaled");
     popup.style.position = "absolute";
@@ -4394,6 +4420,7 @@ var RSM = (() => {
       </div>
     </div>
   `;
+    carryPaperLook(modal);
     document.body.appendChild(modal);
     const closeBtn = modal.querySelector(".close-modal");
     const copyBtn = modal.querySelector(".copy-source");
@@ -5028,15 +5055,18 @@ var RSM = (() => {
       }
       if (legacy === "light" || legacy === "dark") prefs.theme = legacy;
     }
-    if (!prefs.typeface) {
-      const book = document.documentElement.getAttribute("data-theme") === "book";
-      prefs.typeface = book || document.body && document.body.getAttribute("data-typography") === "serif" ? "serif" : "sans";
-    }
     for (const row2 of panel.querySelectorAll(".reading-row")) {
       const value = prefs[row2.dataset.control];
       if (!value || !row2.querySelector(`.reading-opt[data-value="${value}"]`)) continue;
       applyReading(row2.dataset.control, value);
       syncReadingRow(row2, value);
+    }
+    if (!prefs.typeface) {
+      const main2 = document.querySelector("main.manuscriptwrapper");
+      const book = document.documentElement.getAttribute("data-theme") === "book";
+      const serif = book || main2 && main2.getAttribute("data-typography") === "serif";
+      const row2 = panel.querySelector('.reading-row[data-control="typeface"]');
+      if (row2) syncReadingRow(row2, serif ? "serif" : "sans");
     }
   }
 
@@ -6226,6 +6256,7 @@ var RSM = (() => {
     pill.querySelector(".rsm-shared-pill-x").addEventListener("click", () => {
       pill.remove();
     });
+    carryPaperLook(pill);
     document.body.appendChild(pill);
   }
   function stripViewParam() {
@@ -6318,6 +6349,7 @@ var RSM = (() => {
     tip.id = "rsm-ui-tip";
     tip.setAttribute("role", "tooltip");
     tip.hidden = true;
+    carryPaperLook(tip);
     document.body.appendChild(tip);
     let timer = null;
     let owner = null;
@@ -6454,7 +6486,7 @@ var RSM = (() => {
     const main2 = root2.querySelector("main.manuscriptwrapper");
     if (!main2) return;
     setupMap(main2, scroller);
-    if (!document.body || document.body.getAttribute("data-minimap") === "false") return;
+    if (main2.getAttribute("data-minimap") === "false") return;
     if (mm && (mm.main !== main2 || mm.scroller !== scroller)) unmount();
     place3 = { main: main2, scroller };
     watchReaderSwitch();
@@ -7638,6 +7670,7 @@ var RSM = (() => {
   async function load2(root2, { keys = true, scroller = null, highlights: given } = {}) {
     const first = !pageReady;
     pageReady = true;
+    refreshPaperLook();
     try {
       if (first) {
         try {
@@ -7947,6 +7980,7 @@ var RSM = (() => {
     pill.addEventListener("focusin", clearBackPillTimer);
     pill.addEventListener("pointerleave", () => startBackPillTimer(pill));
     pill.addEventListener("focusout", () => startBackPillTimer(pill));
+    carryPaperLook(pill);
     document.body.appendChild(pill);
   }
   function startBackPillTimer(pill) {

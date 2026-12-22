@@ -31,6 +31,7 @@ import * as captions from './captions.js';
 import * as asides from './asides.js';
 import * as mathscroll from './mathscroll.js';
 import * as authors from './authors.js';
+import { carryPaperLook, refreshPaperLook } from './paperlook.js';
 
 // For widgets and figures that render their own math, so they get MathJax with
 // the document's notation without loading a renderer of their own.
@@ -59,6 +60,7 @@ let pageReady = false;
 async function load(root, { keys = true, scroller = null, highlights: given } = {}) {
   const first = !pageReady;
   pageReady = true;
+  refreshPaperLook();
 
   try {
     if (first) {
@@ -507,6 +509,7 @@ function setupBackPill() {
   pill.addEventListener("focusin", clearBackPillTimer);
   pill.addEventListener("pointerleave", () => startBackPillTimer(pill));
   pill.addEventListener("focusout", () => startBackPillTimer(pill));
+  carryPaperLook(pill);
   document.body.appendChild(pill);
 }
 

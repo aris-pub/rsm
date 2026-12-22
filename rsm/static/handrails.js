@@ -8,6 +8,7 @@ import { lensConeSizes } from './deplens.js';
 import { pinTarget, unpinTarget, isPinned } from './tooltips.js';
 import { isTouch, lastInputWasKey, wasLongPress, closesOnTapOutside } from './touch.js';
 import { authorBlockOf, isOpen as authorsOpen, setOpen as setAuthorsOpen } from './authors.js';
+import { carryPaperLook } from './paperlook.js';
 
 // Blocks a reader can keep open in the sidebar's Pinned view.
 const PINNABLE = [
@@ -924,6 +925,7 @@ function portalMenuToBody() {
   const popup = menuPopup();
   if (!popup) return;
   const rect = popup.getBoundingClientRect();
+  carryPaperLook(singletonMenu);
   document.body.appendChild(singletonMenu);
   singletonMenu.classList.add("hr-menu-portaled");
   // The inner popup is normally position:relative inside the zone. Re-anchor it as
@@ -1534,6 +1536,7 @@ function showSource(hr) {
     </div>
   `;
 
+  carryPaperLook(modal);
   document.body.appendChild(modal);
 
   const closeBtn = modal.querySelector(".close-modal");

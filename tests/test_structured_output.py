@@ -445,3 +445,49 @@ class TestParseHtmlToStructuredIIFE:
 
         # The embedded chart div must be present
         assert 'id="plotly-chart"' in result["body"]
+
+
+# A page such as Studio takes only the body's content, so the paper's
+# attributes must be on main.manuscriptwrapper (rsm-0725).
+LOOK_SRC = """\
+# T
+
+:config: {
+  :typography: serif
+  :accent: red
+  :lang: de
+  :no-minimap:
+}
+::
+
+Text.
+"""
+
+
+def _tag(name: str, html: str) -> str:
+    import re
+
+    return re.search(rf"<{name}\b[^>]*>", html).group(0)
+
+
+def test_structured_main_carries_the_papers_attributes():
+    body = rsm.build(LOOK_SRC, structured=True, sidebar=False)["body"]
+    main = _tag("main", body)
+    assert 'lang="de"' in main
+    assert 'data-accent="red"' in main
+    assert 'data-typography="serif"' in main
+    assert 'data-minimap="false"' in main
+
+
+def test_structured_main_defaults():
+    body = rsm.build("# T\n\nText.\n", structured=True, sidebar=False)["body"]
+    main = _tag("main", body)
+    assert 'lang="en"' in main
+    assert 'data-typography="sans-serif"' in main
+    assert "data-accent" not in main
+    assert "data-minimap" not in main
+
+
+def test_full_page_html_keeps_the_language_and_accent():
+    html = rsm.build(LOOK_SRC, sidebar=False)
+    assert _tag("html", html) == '<html lang="de" data-accent="red">'

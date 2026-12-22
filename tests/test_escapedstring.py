@@ -13,9 +13,9 @@ def test_simple():
         Warning\: this is a warning.
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -44,9 +44,9 @@ def test_colon_inside_bold():
         :span: {:strong:} Warning: :: this is a warning.
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -75,9 +75,9 @@ def test_colon_inside_bold_no_space():
         :span: {:strong:} Warning: :: this is a warning.
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -106,9 +106,9 @@ def test_colon_inside_bold_with_shortcut():
         **Warning: **this is a warning.
         """,
         want="""
-        <body data-lang="en" data-typography="sans-serif">
+        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -136,9 +136,9 @@ def test_backslash_brace_within_math():
         have=r"""
         $[k]:= \{1,\ldots,k\}$
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 
@@ -166,9 +166,9 @@ def test_colon_inside_manuscript_title():
         have=r"""
         # foo: bar
         """,
-        want=r"""        <body data-lang="en" data-typography="sans-serif">
+        want=r"""        <body>
 
-        <main class="manuscriptwrapper">
+        <main class="manuscriptwrapper" lang="en" data-typography="sans-serif">
 
         <div class="manuscript" data-nodeid="0">
 

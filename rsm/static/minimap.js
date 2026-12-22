@@ -20,7 +20,7 @@
 // rsm-minimap-on class on <html>, or on the scroller), so with scripting off,
 // or if mounting fails, the reader keeps the native scrollbar.
 //
-// Off switches: the author's :config: { :no-minimap: } (body[data-minimap])
+// Off switches: the author's :config: { :no-minimap: } (main[data-minimap])
 // and the reader's Reading view toggle (html[data-reading-minimap], persisted in
 // the rsm-reading localStorage object by prooftree.js).
 //
@@ -50,7 +50,7 @@ export function setup(root = document, { scroller = null } = {}) {
   const main = root.querySelector("main.manuscriptwrapper");
   if (!main) return;
   setupMap(main, scroller);
-  if (!document.body || document.body.getAttribute("data-minimap") === "false") return;
+  if (main.getAttribute("data-minimap") === "false") return;
   // A later onload call brings new HTML: the strip of the old HTML goes.
   if (mm && (mm.main !== main || mm.scroller !== scroller)) unmount();
   place = { main, scroller };

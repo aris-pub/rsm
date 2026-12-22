@@ -41,6 +41,7 @@
 
 import { isPhone } from "./phone.js";
 import { LONG_PRESS_MS, pressIsSpent } from "./touch.js";
+import { carryPaperLook } from "./paperlook.js";
 
 const COLORS = ["yellow", "green", "blue", "pink", "purple"];
 const STORE_PREFIX = "rsm-highlights:";
@@ -816,6 +817,7 @@ function buildRow() {
   el.addEventListener("mousedown", (ev) => ev.preventDefault());
   el.addEventListener("click", onRowClick);
   el.addEventListener("keydown", onRowKey);
+  carryPaperLook(el);
   document.body.appendChild(el);
   return el;
 }

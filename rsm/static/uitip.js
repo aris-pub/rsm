@@ -19,6 +19,7 @@
 import {
   isTouch, lastInputWasKey, LONG_PRESS_MS, closesOnTapOutside, spendPress,
 } from "./touch.js";
+import { carryPaperLook } from "./paperlook.js";
 
 const SCOPE = [
   ".rail-strip [data-tip]",
@@ -42,6 +43,7 @@ export function setup() {
   tip.setAttribute("role", "tooltip");
   // Out of the accessibility tree (and the page) until it has a label to show.
   tip.hidden = true;
+  carryPaperLook(tip);
   document.body.appendChild(tip);
 
   let timer = null;
