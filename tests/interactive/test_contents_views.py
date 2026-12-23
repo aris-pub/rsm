@@ -685,12 +685,16 @@ def test_the_graph_in_the_paper_is_as_wide_as_in_the_sidebar_and_in_the_middle(
     _load(page, interactive_server + URL)
     _open(page, "tree")
     page.locator('nav.toc .toc-switch-btn[data-toc-view="tree"]').click()
-    graph = page.locator("nav.toc .toc-tree").bounding_box()
-    rail = page.locator(GRAPH).bounding_box()
-    assert abs(graph["width"] - rail["width"]) <= 6
-    toc = page.locator("nav.toc .toc-head").bounding_box()
-    middle = graph["x"] + graph["width"] / 2
-    assert abs(middle - (toc["x"] + toc["width"] / 2)) <= 2
+    page.wait_for_timeout(100)
+    (left, right), (start, end), (first, last) = page.evaluate(
+        """(rail) => ['nav.toc .toc-tree', 'nav.toc .toc-head', rail].map((sel) => {
+            const r = document.querySelector(sel).getBoundingClientRect();
+            return [r.left, r.right];
+        })""",
+        GRAPH,
+    )
+    assert abs((right - left) - (last - first)) <= 6
+    assert abs((left + right) / 2 - (start + end) / 2) <= 2
     # No mark for the sections on screen, and a tooltip as for a reference.
     assert page.locator("nav.toc .in-view").count() == 0
     node = page.locator('nav.toc .toc-node[href="#sec-common"]')

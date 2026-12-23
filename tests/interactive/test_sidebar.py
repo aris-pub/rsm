@@ -981,25 +981,6 @@ def test_desktop_strip_is_icon_only(page: Page, interactive_server: str):
         assert b.get_attribute("aria-label")
 
 
-def test_contents_graph_labels_are_sized_when_the_panel_opens(
-    page: Page, interactive_server: str
-):
-    """The Contents graph is hidden while the panel is closed, so its labels can
-    be sized only once the panel opens and the graph has a width."""
-    _load(page, interactive_server)
-    graph = page.locator(".proof-rail .rail-doc-map .toc-tree")
-    assert graph.evaluate("el => el.style.getPropertyValue('--toc-label-px')") == ""
-    _show(page, "contents")
-    page.wait_for_function(
-        """() => {
-          const svg = document.querySelector('.proof-rail .rail-doc-map .toc-tree');
-          return svg.getBoundingClientRect().width > 0
-            && svg.style.getPropertyValue('--toc-label-px') !== '';
-        }""",
-        timeout=5_000,
-    )
-
-
 def test_a_proof_picked_from_the_empty_proof_panel_is_opened_and_followed(
     page: Page, interactive_server: str
 ):

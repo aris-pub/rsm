@@ -157,14 +157,14 @@ _MEASURE_FADED = """() => {
   return {
     panel,
     nodes: faded.map((n) => {
-      const label = n.querySelector('.toc-secnum');
+      const label = n.querySelector('.toc-num');
       let op = 1, el = label;
       while (el && el.nodeType === 1) {
         op *= parseFloat(getComputedStyle(el).opacity || '1');
         el = el.parentNode;
       }
       return {
-        fill: getComputedStyle(label).fill,
+        fill: getComputedStyle(label).color,
         opacity: op,
         text: label.textContent,
       };
