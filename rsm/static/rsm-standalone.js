@@ -7470,6 +7470,7 @@ var RSM = (() => {
   function setup16(root2 = document, { scroller = null } = {}) {
     if (stop) stop();
     stop = null;
+    drop("contents:");
     const panel = root2.querySelector("main.manuscriptwrapper .rail-doc-map");
     if (panel) stop = watch2(panel, scroller);
   }
@@ -7482,12 +7483,7 @@ var RSM = (() => {
     const rows = [...list2.querySelectorAll("a")];
     const boxes = graph ? [...graph.querySelectorAll("a.toc-node")] : [];
     const motion = window.matchMedia(REDUCED_MOTION2);
-    const ends = new AbortController();
-    const on = (type, handler) => window.addEventListener(type, handler, {
-      capture: true,
-      passive: true,
-      signal: ends.signal
-    });
+    const on = (type, handler) => listen(window, type, "contents:" + type, handler, { capture: true, passive: true });
     function onScreen() {
       const page = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
       const shown2 = sections.filter(laidOut2);
@@ -7581,7 +7577,6 @@ var RSM = (() => {
     walk2(rows);
     walk2(boxes);
     return () => {
-      ends.abort();
       views.disconnect();
       paper.disconnect();
       if (frame2) cancelAnimationFrame(frame2);

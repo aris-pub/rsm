@@ -6,6 +6,8 @@
 // stop with Up and Down between the sections. minimap.js does the same for the
 // Map, which it draws.
 
+import { listen, drop } from "./latest.js";
+
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 // Ends the work on the HTML that setup saw last.
@@ -14,6 +16,7 @@ let stop = null;
 export function setup(root = document, { scroller = null } = {}) {
   if (stop) stop();
   stop = null;
+  drop("contents:");
   const panel = root.querySelector("main.manuscriptwrapper .rail-doc-map");
   if (panel) stop = watch(panel, scroller);
 }
@@ -28,11 +31,8 @@ function watch(panel, scroller) {
   const rows = [...list.querySelectorAll("a")];
   const boxes = graph ? [...graph.querySelectorAll("a.toc-node")] : [];
   const motion = window.matchMedia(REDUCED_MOTION);
-  const ends = new AbortController();
   const on = (type, handler) =>
-    window.addEventListener(type, handler, {
-      capture: true, passive: true, signal: ends.signal,
-    });
+    listen(window, type, "contents:" + type, handler, { capture: true, passive: true });
 
   // ---- The sections on screen
 
@@ -152,7 +152,6 @@ function watch(panel, scroller) {
   walk(boxes);
 
   return () => {
-    ends.abort();
     views.disconnect();
     paper.disconnect();
     if (frame) cancelAnimationFrame(frame);
