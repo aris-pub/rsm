@@ -2288,7 +2288,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   :is(.toc, .proof-rail) {
     --toc-box: calc(var(--chunk-third) + var(--chunk-twelfth));
     /* From the left side of a box to the name of its section. */
-    --toc-box-col: calc(var(--chunk) - var(--chunk-sixth));
+    --toc-box-col: calc(var(--chunk) - var(--chunk-twelfth));
     /* The grey box over the sections on screen: the minimap's grey at a
        quarter over the card. It is solid, so that two pieces that meet on the
        same pixel do not draw a darker line. */
@@ -6848,7 +6848,7 @@ html .manuscriptwrapper .author-block > .hr.hr > .hr-collapse-zone > .hr-collaps
   top: calc(-1 * var(--toc-leader-drop));
 }
 .manuscriptwrapper .toc ul.contents ul a { font-style: italic; }
-.manuscriptwrapper .toc .toc-num {
+.manuscriptwrapper .toc ul.contents .toc-num {
   flex: 0 0 var(--toc-num-width);
   font-variant-numeric: var(--lining);
   font-style: normal;
