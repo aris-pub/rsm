@@ -128,6 +128,22 @@ def test_horizontal_graph_has_the_number_of_places_in_its_fullest_layer():
     assert "--g-slots" not in v
 
 
+def test_a_layer_of_the_horizontal_graph_has_room_for_a_long_number():
+    # A layer is at least one chunk wide, and wider for a number such as 10.10.10.
+    head = ":toc: {\n  :orientation: horizontal\n}\n::\n\n"
+    short = "".join(f"## P{k}\n\nx\n\n" for k in range(1, 4))
+    assert "--g-need" not in rsm.render(head + short, handrails=False)
+    long = (
+        "".join(f"## P{k}\n\nx\n\n" for k in range(1, 11))
+        + "".join(f"### S{k}\n\nx\n\n" for k in range(1, 11))
+        + "".join(f"#### T{k}\n\nx\n\n" for k in range(1, 11))
+    )
+    h = _graphs(_text_toc(rsm.render(head + long, handrails=False)))[1]
+    assert ">10.10.10<" in h
+    rows, need = re.search(r"--g-rows: (\d+); .*?--g-need: ([\d.]+)", h).groups()
+    assert float(need) / int(rows) > 1.3
+
+
 # The sidebar's Contents panel. It starts with the empty host of the Map view.
 PANEL = r'<div class="rail-panel rail-doc-map[^"]*"><div class="rsm-map"></div>(.*?)</ul></div>'
 

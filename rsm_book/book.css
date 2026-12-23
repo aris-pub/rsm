@@ -2471,10 +2471,11 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   /* :orientation: horizontal: the layers go from left to right. */
   .toc-tree-h {
     --g-col: calc(var(--chunk) + var(--chunk-half));
-    --g-slot: calc(var(--chunk-half) + var(--chunk-twelfth));
+    /* From the middle of a box to the middle of the next one below it. */
+    --g-slot: calc(var(--chunk-half) + var(--chunk-twelfth) / 3);
     max-width: none;
-    min-width: calc(var(--g-rows) * var(--chunk));
-    height: calc(var(--g-slots) * var(--g-slot));
+    min-width: calc(var(--g-need, var(--g-rows)) * var(--chunk));
+    height: calc(var(--g-slots) * var(--g-slot) + 2 * var(--g-pad));
   }
   .toc-tree-h .toc-lines {
     top: var(--g-pad);
@@ -5221,7 +5222,7 @@ html.touch .toc-tree {
     right: calc(50% - min(var(--tap), var(--g-after) * var(--g-width)));
   }
   &.toc-tree-h .toc-node::after {
-    --g-height: calc(var(--g-slots) * var(--g-slot) - 2 * var(--g-pad));
+    --g-height: calc(var(--g-slots) * var(--g-slot));
     top: calc(50% - min(var(--tap), var(--g-before) * var(--g-height)));
     bottom: calc(50% - min(var(--tap), var(--g-after) * var(--g-height)));
     left: calc(50% - var(--tap));

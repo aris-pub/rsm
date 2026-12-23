@@ -2255,6 +2255,10 @@ class Translator:
         if across:
             slots = layout["width"] / (box_width("", True) + GAP)
             style += f"; --g-slots: {slots:.2f}"
+            # A layer is one chunk wide or more, and more for a long number.
+            layer = max(box_width(b["text"]) for b in layout["nodes"]) + GAP
+            if layer > UNITS_PER_CHUNK:
+                style += f"; --g-need: {rows * layer / UNITS_PER_CHUNK:.2f}"
         else:
             style += f"; --g-natural: {layout['natural'] / UNITS_PER_CHUNK:.2f}"
             if layout["wide"]:

@@ -73,6 +73,71 @@ def test_direction_by_width(
         ctx.close()
 
 
+def _paper(sections: int, subsections: int = 0) -> str:
+    parts = ["# Across\n\n:toc: {\n  :view: tree\n  :orientation: horizontal\n}\n::\n"]
+    for k in range(1, sections + 1):
+        parts.append(f"## Part {k}\n\nx\n")
+        parts += [f"### Piece {j}\n\ny\n" for j in range(1, subsections + 1)]
+    return "\n".join(parts)
+
+
+@pytest.mark.parametrize("theme", ["braiid", "book"])
+@pytest.mark.parametrize(
+    "sections, subsections", [(1, 0), (2, 0), (3, 1), (8, 0), (12, 2)]
+)
+def test_the_boxes_of_the_horizontal_graph_never_touch(
+    page: Page, folder_build, theme, sections, subsections
+):
+    """Two boxes of a layer are at least as far apart as in the approved picture
+    of a long paper, 25 px from middle to middle, for any number of boxes."""
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(folder_build(source=_paper(sections, subsections), theme=theme))
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    boxes = page.evaluate(
+        """() => {
+        const g = document.querySelector('nav.toc .toc-tree-h');
+        const b = g.getBoundingClientRect();
+        return { graph: [b.top, b.bottom], boxes: [...g.querySelectorAll('.toc-num')].map((n) => {
+            const r = n.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }) };
+    }"""
+    )
+    top, bottom = boxes["graph"]
+    rects = boxes["boxes"]
+    assert len(rects) == sections * (1 + subsections)
+    for i, a in enumerate(rects):
+        assert a[1] >= top and a[3] <= bottom
+        for b in rects[i + 1 :]:
+            same_layer = a[0] < b[2] and b[0] < a[2]
+            if same_layer:
+                assert abs((a[1] + a[3]) / 2 - (b[1] + b[3]) / 2) >= 25
+
+
+def test_long_numbers_do_not_touch_in_the_next_layer(page: Page, folder_build):
+    # Eleven sections, each read after the one before, in eleven layers.
+    source = _paper(0) + "\n".join(
+        f"## Part {k}\n  {{:label: p{k}}}\n\n"
+        + (f"See :ref:s{k - 1}::.\n" if k > 1 else "x\n")
+        + f"\n### Piece\n  {{:label: q{k}}}\n\nx\n\n#### Part of it\n  {{:label: s{k}}}\n\ny\n"
+        for k in range(1, 12)
+    )
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(folder_build(source=source))
+    page.wait_for_function(RSM_READY, timeout=10_000)
+    rects = page.evaluate(
+        """() => [...document.querySelectorAll('nav.toc .toc-tree-h .toc-num')].map((n) => {
+            const r = n.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })"""
+    )
+    assert len(rects) == 33
+    for i, a in enumerate(rects):
+        for b in rects[i + 1 :]:
+            assert a[2] < b[0] or b[2] < a[0] or a[3] < b[1] or b[3] < a[1], (a, b)
+    # The graph scrolls inside the block, and the page does not.
+    wide = page.evaluate(
+        "() => document.documentElement.scrollWidth - document.documentElement.clientWidth"
+    )
+    assert wide <= 0
+
+
 def _faded(page: Page, sel: str) -> list[str]:
     return page.evaluate(
         "(s) => [...document.querySelectorAll(s + ' .toc-node.toc-faded')]"
