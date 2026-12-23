@@ -162,6 +162,12 @@ def test_the_places_of_the_boxes_are_plain_numbers():
             assert re.fullmatch(r"\s*--g[a-z-]+: \d+(\.\d+)?", rule), rule
 
 
+def test_the_graph_says_how_wide_it_is_by_itself():
+    # In chunks. braiid.css makes the drawing no wider, and puts it in the middle.
+    graph = _graph(rsm.render("## One\n\nx\n\n## Two\n\ny\n", handrails=True, sidebar=True))
+    assert re.search(r'style="--g-rows: 1; --g-natural: 1\.\d+"', graph), graph[:200]
+
+
 def test_the_lines_of_the_graph():
     graph = _graph(rsm.render(SRC, handrails=False))
     lines = re.findall(

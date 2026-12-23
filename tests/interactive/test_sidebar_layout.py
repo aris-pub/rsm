@@ -253,16 +253,18 @@ def test_a_short_contents_graph_does_not_scroll(page: Page, interactive_server: 
     assert box["height"] == pytest.approx(20, abs=0.5)
 
 
-def test_a_steps_graph_is_as_wide_as_its_card(page: Page, interactive_server: str):
-    """The graph takes the width of the card, and the panel is no taller than the
-    graph needs."""
+def test_a_steps_graph_fits_in_its_card(page: Page, interactive_server: str):
+    """The graph is in the middle of the card and no wider than it, and the panel
+    is no taller than the graph needs."""
     _load(page, interactive_server, viewport={"width": 1312, "height": 900})
     _open_steps(page, "st-1")
     g = page.evaluate(_GRAPH_REACH, _STEPS_GRAPH)
     assert g["sideways"] <= 0, g
     graph = page.locator(_STEPS_GRAPH).bounding_box()
     card = page.locator(".proof-rail-item.shown .rail-map").bounding_box()
-    assert abs(graph["width"] - card["width"]) < 0.5
+    assert graph["width"] <= card["width"] + 0.5
+    middles = [b["x"] + b["width"] / 2 for b in (graph, card)]
+    assert abs(middles[0] - middles[1]) < 1
     limit = page.evaluate(
         "() => parseFloat(getComputedStyle(document.querySelector('.proof-rail')).maxHeight)"
     )

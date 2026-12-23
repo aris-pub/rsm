@@ -2267,9 +2267,12 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     container-type: inline-size;
     position: relative;
     isolation: isolate;
-    /* A row with many boxes needs more than the room there is, and then the
+    /* A small graph is no wider than it is by itself, and is in the middle. A
+       row with many boxes needs more than the room there is, and then the
        panel scrolls sideways. */
+    max-width: calc(var(--g-natural) * var(--chunk) + 2 * var(--g-pad));
     min-width: calc(var(--g-need, 0) * var(--chunk) + 2 * var(--g-pad));
+    margin-inline: auto;
     height: calc(var(--g-rows) * var(--g-row));
   }
   .toc-lines {
@@ -2360,6 +2363,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   .toc-tree-h {
     --g-col: calc(var(--chunk) + var(--chunk-half));
     --g-slot: calc(var(--chunk-half) + var(--chunk-twelfth));
+    max-width: none;
     min-width: calc(var(--g-rows) * var(--chunk));
     height: calc(var(--g-slots) * var(--g-slot));
   }
@@ -2433,7 +2437,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   .toc.tree .toc-tree {
     display: block;
     width: calc(var(--rail-panel-base) - var(--chunk));
-    margin-inline: auto;
   }
   @container rsm-page (width < 768px) {
     .toc.tree .toc-tree { width: 100%; }

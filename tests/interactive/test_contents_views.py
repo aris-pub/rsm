@@ -250,6 +250,80 @@ def test_the_graph_is_drawn_in_layers(page: Page, interactive_server: str):
     assert ends and max(ends) < 2, ends
 
 
+SMALL = """# Small
+
+{config}:toc: {{
+  :view: tree
+}}
+::
+
+## One
+  {{:label: s-one}}
+
+:theorem: {{:label: thm}} A claim. ::
+
+:proof: {{:label: prf}}
+
+  :step: {{:label: st-1}} The first step. ::
+
+  :step: {{:label: st-2}} The second step uses :ref:st-1::. ::
+
+::
+
+## Two
+  {{:label: s-two}}
+
+{two}
+"""
+
+# The middle of each box and of the element around the drawing, and the width of
+# a chunk.
+_PLACES = """([graph, around]) => {
+    const middle = (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; };
+    const g = [...document.querySelectorAll(graph)].find((e) => e.getClientRects().length);
+    return { boxes: [...g.querySelectorAll('.toc-num')].map(middle),
+             tops: [...g.querySelectorAll('.toc-num')].map((n) => n.getBoundingClientRect().top),
+             middle: middle(document.querySelector(around)),
+             chunk: 3 * parseFloat(getComputedStyle(document.documentElement).fontSize) };
+}"""
+
+
+@pytest.mark.parametrize("theme", ["braiid", "book"])
+@pytest.mark.parametrize("size", [{"width": 1920, "height": 1000}, PHONE], ids=["wide", "phone"])
+@pytest.mark.parametrize("refs", [True, False], ids=["one-column", "one-row"])
+def test_a_small_graph_is_in_the_middle_with_its_boxes_near_each_other(
+    page: Page, folder_build, theme, size, refs
+):
+    config = ":config: {\n  :theme: book\n}\n::\n\n" if theme == "book" else ""
+    two = "It uses :ref:s-one::." if refs else "No reference."
+    _load(page, folder_build(source=SMALL.format(config=config, two=two), sidebar=True), size)
+    if theme == "book":
+        page.locator("nav.toc .toc-graph-toggle").scroll_into_view_if_needed()
+    places = []
+    if theme == "braiid":
+        # Book places the graph beside the list.
+        places.append(page.evaluate(_PLACES, ["nav.toc .toc-tree", "nav.toc .toc-head"]))
+    _open(page, "tree")
+    places.append(page.evaluate(_PLACES, [GRAPH, PANEL]))
+    page.keyboard.press("Escape")
+    _read_step(page, "st-2")
+    if _is_phone(page):
+        page.click('.rail-strip-btn[data-view="proof"]')
+    else:
+        page.click('.rail-strip-btn[data-view="steps"]')
+    page.wait_for_selector(STEP, state="visible")
+    steps = page.evaluate(_PLACES, [STEPS, ".proof-rail-item.shown .rail-map"])
+    # The steps and the goal are one below the other.
+    assert max(steps["boxes"]) - min(steps["boxes"]) < 1, steps
+    places.append(steps)
+    for p in places:
+        # On a phone the text ends 4 px before the room for the graph does.
+        assert abs((min(p["boxes"]) + max(p["boxes"])) / 2 - p["middle"]) < 2.5, p
+        assert max(p["boxes"]) - min(p["boxes"]) < 1.1 * p["chunk"], p
+        if len(set(map(round, p["tops"]))) == 1:
+            assert max(p["boxes"]) - min(p["boxes"]) > 0.6 * p["chunk"], p
+
+
 def test_a_graph_that_is_too_wide_scrolls_sideways_in_the_card(
     page: Page, folder_build
 ):

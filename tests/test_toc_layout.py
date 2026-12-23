@@ -135,6 +135,48 @@ def test_one_box():
     _check_apart(out)
 
 
+def _middles(layout):
+    """The middle of each box in layout units, by its text."""
+    return {n["text"]: n["x"] * layout["width"] for n in layout["nodes"]}
+
+
+def test_a_small_graph_is_as_wide_as_it_needs():
+    # Two sections are at the library's own distance, a little more than a box
+    # apart, and not at the two sides of the panel.
+    out = layout_tree([_box("1"), _box("2")], [])
+    assert out["width"] == out["natural"] < 100
+    at = _middles(out)
+    assert 40 < at["2"] - at["1"] < 50
+    assert at["1"] == pytest.approx(out["width"] - at["2"], abs=0.1)
+
+
+@pytest.mark.parametrize("texts", [["1"], ["1", "2"], ["1", "1.1", "1.1.1"]])
+def test_one_box_in_each_row_is_in_the_middle(texts):
+    refs = [_dep(k, k - 1) for k in range(1, len(texts))]
+    out = layout_tree([_box(t) for t in texts], refs)
+    assert out["rows"] == len(texts)
+    assert {n["x"] for n in out["nodes"]} == {0.5}
+
+
+def test_the_goal_fits_in_the_drawing_of_a_short_proof():
+    out = layout_tree([_box("⟨1⟩", 1), _box("⟨2⟩", 1)], [_dep(1, 0)], goal="Goal")
+    assert {n["x"] for n in out["nodes"]} == {0.5}
+    assert out["width"] > box_width("Goal")
+
+
+def test_a_graph_that_needs_the_room_fills_the_panel():
+    out = layout_tree(SPECTRA, SPECTRA_REFS)
+    assert out["width"] == DRAWING_W < out["natural"]
+
+
+def test_boxes_in_the_middle_of_a_small_graph_have_a_whole_tap_area():
+    # The area is one chunk wide, and the drawing on a touch page is cut at its
+    # sides, a sixth of a chunk outside the places from 0 to 1.
+    out = layout_tree([_box("1"), _box("2")], [])
+    for x in _middles(out).values():
+        assert min(x, out["width"] - x) + 8 >= 23.9
+
+
 def test_empty():
     assert layout_tree([], []) is None
 

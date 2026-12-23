@@ -2255,8 +2255,10 @@ class Translator:
         if across:
             slots = layout["width"] / (box_width("", True) + GAP)
             style += f"; --g-slots: {slots:.2f}"
-        elif layout["wide"]:
-            style += f"; --g-need: {layout['width'] / UNITS_PER_CHUNK:.2f}"
+        else:
+            style += f"; --g-natural: {layout['natural'] / UNITS_PER_CHUNK:.2f}"
+            if layout["wide"]:
+                style += f"; --g-need: {layout['width'] / UNITS_PER_CHUNK:.2f}"
 
         def point(place: tuple[float, int]) -> tuple[float, float]:
             x, y = place[0] * 1000, place[1] + 0.5

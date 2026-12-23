@@ -20,10 +20,11 @@ from grandalf.layouts import SugiyamaLayout
 
 # Widths are in layout units, about one pixel each at a font size of 16px.
 UNITS_PER_CHUNK = 48.0
-# The width of the drawing in the sidebar's normal panel. Rows that need more
-# make the drawing wider.
+# The width of the drawing in the sidebar's normal panel. A graph that is wider
+# by itself is fitted to it, and rows that need more make the drawing wider. A
+# smaller graph keeps its own width.
 DRAWING_W = 250.0
-GAP = 6.0  # least room between two boxes of a row
+GAP = 6.0  # least room between two boxes of a row, and beside a small graph
 _LINE_W = 2.0  # the room of a line that passes through a row
 _ACROSS_W = 12.0  # a box's share of its column when the layers go left to right
 
@@ -127,7 +128,11 @@ class _Rows:
     """The boxes and lines of a drawing, row by row, with their places across."""
 
     def __init__(
-        self, boxes: list[dict], lines: list[tuple[int, int, str]], across: bool
+        self,
+        boxes: list[dict],
+        lines: list[tuple[int, int, str]],
+        across: bool,
+        goal_w: float = 0.0,
     ) -> None:
         self.widths = {i: box_width(b["text"], across) for i, b in enumerate(boxes)}
         verts = {i: _Vertex(i) for i in (*self.widths, _ROOT)}
@@ -161,33 +166,48 @@ class _Rows:
             # grandalf counts the root's row too.
             between = [sugiyama.ctrls[edge][r + 1] for r in range(first, last)]
             self.paths.append((bottom.data, top.data, kind, [top, *between, bottom]))
-        self._place(bool(lines), across)
+        self._place(bool(lines), across, goal_w)
 
     def width_of(self, v: Any) -> float:
         return self.widths.get(getattr(v, "data", None), _LINE_W)  # type: ignore[arg-type]
 
-    def _place(self, joined: bool, across: bool) -> None:
-        """Scale grandalf's places to the drawing and move touching boxes apart."""
+    def _place(self, joined: bool, across: bool, goal_w: float) -> None:
+        """Fit grandalf's places to the drawing and move touching boxes apart.
+        A graph that is smaller than the drawing keeps grandalf's places."""
 
         def need(row: list) -> float:
             return sum(map(self.width_of, row)) + GAP * (len(row) - 1)
 
         widest = max(map(need, self.rows))
-        self.width = widest if across else max(DRAWING_W, widest)
         every = [v for row in self.rows for v in row]
-        left = min(v.view.xy[0] for v in every)
-        right = max(v.view.xy[0] for v in every)
-        scale = self.width / ((right - left) or 1)
-        self.x = {id(v): (v.view.xy[0] - left) * scale for v in every}
+        left = min(v.view.xy[0] - self.width_of(v) / 2 for v in every)
+        right = max(v.view.xy[0] + self.width_of(v) / 2 for v in every)
+        own: float = max(right - left, goal_w) + 2 * GAP
+        self.natural = own
+        margin = 0.0
+        if not across and own < DRAWING_W:
+            self.width, margin = own, GAP
+            middle = (left + right) / 2
+            self.x = {id(v): v.view.xy[0] - middle + own / 2 for v in every}
+        else:
+            self.width = widest if across else max(DRAWING_W, widest)
+            first = min(v.view.xy[0] for v in every)
+            last = max(v.view.xy[0] for v in every)
+            scale = self.width / ((last - first) or 1)
+            self.x = {id(v): (v.view.xy[0] - first) * scale for v in every}
         for row in self.rows:
             self._spread(row)
             self._keep_inside(row)
         if not joined:
             row = self.rows[0]
-            start = self.width_of(row[0]) / 2
-            end = self.width - self.width_of(row[-1]) / 2
+            start = margin + self.width_of(row[0]) / 2
+            end = self.width - margin - self.width_of(row[-1]) / 2
             for k, v in enumerate(row):
-                self.x[id(v)] = start + (end - start) * k / max(1, len(row) - 1)
+                self.x[id(v)] = (
+                    start + (end - start) * k / (len(row) - 1)
+                    if len(row) > 1
+                    else self.width / 2
+                )
 
     def _apart(self, a: Any, b: Any) -> float:
         return (self.width_of(a) + self.width_of(b)) / 2 + GAP
@@ -254,11 +274,14 @@ def layout_tree(
     finish the proof. Its index is len(boxes).
 
     Each box has "x", "row", and the reach of its tap area on both sides of its
-    middle ("before", "after"), as a share of the drawing's width.
+    middle ("before", "after"), as a share of the drawing's width. "width" is
+    the width that the places are for, and "natural" the width that the graph
+    has by itself. The drawing is never shown wider than that.
     """
     if not boxes:
         return None
-    drawn = _Rows(boxes, _lines(boxes, refs), across)
+    goal_w = 0.0 if goal is None else box_width(goal, across)
+    drawn = _Rows(boxes, _lines(boxes, refs), across, goal_w)
     width, n_rows = drawn.width, len(drawn.rows)
 
     def share(value: float) -> float:
@@ -297,7 +320,7 @@ def layout_tree(
     ]
     if goal is not None:
         ends = _last_steps(boxes, refs)
-        half = box_width(goal, across) / 2
+        half = goal_w / 2
         middle = sum(at[i][0] for i in ends) / len(ends) * width
         middle = max(half, min(width - half, middle))
         idx = len(boxes)
@@ -338,6 +361,7 @@ def layout_tree(
     return {
         "rows": n_rows,
         "width": width,
+        "natural": round(drawn.natural, 1),
         "wide": width > DRAWING_W,
         "nodes": out_nodes,
         "edges": out_edges,
