@@ -106,11 +106,23 @@ def test_phone_sheet_sits_above_the_bar(page: Page, interactive_server: str):
     assert g["sheet"] <= g["bar"], g
 
 
-_GRAPH_FITS = """() => {
+# The card's scrolling box and its graph, before and after the reader scrolls the
+# box to its end. inside: whether the last box of the graph is in the card.
+_GRAPH_REACH = """(sel) => {
     const panel = document.querySelector('.proof-rail').getBoundingClientRect();
-    const svg = document.querySelector('.proof-rail .rail-doc-map svg.toc-tree').getBoundingClientRect();
-    return {panelTop: panel.top, panelBottom: panel.bottom, svgTop: svg.top, svgBottom: svg.bottom,
-            svgLeft: svg.left, svgRight: svg.right, panelLeft: panel.left, panelRight: panel.right};
+    const graph = document.querySelector(sel);
+    const card = graph.parentElement;
+    const c = card.getBoundingClientRect();
+    const boxes = [...graph.querySelectorAll('.toc-num')].map((n) => n.getBoundingClientRect());
+    const first = Math.min(...boxes.map((r) => r.top));
+    card.scrollTop = card.scrollHeight;
+    const last = Math.max(...[...graph.querySelectorAll('.toc-num')]
+        .map((n) => n.getBoundingClientRect().bottom));
+    card.scrollTop = 0;
+    const y = scrollY;
+    return {panelTop: panel.top, panelBottom: panel.bottom, cardTop: c.top, cardBottom: c.bottom,
+            first, last, scrolls: card.scrollHeight - card.clientHeight,
+            sideways: card.scrollWidth - card.clientWidth, page: scrollY - y};
 }"""
 
 
@@ -118,17 +130,14 @@ _GRAPH_FITS = """() => {
     "viewport", [{"width": 1280, "height": 800}, PHONE], ids=["desktop", "phone"]
 )
 def test_contents_graph_fits_its_panel(page: Page, interactive_server: str, viewport):
-    """A tall section graph scales down to fit the panel or sheet; it is never
-    cut off at the top or bottom."""
+    """The whole section graph can be seen in the panel or sheet: a graph that is
+    taller than the room scrolls in its card."""
     _load(page, interactive_server, page_name="sidebar_long", viewport=viewport)
     _open(page, "document" if viewport is PHONE else "contents")
-    g = page.evaluate(_GRAPH_FITS)
-    assert (
-        g["svgTop"] >= g["panelTop"] - 1 and g["svgBottom"] <= g["panelBottom"] + 1
-    ), g
-    assert (
-        g["svgLeft"] >= g["panelLeft"] - 1 and g["svgRight"] <= g["panelRight"] + 1
-    ), g
+    g = page.evaluate(_GRAPH_REACH, _CONTENTS_GRAPH)
+    assert g["panelTop"] <= g["cardTop"] and g["cardBottom"] <= g["panelBottom"], g
+    assert g["first"] >= g["cardTop"] and g["last"] <= g["cardBottom"], g
+    assert g["sideways"] <= 0, g
 
 
 def test_phone_sheet_does_not_hide_the_end_of_the_page(
@@ -175,33 +184,8 @@ def test_phone_sheet_leaves_no_large_gap_above_a_short_sheet(
     assert g["sheetTop"] - g["lastBottom"] < 80, g
 
 
-_GRAPH_ROOM = """(sel) => {
-    const rail = document.querySelector('.proof-rail');
-    const cs = getComputedStyle(rail);
-    const r = rail.getBoundingClientRect();
-    const svg = document.querySelector(sel);
-    const s = svg.getBoundingClientRect();
-    const sec = svg.closest('.rail-section');
-    const sr = sec.getBoundingClientRect();
-    const box = svg.parentElement.getBoundingClientRect();
-    return {
-        // The section is a card (rsm-0m3u): its border and padding are
-        // inside the panel's content box.
-        contentBottom: r.bottom - parseFloat(cs.paddingBottom)
-            - parseFloat(cs.borderBottomWidth)
-            - parseFloat(getComputedStyle(sec).borderBottomWidth)
-            - parseFloat(getComputedStyle(sec).paddingBottom),
-        sectionTop: sr.top, sectionBottom: sr.bottom,
-        boxTop: box.top, boxWidth: box.width,
-        svgTop: s.top, svgBottom: s.bottom, svgWidth: s.width, svgHeight: s.height,
-        naturalWidth: +svg.getAttribute('width'),
-        naturalHeight: +svg.getAttribute('height'),
-        inlineMaxHeight: svg.style.maxHeight,
-        panelHeight: r.height, panelMaxHeight: parseFloat(cs.maxHeight),
-    };
-}"""
-_CONTENTS_SVG = ".proof-rail .rail-doc-map svg.toc-tree"
-_STEPS_SVG = ".proof-rail .proof-rail-item.shown .rail-map svg.toc-tree"
+_CONTENTS_GRAPH = ".proof-rail .rail-doc-map .toc-tree"
+_STEPS_GRAPH = ".proof-rail .proof-rail-item.shown .rail-map .toc-tree"
 
 
 def _pick_step(page: Page, label: str) -> None:
@@ -216,13 +200,29 @@ def _open_steps(page: Page, label: str) -> None:
     _pick_step(page, label)
     _open(page, "steps")
     _pick_step(page, label)
-    page.wait_for_selector(_STEPS_SVG, timeout=5_000)
+    page.wait_for_selector(_STEPS_GRAPH, timeout=5_000)
     page.wait_for_timeout(200)
 
 
+def _row_height(page: Page, graph: str) -> float:
+    """The distance between two rows of a graph, in chunks."""
+    return page.evaluate(
+        """(sel) => {
+            const tops = [...new Set([...document.querySelectorAll(sel + ' .toc-num')]
+                .map((n) => Math.round(n.getBoundingClientRect().top)))].sort((a, b) => a - b);
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            return (tops[1] - tops[0]) / (3 * rem);
+        }""",
+        graph,
+    )
+
+
 @pytest.mark.parametrize("view", ["contents", "steps"])
-def test_graph_height_is_set_by_css(page: Page, interactive_server: str, view):
-    """braiid.css fits the graph to the panel: no script writes its height."""
+def test_a_tall_graph_scrolls_in_a_short_window(
+    page: Page, interactive_server: str, view
+):
+    """In a short window a tall graph keeps its size, and its card scrolls from
+    the first box to the last. No script writes its height."""
     _load(
         page,
         interactive_server,
@@ -231,68 +231,39 @@ def test_graph_height_is_set_by_css(page: Page, interactive_server: str, view):
     )
     if view == "contents":
         _open(page, "contents")
-        sel = _CONTENTS_SVG
+        graph = _CONTENTS_GRAPH
     else:
         _open_steps(page, "lp-10-2")
-        sel = _STEPS_SVG
-    g = page.evaluate(_GRAPH_ROOM, sel)
-    assert g["inlineMaxHeight"] == "", g
+        graph = _STEPS_GRAPH
+    g = page.evaluate(_GRAPH_REACH, graph)
+    assert g["scrolls"] > 0, g
+    assert g["first"] >= g["cardTop"] and g["last"] <= g["cardBottom"], g
+    assert g["cardBottom"] <= g["panelBottom"], g
+    assert _row_height(page, graph) == pytest.approx(1, abs=0.03)
+    style = page.locator(graph).get_attribute("style")
+    assert all(rule.strip().startswith("--g-") for rule in style.split(";")), style
 
 
-def test_tall_contents_graph_fills_the_panel(page: Page, interactive_server: str):
-    """In a short window a tall graph shrinks to the room below the head."""
-    _load(
-        page,
-        interactive_server,
-        page_name="sidebar_long",
-        viewport={"width": 1280, "height": 420},
-    )
-    _open(page, "contents")
-    g = page.evaluate(_GRAPH_ROOM, _CONTENTS_SVG)
-    assert g["svgHeight"] < g["naturalHeight"], g
-    assert g["svgTop"] >= g["sectionTop"] - 0.5, g
-    assert abs(g["svgBottom"] - g["contentBottom"]) <= 1, g
-    ratio = g["naturalWidth"] / g["naturalHeight"]
-    assert abs(g["svgWidth"] / g["svgHeight"] - ratio) < 0.01, g
-
-
-def test_tall_steps_graph_fits_with_nothing_cut_off(
-    page: Page, interactive_server: str
-):
-    """A Proof steps graph that is limited by the panel height fits below the
-    gap above it, so neither its top nor its bottom is cut off."""
-    _load(
-        page,
-        interactive_server,
-        page_name="sidebar_state_nested",
-        viewport={"width": 1280, "height": 460},
-    )
-    _open_steps(page, "lp-10-2")
-    g = page.evaluate(_GRAPH_ROOM, _STEPS_SVG)
-    assert g["svgHeight"] < g["boxWidth"] * g["naturalHeight"] / g["naturalWidth"] - 1, g
-    assert g["svgTop"] >= g["boxTop"] - 0.5, g
-    assert g["svgBottom"] <= g["sectionBottom"] + 0.5, g
-    assert abs(g["svgBottom"] - g["contentBottom"]) <= 1, g
-
-
-def test_short_contents_graph_keeps_its_natural_size(
-    page: Page, interactive_server: str
-):
+def test_a_short_contents_graph_does_not_scroll(page: Page, interactive_server: str):
     _load(page, interactive_server, viewport={"width": 1600, "height": 900})
     _open(page, "contents")
-    g = page.evaluate(_GRAPH_ROOM, _CONTENTS_SVG)
-    assert abs(g["svgWidth"] - g["naturalWidth"]) < 0.5, g
-    assert abs(g["svgHeight"] - g["naturalHeight"]) < 0.5, g
+    g = page.evaluate(_GRAPH_REACH, _CONTENTS_GRAPH)
+    assert g["scrolls"] <= 0 and g["sideways"] <= 0, g
+    box = page.locator(f"{_CONTENTS_GRAPH} .toc-num").first.bounding_box()
+    assert box["height"] == pytest.approx(20, abs=0.5)
 
 
-def test_wide_steps_graph_is_limited_by_width_only(
-    page: Page, interactive_server: str
-):
-    """A graph wider than the panel takes the panel's width, and the panel
-    stays shorter than the window. At 1312px the panel is 320px wide,
-    narrower than the graph."""
+def test_a_steps_graph_is_as_wide_as_its_card(page: Page, interactive_server: str):
+    """The graph takes the width of the card, and the panel is no taller than the
+    graph needs."""
     _load(page, interactive_server, viewport={"width": 1312, "height": 900})
     _open_steps(page, "st-1")
-    g = page.evaluate(_GRAPH_ROOM, _STEPS_SVG)
-    assert abs(g["svgWidth"] - g["boxWidth"]) < 0.5, g
-    assert g["panelHeight"] < g["panelMaxHeight"] - 1, g
+    g = page.evaluate(_GRAPH_REACH, _STEPS_GRAPH)
+    assert g["sideways"] <= 0, g
+    graph = page.locator(_STEPS_GRAPH).bounding_box()
+    card = page.locator(".proof-rail-item.shown .rail-map").bounding_box()
+    assert abs(graph["width"] - card["width"]) < 0.5
+    limit = page.evaluate(
+        "() => parseFloat(getComputedStyle(document.querySelector('.proof-rail')).maxHeight)"
+    )
+    assert g["panelBottom"] - g["panelTop"] < limit - 1, g
