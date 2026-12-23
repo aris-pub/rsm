@@ -763,9 +763,9 @@ function setupMap(main, scroller) {
   }
 }
 
-// The name of a row: for a section with a number, its box and a copy of its title,
-// so that math in the title is drawn as in the heading. The words of the row
-// are the same as those of the minimap's label.
+// The name of a row. For a section it is a copy of the title, so that math in the
+// title is drawn as in the heading, after the box with the number if it has
+// one. The words of the row are the same as those of the minimap's label.
 function rowName(m) {
   const name = document.createElement("span");
   name.className = "rsm-map-name";
