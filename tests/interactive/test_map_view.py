@@ -577,7 +577,7 @@ def touch_page(browser: Browser):
     ctx.close()
 
 
-def test_tap_on_a_row_goes_there_and_closes_the_sheet_on_phones(
+def test_second_tap_on_a_row_goes_there_and_closes_the_sheet_on_phones(
     touch_page: Page, interactive_server: str
 ):
     page = touch_page
@@ -591,6 +591,11 @@ def test_tap_on_a_row_goes_there_and_closes_the_sheet_on_phones(
     row = page.locator(".rsm-map-row").nth(1)
     href = row.get_attribute("href")
     assert row.is_visible()
+    row.tap()
+    page.wait_for_selector(".tooltipster-base")
+    page.wait_for_timeout(500)
+    assert page.evaluate("() => location.hash") == ""
+    assert page.locator(".proof-rail.open").count() == 1
     row.tap()
     page.wait_for_timeout(500)
     assert page.evaluate("() => location.hash") == href
