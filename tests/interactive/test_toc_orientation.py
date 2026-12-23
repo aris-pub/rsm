@@ -3,8 +3,7 @@
 The page carries both layouts of the text TOC graph. From 768px the left to
 right one shows, below that the vertical one, so a phone never scrolls sideways.
 The shown graph must behave like the vertical one: hover lights up the
-prerequisite cone, keyboard focus outlines the node, and the root dot sits
-inside the drawing where the edges meet.
+prerequisite cone and keyboard focus outlines the box.
 """
 
 import pytest
@@ -19,21 +18,21 @@ SHOWN = r"""() => {
   const de = document.documentElement;
   const shown = [...document.querySelectorAll('.toc.tree .toc-tree')]
     .filter((s) => getComputedStyle(s).display !== 'none');
-  const svg = shown[0];
+  const graph = shown[0];
   const box = (el) => el.getBoundingClientRect();
-  const node = (i) => box(svg.querySelector(`.toc-node[data-idx="${i}"] rect`));
-  const dot = box(svg.querySelector('circle.toc-root-dot'));
-  const sb = box(svg);
+  const node = (i) => box(graph.querySelector(`.toc-node[data-idx="${i}"] .toc-num`));
+  const all = [...graph.querySelectorAll('.toc-num')].map(box);
+  const sb = box(graph);
   return {
     count: shown.length,
-    cls: svg.getAttribute('class'),
+    cls: graph.getAttribute('class'),
     // Rows: Introduction=0, Preliminaries=1, Random subsets=2, The embedding=3.
     prelim: [node(1).x, node(1).y],
     random: [node(2).x, node(2).y],
-    svgW: sb.width, svgH: sb.height,
-    dotInside: dot.left >= sb.left && dot.right <= sb.right
-      && dot.top >= sb.top && dot.bottom <= sb.bottom,
-    dotInViewport: dot.left >= 0 && dot.right <= de.clientWidth,
+    graphW: sb.width, graphH: sb.height,
+    inside: all.every((r) => r.left >= sb.left && r.right <= sb.right
+      && r.top >= sb.top && r.bottom <= sb.bottom),
+    inViewport: all.every((r) => r.left >= 0 && r.right <= de.clientWidth),
     hscroll: de.scrollWidth > de.clientWidth,
   };
 }"""
@@ -46,7 +45,6 @@ def _open(browser: Browser, server: str, width: int, theme: str):
     page = ctx.new_page()
     page.goto(f"{server}/toc_horizontal.html")
     page.wait_for_function(RSM_READY, timeout=10_000)
-    page.wait_for_timeout(150)  # tocarcs.js settles label sizes after layout
     return ctx, page
 
 
@@ -63,13 +61,13 @@ def test_direction_by_width(
             assert "toc-tree-h" in geo["cls"], geo
             # A subsection sits to the right of its section.
             assert geo["random"][0] > geo["prelim"][0] + 10, geo
-            assert geo["svgW"] > geo["svgH"], geo
+            assert geo["graphW"] > geo["graphH"], geo
         else:
             assert "toc-tree-v" in geo["cls"], geo
             # A subsection sits below its section.
             assert geo["random"][1] > geo["prelim"][1] + 10, geo
-        assert geo["dotInside"], geo
-        assert geo["dotInViewport"], geo
+        assert geo["inside"], geo
+        assert geo["inViewport"], geo
         assert not geo["hscroll"], geo
     finally:
         ctx.close()
@@ -91,9 +89,9 @@ def test_hover_highlights_the_same_cone_in_both_layouts(
         ctx, page = _open(browser, interactive_server, width, "light")
         try:
             assert _faded(page, sel) == []
-            # Hover "Lower bound" (row 5): its cone is The embedding, the root,
-            # and the sections thm-main depends on.
-            page.hover(f'.toc.tree {sel} .toc-node[data-idx="5"] rect')
+            # Hover "Lower bound" (row 5): its cone is The embedding and the
+            # sections thm-main depends on.
+            page.hover(f'.toc.tree {sel} .toc-node[data-idx="5"] .toc-num')
             page.wait_for_function(
                 "(s) => document.querySelector(s + ' .toc-node.toc-faded')",
                 arg=f".toc.tree {sel}",
@@ -127,29 +125,10 @@ def _focus_outline(page: Page, sel: str, idx: str) -> str:
     )
 
 
-@pytest.mark.parametrize("theme", ["light", "dark"])
-def test_focus_outlines_nodes_and_lights_root_dot(
-    browser: Browser, interactive_server: str, theme: str
-):
-    ctx, page = _open(browser, interactive_server, 1280, theme)
+def test_focus_outlines_nodes(browser: Browser, interactive_server: str):
+    ctx, page = _open(browser, interactive_server, 1280, "light")
     try:
         assert _focus_outline(page, ".toc-tree-h", "3") == "solid"
-        accent = page.evaluate(
-            "() => { const p = document.createElement('span');"
-            " p.style.color = 'var(--primary-700)'; document.body.appendChild(p);"
-            " const c = getComputedStyle(p).color; p.remove(); return c; }"
-        )
-        root = page.evaluate(
-            "() => document.querySelector('.toc.tree .toc-tree-h .toc-node.level-0')"
-            ".dataset.idx"
-        )
-        _focus_outline(page, ".toc-tree-h", root)
-        page.wait_for_function(
-            "(a) => getComputedStyle(document.querySelector("
-            "'.toc.tree .toc-tree-h circle.toc-root-dot')).fill === a",
-            arg=accent,
-            timeout=2_000,
-        )
     finally:
         ctx.close()
 
@@ -167,7 +146,7 @@ def test_hidden_layout_is_not_in_tab_order(browser: Browser, interactive_server:
             page.keyboard.press("Tab")
             seen.add(
                 page.evaluate(
-                    "() => { const s = document.activeElement.closest('svg');"
+                    "() => { const s = document.activeElement.closest('.toc-tree');"
                     " return s ? s.getAttribute('class') : ''; }"
                 )
             )
