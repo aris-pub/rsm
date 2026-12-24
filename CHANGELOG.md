@@ -5,6 +5,9 @@
 ### Fixed
 
 - In a page that shows a paper inside its own page, as Studio does, the sidebar panel ends inside the paper's frame. It could run past the bottom of the window, which cut off the last rows of the map and of a long table of contents.
+- A `:tab:` outside a `:tabs:`, a `:step:` outside a proof and a list item outside a list are reported as errors at their lines, and the rest of the document is built. The page has the error and then the content of the tag as normal text. A block other than a `:tab:` directly in a `:tabs:`, or other than a `:step:` directly in a `:calc:`, comes after the container, with an error before it. A syntax error in one of these two containers is reported right after it. Before, each of these ended the build with a Python exception.
+- `--strict` stops the build at a misplaced tag: the cases above, and a `:caption:` outside a `:figure:`, a `:table:`, a `:video:` or a `:codeblock:`. The error gives the line and column of each one. Before, `--strict` built the page in spite of such a caption.
+- A `<`, `>` or `&` in the text of an error on the page, such as the title of a misplaced `:tab:`, is shown as written. Before, it was read as HTML.
 
 ## [2.9.0] - 2026-12-24
 

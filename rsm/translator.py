@@ -2601,7 +2601,8 @@ class Translator:
         return AppendBatchAndDefer(
             [
                 AppendNodeTag(node, "span", newline_inner=False, newline_outer=False),
-                AppendText(node.text),
+                # The text can contain part of the source, such as a title.
+                AppendText(html_escape(node.text, quote=False)),
             ]
         )
 

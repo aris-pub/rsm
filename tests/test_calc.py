@@ -252,16 +252,20 @@ def test_calc_builds_anywhere(src):
     assert 'class="calc' in _build(src)
 
 
-def test_calc_rejects_a_non_step_child_in_source():
-    src = "## Sec\n\n:calc:\n\n  :pf: Not a relation. ::\n\n::\n"
-    with pytest.raises(nodes.RSMNodeError, match="Calc"):
-        _parse(src)
-
-
-def test_calc_rejects_a_paragraph_child_in_source():
-    src = "## Sec\n\n:calc:\n\n  Just some text.\n\n::\n"
-    with pytest.raises(nodes.RSMNodeError, match="Calc"):
-        _parse(src)
+@pytest.mark.parametrize(
+    "block, name, kind",
+    [
+        (":pf: Not a relation. ::", "The :pf:", nodes.Subproof),
+        ("Just some text.", "The paragraph", nodes.Paragraph),
+    ],
+    ids=["pf", "paragraph"],
+)
+def test_calc_moves_a_non_step_child_after_it(block, name, kind):
+    tree = _parse(f"## Sec\n\n:calc:\n\n  {block}\n\n::\n")
+    calc, error, moved = tree.children[0].children
+    assert type(calc) is nodes.Calc and not calc.children
+    assert f"{name} on line 5 is inside a :calc:" in error.text
+    assert type(moved) is kind
 
 
 def test_calc_rejects_a_non_step_child_via_the_node_api():

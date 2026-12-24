@@ -653,8 +653,8 @@ def build(
     menu_position : str
         Position of handrail context menus: "left" or "right" (default: "left")
     strict : bool
-        Raise an exception if the source has syntax errors or invalid meta values
-        (default: False)
+        Raise an exception if the source has syntax errors, invalid meta values
+        or misplaced tags (default: False)
     sidebar : bool
         Add the reader sidebar: contents, notation, proofs, pinned excerpts and
         reading settings (default: True). Independent of ``:toc:``.

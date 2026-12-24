@@ -96,7 +96,8 @@ def _add_common_args(
     if strict:
         log_opts.add_argument(
             "--strict",
-            help="stop with an error on a syntax error or an invalid meta value",
+            help="stop with an error on a syntax error, an invalid meta value or a "
+            "misplaced tag",
             action="store_true",
         )
 
@@ -995,7 +996,8 @@ def main() -> int:
     )
     log_opts.add_argument(
         "--strict",
-        help="stop with an error on a syntax error or an invalid meta value",
+        help="stop with an error on a syntax error, an invalid meta value or a "
+        "misplaced tag",
         action="store_true",
     )
 

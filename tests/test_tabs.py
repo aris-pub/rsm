@@ -57,7 +57,8 @@ def _transform(src):
 
 def _html(src, handrails=True):
     return BeautifulSoup(
-        rsm.build(source=src, handrails=handrails, strict=False, sidebar=False), "html.parser"
+        rsm.build(source=src, handrails=handrails, strict=False, sidebar=False),
+        "html.parser",
     )
 
 
@@ -87,19 +88,26 @@ def test_a_tab_holds_any_number_of_blocks():
 
 
 def test_tabs_hold_only_tabs():
-    with pytest.raises(nodes.RSMNodeError, match="Tabs"):
-        _parse(":tabs:\n\n  Some text.\n\n::\n")
+    tree = _parse(":tabs:\n\n  Some text.\n\n::\n")
+    group, error, paragraph = tree.children
+    assert type(group) is nodes.Tabs and not group.children
+    assert "The paragraph on line 3 is inside a :tabs:" in error.text
+    assert paragraph.children[0].text == "Some text."
 
 
 def test_a_tab_sits_only_in_tabs():
-    with pytest.raises(nodes.RSMNodeError, match="Tab"):
-        _parse(":tab: {:title: A}\n\n  Some text.\n\n::\n")
+    tree = _parse(":tab: {:title: A}\n\n  Some text.\n\n::\n")
+    error, paragraph = tree.children
+    assert 'The :tab: "A" on line 1 is not inside a :tabs:.' in error.text
+    assert paragraph.children[0].text == "Some text."
 
 
 def test_a_tab_cannot_hold_a_step():
     src = ":proof:\n\n  :tabs:\n\n    :tab: {:title: A}\n\n      :step: X. ::\n\n    ::\n\n  ::\n\n::\n"
-    with pytest.raises(nodes.RSMNodeError, match="Step"):
-        _parse(src)
+    tab = next(_parse(src).traverse(nodeclass=nodes.Tab))
+    error, paragraph = tab.children
+    assert "The :step: on line 7 is not directly inside a :proof:" in error.text
+    assert paragraph.children[0].text == "X."
 
 
 def test_a_tab_needs_a_title():

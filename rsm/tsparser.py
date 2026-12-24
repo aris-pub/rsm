@@ -345,6 +345,9 @@ class TSParser:
         self.invalid_values: list[str] = []
         """The invalid meta values in the source, each with its position. A strict
         build stops when there are any."""
+        self.misplaced: list[str] = []
+        """The messages about tags in the wrong place, each with its position. A
+        strict build stops when there are any."""
 
     def parse(self, src: str, abstractify: bool = True) -> TSTree | nodes.Manuscript:
         """Parse RSM source into a syntax tree.
@@ -386,10 +389,11 @@ class TSParser:
 
         logger.info("Abstractifying...")
         self.invalid_values = []
+        self.misplaced = []
         try:
             if self.cst is None:
                 raise RSMParserError("No CST to abstractify")
-            self.ast = _abstractify(self.cst, self.invalid_values)
+            self.ast = _abstractify(self.cst, self.invalid_values, self.misplaced)
             if self.ast is not None:
                 _group_nested_lists(self.ast)
         # The asserts in _abstractify fail on a broken CST, as attribute
@@ -1129,16 +1133,22 @@ _STEP_RULE = (
 
 def _block_name(node: "nodes.Node") -> str:
     if type(node) is nodes.Paragraph:
-        return "a second paragraph"
+        return "paragraph"
     if isinstance(node, nodes.Subproof):
-        return "a :pf:"
+        return ":pf:"
     if isinstance(node, (nodes.MathBlock, nodes.ClaimBlock)):
-        return "a display equation"
+        return "display equation"
     if isinstance(node, nodes.Contents):
-        return "a :toc:"
-    tag = type(node).__name__.lower()
-    article = "an" if tag[0] in "aeiou" else "a"
-    return f"{article} :{tag}:"
+        return ":toc:"
+    return f":{type(node).__name__.lower()}:"
+
+
+def _block_name_with_article(node: "nodes.Node") -> str:
+    name = _block_name(node)
+    if name == "paragraph":
+        return "a second paragraph"
+    article = "an" if name.strip(":")[0] in "aeiou" else "a"
+    return f"{article} {name}"
 
 
 def _check_step_contents(root: "nodes.Node") -> None:
@@ -1146,14 +1156,21 @@ def _check_step_contents(root: "nodes.Node") -> None:
     statement paragraph followed by an optional :pf:.
 
     It runs on the tree as parsed, before the proof model wraps the statement
-    and adds subproofs. A step that holds an error node is skipped, because the
-    CST error report gives the cause and this message would hide it.
+    and adds subproofs. A step that holds an error node is skipped, because that
+    error gives the cause and this message would hide it. The exception is a
+    :step: directly inside it, which the proof model cannot build.
     """
     for step in root.traverse(nodeclass=nodes.Step):
         row = step.start_point[0] + 1
         children = step.children
         if any(isinstance(c, nodes.Error) for c in children):
-            continue
+            nested = step.first_of_type(nodes.Step)
+            if nested is None:
+                continue
+            raise RSMParserError(
+                msg=f"The :step: on line {row} contains a :step:. {_STEP_RULE}",
+                position=user_position(nested.start_point, nested.end_point),
+            )
         if not children:
             raise RSMParserError(
                 msg=f"The :step: on line {row} has no statement paragraph. {_STEP_RULE}",
@@ -1162,14 +1179,15 @@ def _check_step_contents(root: "nodes.Node") -> None:
         first = children[0]
         if type(first) is not nodes.Paragraph:
             raise RSMParserError(
-                msg=f"The :step: on line {row} starts with {_block_name(first)} "
+                msg=f"The :step: on line {row} starts with "
+                f"{_block_name_with_article(first)} "
                 f"instead of its statement paragraph. {_STEP_RULE}",
                 position=user_position(first.start_point, first.end_point),
             )
         for idx, child in enumerate(children[1:], start=1):
             if idx == 1 and isinstance(child, nodes.Subproof):
                 continue
-            what = _block_name(child)
+            what = _block_name_with_article(child)
             if isinstance(child, nodes.Subproof):
                 what = "a second :pf:"
             raise RSMParserError(
@@ -1227,19 +1245,119 @@ def _regroup_list(container: "nodes.NodeWithChildren") -> None:
             stack[-1].append(item)
 
 
-def _stray_caption_error(caption: TSNode) -> "nodes.Error":
-    """Log a :caption: that is not in a block that takes one, and return the
-    error that goes in the page in its place."""
-    pos = user_position(caption.start_point, caption.end_point)
-    message = (
-        f"The :caption: on line {pos['start_row']} is not inside a :figure:, a "
-        ":table:, a :video: or a :codeblock:. Move it into one of these blocks, "
-        "or delete it."
+def _stray_caption_message(caption: TSNode) -> str:
+    return (
+        f"The :caption: on line {caption.start_point[0] + 1} is not inside a "
+        ":figure:, a :table:, a :video: or a :codeblock:. Move it into one of these "
+        "blocks, or delete it."
     )
+
+
+def _misplaced_error(
+    message: str, cst_node: TSNode, misplaced: list[str]
+) -> "nodes.Error":
+    """Log *message* about a tag in the wrong place, add it to *misplaced*, and
+    return the error that goes in the page."""
+    pos = user_position(cst_node.start_point, cst_node.end_point)
     logger.error(message, extra=pos)
+    misplaced.append(f"{position_text(pos)}: {message}")
     return nodes.Error(
-        f"[{message}]", start_point=caption.start_point, end_point=caption.end_point
+        f"[{message}]", start_point=cst_node.start_point, end_point=cst_node.end_point
     )
+
+
+# For each tag that must be inside certain blocks: the CST types of these
+# blocks, and their names in the message, one by one and as a group.
+_MUST_BE_INSIDE: dict[type[nodes.Node], tuple[set[str], str, str]] = {
+    nodes.Tab: ({"tabs"}, "a :tabs:", "one"),
+    nodes.Step: (
+        {"proof", "subproof", "calc"},
+        "a :proof:, a :pf: or a :calc:",
+        "one of these blocks",
+    ),
+    nodes.Item: (
+        {"itemize", "enumerate"},
+        "an :itemize: or an :enumerate:",
+        "one of these lists",
+    ),
+}
+
+
+def _stray_tag_message(node: "nodes.Heading", cst_node: TSNode) -> str:
+    """The message for a :tab:, a :step: or a list item in the wrong place."""
+    kinds, blocks, group = _MUST_BE_INSIDE[type(node)]
+    tag = _block_name(node)
+    marker = cst_node.child_by_field_name("marker")
+    if marker is not None and marker.text is not None:
+        tag = marker.text.decode("utf-8")
+    # The tag is not built, so its title is nowhere else on the page.
+    title = f' "{node.title}"' if node.title else ""
+    directly = ""
+    ancestor = cst_node.parent
+    while ancestor is not None:
+        ancestor_tag = ancestor.child_by_field_name("tag")
+        if ancestor_tag is not None and ancestor_tag.type in kinds:
+            directly = "directly "
+            break
+        ancestor = ancestor.parent
+    return (
+        f"The {tag}{title} on line {cst_node.start_point[0] + 1} is not {directly}"
+        f"inside {blocks}. Move it into {group}, or delete it."
+    )
+
+
+def _wrong_block_message(
+    node: "nodes.Node", container: "nodes.Node", cst_node: TSNode
+) -> str:
+    """The message for a block in a :tabs: that is not a :tab:, or in a :calc:
+    that is not a :step:."""
+    outer = _block_name(container)
+    inner = ":tab:" if isinstance(container, nodes.Tabs) else ":step:"
+    return (
+        f"The {_block_name(node)} on line {cst_node.start_point[0] + 1} is inside a "
+        f"{outer} but not inside a {inner}. Move it into a {inner}, or out of the "
+        f"{outer}."
+    )
+
+
+def _place_for(
+    nodeclass: type["nodes.Node"], parent: "nodes.Node | None"
+) -> "nodes.Node | None":
+    """The node that gets a child of this class written inside *parent*.
+
+    It is *parent*, unless that is a :tabs: or a :calc: and the class is not
+    allowed there. Then it is the node around the container. The blocks after the
+    container are not in the tree yet, so what is appended there comes right
+    after the container.
+    """
+    if (
+        isinstance(parent, nodes.NodeWithChildren)
+        and parent.possible_children
+        and nodeclass not in parent.possible_children
+    ):
+        return parent.parent
+    return parent
+
+
+def _plain_content(stray: "nodes.NodeWithChildren") -> "list[nodes.Node]":
+    """Take the content out of a tag in the wrong place, as blocks that can go
+    anywhere. The proof of a step and the steps in it are taken apart too."""
+    children = list(stray.children)
+    stray.clear()
+    if isinstance(stray, nodes.Tab) or not children:
+        return children
+    if isinstance(stray, nodes.Item):
+        paragraph = nodes.Paragraph(
+            start_point=stray.start_point, end_point=stray.end_point
+        )
+        return [paragraph.append(children)]
+    blocks: list[nodes.Node] = []
+    for child in children:
+        if isinstance(child, (nodes.Step, nodes.Subproof)):
+            blocks += _plain_content(child)
+        else:
+            blocks.append(child)
+    return blocks
 
 
 def _depth_jump_error(item: "nodes.Item") -> "nodes.Error":
@@ -1666,13 +1784,19 @@ def _report_missing(cst: TSTree, root: nodes.Manuscript) -> None:
             start_point=point,
             end_point=missing.end_point,
         )
+        # Only tabs are allowed in a :tabs: and only steps in a :calc:, so the
+        # error about one of these goes after the container.
+        if holder.parent is not None and holder.parent.possible_children:
+            holder = holder.parent
         if holder is root:
             root.append(error)
         else:
             holder.replace_self([holder, error])
 
 
-def _abstractify(cst: TSTree, invalid_values: list[str]) -> nodes.Manuscript | None:
+def _abstractify(
+    cst: TSTree, invalid_values: list[str], misplaced: list[str]
+) -> nodes.Manuscript | None:
     ast_root_node: nodes.Manuscript | None = None
     bibliography_node = None
     seen_config = False  # Track if we've seen a config block
@@ -1685,6 +1809,10 @@ def _abstractify(cst: TSTree, invalid_values: list[str]) -> nodes.Manuscript | N
     meta_builds: list[tuple[nodes.Node, str, nodes.Span]] = []
     raw_html_nodes: list[nodes.RawHtml] = []
     marker_spans: list[nodes.Span] = []
+    # (error in the tree, tag that it is about) for each tag in the wrong place.
+    # The main loop builds the tag outside the tree, and its content goes after
+    # the error once the loop is done.
+    strays: list[tuple[nodes.Error, nodes.NodeWithChildren]] = []
     # A footnote or aside call right after a word leaves a stray '::' as an
     # ERROR. The call's own message covers that ERROR, so the log gets no second
     # message, and the page shows the call's message there.
@@ -1942,9 +2070,12 @@ def _abstractify(cst: TSTree, invalid_values: list[str]) -> nodes.Manuscript | N
         if (
             ast_node_type == "caption"
             and type(parent) not in nodes.Caption.possible_parents
-            and isinstance(parent, nodes.NodeWithChildren)
+            and isinstance(
+                place := _place_for(nodes.Caption, parent), nodes.NodeWithChildren
+            )
         ):
-            parent.append(_stray_caption_error(cst_node))
+            message = _stray_caption_message(cst_node)
+            place.append(_misplaced_error(message, cst_node, misplaced))
             continue
 
         # make the correct type of AST node
@@ -2119,8 +2250,23 @@ def _abstractify(cst: TSTree, invalid_values: list[str]) -> nodes.Manuscript | N
                 ast_node.text = " " + ast_node.text
 
         # add the AST node to the correct place
-        if parent and isinstance(parent, nodes.NodeWithChildren):
-            parent.append(ast_node)
+        place = _place_for(type(ast_node), parent)
+        if isinstance(place, nodes.NodeWithChildren):
+            allowed = type(ast_node).possible_parents
+            if allowed and type(place) not in allowed:
+                message = _stray_tag_message(ast_node, cst_node)
+                error = _misplaced_error(message, cst_node, misplaced)
+                # What is written in a :toc: is not on the page.
+                if isinstance(place, nodes.Contents) and place.parent is not None:
+                    place = place.parent
+                place.append(error)
+                strays.append((error, ast_node))
+            else:
+                if place is not parent and not isinstance(ast_node, nodes.Error):
+                    assert parent is not None
+                    message = _wrong_block_message(ast_node, parent, cst_node)
+                    place.append(_misplaced_error(message, cst_node, misplaced))
+                place.append(ast_node)
 
         # push the children that need to be processed
         stack += reversed(
@@ -2135,6 +2281,9 @@ def _abstractify(cst: TSTree, invalid_values: list[str]) -> nodes.Manuscript | N
     # handles a span inside another span before the outer span.
     for span in reversed(marker_spans):
         _move_edge_spaces_out(span)
+
+    for error, stray in strays:
+        error.replace_self([error, *_plain_content(stray)])
 
     # Move the inline reftext nodes off their holders and onto the references.
     # Reparent directly (not via append, which rejects a node that already has a

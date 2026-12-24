@@ -482,7 +482,7 @@ Proofs follow a rigid nesting: **proof → steps → substeps/subproofs**.
 ```
 
 **Key rules:**
-- `:step:` can only appear directly inside `:proof:`, `:sketch:`, `:calc:`, or inside a `:pf:` (subproof)
+- `:step:` can only appear directly inside `:proof:`, `:calc:`, or `:pf:` (subproof)
 - A `:step:` holds one statement paragraph and at most one `:pf:` after it. Anything else
   inside a step, such as a second paragraph or a `:calc:`, stops the build. The statement can
   start with a display equation. An equation or a list after a blank line is not part of it
@@ -576,7 +576,8 @@ Inside a proof, as the justification of a step:
 ```
 
 **Rules:**
-- A `:calc:` holds only `:step:` rows. Anything else is an error.
+- A `:calc:` holds only `:step:` rows. Anything else is an error, and comes after the
+  `:calc:` on the page.
 - A labelled `:calc:` takes the next equation number, from the same counter as `$$...$$`,
   and `:ref:` to it prints that number, e.g. (6.1). An unlabelled `:calc:` has no number.
 - Only the whole chain is numbered. A row has no step number and cannot have a `:label:`.
@@ -853,7 +854,10 @@ as a resolver URL (`https://doi.org/10.1234/x`): either way it produces a single
 
 2. **`:qed:` with Halmos** — `:qed:` is a stamp. Write `:qed:`, never `:qed:::`.
 
-3. **`:step:` outside proof** — `:step:` is only valid inside `:proof:`, `:sketch:`, `:calc:`, or `:pf:`.
+3. **`:step:` outside proof**: `:step:` is only valid directly inside `:proof:`, `:calc:`, or `:pf:`.
+   In the same way, `:tab:` is only valid in `:tabs:`, and `:-:` in `:itemize:` or `:enumerate:`.
+   Elsewhere the tag is an error, and its content is shown as normal text after the error.
+   `--strict` stops the build.
 
 4. **Subproof closing** — `:pf:` needs `:: ::` (its own Halmos then the parent step's).
    Forgetting the step's `::` is a frequent error.
