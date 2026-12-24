@@ -7,6 +7,7 @@ import pytest
 
 import rsm
 from rsm import cli
+from rsm.transformer import RSMStrictError
 
 MESSAGE = (
     "The :caption: on line {row} is not inside a :figure:, a :table:, a :video: "
@@ -62,6 +63,18 @@ def test_rsm_check_exits_with_1_and_gives_the_message(monkeypatch, capsys, tmp_p
     assert code == 1
     assert f"doc.rsm:5:1: ERROR: {MESSAGE.format(row=5)}" in err
     assert "Traceback" not in err
+
+
+# The other two sources have a syntax error too, and a strict build stops at that
+# one first.
+@pytest.mark.parametrize(
+    "name", ["under-a-section", "at-the-top-level", "in-a-theorem"]
+)
+def test_a_strict_build_stops_with_the_message(name):
+    with pytest.raises(RSMStrictError) as excinfo:
+        rsm.build(source=SOURCES[name], strict=True)
+    assert "  - (5, 1) - (" in str(excinfo.value)
+    assert MESSAGE.format(row=5) in str(excinfo.value)
 
 
 @pytest.mark.parametrize(

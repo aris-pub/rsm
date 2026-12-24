@@ -1245,18 +1245,11 @@ def _regroup_list(container: "nodes.NodeWithChildren") -> None:
             stack[-1].append(item)
 
 
-def _stray_caption_error(caption: TSNode) -> "nodes.Error":
-    """Log a :caption: that is not in a block that takes one, and return the
-    error that goes in the page in its place."""
-    pos = user_position(caption.start_point, caption.end_point)
-    message = (
-        f"The :caption: on line {pos['start_row']} is not inside a :figure:, a "
-        ":table:, a :video: or a :codeblock:. Move it into one of these blocks, "
-        "or delete it."
-    )
-    logger.error(message, extra=pos)
-    return nodes.Error(
-        f"[{message}]", start_point=caption.start_point, end_point=caption.end_point
+def _stray_caption_message(caption: TSNode) -> str:
+    return (
+        f"The :caption: on line {caption.start_point[0] + 1} is not inside a "
+        ":figure:, a :table:, a :video: or a :codeblock:. Move it into one of these "
+        "blocks, or delete it."
     )
 
 
@@ -2081,7 +2074,8 @@ def _abstractify(
                 place := _place_for(nodes.Caption, parent), nodes.NodeWithChildren
             )
         ):
-            place.append(_stray_caption_error(cst_node))
+            message = _stray_caption_message(cst_node)
+            place.append(_misplaced_error(message, cst_node, misplaced))
             continue
 
         # make the correct type of AST node
