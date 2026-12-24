@@ -42,6 +42,30 @@ A few tags are written differently:
   alone, with no ``::``.
 
 
+.. _ref-misplaced-tags:
+
+Misplaced tags
+--------------
+
+Some tags can only be inside certain blocks:
+
+- a ``:tab:`` inside a ``:tabs:``
+- a ``:step:`` inside a ``:proof:``, a ``:pf:`` or a ``:calc:``
+- a list item inside an ``:itemize:`` or an ``:enumerate:``
+- a ``:caption:`` inside a ``:figure:``, a ``:table:``, a ``:video:`` or a
+  ``:codeblock:``
+
+Anywhere else, the tag is logged as an error with its line, and the page has
+the same message in its place. The content of the tag comes after the message
+as normal text, except for a ``:caption:``, which is left out.
+
+A ``:tabs:`` can hold only ``:tab:`` blocks, and a ``:calc:`` only ``:step:``
+blocks. Any other block written directly inside one of them comes after it on
+the page, with a message before the block.
+
+With ``--strict``, a misplaced tag stops the build. See :ref:`cli-build`.
+
+
 Meta keys
 ---------
 

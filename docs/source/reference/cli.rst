@@ -37,10 +37,12 @@ subcommands share these options:
    field out of the messages in the ``json`` format.
 
 ``--strict``
-   Stops with an error if the source has a syntax error, or a meta key with an
-   invalid value, such as ``:accent: teal``. The error lists each one with its
-   line and column. Without ``--strict``, an invalid value is logged as an error
-   and the default is used.
+   Stops with an error if the source has a syntax error, a meta key with an
+   invalid value, such as ``:accent: teal``, or a misplaced tag, such as a
+   ``:step:`` outside a proof. The error gives the line and column of each one.
+   Without ``--strict``, an invalid value is logged as an error and the default
+   is used, and a misplaced tag is logged as an error. See
+   :ref:`ref-misplaced-tags`.
 
 
 .. _cli-build:
@@ -95,10 +97,10 @@ The page has handrails.
 
 ``--strict``
    Stops with an error if the source has a syntax error, a meta key with an
-   invalid value, or a build option with an invalid value (such as an unknown
-   ``--theme``), and writes no page. Without ``--strict``, the page is built
-   with each syntax error marked and with the default in place of each invalid
-   value.
+   invalid value, a misplaced tag, or a build option with an invalid value
+   (such as an unknown ``--theme``), and writes no page. Without ``--strict``,
+   the page is built with each syntax error and each misplaced tag marked, and
+   with the default in place of each invalid value.
 
 It also takes ``-c``, ``-v``, ``--log-format``, ``--log-no-timestamps`` and
 ``--log-no-lineno``, described at the top of this page.
