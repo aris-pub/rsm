@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- In a page that shows a paper inside its own page, as Studio does, the sidebar panel ends inside the paper's frame. It could run past the bottom of the window, which cut off the last rows of the map and of a long table of contents.
+
 ## [2.9.0] - 2026-12-24
 
 ### Changed
