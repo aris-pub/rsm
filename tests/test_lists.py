@@ -99,25 +99,19 @@ def test_simple():
     )
 
 
-def test_item_with_wrong_parent():
-    with pytest.raises(rsm.nodes.RSMNodeError):
-        compare_have_want(
-            have="""\
-            :-: Foo bar.
-            """,
-            want="XXX",
-        )
+@pytest.mark.parametrize(
+    "source, line",
+    [(":-: Foo bar.\n", 1), ("## Some section\n\n:-: Foo bar.\n", 3)],
+    ids=["top", "section"],
+)
+def test_item_outside_a_list_is_a_paragraph_after_an_error(source, line):
+    html = rsm.render(source)
+    error = f"[The :-: on line {line} is not inside an :itemize: or an :enumerate:."
+    assert html.index(error) < html.index("Foo bar.")
+    assert "<li" not in html
 
-    with pytest.raises(rsm.nodes.RSMNodeError):
-        compare_have_want(
-            have="""\
-            # Some section
 
-            :-: Foo bar.
-            """,
-            want="XXX",
-        )
-
+def test_a_dash_in_text_is_not_an_item():
     compare_have_want(
         have="""\
         ## Some section
@@ -351,13 +345,15 @@ def test_standalone_list_handrail_belongs_to_its_paragraph():
     assert body.count('class="paragraphhr') == 1, body
     content = body[body.index('class="paragraphhr') :]
     content = content[content.index('<divclass="hr-content-zone">') :]
-    assert content.startswith('<divclass="hr-content-zone"><ulclass="itemize">'), content
+    assert content.startswith('<divclass="hr-content-zone"><ulclass="itemize">'), (
+        content
+    )
 
 
 def test_list_inside_paragraph_has_no_handrail_of_its_own():
     body = _body(LIST_IN_PARAGRAPH, handrails=True)
     assert _list_handrails(body) == 0, body
-    assert "<p>Beforethelist</p><ulclass=\"itemize\">" in body, body
+    assert '<p>Beforethelist</p><ulclass="itemize">' in body, body
 
 
 def test_nested_list_has_no_handrail_of_its_own():

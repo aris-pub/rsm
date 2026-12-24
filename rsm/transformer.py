@@ -47,8 +47,8 @@ class RSMTransformerError(Exception):
 
 
 class RSMStrictError(RSMTransformerError):
-    """A strict build stopped because the source has syntax errors or invalid
-    values. The message lists them."""
+    """A strict build stopped because the source has syntax errors, invalid
+    values or misplaced tags. The message lists them."""
 
 
 def _strip_phrase(call: "nodes.NoteCall") -> None:
@@ -209,6 +209,7 @@ class Transformer:
         self.apply_theme_option()
         self.check_for_cst_errors()
         self.check_for_invalid_values()
+        self.check_for_misplaced_tags()
         return tree
 
     def apply_theme_option(self) -> None:
@@ -362,6 +363,22 @@ class Transformer:
         summary = "\n".join(f"  - {item}" for item in invalid)
         raise RSMStrictError(
             f"Strict mode enabled: invalid values in manuscript:\n{summary}"
+        )
+
+    def check_for_misplaced_tags(self) -> None:
+        """Check that the parser found no tag in the wrong place, such as a :step:
+        outside a proof.
+
+        Raises
+        ------
+        RSMStrictError
+            If strict mode is enabled and the source has a tag in the wrong place.
+        """
+        if not self.strict or not self.parser or not self.parser.misplaced:
+            return
+        summary = "\n".join(f"  - {item}" for item in self.parser.misplaced)
+        raise RSMStrictError(
+            f"Strict mode enabled: misplaced tags in manuscript:\n{summary}"
         )
 
     def wrap_standalone_blocks(self) -> None:
