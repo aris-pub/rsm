@@ -295,7 +295,7 @@ def test_sidebar_table_of_contents():
         "# T\n\n:toc: ::\n\n## Plain K-theory\n\nBar.\n", handrails=True, sidebar=True
     )
     toc = html[html.index('<ul class="contents">') :]
-    assert f"1. Plain {OPEN}K-theory</span></a>" in toc
+    assert f'<span class="span toc-title">Plain {OPEN}K-theory</span></span></a>' in toc
 
 
 def test_raw_html_fallback_is_prose():

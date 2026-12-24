@@ -568,12 +568,12 @@ def test_proof_dag_pins_current_step_path(page: Page, interactive_server: str):
         }"""
     )
     cur = page.wait_for_selector(
-        ".rail-map svg.toc-tree .toc-node.current-step", timeout=5_000
+        ".rail-map .toc-tree .toc-node.current-step", timeout=5_000
     )
     assert "toc-faded" not in (cur.get_attribute("class") or "")
     # at least one node is off the current path and faded (path pinned, not all lit)
     page.wait_for_function(
-        "() => document.querySelectorAll('.rail-map svg.toc-tree .toc-node.toc-faded')"
+        "() => document.querySelectorAll('.rail-map .toc-tree .toc-node.toc-faded')"
         ".length > 0",
         timeout=5_000,
     )
@@ -979,25 +979,6 @@ def test_desktop_strip_is_icon_only(page: Page, interactive_server: str):
     assert page.locator(".rail-strip .rail-strip-label:visible").count() == 0
     for b in page.locator(".rail-strip-btn:visible").all():
         assert b.get_attribute("aria-label")
-
-
-def test_contents_graph_labels_are_sized_when_the_panel_opens(
-    page: Page, interactive_server: str
-):
-    """The Contents graph is hidden while the panel is closed, so its labels can
-    be sized only once the panel opens and the graph has a width."""
-    _load(page, interactive_server)
-    graph = page.locator(".proof-rail .rail-doc-map svg.toc-tree")
-    assert graph.evaluate("el => el.style.getPropertyValue('--toc-label-px')") == ""
-    _show(page, "contents")
-    page.wait_for_function(
-        """() => {
-          const svg = document.querySelector('.proof-rail .rail-doc-map svg.toc-tree');
-          return svg.getBoundingClientRect().width > 0
-            && svg.style.getPropertyValue('--toc-label-px') !== '';
-        }""",
-        timeout=5_000,
-    )
 
 
 def test_a_proof_picked_from_the_empty_proof_panel_is_opened_and_followed(

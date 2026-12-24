@@ -113,9 +113,13 @@ The proof views in the sidebar
 With the sidebar, two views follow the proof that you last clicked in:
 
 **Proof steps**
-   A graph of the steps of the proof, with an arrow from each step to the
-   steps it uses. The step that you clicked is filled, and the steps it
-   depends on are lit. Point at a step to read it, and click it to go there.
+   A graph of the steps of the proof. Each step is a box with its number: a
+   filled box for a main step, and an outlined one for a step inside another.
+   A step is below the steps that it uses, with a line to each of them, and
+   the **Goal** is at the bottom. A box with a dashed outline is a result
+   proved elsewhere, such as a lemma. The step that you clicked has a grey box
+   behind it, and the steps that it depends on stay blue. Point at a step to
+   read it, and click it to go there.
    On a touch screen, the first tap on a step shows it in a tooltip and
    lights the steps that it depends on, and a second tap goes there.
 

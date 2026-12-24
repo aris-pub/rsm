@@ -175,7 +175,12 @@ def _rail_list(html):
 def test_sidebar_list_matches_the_page_list():
     html = _sidebar(":toc: ::\n\n" + SIDEBAR_SRC)
     ul = _rail_list(html)
-    links = re.findall(r'<a class="reference" href="([^"]*)">([^<]*)</a>', ul)
+    links = [
+        (href, re.sub(r"<[^>]*>", "", inner))
+        for href, inner in re.findall(
+            r'<a class="reference" href="([^"]*)">(.*?)</a>', ul, re.DOTALL
+        )
+    ]
     assert links[:2] == [("#sec-one", "1. One"), ("#sec-1.1", "1.1. Sub &amp; more")]
     assert links[2][1] == "Two" and links[2][0].startswith("#sec-")
     assert len(links) == 3
@@ -187,7 +192,10 @@ def test_sidebar_list_matches_the_page_list():
 
 def test_sidebar_list_built_without_a_toc():
     ul = _rail_list(_sidebar(SIDEBAR_SRC))
-    assert '<a class="reference" href="#sec-one">1. One</a>' in ul
+    assert (
+        '<a class="reference" href="#sec-one"><span class="span toc-num">1</span>'
+        '<span class="span toc-punct">. </span><span class="span toc-title">One</span></a>'
+    ) in ul
 
 
 def test_no_view_has_a_hint():

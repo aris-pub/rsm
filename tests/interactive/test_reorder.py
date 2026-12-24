@@ -362,7 +362,7 @@ def test_step_graph_node_of_an_unlabelled_step_goes_to_the_step(page: Page, tmp_
     btn = page.locator('.rail-strip-btn[data-view="steps"]')
     if btn.get_attribute("aria-pressed") != "true":
         btn.click()
-    node = page.locator(".rail-map svg.toc-tree a.toc-node.level-1").nth(1)
+    node = page.locator(".rail-map .toc-tree a.toc-node.level-1").nth(1)
     expect(node).to_be_visible()
     step_id = page.locator(".proof .step").nth(1).get_attribute("id")
     node.click()

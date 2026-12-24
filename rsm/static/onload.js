@@ -24,6 +24,7 @@ import * as deplens from './deplens.js';
 import * as shareview from './shareview.js';
 import * as uitip from './uitip.js';
 import * as minimap from './minimap.js';
+import * as contents from './contents.js';
 import * as copy from './copy.js';
 import * as highlights from './highlights.js';
 import * as margin from './margin.js';
@@ -123,7 +124,7 @@ async function load(root, { keys = true, scroller = null, highlights: given } = 
       console.error("Loading handrails.js FAILED!", err);
     }
 
-    // TOC tree view arcs - draw any default-tree TOCs, redraw on resize
+    // The graph of sections - light the path of the box under the pointer
     try {
       tocarcs.setup(root);
     } catch (err) {
@@ -272,6 +273,13 @@ async function load(root, { keys = true, scroller = null, highlights: given } = 
       console.error("Loading minimap.js FAILED!", err);
     }
 
+    // The Contents card's List and Graph: the sections on screen, the keyboard
+    try {
+      contents.setup(root, { scroller });
+    } catch (err) {
+      console.error("Loading contents.js FAILED!", err);
+    }
+
   } catch (err) {
     console.error("An error occurred during initialization:", err);
   }
@@ -383,13 +391,6 @@ export async function onrender(root = null) {
       await libs.typesetMath(root);
     } catch (err) {
       console.error("Math typeset FAILED!", err);
-    }
-
-    // Redraw TOC tree arcs (row positions may have changed)
-    try {
-      tocarcs.drawAll(root);
-    } catch (err) {
-      console.error("TOC arcs redraw FAILED!", err);
     }
 
     // Render pseudocode elements that haven't been rendered yet

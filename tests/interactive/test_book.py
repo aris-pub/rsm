@@ -95,7 +95,7 @@ def test_book_graph_switch_adds_the_graph_beside_the_list(page: Page, folder_bui
     toc = page.locator("nav.toc")
     switch = toc.locator(".toc-graph-toggle")
     the_list = toc.locator("ul.contents")
-    graph = toc.locator("svg.toc-tree")
+    graph = toc.locator(".toc-tree")
     expect(switch).to_be_visible()
     expect(switch).to_have_attribute("aria-checked", "false")
     expect(toc.locator(".toc-switch-btn").first).to_be_hidden()
@@ -109,6 +109,16 @@ def test_book_graph_switch_adds_the_graph_beside_the_list(page: Page, folder_bui
     list_box = the_list.bounding_box()
     graph_box = graph.bounding_box()
     assert graph_box["x"] > list_box["x"] + list_box["width"] - 1
+    # The list has Book's plain numbers, and the graph has filled boxes in which
+    # the number can be read.
+    looks = page.evaluate(
+        """() => ['ul.contents > li .toc-num', '.toc-node.level-1 .toc-num'].map((sel) => {
+            const s = getComputedStyle(document.querySelector('nav.toc ' + sel));
+            return [s.backgroundColor, s.color, s.borderTopStyle];
+        })"""
+    )
+    assert looks[0][0] == "rgba(0, 0, 0, 0)" and looks[0][2] == "none"
+    assert looks[1][0] == looks[0][1] and looks[1][1] != looks[1][0]
 
     switch.click()
     expect(switch).to_have_attribute("aria-checked", "false")
@@ -123,7 +133,7 @@ def test_book_graph_switch_on_a_phone_puts_the_graph_under_the_list(
     toc = page.locator("nav.toc")
     toc.locator(".toc-graph-toggle").click()
     list_box = toc.locator("ul.contents").bounding_box()
-    graph_box = toc.locator("svg.toc-tree").bounding_box()
+    graph_box = toc.locator(".toc-tree").bounding_box()
     assert graph_box["y"] >= list_box["y"] + list_box["height"] - 1
 
 

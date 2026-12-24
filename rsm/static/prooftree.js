@@ -5,7 +5,7 @@
 //   Proof    - the step graph (Steps) and live State of the proof in view
 //   Pinned   - copies of blocks kept open beside the text
 //   Reading  - typeface, size, line height, width and theme
-// The graphs are pre-rendered SVGs (laid out at build time). This module routes
+// The graphs are in the HTML (laid out at build time). This module routes
 // views, auto-follows the proof you are reading, keeps the pinned blocks and
 // the reading settings, and remembers the open view in localStorage. The strip
 // that opens and closes the panel, and the page layout around it, live in
@@ -31,10 +31,10 @@ export function setup(root = document) {
   const lsKey = "rsm-sidebar:" + location.pathname;
 
   // Wire hover behavior on every pre-rendered tree (the TOC and each proof).
-  rail.querySelectorAll("svg.toc-tree").forEach((svg) => {
-    if (!svg.dataset.wired) {
-      svg.dataset.wired = "1";
-      wireTree(svg);
+  rail.querySelectorAll(".toc-tree").forEach((graph) => {
+    if (!graph.dataset.wired) {
+      graph.dataset.wired = "1";
+      wireTree(graph);
     }
   });
 
@@ -235,8 +235,10 @@ export function setup(root = document) {
 
   // A row of the Map goes to its place in the paper (its link changes the
   // hash). On phones the sheet covers the paper while Map is chosen, so the
-  // sheet closes.
+  // sheet closes. The first tap on a row only opens its tooltip (tapToPreview
+  // in tooltips.js).
   rail.addEventListener("click", (ev) => {
+    if (ev.defaultPrevented) return;
     if (stripApi && ev.target.closest(".rsm-map-row") && isPhone(rail)) stripApi.close();
   });
 
@@ -393,7 +395,7 @@ export function setup(root = document) {
       item && idx >= 0 ? item.querySelector(`.toc-node[data-idx="${idx}"]`) : null;
     setCurrentNode(node);
     // Keep the proof DAG resting on the current step's prerequisite path.
-    const dag = item ? item.querySelector("svg.toc-tree") : null;
+    const dag = item ? item.querySelector(".toc-tree") : null;
     if (dag) pinTreeCurrent(dag, idx >= 0 ? String(idx) : null);
   }
 

@@ -537,7 +537,7 @@ SHEET_TAB_ROW = ["sheet tab", ".rail-tab", ALONE, ALONE, "half", 2]
 VIEW_ROWS = {
     "contents": [
         ["Contents switch", ".toc-switch-btn", ALONE, ALONE, "half", 3],
-        ["Contents graph node", ".rail-doc-map a.toc-node", ALONE, ALONE, "half", 4],
+        ["Contents graph node", ".rail-doc-map a.toc-node", ALONE, ALONE, "half", 3],
     ],
     "notation": [
         ["Notation Rename", ".rail-notation-apply", ALONE, ALONE, "half", 1],
@@ -734,7 +734,7 @@ class TestTapAreas:
             scrolls = page.evaluate(
                 """(sheet) => [document.querySelector(sheet), ...document.querySelectorAll(sheet + ' *')]
                   .filter((e) => e.getClientRects().length
-                    && getComputedStyle(e).overflowX !== 'visible'
+                    && !['visible', 'clip'].includes(getComputedStyle(e).overflowX)
                     && e.scrollWidth > e.clientWidth)
                   .map((e) => e.className)""",
                 SHEET,
@@ -748,7 +748,7 @@ _NODE_BOXES = """(sel) => [...document.querySelectorAll(sel)]
   .filter((a) => a.getClientRects().length)
   .map((a) => {
     const own = a.getBoundingClientRect();
-    const parts = [...a.querySelectorAll('rect, circle, text')].map((e) => e.getBoundingClientRect());
+    const parts = [...a.querySelectorAll('.toc-num')].map((e) => e.getBoundingClientRect());
     const union = [Math.min(...parts.map((r) => r.left)), Math.min(...parts.map((r) => r.top)),
       Math.max(...parts.map((r) => r.right)), Math.max(...parts.map((r) => r.bottom))];
     return [[own.left, own.top, own.right, own.bottom], union];
@@ -776,7 +776,7 @@ def test_graph_nodes_have_no_larger_tap_area_without_touch(make_page):
         """() => [...document.querySelectorAll('.rail-doc-map a.toc-node')]
           .filter((a) => a.getClientRects().length)
           .map((a) => {
-            const r = a.querySelector('rect, circle').getBoundingClientRect();
+            const r = a.querySelector('.toc-num').getBoundingClientRect();
             const at = document.elementFromPoint(r.left - 3, r.top + r.height / 2);
             return !a.contains(at);
           })"""
@@ -828,7 +828,8 @@ _ROWS = """(selector) => [...document.querySelectorAll(selector)]
   .map((row) => {
     const box = row.getBoundingClientRect();
     const words = document.createRange();
-    words.selectNodeContents(row.querySelector('.hr-menu-item-text, .rail-proof-name') || row);
+    words.selectNodeContents(
+      row.querySelector('.hr-menu-item-text, .rail-proof-name, .toc-num') || row);
     const text = words.getBoundingClientRect();
     return {
       height: box.height, min: getComputedStyle(row).minHeight,
@@ -877,9 +878,12 @@ class TestRowHeights:
         page = touch_page
         rows = measure_rows(page, lambda selector: tap(page, selector))
         for name, found in rows.items():
-            # Every row of the fixture has one line of words.
+            # Every row of the fixture has one line of words. A Contents row
+            # has a sixth of a chunk above and below its box, so it is a little
+            # higher.
+            high = 0.75 * CHUNK if name == "contents" else TWO_THIRDS
             assert [row["height"] for row in found] == pytest.approx(
-                [TWO_THIRDS] * len(found), abs=0.1
+                [high] * len(found), abs=0.1
             ), name
             # The words are in the middle of the row. In the menu and the tree
             # the browser puts a line of text on a whole pixel, so the two
@@ -893,11 +897,12 @@ class TestRowHeights:
         page = make_page(f"{theme}-computer")
         rows = measure_rows(page, lambda selector: page.locator(selector).first.click())
         # A chunk is 48 px on a computer. Each row is as high as its one line
-        # of words, which is less than two thirds of a chunk.
+        # of words, which is less than two thirds of a chunk. A Contents row of
+        # a top-level section is as high as its box and the space around it.
         for name, found in rows.items():
             for row in found:
                 assert row["min"] in ("auto", "0px"), name
-                assert row["height"] < 32, name
+                assert row["height"] < (33 if name == "contents" else 32), name
 
 
 # ---- 3. A tap on a drawn box reaches its control -------------------------------

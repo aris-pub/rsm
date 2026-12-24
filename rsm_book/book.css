@@ -2281,9 +2281,211 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
 /* TOC */
 .manuscriptwrapper {
 
-  /* TOC tree view: build-time dependency graph shown in place of the list */
-  .toc svg.toc-tree {
-    display: none;
+  /* ---- Numbered boxes ----
+     A numbered section, or a step of a proof, has a small box with its number:
+     filled on the top level, outlined below it. The box starts a row of the
+     list, is a node of a graph, and is on the line of a Map column. */
+  :is(.toc, .proof-rail) {
+    --toc-box: calc(var(--chunk-third) + var(--chunk-twelfth));
+    /* From the left side of a box to the name of its section. */
+    --toc-box-col: calc(var(--chunk) - var(--chunk-twelfth));
+    /* The grey box over the sections on screen: the minimap's grey at a
+       quarter over the card. It is solid, so that two pieces that meet on the
+       same pixel do not draw a darker line. */
+    --toc-on-screen: color-mix(in srgb, var(--gray-600) 25%, var(--surface-page));
+  }
+  :is(.toc-tree, .rail-doc-map) .toc-num {
+    display: inline-block;
+    min-width: var(--toc-box);
+    height: var(--toc-box);
+    padding: 0 var(--chunk-twelfth);
+    border: var(--border-extrathin) solid var(--gray-300);
+    border-radius: var(--radius-md);
+    background: var(--surface-page);
+    font: var(--weight-semi) var(--text-xs)/calc(var(--toc-box) - 2 * var(--border-extrathin)) var(--font-body);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--link-default);
+    transition: var(--transition-bg-color), var(--transition-bd-color);
+  }
+  :is(.rail-doc-map ul.contents > li > a, .toc-node.level-0, .toc-node.level-1:not(.toc-node-result), .mm-top) .toc-num {
+    border-color: var(--link-default);
+    background: var(--link-default);
+    color: var(--surface-page);
+  }
+  :is(.rail-doc-map ul.contents a, .toc-node, .rsm-map-row):hover .toc-num {
+    border-color: var(--border-action);
+    background: var(--surface-hint);
+  }
+  :is(.rail-doc-map ul.contents > li > a, .toc-node.level-0, .toc-node.level-1:not(.toc-node-result), .mm-top):hover .toc-num {
+    border-color: var(--link-hover);
+    background: var(--link-hover);
+  }
+
+  /* ---- The list: one column of boxes with names ---- */
+  .rail-doc-map ul.contents {
+    &, & ul, & li {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    & a {
+      position: relative;
+      display: grid;
+      grid-template-columns: var(--toc-box-col) minmax(0, 1fr);
+      align-items: first baseline;
+      margin: 0;
+      padding: var(--chunk-twelfth) var(--chunk-sixth);
+      background: none;
+      box-shadow: none;
+      color: var(--text-body);
+      text-decoration: none;
+    }
+    & > li > a { padding-top: var(--chunk-sixth); }
+    & .toc-num { justify-self: start; }
+    /* The period after the number stays in the page for screen readers and
+       for copied text. It is placed in its row, so that it scrolls with the
+       list. */
+    & .toc-punct {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    /* A section with no number has no box, and its name is in line with the
+       other names. */
+    & .toc-title {
+      grid-column: 2;
+      font-weight: var(--weight-regular);
+    }
+    & > li > a .toc-title { font-weight: var(--weight-semi); }
+    & a:hover .toc-title {
+      color: var(--link-hover);
+      text-decoration: underline;
+    }
+  }
+
+  /* ---- The graph: boxes in layers, joined by lines ----
+     The builder writes the place of each box as plain numbers (toc_layout.py):
+     --gx from 0 to 1 across the drawing, --gy the row. The lines are an SVG
+     that is stretched over the boxes. The drawing is a container, so that the
+     tap areas can refer to its width. */
+  .toc-tree {
+    --g-pad: var(--chunk-sixth);
+    --g-row: var(--chunk);
+    --g-inside: calc(100% - 2 * var(--g-pad));
+    container-type: inline-size;
+    position: relative;
+    isolation: isolate;
+    /* A small graph is no wider than it is by itself, and is in the middle. A
+       row with many boxes needs more than the room there is, and then the
+       panel scrolls sideways. */
+    max-width: calc(var(--g-natural) * var(--chunk) + 2 * var(--g-pad));
+    min-width: calc(var(--g-need, 0) * var(--chunk) + 2 * var(--g-pad));
+    margin-inline: auto;
+    height: calc(var(--g-rows) * var(--g-row));
+  }
+  .toc-lines {
+    position: absolute;
+    top: 0;
+    left: var(--g-pad);
+    z-index: -2;
+    width: var(--g-inside);
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .toc-tree a.toc-node {
+    position: absolute;
+    left: calc(var(--g-pad) + var(--gx) * var(--g-inside));
+    top: calc((var(--gy) + 0.5) * var(--g-row) - var(--toc-box) / 2);
+    display: grid;
+    /* Otherwise the box is no wider than the room to the drawing's side. */
+    width: max-content;
+    margin: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    text-decoration: none;
+    transform: translateX(-50%);
+  }
+  /* The grey box behind a section on screen, and behind the step of a proof
+     that the reader is on. */
+  .toc-node:is(.in-view, .current-step)::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--chunk-twelfth));
+    z-index: -1;
+    border-radius: var(--radius-md);
+    background: var(--toc-on-screen);
+    pointer-events: none;
+  }
+  .toc-edge {
+    fill: none;
+    stroke: var(--primary-700);
+    stroke-width: var(--border-extrathin);
+    vector-effect: non-scaling-stroke;
+    opacity: 0.75;
+    transition: opacity 0.15s;
+  }
+  /* Containment: read the section around this one first. */
+  .toc-edge.struct {
+    stroke: var(--gray-300);
+    opacity: 0.85;
+  }
+  /* A pointer to a later section is not a thing to read first. */
+  .toc-edge.fwd {
+    stroke: var(--gray-600);
+    stroke-dasharray: var(--border-thin) var(--border-med);
+    opacity: 0.6;
+  }
+  /* A result proved elsewhere, such as a lemma. */
+  .toc-node-result .toc-num {
+    border-style: dashed;
+    border-color: var(--border-action);
+  }
+  /* Boxes and lines that are off the lit path: that of the pointer or of the
+     step being read (toc-faded), of focus mode (focus-) or of the dependency
+     lens (deplens-). The number stays readable (WCAG 1.4.11). */
+  .toc-node:is(.toc-faded, .focus-faded, .deplens-faded):not(.focus-lit, .deplens-up, .deplens-down, .deplens-anchor) .toc-num {
+    border-color: var(--border-primary);
+    background: var(--surface-page);
+    color: var(--text-subtle);
+  }
+  .toc-edge:is(.toc-faded, .focus-faded, .deplens-faded):not(.focus-lit, .deplens-up, .deplens-down) { opacity: 0.15; }
+  .toc-tree .toc-node.deplens-anchor .toc-num {
+    border-color: var(--border-action);
+    background: var(--surface-hint);
+    color: var(--link-default);
+  }
+  /* What rests on the step or the result of the lens, in yellow. */
+  .toc-tree .toc-node.deplens-down .toc-num {
+    border-color: var(--yellow-600);
+    background: var(--surface-page);
+    color: var(--text-body);
+  }
+  .toc-edge.deplens-down {
+    stroke: var(--yellow-600);
+    opacity: 0.75;
+  }
+
+  /* :orientation: horizontal: the layers go from left to right. */
+  .toc-tree-h {
+    --g-col: calc(var(--chunk) + var(--chunk-half));
+    /* From the middle of a box to the middle of the next one below it. */
+    --g-slot: calc(var(--chunk-half) + var(--chunk-twelfth) / 3);
+    max-width: none;
+    min-width: calc(var(--g-need, var(--g-rows)) * var(--chunk));
+    height: calc(var(--g-slots) * var(--g-slot) + 2 * var(--g-pad));
+  }
+  .toc-tree-h .toc-lines {
+    top: var(--g-pad);
+    left: 0;
+    width: 100%;
+    height: var(--g-inside);
+  }
+  .toc-tree-h a.toc-node {
+    left: calc((var(--gy) + 0.5) / var(--g-rows) * 100%);
+    top: calc(var(--g-pad) + var(--gx) * var(--g-inside) - var(--toc-box) / 2);
   }
 
   /* The heading row: the "Table of Contents" label at the start and the
@@ -2322,144 +2524,26 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     outline-offset: 1px;
   }
 
-  .toc.tree svg.toc-tree {
+  /* The graph is shown beside the list, and Book's own rules (Part 9) place
+     the two. */
+  .toc .toc-tree { display: none; }
+  .toc.tree .toc-wrapper { overflow-x: auto; }
+  .toc.tree .toc-tree {
     display: block;
-    max-width: 100%;
-    height: auto;
-    overflow: visible;
+    width: min(100%, var(--rail-panel-base) - var(--chunk));
   }
-
-  .toc.tree ul.contents {
-    display: none;
+  @container rsm-page (width < 768px) {
+    .toc.tree .toc-tree { width: 100%; }
   }
-
-  /* :orientation: horizontal emits both layouts. The left-to-right graph is too
-     wide for a phone, so phones keep the vertical one. */
-  .toc.tree svg.toc-tree-h {
-    display: none;
-  }
-
+  /* :orientation: horizontal writes both graphs. The left-to-right one is too
+     wide for a phone, so phones keep the other. */
+  .toc.tree .toc-tree-h { display: none; }
   @container rsm-page (width >= 768px) {
-    .toc.tree svg.toc-tree-h {
+    .toc.tree .toc-tree-h {
       display: block;
+      width: min(100%, var(--g-rows) * var(--g-col));
     }
-
-    .toc.tree svg.toc-tree-v {
-      display: none;
-    }
-  }
-
-  .toc-tree .toc-node rect {
-    fill: var(--white, #fff);
-    stroke: var(--gray-300, #d4dae3);
-    stroke-width: 1.2;
-  }
-
-  .toc-tree .toc-node.level-1 rect {
-    stroke-width: 1.6;
-  }
-
-  .toc-tree .toc-node .toc-secnum {
-    /* user-unit size is set per-SVG by tocarcs.js so the on-screen size stays
-       constant regardless of how the graph is scaled to fit. */
-    font-size: var(--toc-label-px, 13.5px);
-    font-weight: 600;
-    fill: var(--gray-700);
-  }
-
-  .toc-tree .toc-node.level-1 .toc-secnum {
-    fill: var(--text-body);
-  }
-
-  /* External named results a step depends on (lemmas, theorems). Tinted and
-     dash-outlined in the accent color so they read as "proved elsewhere",
-     distinct from the proof's own steps. */
-  .toc-tree .toc-node-result rect {
-    fill: var(--primary-50);
-    stroke: var(--primary-500);
-    stroke-width: 1.4;
-    stroke-dasharray: 3 2;
-  }
-
-  .toc-tree .toc-node-result .toc-secnum {
-    fill: var(--primary-700);
-    font-weight: 600;
-  }
-
-  .toc-tree .toc-node a {
-    text-decoration: none;
-  }
-
-  .toc-tree .toc-edge {
-    fill: none;
-    stroke: var(--primary-700);
-    opacity: 0.75;
-  }
-
-  /* Forward pointers ("expanded later in...") are NOT prerequisites; keep them
-     in a very gentle visual register so they never compete with the
-     read-before structure. */
-  .toc-tree .toc-edge.fwd {
-    stroke: var(--gold, #b08a3e);
-    stroke-dasharray: 3 5;
-    stroke-width: 1 !important;
-    opacity: 0.28;
-  }
-
-  /* Containment edges (read the enclosing section first) are real
-     prerequisites, drawn as a quiet skeleton. */
-  .toc-tree .toc-edge.struct {
-    stroke: var(--gray-300, #d4dae3);
-    opacity: 0.85;
-  }
-
-  /* A labelled root (the proof rail's "Goal") keeps the filled accent box. The
-     TOC root carries no label and is a dot instead (see below), so these rules
-     only reach the proof rail now. */
-  .toc-tree .toc-node.level-0 rect {
-    fill: var(--primary-700);
-    stroke: var(--primary-700);
-  }
-
-  .toc-tree .toc-node.level-0 .toc-secnum {
-    fill: var(--white, #fff);
-    font-weight: 700;
-  }
-
-  /* The TOC graph root is a small muted dot, no box and no label. It is a UI
-     control, so --text-subtle keeps it >= 3:1 against the page in both themes;
-     it takes the accent colour on hover and keyboard focus. */
-  .toc-tree .toc-node.level-0 circle.toc-root-dot {
-    fill: var(--text-subtle);
-    transition: fill 0.12s;
-  }
-
-  .toc-tree .toc-node.level-0:hover circle.toc-root-dot,
-  .toc-tree .toc-node.level-0:focus-visible circle.toc-root-dot {
-    fill: var(--primary-700);
-  }
-
-  .toc-tree .toc-arrowhead.dep { fill: var(--primary-700); }
-  .toc-tree .toc-arrowhead.fwd { fill: var(--gold, #b08a3e); }
-
-  /* Off the current path, edges fade to a faint web but node labels must stay
-     readable. Fading the whole node group dropped the labels far below the 3:1
-     UI-contrast floor (WCAG 1.4.11), so keep the node at full opacity and mute
-     only its box, which still reads as off the path. */
-  .toc-tree .toc-edge.toc-faded {
-    opacity: 0.15;
-    transition: opacity 0.15s;
-  }
-  .toc-tree .toc-node.toc-faded {
-    opacity: 1;
-  }
-  .toc-tree .toc-node.toc-faded rect {
-    opacity: 0.2;
-    transition: opacity 0.15s;
-  }
-
-  .toc-tree .toc-node, .toc-tree .toc-edge {
-    transition: opacity 0.15s;
+    .toc.tree .toc-tree-v { display: none; }
   }
 
   /* ---- Reader sidebar (rsm build --sidebar) ----
@@ -2882,22 +2966,37 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   /* Document sub-tab routing. */
   .proof-rail.doc-view-map .rail-notation { display: none; }
   .proof-rail.doc-view-notation .rail-doc-map { display: none; }
-  .rail-doc-map { display: flex; align-items: center; justify-content: center; min-height: 0; }
-  /* The Contents view as a list: the page's list, one line per entry. A title
-     too long for the panel ends in an ellipsis instead of scrolling sideways. */
-  .rail-doc-map.tree ul.contents { display: none; }
-  .rail-doc-map:not(.tree) svg.toc-tree { display: none; }
-  .rail-doc-map:not(.tree) {
-    display: block;
-    overflow-x: hidden;
-    overflow-y: auto;
+  .rail-doc-map {
+    min-height: 0;
+    overflow: auto;
+    /* A wheel at the end of the list does not go on to the page. The page
+       would then move, and the list would follow it. */
+    overscroll-behavior: contain;
   }
-  .rail-doc-map ul.contents { margin: 0; }
-  .rail-doc-map ul.contents a {
-    display: block;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+  .rail-doc-map.tree ul.contents { display: none; }
+  .rail-doc-map:not(.tree) .toc-tree { display: none; }
+  :is(.rail-doc-map, .rail-map) > .toc-tree { margin-top: var(--chunk-sixth); }
+  .rail-doc-map ul.contents {
+    /* A name has two lines at most, as in the Map. */
+    & .toc-title {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+      font-size: var(--text-sm);
+      line-height: var(--chunk-third);
+    }
+    & > li > a .toc-title { font-size: var(--text-small); }
+    & a.in-view { background: var(--toc-on-screen); }
+    & a.view-first {
+      border-top-left-radius: var(--radius-md);
+      border-top-right-radius: var(--radius-md);
+    }
+    & a.view-last {
+      border-bottom-left-radius: var(--radius-md);
+      border-bottom-right-radius: var(--radius-md);
+    }
   }
 
   /* The Map view (minimap.js) shows the marks of the minimap in columns that
@@ -2917,13 +3016,13 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     align-items: stretch;
     overflow: hidden;
   }
-  .rail-doc-map.map > :is(ul.contents, svg.toc-tree) { display: none; }
+  .rail-doc-map.map > :is(ul.contents, .toc-tree) { display: none; }
   .rsm-map {
     --rsm-map-gap: var(--chunk-third);
     --rsm-map-peek: calc(var(--chunk-half) + var(--chunk-twelfth));
     /* The left edge of a column's line, and of the names. */
     --rsm-map-line: var(--chunk-third);
-    --rsm-map-text: calc(var(--rsm-map-line) + var(--chunk-quarter));
+    --rsm-map-text: calc(var(--rsm-map-line) - var(--chunk-twelfth) + var(--toc-box-col));
     container: rsm-map / inline-size;
     flex: 1 1 auto;
     min-height: 0;
@@ -2995,12 +3094,27 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     display: block;
     margin: calc(var(--chunk-sixth) - var(--border-thin)) 0 0;
     padding: 0;
+    background: none;
+    box-shadow: none;
     color: inherit;
     text-decoration: none;
     cursor: pointer;
   }
-  /* The mark on the line, centred on the name's first line: the shapes and
-     colours of the minimap's marks. */
+  /* The box is on the line, and as high as one line of a name, so that the
+     rows keep the Map's spacing. */
+  .rsm-map-row .toc-num {
+    --toc-box: var(--chunk-third);
+    position: absolute;
+    top: 0;
+    left: calc(var(--rsm-map-line) - var(--chunk-twelfth));
+  }
+  .rsm-map-row .toc-punct {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  /* A figure, or a section with no number, has a mark on the line, centred on
+     the name's first line: the shapes and colours of the minimap's marks. */
+  .rsm-map-row:has(.toc-num)::before { display: none; }
   .rsm-map-row::before {
     content: "";
     position: absolute;
@@ -3023,14 +3137,17 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     overflow: hidden;
     margin-left: var(--rsm-map-text);
     font: var(--weight-regular) var(--text-sm)/var(--chunk-third) var(--font-body);
-    color: var(--text-subtle);
+    color: var(--text-body);
   }
   .rsm-map-row.mm-top .rsm-map-name {
     font-size: var(--text-small);
     font-weight: var(--weight-semi);
-    color: var(--text-body);
   }
-  .rsm-map-row.mm-figure .rsm-map-name { color: var(--primary-600); }
+  .rsm-map-row.mm-figure .rsm-map-name { color: var(--link-default); }
+  .rsm-map-row:hover .rsm-map-name {
+    color: var(--link-hover);
+    text-decoration: underline;
+  }
   /* A highlight's dot, in a strip left of the line, in its swatch colour. */
   .rsm-map-dot {
     position: absolute;
@@ -3045,15 +3162,13 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   }
   /* The grey box over the part of the paper on screen, as on the minimap. It
      reaches a little past its two ends, so that it shows when the part on
-     screen is a short stretch of the paper. Each step draws its own piece.
-     The colour is solid, the minimap's grey at a quarter over the card, so
-     that two pieces that meet on the same pixel do not draw a darker line. */
+     screen is a short stretch of the paper. Each step draws its own piece. */
   .rsm-map-step.in-view::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: color-mix(in srgb, var(--gray-600) 25%, var(--surface-page));
+    background: var(--toc-on-screen);
   }
   .rsm-map-step.view-first::before {
     top: calc(-1 * var(--chunk-quarter));
@@ -3105,7 +3220,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   /* Proof sub-tab routing: show only the active panel of the shown item. */
   .proof-rail.proof-view-map .rail-state { display: none; }
   .proof-rail.proof-view-state .rail-map { display: none; }
-  .rail-map { display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .rail-map { min-height: 0; overflow: auto; }
 
   /* Outside any proof the Proof scope has nothing live to show. */
   /* Outside any proof the panel lists the document's proofs to jump to. */
@@ -3267,32 +3382,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     font-size: var(--text-sm);
   }
 
-  /* A graph larger than the room in the panel scales down, keeping its
-     proportions, to fit entirely. A smaller one stays at its natural size.
-     The panel never shows a scrollbar. */
-  .proof-rail svg.toc-tree {
-    display: block;
-    width: auto;
-    height: auto;
-    max-width: 100%;
-    max-height: 100%;
-    overflow: visible;
-  }
-
-  /* Label type is stabilized to a constant on-screen size by tocarcs.js (via
-     --toc-label-px), so it stays readable whether the DAG is shrunk to fit the
-     gutter or rendered large; it no longer tracks the graph's scale. */
-  .proof-rail svg.toc-tree .toc-secnum { font-size: var(--toc-label-px, 13.5px); }
-
-  /* Make only the node boxes 10% larger so the bumped type sits in them more
-     comfortably. Scaled in place from each box's own centre (transform-box:
-     fill-box), so node positions, edges, spacing, and the text are unchanged. */
-  .proof-rail svg.toc-tree .toc-node rect {
-    transform: scale(1.1);
-    transform-origin: center;
-    transform-box: fill-box;
-  }
-
   /* State view: live hypotheses and current goal, cloned from the body.
      One grid sets two columns for every band: the step numbers, as wide as
      the widest number in all bands, then the content. The bands, their
@@ -3435,65 +3524,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
 
   .rail-state-empty { color: var(--gray-700); font-style: italic; font-size: var(--text-sm); }
 
-  /* Rail nodes are clickable (focus mode), so signal it. */
-  .proof-rail-item .toc-node { cursor: pointer; }
-
-  /* When a step is focused, everything outside its cone recedes hard and the
-     cone path lights up bold blue so it reads as a single unambiguous route.
-     Selectors match the specificity of the struct/fwd edge opacity rules above
-     (and come later) so they actually win over them. */
-  .toc-tree .toc-node.focus-faded,
-  .toc-tree .toc-edge.focus-faded {
-    opacity: 0.13;
-  }
-
-  .toc-tree .toc-edge.focus-lit {
-    opacity: 1;
-    stroke: var(--primary-700);
-    stroke-dasharray: none;
-    stroke-width: 2.4;
-  }
-
-  .toc-tree .toc-node.focus-lit rect {
-    stroke: var(--primary-700);
-    stroke-width: 1.8;
-  }
-
-  /* Active-step tracking: the step currently being read is filled to read as
-     "you are here", distinct from the white default and the solid-blue root. */
-  .toc-tree .toc-node.current-step rect {
-    fill: var(--primary-100);
-    stroke: var(--primary-700);
-    stroke-width: 2;
-  }
-  .toc-tree .toc-node.current-step .toc-secnum {
-    fill: var(--primary-700);
-    font-weight: 700;
-  }
-
-  /* Proof DAG: the rail pins the current step's prerequisite cone, so the tree
-     rests showing your path. Containment and reference edges share one blue (no
-     blue-vs-gray puzzle); their stroke-width already sets them apart. Everything
-     off the path fades to a faint web. The faded selectors are kept specific
-     enough to beat the per-kind edge colour. */
-  .rail-map .toc-tree .toc-edge,
-  .rail-map .toc-tree .toc-edge.struct {
-    stroke: var(--primary-600);
-    opacity: 0.9;
-  }
-  /* Same split in the rail maps, where the acceptance is measured against the
-     panel: faint edges, but off-path node labels stay at full opacity so they
-     keep >= 3:1, with only the box muted. */
-  .rail-map .toc-tree .toc-edge.toc-faded {
-    opacity: 0.15;
-  }
-  .rail-map .toc-tree .toc-node.toc-faded {
-    opacity: 1;
-  }
-  .rail-map .toc-tree .toc-node.toc-faded rect {
-    opacity: 0.2;
-  }
-
   /* The one way out of focus mode: a clickable bar in the rail (which is fixed
      on screen), stacked above the tree while focused. */
   .proof-rail.active.focusing {
@@ -3573,39 +3603,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     }
   }
 
-  /* Rail echo: the proof map mirrors the body lens. Same blue for upstream as
-     focus uses, the amber load colour for downstream. */
-  .toc-tree .toc-node.deplens-faded,
-  .toc-tree .toc-edge.deplens-faded {
-    opacity: 0.13;
-  }
-  .toc-tree .toc-edge.deplens-up {
-    opacity: 1;
-    stroke: var(--primary-700);
-    stroke-dasharray: none;
-    stroke-width: 2.4;
-  }
-  .toc-tree .toc-node.deplens-up rect {
-    stroke: var(--primary-700);
-    stroke-width: 1.8;
-  }
-  .toc-tree .toc-edge.deplens-down {
-    opacity: 1;
-    stroke: var(--yellow-600, #e28800);
-    stroke-dasharray: none;
-    stroke-width: 2.4;
-  }
-  .toc-tree .toc-node.deplens-down rect {
-    stroke: var(--yellow-600, #e28800);
-    stroke-width: 1.8;
-  }
-  .toc-tree .toc-node.deplens-anchor rect {
-    fill: var(--primary-100);
-    stroke: var(--primary-700);
-    stroke-width: 2;
-  }
-
-
   .toc-wrapper, .float-minimap-wrapper {
     display: flex;
     flex-direction: row;
@@ -3644,20 +3641,6 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
 
     }
 
-  }
-
-  ul.contents {
-    list-style: none;
-    padding-inline-start: 0;
-
-    li {margin-block: 0.5rem;}
-
-  }
-
-  ul.contents ul.itemize {
-    list-style: none;
-    margin-block-end: 0;
-    padding-inline-start: 1rem;
   }
 
 }
@@ -5217,17 +5200,34 @@ html.touch {
     bottom: calc(-1 * var(--chunk-twelfth));
   }
 }
-/* A node of a graph takes taps on a stroke one chunk wide around a path of no
-   length in its middle. The stroke is cut to the node's cell (translator.py),
-   so it never reaches another node, and its width is in pixels of the screen
-   however the graph is scaled to fit. The path has no size of its own, so the
-   box of the node, from which its tooltip is placed, does not grow. */
-.toc-tree .toc-hit { fill: none; stroke: none; pointer-events: none; }
-html.touch .toc-tree .toc-hit {
-  stroke-width: var(--chunk);
-  stroke-linecap: square;
-  vector-effect: non-scaling-stroke;
-  pointer-events: stroke;
+/* A box of a graph takes taps on a square one chunk wide around its middle. The
+   square ends halfway to the next box of the row: the builder writes how much
+   of the drawing that is on each side (toc_layout.py). Rows are one chunk
+   apart, so the squares of two rows do not overlap. With the layers from left
+   to right the two sides are the top and the bottom. */
+html.touch .toc-tree {
+  /* A square of a box at the side ends with the drawing, or the panel would
+     scroll. */
+  overflow: clip;
+  .toc-node::after {
+    --tap: calc(var(--chunk) / 2);
+    --g-width: calc(100cqw - 2 * var(--g-pad));
+    content: "";
+    position: absolute;
+    /* The browser takes taps up to a pixel above the area, and those belong to
+       the box above. */
+    top: calc(50% - var(--tap) + var(--border-extrathin));
+    bottom: calc(50% - var(--tap));
+    left: calc(50% - min(var(--tap), var(--g-before) * var(--g-width)));
+    right: calc(50% - min(var(--tap), var(--g-after) * var(--g-width)));
+  }
+  &.toc-tree-h .toc-node::after {
+    --g-height: calc(var(--g-slots) * var(--g-slot));
+    top: calc(50% - min(var(--tap), var(--g-before) * var(--g-height)));
+    bottom: calc(50% - min(var(--tap), var(--g-after) * var(--g-height)));
+    left: calc(50% - var(--tap));
+    right: calc(50% - var(--tap));
+  }
 }
 
 /* Rows on a touch page (rsm-p8w3).
@@ -5241,15 +5241,7 @@ html.touch {
   #hr-menu-singleton .hr-menu-tree-row {
     min-height: calc(2 * var(--chunk-third));
   }
-  /* A Contents entry is always one line, and as a flex box it would lose its
-     ellipsis. Padding fills the row above and below the line. The line is as
-     high as its letters: in a taller line the browser rounds the space above
-     the letters down to a whole pixel, so the letters can be one pixel above
-     the middle. */
-  .rail-doc-map ul.contents a {
-    line-height: normal;
-    padding-block: calc((2 * var(--chunk-third) - 1lh) / 2);
-  }
+  .manuscriptwrapper .rail-doc-map ul.contents a { padding-block: var(--chunk-sixth); }
   .rail-proof-link {
     min-height: calc(2 * var(--chunk-third));
     box-sizing: border-box;
@@ -5828,6 +5820,29 @@ html.has-rail.rail-phone.rail-open:has(.proof-rail.open.scope-document.doc-view-
    (rsm-45q5). */
 .tooltipster-content .calc-preview .calc .step.math-number-under {
   margin-inline-end: 0;
+}
+
+/* The tooltip of a row or a box of the Contents card opens beside the panel, so
+   that it covers none of it. tooltips.js sets the class, and tooltipster the
+   height at which the tooltip opens. */
+.tooltipster-base.rsm-tip-beside {
+  width: fit-content !important;
+  height: auto !important;
+  right: var(--chunk-third) !important;
+}
+body:has(> main.manuscriptwrapper) > .rsm-tip-beside,
+.tooltipster-ruler > .rsm-tip-beside {
+  left: calc(var(--rail-strip-left) + var(--rail-panel-width) + var(--chunk-sixth)) !important;
+}
+/* A page that shows a paper inside its own page, as Studio does, has the
+   tooltips in its body, outside the page box of the paper. The variables of the
+   sidebar have another value there, so the place comes from the panel itself.
+   A browser without anchor positioning puts the tooltip beside the row. */
+.proof-rail { anchor-name: --rsm-sidebar; }
+@supports (left: anchor(--rsm-sidebar right)) {
+  body:not(:has(> main.manuscriptwrapper)) > .rsm-tip-beside {
+    left: calc(anchor(--rsm-sidebar right) + var(--chunk-sixth)) !important;
+  }
 }
 
 /* The pin control in a reference preview: an icon in the corner. Quiet at
@@ -6836,7 +6851,7 @@ html .manuscriptwrapper .author-block > .hr.hr > .hr-collapse-zone > .hr-collaps
   top: calc(-1 * var(--toc-leader-drop));
 }
 .manuscriptwrapper .toc ul.contents ul a { font-style: italic; }
-.manuscriptwrapper .toc .toc-num {
+.manuscriptwrapper .toc ul.contents .toc-num {
   flex: 0 0 var(--toc-num-width);
   font-variant-numeric: var(--lining);
   font-style: normal;
@@ -6900,12 +6915,12 @@ html .manuscriptwrapper .author-block > .hr.hr > .hr-collapse-zone > .hr-collaps
     align-items: start;
   }
   .manuscriptwrapper .toc.tree .toc-wrapper > ul.contents { grid-column: 1; grid-row: 1; }
-  .manuscriptwrapper .toc.tree .toc-wrapper > svg { grid-column: 2; grid-row: 1; }
+  .manuscriptwrapper .toc.tree .toc-wrapper > .toc-tree { grid-column: 2; grid-row: 1; }
 }
 @container rsm-page (width < 768px) {
   .manuscriptwrapper .toc.tree .toc-wrapper { display: flex; flex-direction: column; }
   .manuscriptwrapper .toc.tree .toc-wrapper > ul.contents { order: 1; }
-  .manuscriptwrapper .toc.tree .toc-wrapper > svg { order: 2; margin-top: var(--chunk-third); }
+  .manuscriptwrapper .toc.tree .toc-wrapper > .toc-tree { order: 2; margin-top: var(--chunk-third); }
 }
 
 

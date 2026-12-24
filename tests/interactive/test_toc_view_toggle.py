@@ -34,7 +34,7 @@ def test_toc_toggles_list_and_tree_without_errors(page: Page, interactive_server
     page.wait_for_function(RSM_READY, timeout=10_000)
 
     toc = page.locator("nav.toc")
-    svg = toc.locator("svg.toc-tree")
+    svg = toc.locator(".toc-tree")
     text = _toc_view_item(page).locator(".hr-menu-item-text")
 
     expect(toc).not_to_have_class("toc tree")
@@ -76,7 +76,7 @@ def test_tree_toc_in_the_text_previews_like_the_sidebar(
     _open_menu(page)
     _toc_view_item(page).click()
     page.keyboard.press("Escape")
-    node = page.locator("nav.toc svg.toc-tree .toc-node[data-idx='0']")
+    node = page.locator("nav.toc .toc-tree .toc-node[data-idx='0']")
     expect(node).to_have_class(re.compile(r"\btooltipstered\b"))
     node.hover()
     tip = page.locator(".tooltipster-base").last
@@ -98,7 +98,7 @@ def test_icons_switch_the_view(page: Page, interactive_server: str):
     page.wait_for_function(RSM_READY, timeout=10_000)
 
     toc = page.locator("nav.toc")
-    svg = toc.locator("svg.toc-tree")
+    svg = toc.locator(".toc-tree")
     list_btn, tree_btn = _icon(page, "list"), _icon(page, "tree")
     expect(list_btn).to_be_visible()
     expect(tree_btn).to_be_visible()

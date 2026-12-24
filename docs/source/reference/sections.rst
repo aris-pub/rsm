@@ -124,7 +124,9 @@ Table of contents ``:toc:``
 
 A table of contents of the sections of the document, placed where the tag
 is. The reader can switch it between a list and a graph that shows which
-sections refer to which. The tag holds no content, and ends with ``::``.
+sections refer to which. Each numbered section has a small box with its
+number. The list has two columns where the text is wide enough for two. The
+tag holds no content, and ends with ``::``.
 
 .. rubric:: Syntax
 
@@ -140,14 +142,16 @@ sections refer to which. The tag holds no content, and ends with ``::``.
    default is ``list``.
 
 ``:orientation:``
-   ``vertical`` or ``horizontal``, the direction of the graph. A horizontal
+   ``vertical`` or ``horizontal``, the direction of the graph. In a vertical
+   graph a section is below the sections to read before it, and in a
+   horizontal one it is to the right of them. A horizontal
    graph is shown only on pages at least 768 pixels wide, and a vertical one
    on narrower pages. The default is ``vertical``.
 
 The ``:toc-depth:`` key of the ``:config:`` block sets how many heading levels
 the list and the graph show: ``1`` shows sections only, ``2`` adds
 subsections and ``3`` adds subsubsections. Without it, every level is shown.
-In the graph, an arrow that starts or ends in a hidden section is drawn from
+In the graph, a line that starts or ends in a hidden section is drawn from
 or to the nearest shown section that contains it. The sidebar shows every
 level.
 

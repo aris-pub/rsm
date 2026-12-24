@@ -169,7 +169,7 @@ def test_an_unnumbered_theorem_is_named_without_a_number(case, title):
     assert cards[0] == cards[2] == "Theorem"
     assert re.search(
         r'<a href="#thm-a" class="toc-node level-1 toc-node-result" [^>]*'
-        r'data-tooltip="Theorem" aria-label="Theorem">',
+        r'data-tooltip="Theorem" aria-label="Theorem"',
         html,
     )
 

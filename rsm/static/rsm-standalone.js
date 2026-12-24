@@ -782,20 +782,19 @@ var RSM = (() => {
   }, true);
   window.addEventListener("click", (ev) => {
     const closing = toClose;
-    const stop = spent || closing.length > 0;
+    const stop2 = spent || closing.length > 0;
     toClose = [];
     spent = false;
-    if (!stop || keyLast) return;
+    if (!stop2 || keyLast) return;
     for (const close of closing) close();
     ev.preventDefault();
     ev.stopImmediatePropagation();
   }, true);
 
   // rsm/static/tocarcs.js
-  var LABEL_TARGET_PX = 13.5;
-  function buildAdj(svg, dir = "up") {
+  function buildAdj(graph, dir = "up") {
     const adj = /* @__PURE__ */ new Map();
-    for (const e of svg.querySelectorAll(".toc-edge")) {
+    for (const e of graph.querySelectorAll(".toc-edge")) {
       if (e.classList.contains("fwd")) continue;
       const a = dir === "down" ? e.dataset.to : e.dataset.from;
       const b = dir === "down" ? e.dataset.from : e.dataset.to;
@@ -804,8 +803,8 @@ var RSM = (() => {
     }
     return adj;
   }
-  function coneOver(svg, idx, dir = "up") {
-    const adj = buildAdj(svg, dir);
+  function coneOver(graph, idx, dir = "up") {
+    const adj = buildAdj(graph, dir);
     const start = String(idx);
     const seen = /* @__PURE__ */ new Set([start]);
     const stack = [start];
@@ -819,38 +818,14 @@ var RSM = (() => {
     }
     return seen;
   }
-  function stabilizeLabels(svg) {
-    const vb = svg.viewBox && svg.viewBox.baseVal;
-    const w = svg.getBoundingClientRect().width;
-    if (!vb || !vb.width || !w) return;
-    const perUnit = w / vb.width;
-    svg.style.setProperty("--toc-label-px", (LABEL_TARGET_PX / perUnit).toFixed(2) + "px");
-    const padXU = 5 / perUnit;
-    for (const node of svg.querySelectorAll(".toc-node")) {
-      const rect = node.querySelector("rect");
-      const text = node.querySelector(".toc-secnum");
-      if (!rect || !text) continue;
-      const need = text.getBBox().width + 2 * padXU;
-      const cur = parseFloat(rect.getAttribute("width"));
-      if (need > cur) {
-        const cx = parseFloat(rect.getAttribute("x")) + cur / 2;
-        rect.setAttribute("width", need.toFixed(1));
-        rect.setAttribute("x", (cx - need / 2).toFixed(1));
-      }
-    }
-  }
-  function wireTree(svg) {
-    const nodes = [...svg.querySelectorAll(".toc-node")];
-    const edges = [...svg.querySelectorAll(".toc-edge")];
+  function wireTree(graph) {
+    const nodes = [...graph.querySelectorAll(".toc-node")];
+    const edges = [...graph.querySelectorAll(".toc-edge")];
     if (!nodes.length) return;
-    stabilizeLabels(svg);
-    if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(() => stabilizeLabels(svg)).observe(svg);
-    }
-    const closure = (idx) => coneOver(svg, idx, "up");
+    const closure = (idx) => coneOver(graph, idx, "up");
     function applyCone(idx) {
       if (idx == null) {
-        for (const x of svg.querySelectorAll(".toc-faded")) x.classList.remove("toc-faded");
+        for (const x of graph.querySelectorAll(".toc-faded")) x.classList.remove("toc-faded");
         return;
       }
       const cone = closure(idx);
@@ -862,7 +837,7 @@ var RSM = (() => {
         n.classList.toggle("toc-faded", !cone.has(n.getAttribute("data-idx")));
       }
     }
-    svg.__applyCone = applyCone;
+    graph.__applyCone = applyCone;
     nodes.forEach((node) => {
       node.addEventListener("mouseenter", () => {
         if (!isTouch()) lightPath(node, true);
@@ -871,27 +846,26 @@ var RSM = (() => {
         if (!isTouch()) lightPath(node, false);
       });
     });
-    if (svg.__pinnedIdx != null) applyCone(svg.__pinnedIdx);
+    if (graph.__pinnedIdx != null) applyCone(graph.__pinnedIdx);
   }
   function lightPath(node, on) {
-    const svg = node.ownerSVGElement;
-    if (!svg || !svg.__applyCone) return;
-    svg.__applyCone(on ? node.getAttribute("data-idx") : svg.__pinnedIdx ?? null);
+    const graph = node.closest(".toc-tree");
+    if (!graph || !graph.__applyCone) return;
+    graph.__applyCone(on ? node.getAttribute("data-idx") : graph.__pinnedIdx ?? null);
   }
-  function pinTreeCurrent(svg, idx) {
-    svg.__pinnedIdx = idx;
-    if (svg.__applyCone) svg.__applyCone(idx);
+  function pinTreeCurrent(graph, idx) {
+    graph.__pinnedIdx = idx;
+    if (graph.__applyCone) graph.__applyCone(idx);
   }
-  function drawAll(root2 = document) {
-    root2.querySelectorAll(".toc.tree svg.toc-tree").forEach((svg) => {
-      if (svg.dataset.wired) return;
-      svg.dataset.wired = "1";
-      wireTree(svg);
+  function wireAll(root2) {
+    root2.querySelectorAll(".toc .toc-tree").forEach((graph) => {
+      if (graph.dataset.wired) return;
+      graph.dataset.wired = "1";
+      wireTree(graph);
     });
   }
   function setTocView(toc, tree2) {
     toc.classList.toggle("tree", tree2);
-    if (tree2) drawAll(toc);
     for (const btn of toc.querySelectorAll(".toc-switch-btn")) {
       btn.setAttribute("aria-pressed", String(btn.dataset.tocView === "tree" === tree2));
     }
@@ -913,7 +887,7 @@ var RSM = (() => {
     document.documentElement.classList.add("has-toc-switch");
   }
   function setup(root2 = document) {
-    drawAll(root2);
+    wireAll(root2);
     setupSwitch(root2);
   }
 
@@ -963,7 +937,7 @@ var RSM = (() => {
     return el ? el.textContent.trim().replace(/[^0-9.]/g, "") : "";
   };
   var resultLabel = (el) => el && (el.dataset.menuLabel || el.id) || "";
-  var docMapSvg = () => document.querySelector(".rail-doc-map svg.toc-tree");
+  var docMapGraph = () => document.querySelector(".rail-doc-map .toc-tree");
   var railItemForProof = (proof) => {
     const id = proof.dataset.nodeid;
     return id ? document.querySelector(`.proof-rail-item[data-proof="${id}"]`) : null;
@@ -1027,8 +1001,8 @@ var RSM = (() => {
     const railItem = rail.querySelector(
       `.proof-rail-item[data-proof="${proofEl.dataset.nodeid}"]`
     );
-    const svg = railItem && railItem.querySelector("svg.toc-tree");
-    if (!svg) return null;
+    const graph = railItem && railItem.querySelector(".toc-tree");
+    if (!graph) return null;
     const steps = stepsOf(proofEl);
     const idx = steps.indexOf(step);
     if (idx < 0) return null;
@@ -1044,11 +1018,27 @@ var RSM = (() => {
     return {
       units: steps.map((bodyEl, i) => ({ key: String(i), bodyEl })),
       anchorKey: String(idx),
-      coneUp: () => toIdx(coneOver(svg, idx, "up")),
-      coneDown: () => toIdx(coneOver(svg, idx, "down")),
-      railSvg: svg,
+      coneUp: () => toIdx(coneOver(graph, idx, "up")),
+      coneDown: () => toIdx(coneOver(graph, idx, "down")),
+      railGraph: graph,
       scope: "proof",
-      applyRail: (up, down, upActive) => applyGraphRail(svg, up, down, String(idx), upActive, (n) => n.dataset.idx),
+      // The graph also has the results proved elsewhere and the goal, which are
+      // no steps of the proof, so its cones are taken from the graph itself.
+      applyRail: (up, down, upActive, downActive) => {
+        const cone = (dir, on) => {
+          const set = on ? coneOver(graph, idx, dir) : /* @__PURE__ */ new Set();
+          set.delete(String(idx));
+          return set;
+        };
+        applyGraphRail(
+          graph,
+          cone("up", upActive),
+          cone("down", downActive),
+          String(idx),
+          upActive,
+          (n) => n.dataset.idx
+        );
+      },
       label: (k) => `Step ${stepNumber(steps[Number(k)]) || Number(k) + 1}`,
       noun: "step"
     };
@@ -1071,16 +1061,16 @@ var RSM = (() => {
       anchorKey: el.id,
       coneUp: () => exclude(closureMap(g.up, el.id), el.id),
       coneDown: () => exclude(closureMap(g.down, el.id), el.id),
-      railSvg: docMapSvg(),
+      railGraph: docMapGraph(),
       scope: "document",
       applyRail: (up, down, upActive) => {
-        const svg = docMapSvg();
-        if (!svg) return;
+        const graph = docMapGraph();
+        if (!graph) return;
         const upSecs = new Set([...up].map(sectionOf).filter(Boolean));
         const downSecs = new Set([...down].map(sectionOf).filter(Boolean));
         const anchorSec = sectionOf(el.id);
         applyGraphRail(
-          svg,
+          graph,
           upSecs,
           downSecs,
           anchorSec,
@@ -1103,8 +1093,8 @@ var RSM = (() => {
     if (isResultEl(anchorEl)) return resultModel(anchorEl);
     return null;
   }
-  function applyGraphRail(svg, up, down, anchorKey, upActive, keyOf) {
-    for (const n of svg.querySelectorAll(".toc-node")) {
+  function applyGraphRail(graph, up, down, anchorKey, upActive, keyOf) {
+    for (const n of graph.querySelectorAll(".toc-node")) {
       const k = keyOf(n);
       const isAnchor = k != null && k === anchorKey;
       const isUp = k != null && up.has(k);
@@ -1116,7 +1106,7 @@ var RSM = (() => {
     }
     const upSet = /* @__PURE__ */ new Set([...up, anchorKey]);
     const downSet = /* @__PURE__ */ new Set([...down, anchorKey]);
-    for (const e of svg.querySelectorAll(".toc-edge")) {
+    for (const e of graph.querySelectorAll(".toc-edge")) {
       const fwd = e.classList.contains("fwd");
       const f = e.dataset.from;
       const t = e.dataset.to;
@@ -1168,9 +1158,9 @@ var RSM = (() => {
     function clearMarks2() {
       if (!active) return;
       for (const u of active.model.units) u.bodyEl.classList.remove(...MARK_CLASSES);
-      const svg = active.model.railSvg;
-      if (svg) {
-        svg.querySelectorAll("." + MARK_CLASSES.join(", .")).forEach((x) => x.classList.remove(...MARK_CLASSES));
+      const graph = active.model.railGraph;
+      if (graph) {
+        graph.querySelectorAll("." + MARK_CLASSES.join(", .")).forEach((x) => x.classList.remove(...MARK_CLASSES));
       }
     }
     function applyMarks() {
@@ -1190,7 +1180,7 @@ var RSM = (() => {
           upActive && !isAnchor && !isUp && !isDown
         );
       }
-      model.applyRail(up, down, upActive);
+      model.applyRail(up, down, upActive, dirs.has("down"));
     }
     let bar2 = null;
     function setBar() {
@@ -1403,13 +1393,13 @@ var RSM = (() => {
         frame = requestAnimationFrame(follow2);
       }
     });
-    const stop = (ev) => {
+    const stop2 = (ev) => {
       if (!ev.target.matches || !ev.target.matches("main.manuscriptwrapper")) return;
       sliding = Math.max(0, sliding - 1);
       if (!sliding) schedule();
     };
-    document.addEventListener("transitionend", stop);
-    document.addEventListener("transitioncancel", stop);
+    document.addEventListener("transitionend", stop2);
+    document.addEventListener("transitioncancel", stop2);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
     window.addEventListener("load", schedule);
     schedule();
@@ -1598,6 +1588,24 @@ var RSM = (() => {
     t.innerHTML = el.outerHTML;
     swapIn(t.content);
     return document.importNode(t.content.firstElementChild, true);
+  }
+
+  // rsm/static/phone.js
+  function isPhone(el) {
+    return getComputedStyle(el).getPropertyValue("--rsm-phone").trim() === "1";
+  }
+  function watchPhone(el, callback) {
+    const main2 = el.closest(".manuscriptwrapper") || el;
+    let now = isPhone(el);
+    const observer2 = new ResizeObserver(() => {
+      const next = isPhone(el);
+      if (next === now) return;
+      now = next;
+      callback(next);
+    });
+    observer2.observe(main2);
+    if (main2.parentElement) observer2.observe(main2.parentElement);
+    return observer2;
   }
 
   // rsm/static/mathscroll.js
@@ -1855,24 +1863,6 @@ var RSM = (() => {
     if (document.fonts) {
       document.fonts.ready.then(() => refresh(root2));
     }
-  }
-
-  // rsm/static/phone.js
-  function isPhone(el) {
-    return getComputedStyle(el).getPropertyValue("--rsm-phone").trim() === "1";
-  }
-  function watchPhone(el, callback) {
-    const main2 = el.closest(".manuscriptwrapper") || el;
-    let now = isPhone(el);
-    const observer2 = new ResizeObserver(() => {
-      const next = isPhone(el);
-      if (next === now) return;
-      now = next;
-      callback(next);
-    });
-    observer2.observe(main2);
-    if (main2.parentElement) observer2.observe(main2.parentElement);
-    return observer2;
   }
 
   // rsm/static/highlights.js
@@ -3156,6 +3146,23 @@ var RSM = (() => {
     lookBound = true;
     $.tooltipster.on("created", (event) => carryPaperLook(event.tooltip));
   }
+  function lightWhileOpen(el) {
+    $(el).tooltipster("instance").on("state", (ev) => {
+      if (!isTouch()) return;
+      if (ev.state === "appearing") lightPath(el, true);
+      else if (ev.state === "disappearing") lightPath(el, false);
+    });
+  }
+  var SIDES = ["top", "bottom", "right", "left"];
+  function openBesideThePanel(el) {
+    const instance = $(el).tooltipster("instance");
+    instance.on("before", () => {
+      instance.option("side", isPhone(el) ? SIDES : ["right", "bottom", "top"]);
+    });
+    instance.on("created", (ev) => {
+      ev.tooltip.classList.toggle("rsm-tip-beside", !isPhone(el));
+    });
+  }
   function createTooltips() {
     setupPinDelegation();
     holdWhileHighlighting();
@@ -3167,6 +3174,8 @@ var RSM = (() => {
     );
     $previewed.tooltipster(PREVIEW_OPTIONS);
     $previewed.each((_, el) => tapToPreview(el));
+    $previewed.filter(".toc-node").each((_, el) => lightWhileOpen(el));
+    $previewed.filter(".rail-doc-map a").each((_, el) => openBesideThePanel(el));
     const $proofLinks = $(".proof-rail a.rail-proof-link:not(.tooltipstered)");
     $proofLinks.tooltipster({
       ...PREVIEW_OPTIONS,
@@ -3214,9 +3223,7 @@ var RSM = (() => {
       functionReady: void 0
     });
     $authorNames.each((_, el) => tapToPreview(el));
-    const $nodes = $(
-      ".proof-rail a.toc-node:not(.tooltipstered), .manuscriptwrapper a.toc-node:not(.tooltipstered)"
-    );
+    const $nodes = $(".proof-rail a.toc-node:not(.reference):not(.tooltipstered)");
     $nodes.tooltipster({
       theme: ["tooltipster-shadow", "tooltipster-shadow-rsm"],
       delay: 200,
@@ -3224,11 +3231,6 @@ var RSM = (() => {
       side: "bottom",
       ...LINK_TRIGGERS,
       functionInit: function(instance, helper) {
-        instance.on("state", (ev) => {
-          if (!isTouch()) return;
-          if (ev.state === "appearing") lightPath(helper.origin, true);
-          else if (ev.state === "disappearing") lightPath(helper.origin, false);
-        });
         const rawHref = $(helper.origin).attr("href");
         const { content } = buildExcerpt(rawHref);
         if (content) {
@@ -3242,7 +3244,10 @@ var RSM = (() => {
       },
       functionReady: excerptReady
     });
-    $nodes.each((_, el) => tapToPreview(el));
+    $nodes.each((_, el) => {
+      tapToPreview(el);
+      lightWhileOpen(el);
+    });
     $('#hr-menu-singleton [data-role="deplens-up"]:not(.tooltipstered), #hr-menu-singleton [data-role="deplens-down"]:not(.tooltipstered)').tooltipster({
       theme: ["tooltipster-shadow", "tooltipster-shadow-rsm"],
       delay: 200,
@@ -5077,10 +5082,10 @@ var RSM = (() => {
     const rail = root2.querySelector(".proof-rail");
     if (!rail) return;
     const lsKey = "rsm-sidebar:" + location.pathname;
-    rail.querySelectorAll("svg.toc-tree").forEach((svg) => {
-      if (!svg.dataset.wired) {
-        svg.dataset.wired = "1";
-        wireTree(svg);
+    rail.querySelectorAll(".toc-tree").forEach((graph) => {
+      if (!graph.dataset.wired) {
+        graph.dataset.wired = "1";
+        wireTree(graph);
       }
     });
     const items2 = /* @__PURE__ */ new Map();
@@ -5242,6 +5247,7 @@ var RSM = (() => {
       });
     }
     rail.addEventListener("click", (ev) => {
+      if (ev.defaultPrevented) return;
       if (stripApi && ev.target.closest(".rsm-map-row") && isPhone(rail)) stripApi.close();
     });
     const proofs = [...root2.querySelectorAll(".proof[data-nodeid]")];
@@ -5351,7 +5357,7 @@ var RSM = (() => {
       const item = current ? items2.get(current) : null;
       const node = item && idx >= 0 ? item.querySelector(`.toc-node[data-idx="${idx}"]`) : null;
       setCurrentNode(node);
-      const dag = item ? item.querySelector("svg.toc-tree") : null;
+      const dag = item ? item.querySelector(".toc-tree") : null;
       if (dag) pinTreeCurrent(dag, idx >= 0 ? String(idx) : null);
     }
     function cloneClean(el) {
@@ -5603,9 +5609,9 @@ var RSM = (() => {
     if (!rail) return;
     endPrevious2 = teardown;
     let active = null;
-    function coneOf(svg, startIdx) {
+    function coneOf(graph, startIdx) {
       const prereq = /* @__PURE__ */ new Map();
-      for (const e of svg.querySelectorAll(".toc-edge")) {
+      for (const e of graph.querySelectorAll(".toc-edge")) {
         if (e.classList.contains("fwd")) continue;
         const f = e.dataset.from;
         if (!prereq.has(f)) prereq.set(f, []);
@@ -5624,19 +5630,19 @@ var RSM = (() => {
       return seen;
     }
     const stepsOf2 = (proofEl) => [...proofEl.querySelectorAll(".step")];
-    function dimRail(svg, cone) {
-      for (const n of svg.querySelectorAll(".toc-node")) {
+    function dimRail(graph, cone) {
+      for (const n of graph.querySelectorAll(".toc-node")) {
         const lit2 = cone.has(n.dataset.idx);
         n.classList.toggle("focus-lit", lit2);
         n.classList.toggle("focus-faded", !lit2);
       }
-      for (const e of svg.querySelectorAll(".toc-edge")) {
+      for (const e of graph.querySelectorAll(".toc-edge")) {
         const lit2 = !e.classList.contains("fwd") && cone.has(e.dataset.from) && cone.has(e.dataset.to);
         e.classList.toggle("focus-lit", lit2);
         e.classList.toggle("focus-faded", !lit2);
       }
     }
-    const undimRail = (svg) => svg.querySelectorAll(".focus-faded, .focus-lit").forEach((x) => x.classList.remove("focus-faded", "focus-lit"));
+    const undimRail = (graph) => graph.querySelectorAll(".focus-faded, .focus-lit").forEach((x) => x.classList.remove("focus-faded", "focus-lit"));
     function stepNumber2(st) {
       const el = st && st.querySelector(":scope > .hr-info-zone .step-number");
       return el ? el.textContent.trim() : "";
@@ -5693,7 +5699,7 @@ var RSM = (() => {
           (st, i) => active.wasCollapsed[i] ? closeHandrail(st) : openHandrail(st)
         );
       });
-      undimRail(active.svg);
+      undimRail(active.graph);
       active.proofEl.classList.remove("proof-focused");
       active = null;
     }
@@ -5703,12 +5709,12 @@ var RSM = (() => {
       announce3("Full proof restored.");
     }
     function enterFocus(railItem, proofEl, startIdx) {
-      const svg = railItem.querySelector("svg.toc-tree");
-      if (!svg) return;
+      const graph = railItem.querySelector(".toc-tree");
+      if (!graph) return;
       teardown();
       showProofMap();
       const idx = Number(startIdx);
-      const cone = coneOf(svg, idx);
+      const cone = coneOf(graph, idx);
       const steps = stepsOf2(proofEl);
       const wasCollapsed = steps.map((st) => st.classList.contains("hr-collapsed"));
       withoutPersist(() => {
@@ -5716,10 +5722,10 @@ var RSM = (() => {
           (st, i) => cone.has(String(i)) ? openHandrail(st) : closeHandrail(st)
         );
       });
-      dimRail(svg, cone);
+      dimRail(graph, cone);
       proofEl.classList.add("proof-focused");
       const sel = steps[idx];
-      active = { proofEl, svg, startIdx: String(idx), steps, wasCollapsed };
+      active = { proofEl, graph, startIdx: String(idx), steps, wasCollapsed };
       setExitBar(sel);
       document.addEventListener("keydown", onKeydown2);
       const deps = steps.filter((_, i) => cone.has(String(i))).length - 1;
@@ -5766,11 +5772,11 @@ var RSM = (() => {
     return !stepEl.closest(".calc");
   }
   function extractModel(railItem) {
-    const svg = railItem.querySelector("svg.toc-tree");
-    if (!svg) return null;
-    const svgNodes = [...svg.querySelectorAll("a.toc-node")];
+    const graph = railItem.querySelector(".toc-tree");
+    if (!graph) return null;
+    const boxes = [...graph.querySelectorAll("a.toc-node")];
     let proofEl = null;
-    for (const n2 of svgNodes) {
+    for (const n2 of boxes) {
       const href = n2.getAttribute("href") || "";
       if (href.length > 1) {
         const el = document.getElementById(href.slice(1));
@@ -5784,17 +5790,17 @@ var RSM = (() => {
     const bodySteps = [...proofEl.querySelectorAll(".step")].filter(isDagStep2);
     const n = bodySteps.length;
     if (!n) return null;
-    const svgByIdx = /* @__PURE__ */ new Map();
-    for (const node of svgNodes) svgByIdx.set(Number(node.getAttribute("data-idx")), node);
+    const boxByIdx = /* @__PURE__ */ new Map();
+    for (const node of boxes) boxByIdx.set(Number(node.getAttribute("data-idx")), node);
     const byId = /* @__PURE__ */ new Map();
     const idToId = /* @__PURE__ */ new Map();
     bodySteps.forEach((el, i) => {
       const id = el.dataset.nodeid || "idx-" + i;
-      byId.set(id, { id, idx: i, bodyEl: el, svgNode: svgByIdx.get(i) || null, parent: null });
+      byId.set(id, { id, idx: i, bodyEl: el, boxEl: boxByIdx.get(i) || null, parent: null });
       idToId.set(i, id);
     });
     const deps = [];
-    for (const edge of svg.querySelectorAll("path.toc-edge.dep")) {
+    for (const edge of graph.querySelectorAll("path.toc-edge.dep")) {
       const s = Number(edge.getAttribute("data-from"));
       const d = Number(edge.getAttribute("data-to"));
       if (s < n && d < n) deps.push({ src: idToId.get(s), dst: idToId.get(d) });
@@ -5816,7 +5822,7 @@ var RSM = (() => {
       children.get(key).push(step.id);
     }
     for (const arr of children.values()) arr.sort((a, b) => byId.get(a).idx - byId.get(b).idx);
-    return { byId, deps, children, svg, proofEl };
+    return { byId, deps, children, graph, proofEl };
   }
   function flatten(children) {
     const out = [];
@@ -6025,7 +6031,7 @@ var RSM = (() => {
       const others = siblingEls(model, id);
       const container = step.bodyEl.parentElement;
       const start = (model.children.get(key) || []).indexOf(id);
-      const prevPin = model.svg ? model.svg.__pinnedIdx : null;
+      const prevPin = model.graph ? model.graph.__pinnedIdx : null;
       let target = start;
       const indicator = document.createElement("div");
       indicator.className = "reorder-indicator";
@@ -6035,7 +6041,7 @@ var RSM = (() => {
       let lastReason = "";
       proof.classList.add("reorder-dragging");
       step.bodyEl.classList.add("reorder-dragged");
-      if (model.svg) pinTreeCurrent(model.svg, String(step.idx));
+      if (model.graph) pinTreeCurrent(model.graph, String(step.idx));
       const place4 = (slot) => {
         if (slot < others.length) container.insertBefore(indicator, others[slot]);
         else container.appendChild(indicator);
@@ -6064,7 +6070,7 @@ var RSM = (() => {
         indicator.remove();
         proof.classList.remove("reorder-dragging");
         step.bodyEl.classList.remove("reorder-dragged");
-        if (model.svg) pinTreeCurrent(model.svg, prevPin);
+        if (model.graph) pinTreeCurrent(model.graph, prevPin);
         if (target !== start && legal.has(target)) {
           flipMove(model, () => applyToBody(model, moveTo(model, id, target)));
           const sib = model.children.get(key) || [];
@@ -6513,8 +6519,11 @@ var RSM = (() => {
       attributeFilter: ["data-reading-minimap"]
     });
   }
+  function headingOf(section) {
+    return section.querySelector(":scope > .heading.hr .hr-content-zone :is(h1,h2,h3,h4,h5,h6)") || section.querySelector(":scope > :is(h1,h2,h3,h4,h5,h6)") || section.querySelector(":scope > .heading :is(h1,h2,h3,h4,h5,h6)");
+  }
   function headingText(section) {
-    const h = section.querySelector(":scope > .heading.hr .hr-content-zone :is(h1,h2,h3,h4,h5,h6)") || section.querySelector(":scope > :is(h1,h2,h3,h4,h5,h6)") || section.querySelector(":scope > .heading :is(h1,h2,h3,h4,h5,h6)");
+    const h = headingOf(section);
     return h ? h.textContent.replace(/\s+/g, " ").trim() : "";
   }
   var FIGURE_KINDS = { video: "Video", figure: "Figure" };
@@ -7054,6 +7063,28 @@ var RSM = (() => {
       map = null;
     }
   }
+  function rowName(m) {
+    const name = document.createElement("span");
+    name.className = "rsm-map-name";
+    const heading = m.type === "section" ? headingOf(m.el) : null;
+    const number = heading && heading.querySelector(":scope > .secnum");
+    const title = heading && heading.querySelector(":scope > .sectitle");
+    if (title) {
+      const words = title.cloneNode(true);
+      for (const el of words.querySelectorAll("[id]")) el.removeAttribute("id");
+      if (number) {
+        const box = document.createElement("span");
+        box.className = "toc-num";
+        box.textContent = number.textContent;
+        const punct = document.createElement("span");
+        punct.className = "toc-punct";
+        punct.textContent = ". ";
+        name.append(box, punct);
+      }
+      name.append(...words.childNodes);
+    } else name.textContent = m.label;
+    return name;
+  }
   function setShare(step, share) {
     step.style.setProperty("--map-share", share.toFixed(6));
   }
@@ -7122,13 +7153,11 @@ var RSM = (() => {
     const behavior = () => motionMql.matches ? "auto" : "smooth";
     function makeRow(m) {
       const link = document.createElement("a");
-      link.className = "rsm-map-row " + (m.type === "section" ? "mm-section" : "mm-figure") + (m.top ? " mm-top" : "");
+      link.className = "rsm-map-row reference " + (m.type === "section" ? "mm-section" : "mm-figure") + (m.top ? " mm-top" : "");
       if (m.el.id) link.href = "#" + m.el.id;
       else link.setAttribute("role", "link");
       link.tabIndex = -1;
-      const name = document.createElement("span");
-      name.className = "rsm-map-name";
-      name.textContent = m.label;
+      const name = rowName(m);
       link.appendChild(name);
       const step = mapStep("rsm-map-row-step");
       step.appendChild(link);
@@ -7149,7 +7178,10 @@ var RSM = (() => {
       if (same) {
         next.forEach((m, i) => {
           rows[i].pos = m.pos;
-          if (rows[i].name.textContent !== m.label) rows[i].name.textContent = m.label;
+          const name = rowName(m);
+          if (name.innerHTML === rows[i].name.innerHTML) return;
+          rows[i].name.replaceWith(name);
+          rows[i].name = name;
         });
       } else {
         const currentEl = rows[current] ? rows[current].el : null;
@@ -7204,6 +7236,7 @@ var RSM = (() => {
         col.el.appendChild(col.tail);
         colsEl.appendChild(col.el);
       }
+      createTooltips();
       buildPager();
       placeView();
       if (focused) focused.link.focus({ preventScroll: true });
@@ -7431,9 +7464,128 @@ var RSM = (() => {
     return { host, scroller, teardown };
   }
 
+  // rsm/static/contents.js
+  var REDUCED_MOTION2 = "(prefers-reduced-motion: reduce)";
+  var stop = null;
+  function setup16(root2 = document, { scroller = null } = {}) {
+    if (stop) stop();
+    stop = null;
+    drop("contents:");
+    const panel = root2.querySelector("main.manuscriptwrapper .rail-doc-map");
+    if (panel) stop = watch2(panel, scroller);
+  }
+  var laidOut2 = (el) => el.getClientRects().length > 0;
+  function watch2(panel, scroller) {
+    const main2 = panel.closest("main.manuscriptwrapper");
+    const sections = [...main2.querySelectorAll(".manuscript section:not(.level-1)")];
+    const list2 = panel.querySelector("ul.contents");
+    const graph = panel.querySelector(".toc-tree");
+    const rows = [...list2.querySelectorAll("a")];
+    const boxes = graph ? [...graph.querySelectorAll("a.toc-node")] : [];
+    const motion = window.matchMedia(REDUCED_MOTION2);
+    const on = (type, handler) => listen(window, type, "contents:" + type, handler, { capture: true, passive: true });
+    function onScreen() {
+      const page = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+      const shown2 = sections.filter(laidOut2);
+      const tops = shown2.map((s) => s.getBoundingClientRect().top);
+      return shown2.filter((s, k) => tops[k] < page.bottom - 1 && !(tops[k + 1] <= page.top + 1)).map((s) => "#" + s.id);
+    }
+    let marked = null;
+    function mark() {
+      const now = onScreen();
+      if (String(now) === marked) return false;
+      marked = String(now);
+      for (const link of [...rows, ...boxes]) {
+        link.classList.toggle("in-view", now.includes(link.getAttribute("href")));
+      }
+      const box = rows.filter((a) => a.classList.contains("in-view"));
+      for (const a of rows) {
+        a.classList.toggle("view-first", a === box[0]);
+        a.classList.toggle("view-last", a === box[box.length - 1]);
+      }
+      return true;
+    }
+    let held = false;
+    for (const type of ["wheel", "pointerdown", "keydown"]) {
+      on(type, (ev) => {
+        held = panel.contains(ev.target);
+      });
+    }
+    function follow2(behavior) {
+      const box = rows.filter((a) => a.classList.contains("in-view"));
+      if (held || !box.length || !laidOut2(list2)) return;
+      const room = panel.getBoundingClientRect();
+      const top = box[0].getBoundingClientRect().top;
+      const bottom = box[box.length - 1].getBoundingClientRect().bottom;
+      if (top >= room.top && bottom <= room.bottom) return;
+      const by = bottom - top > room.height ? top - room.top : (top + bottom - room.top - room.bottom) / 2;
+      panel.scrollBy({ top: by, behavior });
+    }
+    let frame2 = 0;
+    function update2() {
+      if (frame2) return;
+      frame2 = requestAnimationFrame(() => {
+        frame2 = 0;
+        if (laidOut2(panel) && mark()) follow2(motion.matches ? "instant" : "smooth");
+      });
+    }
+    on("scroll", (ev) => {
+      if (ev.target !== panel) update2();
+    });
+    let shown = false;
+    const views = new ResizeObserver(() => {
+      const now = laidOut2(list2);
+      if (laidOut2(panel)) mark();
+      if (now && !shown) {
+        held = false;
+        follow2("instant");
+      }
+      shown = now;
+    });
+    views.observe(list2);
+    if (graph) views.observe(graph);
+    const paper = new ResizeObserver(update2);
+    paper.observe(main2);
+    function reveal(link) {
+      const room = panel.getBoundingClientRect();
+      const r = link.getBoundingClientRect();
+      panel.scrollBy({
+        top: Math.max(0, r.bottom - room.bottom) + Math.min(0, r.top - room.top),
+        left: Math.max(0, r.right - room.right) + Math.min(0, r.left - room.left),
+        behavior: "instant"
+      });
+    }
+    function walk2(links) {
+      const setStop = (link) => links.forEach((a) => {
+        a.tabIndex = a === link ? 0 : -1;
+      });
+      setStop(links[0]);
+      links.forEach((link, i) => {
+        link.addEventListener("focus", () => setStop(link));
+        link.addEventListener("keydown", (ev) => {
+          const by = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
+          if (!by) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const next = links[i + by];
+          if (!next) return;
+          next.focus({ preventScroll: true });
+          reveal(next);
+        });
+      });
+    }
+    walk2(rows);
+    walk2(boxes);
+    return () => {
+      views.disconnect();
+      paper.disconnect();
+      if (frame2) cancelAnimationFrame(frame2);
+    };
+  }
+
   // rsm/static/copy.js
   var bound2 = false;
-  function setup16() {
+  function setup17() {
     if (bound2) return;
     bound2 = true;
     document.addEventListener("copy", onCopy);
@@ -7631,7 +7783,7 @@ var RSM = (() => {
   // rsm/static/captions.js
   var CAPTIONS = ".manuscript :is(figure, .table-wrapper) > figcaption.hr";
   var listening3 = false;
-  function setup17(root2 = document) {
+  function setup18(root2 = document) {
     for (const cap of root2.querySelectorAll(CAPTIONS)) {
       cap.classList.add("rsm-cap-linked");
       addMarginItem(cap.parentElement, cap);
@@ -7702,7 +7854,7 @@ var RSM = (() => {
         console.error("Setting up authors.js FAILED!", err);
       }
       try {
-        setup16();
+        setup17();
       } catch (err) {
         console.error("Loading copy.js FAILED!", err);
       }
@@ -7815,6 +7967,11 @@ var RSM = (() => {
       } catch (err) {
         console.error("Loading minimap.js FAILED!", err);
       }
+      try {
+        setup16(root2, { scroller });
+      } catch (err) {
+        console.error("Loading contents.js FAILED!", err);
+      }
     } catch (err) {
       console.error("An error occurred during initialization:", err);
     }
@@ -7895,11 +8052,6 @@ var RSM = (() => {
         console.error("Math typeset FAILED!", err);
       }
       try {
-        drawAll(root2);
-      } catch (err) {
-        console.error("TOC arcs redraw FAILED!", err);
-      }
-      try {
         const elements = root2.querySelectorAll("pre.pseudocode:not(.rendered)");
         if (elements.length && window.pseudocode) {
           await loadMathJax();
@@ -7926,7 +8078,7 @@ var RSM = (() => {
         console.error("Setting up mathscroll.js FAILED!", err);
       }
       try {
-        setup17(root2);
+        setup18(root2);
       } catch (err) {
         console.error("Placing captions FAILED!", err);
       }

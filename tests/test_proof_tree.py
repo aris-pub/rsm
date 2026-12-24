@@ -185,9 +185,13 @@ def test_proof_where_line_is_in_the_proof_card():
     import re
 
     html = _sidebar(RAIL_SRC)
-    head = re.search(r'<div class="rail-head">.*?rail-head-close.*?</button>', html, re.S)
+    head = re.search(
+        r'<div class="rail-head">.*?rail-head-close.*?</button>', html, re.S
+    )
     assert head and "rail-proof-where" not in head.group(0)
-    assert '<div class="rail-section rail-proof"><p class="rail-proof-where"></p>' in html
+    assert (
+        '<div class="rail-section rail-proof"><p class="rail-proof-where"></p>' in html
+    )
 
 
 def test_no_notation_without_notation():
@@ -376,11 +380,38 @@ def test_section_marker_uses_subsection_precision():
 
 def test_proof_dag_step_labels_are_bracketed():
     # Proof DAG step nodes render ⟨X⟩ to match the State panel markers; the
-    # document section tree keeps the plain "X." format (bracket_nums default).
+    # document section tree has the plain number.
     html = _sidebar(SRC)
     assert ">⟨1⟩<" in html  # ⟨1⟩ appears as a proof-DAG node label
     # nothing before the proof rail-map (the document tree) is bracketed
     assert "⟨" not in html.split('class="rail-panel rail-map"')[0]
+
+
+def test_proof_graph_boxes():
+    import re
+
+    src = RAIL_SRC.replace("Bar by :ref:st-1::", "Bar by :ref:thm-x:: and :ref:st-1::")
+    html = _sidebar(src)
+    graph = html.split('class="rail-panel rail-map">')[1]
+    graph = graph[: graph.index("rail-state")]
+    boxes = re.findall(r'<a href="([^"]*)" class="([^"]*)" data-idx="(\d+)"', graph)
+    qed = re.findall(r'<div id="([^"]+)" class="step\b', html)[2]
+    # The steps, the theorem proved elsewhere, and the goal, which is no step.
+    assert boxes == [
+        ("#st-1", "toc-node level-1", "0"),
+        ("#st-2", "toc-node level-1", "1"),
+        (f"#{qed}", "toc-node level-1", "2"),
+        ("#thm-x", "toc-node level-1 toc-node-result", "3"),
+        ("#", "toc-node level-0", "4"),
+    ]
+    texts = re.findall(r'<span class="toc-num">([^<]*)</span>', graph)
+    assert texts == ["⟨1⟩", "⟨2⟩", "⟨3⟩", "Theorem 1.1", "Goal"]
+    # The goal rests on the last step, and its tooltip names the result.
+    assert re.search(r'class="toc-edge dep" d="[^"]*" data-from="4" data-to="2"', graph)
+    assert (
+        'data-tooltip="Theorem 1.1" aria-label="Theorem 1.1"'
+        in graph.split('data-idx="4"')[1]
+    )
 
 
 def test_pick_introduces_a_hypothesis():

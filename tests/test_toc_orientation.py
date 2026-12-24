@@ -49,21 +49,18 @@ def _text_toc(html):
     return re.search(r'<nav class="toc[^"]*".*?</nav>', html, re.S).group(0)
 
 
-def _svgs(fragment):
-    return re.findall(r'<svg class="toc-tree[^"]*".*?</svg>', fragment, re.S)
+def _graphs(fragment):
+    return re.findall(r'<div class="toc-tree[^"]*".*?</a></div>', fragment, re.S)
 
 
-def _edges(svg):
-    out = []
-    for d in re.findall(r'class="toc-edge [^"]*" d="([^"]+)"', svg):
-        nums = [float(v) for v in re.findall(r"-?[\d.]+", d)]
-        out.append((nums[0], nums[1], nums[-2], nums[-1]))
-    return out
-
-
-def _root_dot(svg):
-    m = re.search(r'<circle class="toc-root-dot" cx="([\d.-]+)" cy="([\d.-]+)"', svg)
-    return float(m.group(1)), float(m.group(2))
+def _places(graph):
+    """Row and place in the row of each box, by its number."""
+    return {
+        text: (int(row), float(x))
+        for x, row, text in re.findall(
+            r'--gx: ([\d.]+); --gy: (\d+);[^"]*"><span class="toc-num">([^<]*)<', graph
+        )
+    }
 
 
 def test_orientation_parsed():
@@ -76,93 +73,79 @@ def test_orientation_parsed():
 def test_orientation_defaults_to_vertical():
     assert _toc(_src(":view: tree")).orientation == "vertical"
     html = rsm.render(_src(":view: tree"), handrails=False)
-    svgs = _svgs(_text_toc(html))
-    assert len(svgs) == 1
-    assert svgs[0].startswith('<svg class="toc-tree" ')
+    graphs = _graphs(_text_toc(html))
+    assert len(graphs) == 1
+    assert graphs[0].startswith('<div class="toc-tree" ')
 
 
 def test_explicit_vertical_matches_default():
     default = rsm.render(_src(":view: tree"), handrails=False)
     vertical = rsm.render(_src(":view: tree, :orientation: vertical"), handrails=False)
-    assert _svgs(_text_toc(default)) == _svgs(_text_toc(vertical))
+    assert _graphs(_text_toc(default)) == _graphs(_text_toc(vertical))
 
 
 def test_horizontal_emits_both_layouts_in_the_text():
     # The left-to-right graph is for wide windows. Phones fall back to the
     # vertical one, so both are in the page and CSS shows one of them.
     html = rsm.render(_src(":view: tree, :orientation: horizontal"), handrails=False)
-    svgs = _svgs(_text_toc(html))
-    assert len(svgs) == 2
-    classes = sorted(re.match(r'<svg class="([^"]+)"', s).group(1) for s in svgs)
+    graphs = _graphs(_text_toc(html))
+    assert len(graphs) == 2
+    classes = sorted(re.match(r'<div class="([^"]+)"', s).group(1) for s in graphs)
     assert classes == ["toc-tree toc-tree-h", "toc-tree toc-tree-v"]
 
 
-def test_horizontal_graph_runs_left_to_right():
+def test_horizontal_graph_has_the_layers_of_the_vertical_one():
     html = rsm.render(_src(":view: tree, :orientation: horizontal"), handrails=False)
-    h = next(s for s in _svgs(_text_toc(html)) if "toc-tree-h" in s[:40])
-    v = next(s for s in _svgs(_text_toc(html)) if "toc-tree-v" in s[:40])
-
-    # A section and its subsection sit side by side in the horizontal graph and
-    # one above the other in the vertical one.
-    def pos(svg, idx):
-        m = re.search(rf'data-idx="{idx}".*?<rect x="([\d.]+)" y="([\d.]+)"', svg, re.S)
-        return float(m.group(1)), float(m.group(2))
-
-    # Rows: One=0, t1 is not a TOC row, Two=1, Twosub=2, Three=3.
-    hx2, hy2 = pos(h, 1)
-    hx3, hy3 = pos(h, 2)
-    assert hx3 != hx2
-    vx2, vy2 = pos(v, 1)
-    vx3, vy3 = pos(v, 2)
-    assert vy3 != vy2
-    w = lambda s: float(re.search(r'width="([\d.]+)"', s).group(1))  # noqa: E731
-    hgt = lambda s: float(re.search(r'height="([\d.]+)"', s).group(1))  # noqa: E731
-    assert w(h) / hgt(h) > w(v) / hgt(v)
+    v, h = _graphs(_text_toc(html))
+    rows = {text: row for text, (row, _) in _places(v).items()}
+    assert rows == {"1": 0, "2": 1, "2.1": 2, "3": 0}
+    assert {text: row for text, (row, _) in _places(h).items()} == rows
 
 
-def test_horizontal_root_dot_sits_where_edges_meet():
+def test_horizontal_lines_run_left_to_right():
+    # The first number of a point is its layer in the horizontal graph, and its
+    # place in the layer in the vertical one.
     html = rsm.render(_src(":view: tree, :orientation: horizontal"), handrails=False)
-    h = next(s for s in _svgs(_text_toc(html)) if "toc-tree-h" in s[:40])
-    root_idx = re.search(r'class="toc-node level-0" data-idx="(\d+)"', h).group(1)
-    ends = set()
-    for d, f, t in re.findall(
-        r'class="toc-edge[^"]*" d="([^"]+)"[^>]*data-from="(\d+)" data-to="(\d+)"', h
-    ):
-        nums = re.findall(r"-?[\d.]+", d)
-        if f == root_idx:
-            ends.add((float(nums[0]), float(nums[1])))
-        if t == root_idx:
-            ends.add((float(nums[-2]), float(nums[-1])))
-    assert ends == {_root_dot(h)}
-    # The root leads at the left: no node lies to its left.
-    nodes = h.split('class="toc-nodes-layer"', 1)[1]
-    xs = [float(x) for x in re.findall(r'<rect x="([\d.-]+)"', nodes)]
-    assert _root_dot(h)[0] <= min(xs)
+    v, h = _graphs(_text_toc(html))
+    assert 'viewBox="0 0 1000 3"' in v
+    assert 'viewBox="0 0 3 1000"' in h
+
+    def ends(graph):
+        d = re.search(r'd="([^"]+)" data-from="1" data-to="0"', graph).group(1)
+        nums = [float(n) for n in re.findall(r"[\d.]+", d)]
+        return nums[:2], nums[-2:]
+
+    (x0, y0), (x1, y1) = ends(v)
+    assert (y0, y1) == (0.5, 1.5)
+    (x0, y0), (x1, y1) = ends(h)
+    assert (x0, x1) == (0.5, 1.5)
 
 
-def test_horizontal_marker_ids_are_unique():
-    # A marker referenced from an svg must not resolve to a copy inside a hidden
-    # svg, so each copy in the text TOC has its own arrowhead ids.
-    html = rsm.render(
-        _src(":view: tree, :orientation: horizontal"), handrails=True, sidebar=True
+def test_horizontal_graph_has_the_number_of_places_in_its_fullest_layer():
+    html = rsm.render(_src(":view: tree, :orientation: horizontal"), handrails=False)
+    v, h = _graphs(_text_toc(html))
+    assert "--g-slots: 1.67" in h
+    assert "--g-slots" not in v
+
+
+def test_a_layer_of_the_horizontal_graph_has_room_for_a_long_number():
+    # A layer is at least one chunk wide, and wider for a number such as 10.10.10.
+    head = ":toc: {\n  :orientation: horizontal\n}\n::\n\n"
+    short = "".join(f"## P{k}\n\nx\n\n" for k in range(1, 4))
+    assert "--g-need" not in rsm.render(head + short, handrails=False)
+    long = (
+        "".join(f"## P{k}\n\nx\n\n" for k in range(1, 11))
+        + "".join(f"### S{k}\n\nx\n\n" for k in range(1, 11))
+        + "".join(f"#### T{k}\n\nx\n\n" for k in range(1, 11))
     )
-    ids = re.findall(r'<marker id="([^"]+)"', html)
-    toc_ids = [i for i in ids if i.startswith("toc-h-") or i.startswith("toc-v-")]
-    assert sorted(toc_ids) == [
-        "toc-h-arr-dep",
-        "toc-h-arr-fwd",
-        "toc-v-arr-dep",
-        "toc-v-arr-fwd",
-    ]
-    h, v = (s for s in _svgs(_text_toc(html)))
-    for svg in (h, v):
-        own = set(re.findall(r'<marker id="([^"]+)"', svg))
-        used = set(re.findall(r'marker-end="url\(#([^)]+)\)"', svg))
-        assert used and used <= own
+    h = _graphs(_text_toc(rsm.render(head + long, handrails=False)))[1]
+    assert ">10.10.10<" in h
+    rows, need = re.search(r"--g-rows: (\d+); .*?--g-need: ([\d.]+)", h).groups()
+    assert float(need) / int(rows) > 1.3
 
 
 # The sidebar's Contents panel. It starts with the empty host of the Map view.
-PANEL = r'<div class="rail-panel rail-doc-map[^"]*"><div class="rsm-map"></div>(.*?)</div>'
+PANEL = r'<div class="rail-panel rail-doc-map[^"]*"><div class="rsm-map"></div>(.*?)</ul></div>'
 
 
 def test_sidebar_copy_stays_vertical():
@@ -170,12 +153,12 @@ def test_sidebar_copy_stays_vertical():
         _src(":view: tree, :orientation: horizontal"), handrails=True, sidebar=True
     )
     m = re.search(PANEL, html, re.S)
-    rail = _svgs(m.group(1))
+    rail = _graphs(m.group(1))
     assert len(rail) == 1
-    assert rail[0].startswith('<svg class="toc-tree" ')
+    assert rail[0].startswith('<div class="toc-tree" ')
     default = rsm.render(_src(":view: tree"), handrails=True, sidebar=True)
     m2 = re.search(PANEL, default, re.S)
-    assert _svgs(m2.group(1)) == rail
+    assert _graphs(m2.group(1)) == rail
 
 
 def test_orientation_independent_of_view():
@@ -184,7 +167,7 @@ def test_orientation_independent_of_view():
     html = rsm.render(_src(":orientation: horizontal"), handrails=False)
     nav = _text_toc(html)
     assert nav.startswith('<nav class="toc"')
-    assert len(_svgs(nav)) == 2
+    assert len(_graphs(nav)) == 2
 
 
 @pytest.mark.parametrize("bad", ["diagonal", "Horizontal", "left-to-right"])

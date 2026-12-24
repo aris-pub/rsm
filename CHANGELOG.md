@@ -2,8 +2,20 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The table of contents, the graph of sections, the map and the graph of a proof's steps have one look. Each numbered section or step has a small box with its number: filled on the top level, outlined below it. In the Contents view of the sidebar, List is one column of boxes with names, Graph has the same boxes in rows, and Map has them on the line of each column. A section with no number has no box.
+- In the graphs, a section or a step is below the ones to read before it. The lines have no arrowheads, there is no dot for the paper as a whole, and the line from a section to its subsection is drawn only where no other line leads there. A pointer to a later section is a dashed grey line. In the graph of a proof, the Goal is in the last row and a result proved elsewhere has a dashed outline. The text of the boxes keeps its size, and a graph that is larger than its panel scrolls.
+- A grey box marks the sections on screen in List and Graph, as in Map. The list scrolls by itself to keep that box in view, when the panel opens and while the reader reads. It stays where the reader scrolls it, until the reader goes back to the text.
+- Every row and box of the Contents view has the tooltip of a reference, with its pin button. On a computer it opens beside the sidebar and covers none of it. On a touch screen the first tap on a name in Map opens the tooltip and the second one goes there, as in List and Graph.
+- List and Graph are each one stop of the Tab key, and the up and down arrow keys move between the sections, as in Map.
+- The list of a `:toc:` has the same boxes, with names as large as the text, in two columns where the text is wide enough. Its graph is as wide as in the sidebar, in the middle of the text. Book keeps its own list in the paper.
+- The graph in the page's HTML is a `<div class="toc-tree">` that holds one link for each box and an SVG with the lines. It was one SVG.
+
 ### Fixed
 
+- Math in a section title is drawn as math in the List and the Map of the Contents view. The list showed its LaTeX source.
+- The numbers in the graph of sections no longer overlap on a paper with many subsections.
 - Without `--from`, `rsm import` takes the input format from the file extension: `.tex` is LaTeX, `.md` and `.markdown` are Markdown, `.docx` is Word and `.html` is HTML. A folder or an archive is read as LaTeX. For a file with another extension, the import stops with an error that asks for `--from`. It read every file, folder and archive as Markdown, so a LaTeX paper gave an empty file with no error.
 - A :caption: outside a :figure:, a :table:, a :video: or a :codeblock: is reported as an error at its line, and the rest of the document is built. The page shows the error in place of the caption. Before, the build ended with a Python exception.
 - When the web fonts arrive late, the math in a reference tooltip is redrawn with them, as the math on the page is. It kept the size that it had with the fallback font.

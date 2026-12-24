@@ -37,15 +37,15 @@ function isDagStep(stepEl) {
 // at index >= n are external results (cited theorems) and the root, which never
 // move and impose no intra-proof ordering, so they are excluded.
 export function extractModel(railItem) {
-  const svg = railItem.querySelector("svg.toc-tree");
-  if (!svg) return null;
-  const svgNodes = [...svg.querySelectorAll("a.toc-node")];
+  const graph = railItem.querySelector(".toc-tree");
+  if (!graph) return null;
+  const boxes = [...graph.querySelectorAll("a.toc-node")];
 
   // Locate the body proof via any labeled step node, then take its steps in
   // document order (the order proof.py numbers them). Index i of the DAG is the
   // i-th body step.
   let proofEl = null;
-  for (const n of svgNodes) {
+  for (const n of boxes) {
     const href = n.getAttribute("href") || "";
     if (href.length > 1) {
       const el = document.getElementById(href.slice(1));
@@ -60,22 +60,22 @@ export function extractModel(railItem) {
   const n = bodySteps.length;
   if (!n) return null;
 
-  const svgByIdx = new Map();
-  for (const node of svgNodes) svgByIdx.set(Number(node.getAttribute("data-idx")), node);
+  const boxByIdx = new Map();
+  for (const node of boxes) boxByIdx.set(Number(node.getAttribute("data-idx")), node);
 
   // steps keyed by data-nodeid, carrying their body element, DAG node, and index
   const byId = new Map();
   const idToId = new Map(); // dag index -> nodeid, for step indices only
   bodySteps.forEach((el, i) => {
     const id = el.dataset.nodeid || "idx-" + i;
-    byId.set(id, { id, idx: i, bodyEl: el, svgNode: svgByIdx.get(i) || null, parent: null });
+    byId.set(id, { id, idx: i, bodyEl: el, boxEl: boxByIdx.get(i) || null, parent: null });
     idToId.set(i, id);
   });
 
   // dependency edges among steps; edges into a result/root node (index >= n) are
   // always satisfied from inside the proof and are skipped.
   const deps = [];
-  for (const edge of svg.querySelectorAll("path.toc-edge.dep")) {
+  for (const edge of graph.querySelectorAll("path.toc-edge.dep")) {
     const s = Number(edge.getAttribute("data-from"));
     const d = Number(edge.getAttribute("data-to"));
     if (s < n && d < n) deps.push({ src: idToId.get(s), dst: idToId.get(d) });
@@ -103,7 +103,7 @@ export function extractModel(railItem) {
   }
   for (const arr of children.values()) arr.sort((a, b) => byId.get(a).idx - byId.get(b).idx);
 
-  return { byId, deps, children, svg, proofEl };
+  return { byId, deps, children, graph, proofEl };
 }
 
 // Flatten the tree into a linear reading order given a `children` map (parent ->
@@ -392,7 +392,7 @@ function wireHandle(handle, id, proof, model) {
     const others = siblingEls(model, id);
     const container = step.bodyEl.parentElement;
     const start = (model.children.get(key) || []).indexOf(id);
-    const prevPin = model.svg ? model.svg.__pinnedIdx : null;
+    const prevPin = model.graph ? model.graph.__pinnedIdx : null;
     let target = start;
 
     const indicator = document.createElement("div");
@@ -406,7 +406,7 @@ function wireHandle(handle, id, proof, model) {
     let lastReason = "";
     proof.classList.add("reorder-dragging");
     step.bodyEl.classList.add("reorder-dragged");
-    if (model.svg) pinTreeCurrent(model.svg, String(step.idx));
+    if (model.graph) pinTreeCurrent(model.graph, String(step.idx));
 
     const place = (slot) => {
       if (slot < others.length) container.insertBefore(indicator, others[slot]);
@@ -438,7 +438,7 @@ function wireHandle(handle, id, proof, model) {
       indicator.remove();
       proof.classList.remove("reorder-dragging");
       step.bodyEl.classList.remove("reorder-dragged");
-      if (model.svg) pinTreeCurrent(model.svg, prevPin);
+      if (model.graph) pinTreeCurrent(model.graph, prevPin);
       if (target !== start && legal.has(target)) {
         flipMove(model, () => applyToBody(model, moveTo(model, id, target)));
         // Announce the result so a screen reader perceives the reorder.

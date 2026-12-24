@@ -177,8 +177,7 @@ def test_toc_depth_limits_the_graph_boxes(depth, nums):
     src = _with_depth(depth)
     assert [n["num"] for n in _graph(src).tree_nodes] == nums
     nav = re.search(r'<nav class="toc[^"]*".*?</nav>', _render(src), re.DOTALL)
-    # One box per section plus the root dot.
-    assert nav.group(0).count('class="toc-node level-') == len(nums) + 1
+    assert re.findall(r'toc-node [^>]*><span class="toc-num">([^<]*)<', nav.group(0)) == nums
 
 
 def test_without_toc_depth_the_graph_has_every_level():
@@ -209,9 +208,9 @@ def test_toc_depth_leaves_the_sidebar_graph_alone():
     assert len(graph.tree_nodes) == 6
     assert _edges(graph) == FULL_EDGES
     rail = re.search(
-        r'<div class="rail-panel rail-doc-map.*?(<svg.*?</svg>)',
+        r'<div class="rail-panel rail-doc-map.*?(<div class="toc-tree".*?</a></div>)',
         _render(src, sidebar=True),
         re.DOTALL,
     )
     assert rail, "no sidebar graph found"
-    assert rail.group(1).count('class="toc-node level-') == 7
+    assert rail.group(1).count('class="reference toc-node level-') == 6

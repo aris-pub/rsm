@@ -140,12 +140,12 @@ def test_toc_entry_shows_markup():
     )
 
 
-def test_sidebar_list_uses_plain_title():
+def test_sidebar_list_shows_markup():
     html = rsm.render(
         ":toc: ::\n\n## The case $k=2$ here\n\nBar.\n", handrails=True, sidebar=True
     )
     rail = html[html.index("rail-doc-map") :]
-    assert '<a class="reference" href="#sec-1">1. The case k=2 here</a>' in rail
+    assert f'<span class="span toc-title">The case {MATH_K} here</span></a>' in rail
 
 
 def test_markup_title_is_escaped():

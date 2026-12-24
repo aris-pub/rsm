@@ -52,7 +52,7 @@ def test_sidebar_switch_shows_list_and_graph(page: Page, interactive_server: str
     _show(page, "contents")
     panel = page.locator(".rail-doc-map")
     rail_list = panel.locator("ul.contents")
-    rail_svg = panel.locator("svg.toc-tree")
+    rail_svg = panel.locator(".toc-tree")
 
     expect(_rail_btn(page, "list")).to_be_visible()
     expect(_rail_btn(page, "list")).to_have_attribute("aria-pressed", "true")
@@ -119,25 +119,24 @@ def test_sidebar_choice_is_saved_and_page_choice_is_not(
     expect(_page_btn(page, "list")).to_have_attribute("aria-pressed", "true")
 
 
-def test_long_entries_end_in_an_ellipsis(page: Page, interactive_server: str):
+def test_long_names_end_in_an_ellipsis_after_two_lines(
+    page: Page, interactive_server: str
+):
     _load(page, interactive_server)
     _show(page, "contents")
     panel = page.locator(".rail-doc-map")
-    link = panel.locator("ul.contents a[href='#sec-long']")
-    expect(link).to_be_visible()
-    style = link.evaluate(
-        "el => { const s = getComputedStyle(el);"
-        " return [s.textOverflow, s.whiteSpace, s.overflowX]; }"
+    name = panel.locator("ul.contents a[href='#sec-long'] .toc-title")
+    expect(name).to_be_visible()
+    lines = name.evaluate(
+        "el => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)"
     )
-    assert style == ["ellipsis", "nowrap", "hidden"], style
-    assert link.evaluate("el => el.scrollWidth > el.clientWidth"), (
+    assert abs(lines - 2) < 0.1, lines
+    assert name.evaluate("el => el.scrollHeight > el.clientHeight + 8"), (
         "the long title was not cut"
     )
     assert panel.evaluate("el => el.scrollWidth <= el.clientWidth"), (
         "the list scrolls sideways"
     )
-    box = link.bounding_box()
-    assert box["height"] < 30, "the entry wraps onto more than one line"
 
 
 def test_sidebar_switch_hidden_without_scripting(

@@ -27,11 +27,11 @@ On a touch screen
 A phone or a tablet has no pointer, so taps do what pointing does on a
 computer:
 
-- In the graph of the Contents view and of the Proof steps view, the first
-  tap on a section or a step shows its tooltip and lights the sections or
-  steps that it depends on. A second tap goes there. An entry of the Contents
-  list takes two taps too, and so does an entry of the list of proofs, which
-  is in the Proof view when no proof is selected.
+- In the list, the graph and the map of the Contents view, the first tap on a
+  section shows its tooltip, and a second tap goes there. The steps in the
+  Proof steps view and the entries of the list of proofs, which is in the
+  Proof view when no proof is selected, take two taps too. In a graph, the
+  first tap also lights the sections or steps that the tapped one depends on.
 - A tap outside an open tooltip closes it and does nothing else.
 - Press an icon button for half a second to see its name. Lifting the finger
   then does not press the button. A tap on a button that is disabled shows
@@ -43,9 +43,26 @@ Contents
 --------
 
 The sections of the document, as a list, as a graph or as a map. Switch
-between the three with the buttons at the top right of the view. In the
-graph, point at a section to light the sections that it depends on and to
-read its beginning in a tooltip, and click it to go there.
+between the three with the buttons at the top right of the view. Each
+section has a small box with its number: a filled box for a section, and an
+outlined one for a subsection. A grey box marks the sections that are on
+screen.
+
+Point at a section in any of the three to read its beginning in a tooltip
+next to the sidebar, and click it to go there. The tooltip has the button
+that pins the section. On the keyboard, each of the three is one stop of the
+``Tab`` key. The up and down arrow keys move to the next or the previous
+section, and ``Enter`` goes there.
+
+The list has every section with its name. It scrolls by itself to the
+sections on screen, when you open it and while you read. When you scroll the
+list yourself, it stays where you put it until you go back to the text.
+
+In the graph, a section is below the sections to read before it. A blue line
+joins a section to an earlier section that it refers to. A grey line joins a
+subsection to its section, where no other line already leads there. A dashed
+line leads to a later section that the text points to. Point at a section to
+light the sections that it depends on.
 
 The map shows the same marks as the map at the right edge of the window (see
 :ref:`reading-minimap`): every section, subsection and figure, each with its
@@ -60,11 +77,10 @@ hold the part you are reading, which has a grey box, as on the map at the
 right edge. Highlights show as dots left of each column's line.
 
 Click or tap a name to go there. On a phone the sheet reaches the top of the
-screen while the map is chosen, and it closes when you tap a name. On a
+screen while the map is chosen, and it closes when you go to a name. On a
 computer the panel is twice as wide while the map is chosen, when the window
 has room for that next to the text. Otherwise the panel keeps its width and
-shows one column at a time. On the map the up and down arrow keys move to the
-next or the previous name, and ``Enter`` goes there.
+shows one column at a time.
 
 A document without numbered sections has no Contents view, and no map.
 

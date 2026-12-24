@@ -153,18 +153,18 @@ _MEASURE_FADED = """() => {
   const panel = getComputedStyle(
     document.querySelector('.proof-rail.active')).backgroundColor;
   const faded = [...document.querySelectorAll(
-    '.rail-map svg.toc-tree .toc-node.toc-faded')];
+    '.rail-map .toc-tree .toc-node.toc-faded')];
   return {
     panel,
     nodes: faded.map((n) => {
-      const label = n.querySelector('.toc-secnum');
+      const label = n.querySelector('.toc-num');
       let op = 1, el = label;
       while (el && el.nodeType === 1) {
         op *= parseFloat(getComputedStyle(el).opacity || '1');
         el = el.parentNode;
       }
       return {
-        fill: getComputedStyle(label).fill,
+        fill: getComputedStyle(label).color,
         opacity: op,
         text: label.textContent,
       };
@@ -196,11 +196,11 @@ def _pin_first_step(page):
         }"""
     )
     page.wait_for_selector(
-        ".rail-map svg.toc-tree .toc-node.current-step", timeout=5000
+        ".rail-map .toc-tree .toc-node.current-step", timeout=5000
     )
     page.wait_for_function(
         "() => document.querySelectorAll("
-        "'.rail-map svg.toc-tree .toc-node.toc-faded').length > 0",
+        "'.rail-map .toc-tree .toc-node.toc-faded').length > 0",
         timeout=5000,
     )
 
@@ -231,7 +231,7 @@ def test_proof_steps_faded_node_labels_meet_ui_contrast(serve_rsm_a11y, page, th
     # The current path stays distinct: the current step is not among the faded.
     current_faded = page.evaluate(
         "() => document.querySelector("
-        "'.rail-map svg.toc-tree .toc-node.current-step')"
+        "'.rail-map .toc-tree .toc-node.current-step')"
         ".classList.contains('toc-faded')"
     )
     assert not current_faded, "the current step must not be faded"

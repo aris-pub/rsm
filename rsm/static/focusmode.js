@@ -35,13 +35,13 @@ export function setup(root = document) {
   if (!rail) return;
   endPrevious = teardown;
 
-  // { proofEl, svg, startIdx, steps, wasCollapsed } for the proof in focus.
+  // { proofEl, graph, startIdx, steps, wasCollapsed } for the proof in focus.
   let active = null;
 
-  function coneOf(svg, startIdx) {
+  function coneOf(graph, startIdx) {
     // Prerequisite closure: an edge X->Y (not forward) means "read Y before X".
     const prereq = new Map();
-    for (const e of svg.querySelectorAll(".toc-edge")) {
+    for (const e of graph.querySelectorAll(".toc-edge")) {
       if (e.classList.contains("fwd")) continue;
       const f = e.dataset.from;
       if (!prereq.has(f)) prereq.set(f, []);
@@ -66,13 +66,13 @@ export function setup(root = document) {
   // Light the cone path (focus-lit) and recede everything else (focus-faded).
   // Dedicated classes, untouched by hover, so the focus styling persists while
   // the reader mouses over the tree.
-  function dimRail(svg, cone) {
-    for (const n of svg.querySelectorAll(".toc-node")) {
+  function dimRail(graph, cone) {
+    for (const n of graph.querySelectorAll(".toc-node")) {
       const lit = cone.has(n.dataset.idx);
       n.classList.toggle("focus-lit", lit);
       n.classList.toggle("focus-faded", !lit);
     }
-    for (const e of svg.querySelectorAll(".toc-edge")) {
+    for (const e of graph.querySelectorAll(".toc-edge")) {
       const lit =
         !e.classList.contains("fwd") &&
         cone.has(e.dataset.from) &&
@@ -82,8 +82,8 @@ export function setup(root = document) {
     }
   }
 
-  const undimRail = (svg) =>
-    svg
+  const undimRail = (graph) =>
+    graph
       .querySelectorAll(".focus-faded, .focus-lit")
       .forEach((x) => x.classList.remove("focus-faded", "focus-lit"));
 
@@ -170,7 +170,7 @@ export function setup(root = document) {
         active.wasCollapsed[i] ? closeHandrail(st) : openHandrail(st),
       );
     });
-    undimRail(active.svg);
+    undimRail(active.graph);
     active.proofEl.classList.remove("proof-focused");
     active = null;
   }
@@ -182,12 +182,12 @@ export function setup(root = document) {
   }
 
   function enterFocus(railItem, proofEl, startIdx) {
-    const svg = railItem.querySelector("svg.toc-tree");
-    if (!svg) return;
+    const graph = railItem.querySelector(".toc-tree");
+    if (!graph) return;
     teardown();
     showProofMap();
     const idx = Number(startIdx);
-    const cone = coneOf(svg, idx);
+    const cone = coneOf(graph, idx);
     const steps = stepsOf(proofEl);
     // Remember each step's pre-focus collapsed state so exit is non-destructive
     // to the reader's own manual collapses.
@@ -197,10 +197,10 @@ export function setup(root = document) {
         cone.has(String(i)) ? openHandrail(st) : closeHandrail(st),
       );
     });
-    dimRail(svg, cone);
+    dimRail(graph, cone);
     proofEl.classList.add("proof-focused");
     const sel = steps[idx];
-    active = { proofEl, svg, startIdx: String(idx), steps, wasCollapsed };
+    active = { proofEl, graph, startIdx: String(idx), steps, wasCollapsed };
     setExitBar(sel);
     document.addEventListener("keydown", onKeydown);
     // "the K steps it depends on": the cone's body steps minus the focused one.

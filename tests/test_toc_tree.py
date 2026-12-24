@@ -1,13 +1,11 @@
 """Tests for the TOC tree view: edge derivation, build-time layout, markup."""
 
-import json
 import logging
 import re
 
 import rsm
 import rsm.nodes as nodes
 from rsm import app
-from rsm.toc_layout import layout_tree
 
 SRC = """:toc: ::
 
@@ -108,7 +106,7 @@ Out of the TOC.
 
 def test_toc_markup_default_list():
     html = rsm.render(SRC, handrails=False)
-    assert 'svg class="toc-tree"' in html
+    assert '<div class="toc-tree"' in html
     assert 'class="toc"' in html and "toc tree" not in html  # list is default
     # id-agnostic: every block now carries a synthetic id, so the <ul> renders
     # as <ul id="n.." class="contents">.
@@ -132,81 +130,103 @@ def test_view_meta_sets_tree_default():
     assert '<nav class="toc tree"' in html  # nav landmark holds in tree view too
 
 
-def test_svg_has_positioned_nodes_and_edges():
-    html = rsm.render(SRC, handrails=False)
-    # One anchor per TOC entry plus the synthetic root node holding the title.
-    assert html.count('class="toc-node level-') == 5
-    assert html.count("data-idx=") == 5
-    assert 'class="toc-node level-0"' in html  # the root
-    assert 'class="toc-edge ' in html
-    assert "data-tooltip=" in html  # title carried for hover
+def _graph(html):
+    """The first drawing of boxes on the page."""
+    return re.search(r'<div class="toc-tree[^"]*".*?</a></div>', html, re.S).group(0)
+
+
+def _boxes(graph):
+    return re.findall(r"<a .*?</a>", graph, re.S)
+
+
+def test_the_graph_has_a_box_for_each_section():
+    boxes = _boxes(_graph(rsm.render(SRC, handrails=False)))
+    # No box stands for the paper as a whole.
+    assert [re.search(r'data-idx="(\d+)"', b).group(1) for b in boxes] == list("0123")
+    numbers = [
+        re.search(r'<span class="toc-num">(.*?)</span>', b).group(1) for b in boxes
+    ]
+    assert numbers == ["1", "2", "2.1", "3"]
+    classes = [re.search(r'class="([^"]*)"', b).group(1) for b in boxes]
+    assert classes == [f"reference toc-node level-{k}" for k in (1, 1, 2, 1)]
     # Each section link's accessible name is its full "num. title", not just the
-    # visible secnum, so screen readers can tell the links apart (a11y).
-    assert 'aria-label="1. One"' in html
+    # visible number, so screen readers can tell the links apart (a11y).
+    assert 'aria-label="1. One"' in boxes[0]
 
 
-def test_root_node_carries_manuscript_title():
-    html = rsm.render("# My Paper\n\n" + SRC, handrails=False)
-    assert 'class="toc-node level-0"' in html
-    assert "My Paper" in html
-    # every top-level section is linked to the root by a structural edge
-    assert 'class="toc-edge struct"' in html
+def test_the_places_of_the_boxes_are_plain_numbers():
+    graph = _graph(rsm.render(SRC, handrails=False))
+    assert 'style="--g-rows: ' in graph
+    for style in re.findall(r'style="([^"]*)"', graph):
+        for rule in style.split(";"):
+            assert re.fullmatch(r"\s*--g[a-z-]+: \d+(\.\d+)?", rule), rule
 
 
-def test_root_node_is_muted_dot():
-    # The TOC graph root stands in for the title/abstract but must be quiet: a
-    # small dot, not a filled accent box. It carries no visible label and no box,
-    # yet stays a link to the top of the manuscript whose accessible name is the
-    # manuscript title.
-    html = rsm.render("# My Paper\n\n" + SRC, handrails=False)
-    svg = re.search(r'<svg class="toc-tree".*?</svg>', html, re.S).group(0)
-    root = re.search(r'<a [^>]*class="toc-node level-0"[^>]*>.*?</a>', svg, re.S).group(
-        0
+def test_the_graph_says_how_wide_it_is_by_itself():
+    # In chunks. braiid.css makes the drawing no wider, and puts it in the middle.
+    graph = _graph(rsm.render("## One\n\nx\n\n## Two\n\ny\n", handrails=True, sidebar=True))
+    assert re.search(r'style="--g-rows: 1; --g-natural: 1\.\d+"', graph), graph[:200]
+
+
+def test_the_lines_of_the_graph():
+    graph = _graph(rsm.render(SRC, handrails=False))
+    lines = re.findall(
+        r'<path class="toc-edge (\w+)" d="M [^"]*" data-from="(\d+)" data-to="(\d+)">',
+        graph,
     )
-    assert "<circle" in root  # drawn as a dot
-    assert "<rect" not in root  # no box
-    assert "<text" not in root  # no label text
-    assert 'href="#"' in root  # links to the top of the manuscript
-    assert 'aria-label="My Paper"' in root  # title is the accessible name
-    assert 'data-tooltip="My Paper"' in root
+    # 2.1 refers to its own section, so it has no containment line as well.
+    assert set(lines) == {
+        ("dep", "1", "0"),
+        ("dep", "2", "0"),
+        ("dep", "2", "1"),
+        ("fwd", "1", "3"),
+    }
+    assert "marker" not in graph
 
 
-def _root_node(html):
-    """Return (tooltip, aria_label) for the TOC tree's root dot."""
-    svg = re.search(r'<svg class="toc-tree".*?</svg>', html, re.S).group(0)
-    a = re.search(r'<a [^>]*class="toc-node level-0"[^>]*>.*?</a>', svg, re.S).group(0)
-    tooltip = re.search(r'data-tooltip="([^"]*)"', a).group(1)
-    aria = re.search(r'aria-label="([^"]*)"', a).group(1)
-    return tooltip, aria
+def test_the_graph_is_the_same_for_every_manuscript_title():
+    plain = _graph(rsm.render(SRC, handrails=False))
+    assert _graph(rsm.render("# My Paper\n\n" + SRC, handrails=False)) == plain
+    assert "My Paper" not in plain
 
 
-def _svg_width(html):
-    return float(re.search(r'<svg class="toc-tree" width="([\d.]+)"', html).group(1))
+def test_an_unnumbered_section_has_no_box_and_keeps_its_place_in_the_list():
+    src = "## One\n\nx\n\n## Thanks\n  {:nonum:}\n\ny\n"
+    html = rsm.render(src, handrails=True, sidebar=True)
+    assert len(_boxes(_graph(html))) == 1
+    items = _rail_items(html)
+    assert items[1] == '<span class="span toc-title">Thanks</span>'
 
 
-LONG_TITLE = "A Very Long Manuscript Title That Overruns the Narrow Tree Drawing Area"
-TREE = "\n\n:toc: {\n  :view: tree\n}\n::\n\n## One\n  {:label: s1}\n\nx\n\n## Two\n  {:label: s2}\n\ny\n"
+def _rail_items(html):
+    """What is inside each link of the sidebar's list."""
+    rail = html[html.index('<div class="rail-panel rail-doc-map') :]
+    rail = rail[rail.index('<ul class="contents">') : rail.index("rail-proof-where")]
+    return re.findall(r'<a class="reference" href="[^"]*">(.*?)</a>', rail, re.S)
 
 
-def test_root_title_does_not_widen_the_drawing():
-    # The root is a small dot, not a title box, so even a very long manuscript
-    # title no longer sizes the drawing (rsm-kay, superseding the rsm-tj7 "Top"
-    # collapse). A long and a short title give the same narrow graph.
-    long_html = rsm.render(f"# {LONG_TITLE}" + TREE, handrails=False)
-    short_html = rsm.render("# My Paper" + TREE, handrails=False)
-    assert _svg_width(long_html) == _svg_width(short_html)
-    assert _svg_width(long_html) < 200
+def test_the_sidebar_list_has_the_markup_of_the_list_in_the_paper():
+    html = rsm.render(SRC, handrails=True, sidebar=True)
+    nav = re.search(r'<nav class="toc".*?</nav>', html, re.S).group(0)
+    items = _rail_items(html)
+    assert items == re.findall(
+        r'<a class="reference" href="[^"]*">(.*?)</a>', nav, re.S
+    )
+    assert items[2] == (
+        '<span class="span toc-num">2.1</span><span class="span toc-punct">. </span>'
+        '<span class="span toc-title">Twosub</span>'
+    )
 
 
-def test_root_dot_keeps_full_title_as_name_whatever_its_length():
-    # No visible label, but the full title stays the dot's tooltip and accessible
-    # name however long it is: there is no "Top" collapse any more.
-    tooltip, aria = _root_node(rsm.render(f"# {LONG_TITLE}" + TREE, handrails=False))
-    assert tooltip == LONG_TITLE
-    assert aria == LONG_TITLE
-    tooltip, aria = _root_node(rsm.render("# My Paper" + TREE, handrails=False))
-    assert tooltip == "My Paper"
-    assert aria == "My Paper"
+def test_the_sidebar_list_has_the_math_of_a_title():
+    # rsm-nv2q: the list showed the LaTeX source of the math.
+    src = "## Estimation of $\\omega_\\alpha$\n\nx\n"
+    html = rsm.render(src, handrails=True, sidebar=True)
+    heading = re.search(r'<span class="sectitle">(.*?)</h2>', html, re.S).group(1)
+    assert '<span class="math">' in heading
+    (item,) = _rail_items(html)
+    title = item.split('<span class="span toc-title">')[1]
+    assert title == heading
 
 
 def test_handrails_menu_wiring():
@@ -232,152 +252,14 @@ def test_toc_author_content_warned_and_dropped(caplog):
     )
 
 
-# --- layout module -------------------------------------------------------
-
-
-def _layout_inputs():
-    nodes_ = [
-        {"num": "1", "title": "Intro", "label": "a", "depth": 1},
-        {"num": "2", "title": "Body", "label": "b", "depth": 1},
-        {"num": "2.1", "title": "Sub", "label": "c", "depth": 2},
-        {"num": "3", "title": "End", "label": "d", "depth": 1},
-    ]
-    edges = [
-        {"src": 1, "dst": 0, "count": 1, "kind": "dep"},
-        {"src": 2, "dst": 0, "count": 2, "kind": "dep"},
-        {"src": 0, "dst": 3, "count": 1, "kind": "fwd"},
-    ]
-    return nodes_, edges
-
-
-def test_layout_positions_all_nodes():
-    nodes_, edges = _layout_inputs()
-    out = layout_tree(nodes_, edges)
-    assert out is not None
-    assert len(out["nodes"]) == 4
-    assert all("x" in n and "y" in n for n in out["nodes"])
-    assert len(out["edges"]) == 3
-    assert out["width"] > 0 and out["height"] > 0
-
-
-def test_layout_is_deterministic():
-    nodes_, edges = _layout_inputs()
-    assert layout_tree(nodes_, edges) == layout_tree(nodes_, edges)
-
-
-def test_layout_empty():
-    assert layout_tree([], []) is None
-
-
-# The section graph of a real paper (lipschitz-embedding): eleven nodes, long
-# arrows that skip depth columns, laid out horizontally.
-_PAPER_NODES = [
-    {"num": "1", "title": "S0", "label": "s0", "depth": 1},
-    {"num": "2", "title": "S1", "label": "s1", "depth": 1},
-    {"num": "3", "title": "S2", "label": "s2", "depth": 1},
-    {"num": "4", "title": "S3", "label": "s3", "depth": 1},
-    {"num": "5", "title": "S4", "label": "s4", "depth": 1},
-    {"num": "6", "title": "S5", "label": "s5", "depth": 1},
-    {"num": "7", "title": "S6", "label": "s6", "depth": 1},
-    {"num": "8", "title": "S7", "label": "s7", "depth": 1},
-    {"num": "9", "title": "S8", "label": "s8", "depth": 1},
-    {"num": "10", "title": "S9", "label": "s9", "depth": 1},
-    {"num": "", "title": "S10", "label": "s10", "depth": 0},
-]
-_PAPER_EDGES = [
-    {"src": s, "dst": d, "count": c, "kind": k}
-    for s, d, c, k in [
-        [1, 0, 2, "dep"],
-        [2, 0, 2, "dep"],
-        [2, 1, 1, "dep"],
-        [2, 5, 1, "fwd"],
-        [2, 6, 1, "fwd"],
-        [2, 9, 1, "fwd"],
-        [3, 2, 2, "dep"],
-        [4, 3, 2, "dep"],
-        [5, 3, 1, "dep"],
-        [5, 4, 4, "dep"],
-        [6, 0, 1, "dep"],
-        [6, 3, 2, "dep"],
-        [6, 5, 2, "dep"],
-        [7, 6, 1, "dep"],
-        [8, 6, 1, "dep"],
-        [8, 7, 1, "dep"],
-        [9, 6, 3, "dep"],
-        [9, 8, 2, "dep"],
-        [0, 10, 1, "struct"],
-        [1, 10, 1, "struct"],
-        [2, 10, 1, "struct"],
-        [3, 10, 1, "struct"],
-        [4, 10, 1, "struct"],
-        [5, 10, 1, "struct"],
-        [6, 10, 1, "struct"],
-        [7, 10, 1, "struct"],
-        [8, 10, 1, "struct"],
-        [9, 10, 1, "struct"],
-    ]
-]
-
-
-def test_layout_does_not_depend_on_set_order(monkeypatch):
-    """grandalf keeps edges in sets, and its objects hash by memory address, so
-    the layout used to change from one build to the next. Random hashes give a
-    different set order on each run, and the layout must not change."""
-    import random
-
-    from grandalf import graphs
-
-    outs = set()
-    for seed in range(8):
-        rng = random.Random(seed)
-        table = {}
-
-        def rand_hash(self, table=table, rng=rng):
-            return table.setdefault(id(self), rng.getrandbits(48))
-
-        monkeypatch.setattr(graphs.Vertex, "__hash__", rand_hash)
-        monkeypatch.setattr(graphs.Edge, "__hash__", rand_hash)
-        out = layout_tree(_PAPER_NODES, _PAPER_EDGES, "horizontal")
-        outs.add(json.dumps(out, sort_keys=True))
-    assert len(outs) == 1
-
-
-def test_tall_horizontal_toc_closes_up_its_stack():
-    from rsm import toc_layout as tl
-
-    out = layout_tree(_PAPER_NODES, _PAPER_EDGES, "horizontal")
-    wide = tl.MAX_TREE_H
-    try:
-        tl.MAX_TREE_H = 10_000
-        loose = layout_tree(_PAPER_NODES, _PAPER_EDGES, "horizontal")
-    finally:
-        tl.MAX_TREE_H = wide
-    assert out["height"] < loose["height"]
-    ys = sorted({n["y"] for n in out["nodes"]})
-    assert all(b - a >= tl.NODE_H / 2 for a, b in zip(ys, ys[1:], strict=False))
-
-
-def test_proof_rail_keeps_its_spacing():
-    """The cap is for TOC graphs. A proof rail (root_label set) fits its gutter."""
-    from rsm import toc_layout as tl
-
-    out = layout_tree(_PAPER_NODES, _PAPER_EDGES, "horizontal", root_label="Goal")
-    wide = tl.MAX_TREE_H
-    try:
-        tl.MAX_TREE_H = 10_000
-        loose = layout_tree(_PAPER_NODES, _PAPER_EDGES, "horizontal", root_label="Goal")
-    finally:
-        tl.MAX_TREE_H = wide
-    assert out == loose
-
-
 def test_unlabelled_section_nodes_link_to_the_section_ids():
     # A section without a label has an id on the page (sec-1, ...), and the
     # Contents graph links to it, as the list view of the table of contents does.
     src = ":toc: {\n  :view: tree\n}\n::\n\n## One\n\nA.\n\n## Two\n\nB.\n"
     html = rsm.render(src, handrails=False)
-    svg = re.search(r'<svg class="toc-tree".*?</svg>', html, re.S).group(0)
-    hrefs = re.findall(r'<a href="([^"]*)" class="toc-node level-1"', svg)
+    hrefs = re.findall(
+        r'<a href="([^"]*)" class="reference toc-node level-1"', _graph(html)
+    )
     assert hrefs == ["#sec-1", "#sec-2"]
     for href in hrefs:
         assert f'id="{href[1:]}"' in html

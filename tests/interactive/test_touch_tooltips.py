@@ -301,18 +301,19 @@ class TestTwoTaps:
         land(reader, STEP)
         open_view(reader, "proof")
         expect(page.locator(node)).to_be_visible()
-        # At rest the graph has the path of the step that was tapped.
-        assert faded(page, PROOF_GRAPH) == ["#stp-three", "#stp-four"]
+        # At rest the graph has the path of the step that was tapped. The Goal
+        # ("#") comes after every step, so it is not on the path.
+        assert faded(page, PROOF_GRAPH) == ["#stp-three", "#stp-four", "#"]
 
         reader.tap(node)
         assert open_tips(page) == ["#stp-three"]
         assert location_hash(page) == ""
-        assert faded(page, PROOF_GRAPH) == ["#stp-four"]
+        assert faded(page, PROOF_GRAPH) == ["#stp-four", "#"]
 
         # A tap elsewhere in the panel closes the tooltip, and the path goes back.
         land_plain(reader, ".proof-rail")
         assert open_tips(page) == []
-        assert faded(page, PROOF_GRAPH) == ["#stp-three", "#stp-four"]
+        assert faded(page, PROOF_GRAPH) == ["#stp-three", "#stp-four", "#"]
         assert location_hash(page) == ""
         wait_tips_closed(page)
 
@@ -475,20 +476,30 @@ class TestTapThatClosesATooltip:
         page = reader.page
         open_view(reader, "contents")
         for view, opener, other in [
-            ("list", "ul.contents a[href='#sec-two']", "ul.contents a[href='#sec-three']"),
-            ("tree", "a.toc-node[href='#sec-two']", "a.toc-node[href='#sec-three']"),
+            (
+                "list",
+                f"{CONTENTS} ul.contents a[href='#sec-two']",
+                f"{CONTENTS} ul.contents a[href='#sec-three']",
+            ),
+            # The tooltip can cover the other two boxes of the phone's graph.
+            ("tree", f"{CONTENTS} a.toc-node[href='#sec-two']", None),
         ]:
             show_contents_as(reader, view)
             wait_tips_closed(page)
-            reader.tap(f"{CONTENTS} {opener}")
+            reader.tap(opener)
             assert open_tips(page) == ["#sec-two"]
-            # On another entry or node: no other tooltip and no jump.
-            land(reader, f"{CONTENTS} {other}")
+            # On another entry, or elsewhere in the panel: no other tooltip and
+            # no jump.
+            if other:
+                land(reader, other)
+            else:
+                land_plain(reader, ".proof-rail")
             assert open_tips(page) == [], view
             assert location_hash(page) == "", view
+            expect(page.locator(opener)).to_be_visible()
 
             wait_tips_closed(page)
-            reader.tap(f"{CONTENTS} {opener}")
+            reader.tap(opener)
             assert open_tips(page) == ["#sec-two"]
             # On the button of another view, or on a block: the view stays
             # and the block gets no highlight. The phone sheet covers the text.
