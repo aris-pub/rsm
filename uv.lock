@@ -877,7 +877,7 @@ wheels = [
 
 [[package]]
 name = "rsm-lang"
-version = "2.9.0"
+version = "2.9.1"
 source = { editable = "." }
 dependencies = [
     { name = "grandalf" },
