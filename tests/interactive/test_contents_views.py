@@ -647,6 +647,22 @@ def test_the_list_follows_the_reader_in_a_host_page(page: Page, host: str):
     assert page.evaluate("() => document.getElementById('scroller').scrollTop") == at
 
 
+@pytest.mark.parametrize("height", [800, 460])
+@pytest.mark.parametrize("view", ["list", "map"])
+def test_the_panel_ends_inside_the_paper_of_a_host_page(page: Page, host: str, view, height):
+    # The paper starts below the top of the window, and the panel is placed
+    # against the paper's frame, so its height has to count from there too.
+    page.set_viewport_size({"width": 1440, "height": height})
+    page.goto(host)
+    page.wait_for_function("() => window.__mounted === true", timeout=15_000)
+    _open(page, view)
+    frame, panel = page.locator("#frame").bounding_box(), page.locator(".proof-rail").bounding_box()
+    end = frame["y"] + frame["height"] - _chunk(page) / 3
+    assert panel["y"] + panel["height"] <= end + 1
+    if view == "map" or height == 460:
+        assert panel["y"] + panel["height"] == pytest.approx(end, abs=1), "it uses the room"
+
+
 # ---------------------------------------------------------------------------
 # Touch
 

@@ -2570,7 +2570,9 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
     left: var(--rail-strip-left);
     top: var(--rail-top);
     width: var(--rail-panel-width);
-    max-height: calc(100vh - var(--rail-top) - var(--chunk-third));
+    /* 100% and not 100vh: a page that shows a paper inside its own page can
+       place the panel against a frame that is shorter than the window. */
+    max-height: calc(100% - var(--rail-top) - var(--chunk-third));
     overflow: hidden;
     z-index: 40;
     gap: var(--chunk-third);
@@ -3122,7 +3124,7 @@ html.touch .manuscriptwrapper .hr.hr-labeled.hr-collapsed > .hr-content-zone > .
   /* While Map is chosen the panel is as tall as it can be, and the card
      fills it. */
   .proof-rail.active.open.scope-document.doc-view-map:has(> .rail-document > .rail-doc-map.map) {
-    height: calc(100vh - var(--rail-top) - var(--chunk-third));
+    height: calc(100% - var(--rail-top) - var(--chunk-third));
   }
   .proof-rail.active.open.scope-document.doc-view-map > .rail-document:has(> .rail-doc-map.map) {
     flex: 1 1 auto;

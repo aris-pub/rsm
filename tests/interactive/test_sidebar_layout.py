@@ -266,6 +266,7 @@ def test_a_steps_graph_fits_in_its_card(page: Page, interactive_server: str):
     middles = [b["x"] + b["width"] / 2 for b in (graph, card)]
     assert abs(middles[0] - middles[1]) < 1
     limit = page.evaluate(
-        "() => parseFloat(getComputedStyle(document.querySelector('.proof-rail')).maxHeight)"
+        "() => { const s = getComputedStyle(document.querySelector('.proof-rail'));"
+        " return innerHeight - parseFloat(s.top) - parseFloat(s.paddingBottom); }"
     )
     assert g["panelBottom"] - g["panelTop"] < limit - 1, g
