@@ -517,6 +517,7 @@ TEXT_ROWS = [
     ["author contact icon", ".manuscript a.author-contact", ALONE, ALONE, "half", 2],
     ["tab label", ".manuscript label.tab-label", ALONE, ALONE, "half", 2],
     ["block dots", ".manuscript .hr-border-dots", ALONE, ALONE, "either", 30],
+    ["fold button", ".manuscript .hr-collapse-zone > .hr-collapse", ALONE, ALONE, "either", 1],
     ["calc reason mark", ".manuscript .calc .hr-collapse", ALONE, ALONE, "either", 2],
     ["author name", ".manuscript .author-name-text", 0, 0, "either", 2],
     ["reference", ".manuscript a.reference:not(.cite, .backlink)", 0, 0, "either", 8],
@@ -660,6 +661,7 @@ class TestTapAreas:
         )
         for selector, pseudo, size in (
             (".manuscript .hr-border-dots", "::before", ALONE),
+            (".manuscript .hr-collapse-zone > .hr-collapse", "::after", ALONE),
             (".manuscript .calc .hr-collapse", "::after", ALONE),
             (".manuscript a.cite", "::after", MARK),
         ):

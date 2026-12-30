@@ -916,27 +916,21 @@ class TestFoldedBlocks:
     @on("braiid-phone", "braiid-mouse", "book-phone")
     def test_a_tap_on_the_fold_label_opens_the_block(self, reader: Reader):
         page = reader.page
-        # A touch page has no fold arrow.
-        assert page.evaluate(
-            """() => [...document.querySelectorAll(
-                '.manuscript .hr > .hr-collapse-zone > .hr-collapse')]
-              .filter((e) => e.getClientRects().length).length"""
-        ) == 0
-
         # A tap elsewhere on the folded block highlights it.
         reader.tap(PROOF_LABEL + " .label")
         assert reader.marks() == ["pf-folded"]
         assert page.locator("#pf-folded.hr-collapsed").count() == 1
         reader.tap(PROOF_LABEL + " .label")
 
-        # A tap on the line of the fold label, to the right of its words.
+        # A tap on the line of the fold label, to the right of its words and left
+        # of the tap area of the fold button.
         point = page.evaluate(_FOLD_LABEL_POINT, PROOF_LABEL)
         assert point, "no fold label found"
         box = page.locator(PROOF_LABEL).bounding_box()
-        reader.tap_at(box["x"] + box["width"] - 6, point[1])
+        reader.tap_at(box["x"] + box["width"] - 30, point[1])
         assert page.locator("#pf-folded.hr-collapsed").count() == 1
         if reader.marks():
-            reader.tap_at(box["x"] + box["width"] - 6, point[1])
+            reader.tap_at(box["x"] + box["width"] - 30, point[1])
 
         for block, host in [
             ("#pf-folded", PROOF_LABEL),

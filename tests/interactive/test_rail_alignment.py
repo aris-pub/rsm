@@ -1,8 +1,8 @@
 """Handrails of the blocks in a section share one vertical line.
 
-On touch screens the fold chevron is hidden, and its column used to collapse
-only in foldable blocks (headings, theorems, proofs), so their rails sat 12px
-left of the paragraphs' rails. Screenshot tests did not catch it: their phone
+On touch screens the gutter has no fold chevron, and its column used to
+collapse only in foldable blocks (headings, theorems, proofs), so their rails
+sat 12px left of the paragraphs' rails. Screenshot tests did not catch it: their phone
 runs used a narrow desktop window, where the touch rules never apply. This test
 measures the rails directly, with and without touch.
 """

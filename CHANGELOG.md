@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- On a touch screen, a folded block has its arrow at the right end of its first line, and one tap on it opens the block. A block that starts folded, with `:collapsed:`, keeps the arrow while it is open, so one tap folds it again. The arrow was hidden there, so opening a block took two taps: one on the dots and one on Expand. Collapse and Expand stay in the menu of every block that folds. An icon of the block is below the arrow.
+
 ## [2.9.1] - 2026-12-24
 
 ### Fixed

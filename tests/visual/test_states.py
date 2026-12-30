@@ -105,7 +105,7 @@ class TestHandrailStates:
 
         proof = page.locator(".proof.hr").first
         if viewport_name == "phone":
-            # Touch has no chevron: folding is an item in the dots menu.
+            # On touch an open proof has no chevron: folding is in the dots menu.
             proof.locator(":scope > .hr-border-zone .hr-border-dots").click()
             page.locator('#hr-menu-singleton [data-role="collapse"]').click()
         else:

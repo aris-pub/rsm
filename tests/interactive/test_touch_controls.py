@@ -3,13 +3,14 @@
 On desktop the collapse chevron and menu-dots live in the left gutter and appear
 on :hover. Touch has no hover, so under @media (hover: none) and (pointer: coarse):
 
-  - the per-block collapse chevron is dropped (collapse/expand moves into the
-    dots menu, so every block carries a single control, not two);
+  - only a folded block, and a block that the author folds from the start, has the
+    collapse chevron, in its info zone (see test_touch_fold_button.py). The dots menu
+    of every block that folds has collapse/expand;
   - the menu-dots are revealed at rest, opaque (a page-coloured background that
     breaks the vertical rule rather than sitting on top of it), with a >=24px
     invisible hit target.
 
-Desktop keeps the chevron and the hover reveal.
+Desktop keeps the chevron in the gutter and the hover reveal.
 """
 
 import pytest
@@ -39,6 +40,7 @@ _PROBE = r"""() => {
   return {
     hoverNone: matchMedia('(hover: none) and (pointer: coarse)').matches,
     chevronDisplay: getComputedStyle(c).display,
+    chevronDrawn: c.getClientRects().length > 0,
     dotsOpacity: +csd.opacity,
     dotsBgAlpha: alpha(csd.backgroundColor),
     dotsHit: { w: parseFloat(hit.width) || 0, h: parseFloat(hit.height) || 0 },
@@ -65,12 +67,10 @@ def test_touch_media_matches(touch_page: Page):
     )
 
 
-def test_chevron_dropped_on_touch(touch_page: Page):
+def test_open_block_has_no_chevron_on_touch(touch_page: Page):
     c = touch_page.evaluate(_PROBE)
     assert c, "no block with both controls found"
-    assert c["chevronDisplay"] == "none", (
-        "the per-block collapse chevron must be hidden on touch"
-    )
+    assert not c["chevronDrawn"]
 
 
 def test_dots_break_the_rule_at_rest(touch_page: Page):
@@ -112,8 +112,8 @@ def test_dots_hit_target_meets_24px(touch_page: Page):
 
 
 # A block that collapses via its chevron but has NO build-time menu collapse item
-# (headings, theorems, proofs are like this). On touch its chevron is hidden, so
-# the menu must grow a Collapse item; on desktop it must not.
+# (headings, theorems, proofs are like this). On touch the menu must grow a
+# Collapse item, and on desktop it must not.
 _OPEN_CHEVRON_BLOCK_MENU = """() => {
   const hr = [...document.querySelectorAll('.hr')].find(e =>
     !e.closest('.rsm-source') &&
@@ -128,10 +128,10 @@ _OPEN_CHEVRON_BLOCK_MENU = """() => {
 }"""
 
 
-def test_collapse_moves_into_menu_on_touch(touch_page: Page):
-    """The chevron is hidden on touch, so its collapse/expand action must appear
-    as a menu item for every chevron-collapsible block, even ones the build did
-    not mark menu-collapsible."""
+def test_collapse_is_in_the_menu_on_touch(touch_page: Page):
+    """On touch the collapse/expand action is a menu item for every
+    chevron-collapsible block, even ones the build did not mark
+    menu-collapsible."""
     assert touch_page.evaluate(_OPEN_CHEVRON_BLOCK_MENU), (
         "no chevron-collapsible block found"
     )
