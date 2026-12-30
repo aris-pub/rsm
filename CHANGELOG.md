@@ -6,6 +6,10 @@
 
 - On a touch screen, a folded block has its arrow at the right end of its first line, and one tap on it opens the block. A block that starts folded, with `:collapsed:`, keeps the arrow while it is open, so one tap folds it again. The arrow was hidden there, so opening a block took two taps: one on the dots and one on Expand. Collapse and Expand stay in the menu of every block that folds. An icon of the block is below the arrow.
 
+### Fixed
+
+- On a touch screen, a theorem, a proof or a sketch directly inside a remark, a definition, an example, an exercise, a problem or a similar block shows its dots all the time, as it does outside such a block. They were hidden until a tap on the block.
+
 ## [2.9.1] - 2026-12-24
 
 ### Fixed

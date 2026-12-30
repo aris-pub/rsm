@@ -126,7 +126,7 @@ def test_two_steps():
 
         <div class="statement" data-nodeid="3">
 
-        <div class="paragraph hr hr-hidden hr-offset" tabindex=0 data-nodeid="4">
+        <div class="paragraph hr hr-offset hr-hidden" tabindex=0 data-nodeid="4">
 
         <div class="hr-collapse-zone">
         <div class="hr-spacer"></div>
@@ -198,7 +198,7 @@ def test_two_steps():
 
         <div class="statement" data-nodeid="7">
 
-        <div class="paragraph hr hr-hidden hr-offset" tabindex=0 data-nodeid="8">
+        <div class="paragraph hr hr-offset hr-hidden" tabindex=0 data-nodeid="8">
 
         <div class="hr-collapse-zone">
         <div class="hr-spacer"></div>
@@ -393,7 +393,7 @@ def test_sub_step():
 
         <div class="statement" data-nodeid="3">
 
-        <div class="paragraph hr hr-hidden hr-offset" tabindex=0 data-nodeid="4">
+        <div class="paragraph hr hr-offset hr-hidden" tabindex=0 data-nodeid="4">
 
         <div class="hr-collapse-zone">
         <div class="hr-spacer"></div>
@@ -449,7 +449,7 @@ def test_sub_step():
 
         <div class="hr-content-zone">
 
-        <div class="step hr hr-hidden hr-offset" tabindex=0 data-nodeid="7">
+        <div class="step hr hr-offset" tabindex=0 data-nodeid="7">
 
         <div class="hr-collapse-zone">
         <div class="hr-spacer"></div>
@@ -845,7 +845,7 @@ def test_proof():
 
         <div class="statement" data-nodeid="3">
 
-        <div class="paragraph hr hr-hidden hr-offset" tabindex=0 data-nodeid="4">
+        <div class="paragraph hr hr-offset hr-hidden" tabindex=0 data-nodeid="4">
 
         <div class="hr-collapse-zone">
         <div class="hr-spacer"></div>
@@ -1109,7 +1109,7 @@ def test_proof_with_sketch():
 
         <div class="statement" data-nodeid="6">
 
-        <div class="paragraph hr hr-hidden hr-offset" tabindex=0 data-nodeid="7">
+        <div class="paragraph hr hr-offset hr-hidden" tabindex=0 data-nodeid="7">
 
         <div class="hr-collapse-zone">
         <div class="hr-spacer"></div>

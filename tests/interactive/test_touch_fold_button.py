@@ -316,10 +316,6 @@ class TestTap:
         page = make_page(run)
         button = page.locator(block + BUTTON)
         expect(button).to_be_hidden()
-        if block == "#thm-inner":
-            # Its dots show once it is selected. The button does not.
-            tap(page, block + " > .hr-content-zone > .hr-label .label")
-            expect(button).to_be_hidden()
         tap(page, block + DOTS)
         page.locator('#hr-menu-singleton [data-role="collapse"]').tap()
         assert folded(page, block)

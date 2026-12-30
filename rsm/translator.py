@@ -4017,7 +4017,6 @@ class HandrailsTranslator(Translator):
         classes = (
             (node.classes or [])
             + ["hr"]
-            + (["hr-hidden"] if node.handrail_depth == 2 else [])
             + (["hr-offset"] if node.handrail_depth > 0 else [])
             + (additional_classes or [])
         )
@@ -4962,10 +4961,8 @@ class HandrailsTranslator(Translator):
 
         # Create figcaption with handrail classes
         figcaption_classes = ["hr", "hr-hidden"]
-        additional_classes = (["hr-hidden"] if node.handrail_depth == 2 else []) + (
-            ["hr-offset"] if node.handrail_depth > 0 else []
-        )
-        figcaption_classes.extend(additional_classes)
+        if node.handrail_depth > 0:
+            figcaption_classes.append("hr-offset")
 
         use_figcaption = isinstance(parent, (nodes.Asset, nodes.Table, nodes.CodeBlock))
         items: list[EditCommand] = []
