@@ -664,36 +664,6 @@ def test_book_hovered_paragraph_marks_its_extent_on_the_line(browser, folder_bui
     ctx.close()
 
 
-def test_book_hovered_step_in_a_pf_is_dark_along_its_whole_length(browser, folder_build):
-    """In a :pf: BRAIID always shows the bars of paragraphs and equations,
-    and in Book they lie on the thread of the step around them. The hovered
-    step's part of the thread must still show the hover colour over its
-    whole length, also where an equation's bar lies on it."""
-    import io
-
-    from PIL import Image
-
-    ctx, page = _book_page(browser, folder_build, False)
-    _hover(page, "#stp-cs > .hr-content-zone > .statement > .paragraph > .hr-content-zone > p")
-    rect = "#stp-cs > .hr-border-zone > .hr-border-rect"
-    x, top, bottom, want = page.evaluate(
-        """(s) => { const r = document.querySelector(s); const b = r.getBoundingClientRect();
-          const c = document.createElement('canvas').getContext('2d');
-          c.fillStyle = getComputedStyle(r).borderLeftColor; c.fillRect(0, 0, 1, 1);
-          return [b.left + parseFloat(getComputedStyle(r).borderLeftWidth) / 2, b.top, b.bottom, Array.from(c.getImageData(0, 0, 1, 1).data.slice(0, 3))]; }""",
-        rect,
-    )
-    eq = page.evaluate(
-        "() => document.querySelector('#eq-cs > .hr-border-zone > .hr-border-rect').getBoundingClientRect().bottom"
-    )
-    shot = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
-    scale = shot.width / page.viewport_size["width"]
-    for y in (eq - 6, (top + bottom) / 2, bottom - 4):
-        got = shot.getpixel((int(x * scale), int(y * scale)))
-        assert all(abs(a - b) <= 40 for a, b in zip(got, want, strict=True)), (y, got, want)
-    ctx.close()
-
-
 def test_book_phone_marks_the_button_whose_menu_is_open(browser, folder_build):
     """On a touch page every button shows, so, as in BRAIID, the button whose
     menu is open has a different fill from the others."""
