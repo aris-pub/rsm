@@ -252,8 +252,8 @@ let noRest = false;
 let awaitEnter = false;
 let byKeys = false;
 
-// braiid.css hides the collapse chevron on a touch page (isTouch), so the menu
-// carries collapse/expand instead.
+// On a touch page (isTouch) only some blocks have a fold button, so the menu has
+// Collapse and Expand for every block that folds.
 let delegationAttached = false;
 
 export function setup() {
@@ -509,11 +509,11 @@ function configureMenu(hr) {
   const label = hr.getAttribute("data-menu-label") || "";
   let collapse = hr.getAttribute("data-menu-collapse");
   const collapseAll = hr.getAttribute("data-menu-collapse-all");
-  // On touch the per-block collapse chevron is hidden (CSS), so move its action
-  // into the menu: any chevron-collapsible block gets a Collapse/Expand item,
+  // On touch only some blocks have a fold button, so any
+  // chevron-collapsible block gets a Collapse/Expand item,
   // even if the build did not mark it menu-collapsible. Persist it on the node so
   // refreshCollapseLabels (which re-reads the attribute) keeps the label in sync.
-  // Desktop is unaffected: the chevron stays and isTouch() is false.
+  // Desktop is unaffected: isTouch() is false.
   if (
     isTouch() &&
     (!collapse || collapse === "disabled") &&

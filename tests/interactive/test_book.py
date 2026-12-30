@@ -615,14 +615,22 @@ def test_book_button_stays_while_its_menu_is_open(browser, folder_build):
 
 def test_book_phone_shows_buttons_at_rest_with_a_big_tap_area(browser, folder_build):
     """BRAIID's touch behaviour: no hover, so the controls show at rest, the
-    chevron moves into the menu, and each button has a tap area of one chunk,
-    which is 42 px on a phone."""
+    chevron shows only on a folded block, at the right end of the line, and
+    each button has a tap area of one chunk, which is 42 px on a phone."""
     ctx, page = _book_page(browser, folder_build, True)
     for sel in (".manuscript .theorem.hr", ".manuscript .proof.hr", "#stp-parts"):
         state = page.evaluate(_CONTROLS, sel)
         assert state["shown"], sel
-        assert not state["chevShown"], sel
         assert state["dots"]["cx"] == pytest.approx(state["rail"], abs=1), sel
+        # A box with no width is not drawn.
+        assert not (state["chevShown"] and state["chev"]["w"]), sel
+    proof = ".manuscript .proof.hr"
+    page.locator(proof + DOTS).first.tap()
+    page.locator('#hr-menu-singleton [data-role="collapse"]').tap()
+    state = page.evaluate(_CONTROLS, proof)
+    assert state["chevShown"] and state["chev"]["w"]
+    assert state["chev"]["cy"] == pytest.approx(state["dots"]["cy"], abs=1)
+    assert state["chev"]["x"] > 300
     area = page.evaluate(
         """() => { const s = getComputedStyle(
             document.querySelector('.manuscript .theorem.hr > .hr-border-zone > .hr-border-dots'), '::before');

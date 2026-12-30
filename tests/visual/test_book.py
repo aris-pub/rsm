@@ -289,8 +289,8 @@ class TestBookControls:
     # A "phone" parameter gives the run a touch page (see conftest.py).
     @pytest.mark.parametrize("size", ["phone"])
     def test_phone_at_rest(self, serve_rsm_html, page: Page, assert_snapshot, theme, size):
-        """A touch page has no hover, so every button shows at rest, and
-        folding is in the menu, so there is no chevron."""
+        """A touch page has no hover, so every button shows at rest. The
+        proof is open, so it has no chevron."""
         _controls_page(serve_rsm_html, page, True, theme)
         _to_top(page, PROOF)
         _block_shot(page, assert_snapshot, PROOF, height=420)

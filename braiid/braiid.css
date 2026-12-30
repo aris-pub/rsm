@@ -1372,18 +1372,72 @@ html.touch {
 /* Touch has no hover, so the gutter controls would be invisible and unreachable.
    On a touch page (html.touch: the builder's pre-paint script sets it on a
    device with no hover and a coarse pointer, and a page that shows RSM in a
-   frame can set it to show the touch look), give every block a single
-   control: drop the per-block collapse chevron (collapse/expand moves into the
-   dots menu) and reveal the menu-dots at rest. The dots carry a page-coloured
+   frame can set it to show the touch look), show the menu-dots at rest and move
+   the fold button to the other side of the block, into its info zone: two
+   controls side by side in the gutter are too small for a finger. Only a
+   folded block, and a block that starts folded, has the button. Every other
+   block is folded from its menu. The dots carry a page-coloured
    background so they BREAK the vertical rule instead of sitting on top of it,
    and an invisible ::before of one chunk is the tap target (the glyph stays small).
-   Desktop keeps the chevron and the hover reveal above. */
+   A computer keeps the chevron in the gutter and the hover reveal above. */
 html.touch {
-  .manuscriptwrapper .hr > .hr-collapse-zone .hr-collapse { display: none; }
   /* Remove the fold column itself, on every block. Hiding only the chevron
      left the column 0 wide in foldable blocks but one zone wide (its spacer) in
      the others, so their rails sat one zone apart. */
   .manuscriptwrapper .hr > .hr-collapse-zone { display: none; }
+
+  /* The fold button of a block in the text is in the block's info zone, on the
+     line of the dots. It is the button of the fold column, so it works and is
+     named as on a computer. A block that starts folded keeps it while it is
+     open, so the button that opened the block also closes it. The info zone of
+     a block with a fold button is empty or has the block's icon, never a
+     number. The column comes last in the row and lies over the info zone, so
+     the text keeps its width. */
+  .manuscriptwrapper .manuscript .hr:is(.hr-collapsed, [data-start-collapsed]) > .hr-collapse-zone:has(> .hr-collapse) {
+    display: block;
+    order: 1;
+    flex: 0 0 var(--hr-info-size);
+    width: var(--hr-info-size);
+    margin-inline-start: calc(-1 * var(--hr-info-size));
+  }
+  .manuscriptwrapper .manuscript .hr.hr-offset > .hr-collapse-zone:has(> .hr-collapse) {
+    left: 100%;
+    height: 100%;
+    margin-inline-start: 0;
+  }
+  /* The author block has a pill that folds and opens it with one tap. */
+  .manuscriptwrapper .manuscript .author-block > .hr > .hr-collapse-zone:has(> .hr-collapse) { display: none; }
+  .manuscriptwrapper .manuscript .hr > .hr-collapse-zone > .hr-collapse {
+    width: var(--chunk-half);
+    margin-inline: auto;
+    opacity: 1;
+    z-index: auto;
+    color: var(--text-subtle);
+    .icon { padding: var(--chunk-sixth) 0; }
+    .icon svg { display: block; margin-inline: auto; width: var(--chunk-third); height: var(--chunk-third); }
+  }
+  /* It takes taps on an unseen area of one chunk (see "Tap areas on a touch
+     page"): ::after is the area, and ::before covers the drawn box. */
+  .manuscriptwrapper .manuscript .hr > .hr-collapse-zone > .hr-collapse::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+  }
+  .manuscriptwrapper .manuscript .hr > .hr-collapse-zone > .hr-collapse::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    width: var(--chunk);
+    height: var(--chunk);
+    transform: translate(-50%, -50%);
+  }
+  /* A block's icon is under the button. */
+  .manuscriptwrapper .manuscript .hr:is(.hr-collapsed, [data-start-collapsed]):has(> .hr-collapse-zone > .hr-collapse) > .hr-info-zone > .hr-info:has(> .icon) {
+    margin-top: calc(2 * var(--chunk-third));
+  }
   /* And give the same width back on the right: the equation-number column
      drops its side padding (numbers still fit its 32px). */
   .manuscriptwrapper .hr > .hr-info-zone { padding-inline: 0; }

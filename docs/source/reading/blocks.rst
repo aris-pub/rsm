@@ -113,9 +113,12 @@ The handrails change too:
 - The dots of sections, theorems, proofs and steps show all the time.
   Paragraphs, equations, captions and bibliography entries show their dots
   while they are selected. Dots have a larger area to tap.
-- The arrow is gone, and the menu has **Collapse** and **Expand** in its
-  place. A tap on the line of a folded block that says how much it hides,
-  such as "3 steps hidden", opens the block.
+- A folded block has its arrow at the right end of its first line, and a tap
+  on the arrow opens the block. A block that the author folds from the start
+  keeps the arrow while it is open, so another tap folds it again. Every other
+  open block has no arrow: choose **Collapse** in its menu to fold it. A tap
+  on the line of a folded block that says how much it hides, such as "3 steps
+  hidden", also opens the block.
 - The menu opens to the right of the dots. It closes when you choose an
   item, on a second tap on the dots, and on a tap anywhere outside it. A tap
   that closes the menu does nothing else.
